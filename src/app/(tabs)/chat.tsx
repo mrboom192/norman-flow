@@ -21,6 +21,12 @@ import {
   View,
 } from "react-native";
 import { buildChatContext } from "../../analysis/chatContext";
+import {
+  computeCrashStats,
+  crashLocationsMatch,
+} from "../../analysis/crashStats";
+import { collisionHeavySegments } from "../../analysis/explain";
+import { crashLocations } from "../../config/crashLocations";
 import { askChat } from "../../services/aiChat";
 import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
@@ -37,6 +43,14 @@ type Message = {
   /** "How I got this": files, fields or pages the AI answer used. */
   sources?: string[];
 };
+/** "LINDSEY ST" -> "Lindsey St" for suggested questions. */
+const titleRoad = (road: string) =>
+  road
+    .toLowerCase()
+    .replace(/\b([a-z])/g, (m) => m.toUpperCase())
+    .replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, (_, d, x) => d + x.toLowerCase())
+    .replace(/\b(Ne|Nw|Se|Sw)\b/g, (m) => m.toUpperCase());
+
 const greeting: Message = {
   role: "bot",
   text: "Hi! Ask me about the data: where it came from, how the rankings work, or how to add new files. I answer only from the data loaded in this app.",
@@ -60,10 +74,30 @@ export default function Chat() {
   const followReplies = useRef(true);
   const inputTarget = useTourTarget("chat-input");
   // Questions answered from the loaded analysis, so they always have real results.
+  const inputs = useMemo(() => combine(files), [files]);
+  const crashes = useMemo(
+    () =>
+      computeCrashStats(
+        inputs,
+        results,
+        crashLocationsMatch(files, crashLocations) ? crashLocations : undefined,
+      ),
+    [files, inputs, results],
+  );
   const dataQuestions = useMemo(() => {
-    const top = results?.wards[ward]?.combined[0];
+    const list = results?.wards[ward]?.combined ?? [];
+    const [top, second] = list;
+    const heavy = results ? collisionHeavySegments(results, 1)[0] : undefined;
+    const name = (s: { road: string; index: number }) =>
+      `${titleRoad(s.road)} segment ${s.index}`;
     return [
       `What’s #1 in Ward ${ward}?`,
+      ...(top && second
+        ? [`Why does ${name(top)} rank above ${name(second)} in Ward ${ward}?`]
+        : []),
+      ...(heavy
+        ? [`Why is ${name(heavy)} high on collisions but lower on V/C?`]
+        : []),
       ...(top
         ? [`How many collisions on ${top.road} segment ${top.index}?`]
         : []),
@@ -90,9 +124,11 @@ export default function Chat() {
       question,
       history,
       results,
+      data: { inputs, crashes },
       context: buildChatContext({
-        inputs: combine(files),
+        inputs,
         results,
+        crashes,
         dataset: describeDataset(results, files, settings).header,
       }),
     });

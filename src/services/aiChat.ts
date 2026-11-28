@@ -1,6 +1,6 @@
 // AI chatbot client. The device only talks to the team's proxy (see proxy/),
 // which holds the model API key; no key ever lives in the app.
-import { answerQuestion } from "../analysis/chat";
+import { answerQuestion, type ChatData } from "../analysis/chat";
 import type { Results } from "../analysis/types";
 
 export type ChatAnswer = {
@@ -23,6 +23,7 @@ export async function askChat({
   history,
   context,
   results,
+  data,
   timeoutMs = 20000,
   url = chatProxyUrl,
 }: {
@@ -30,11 +31,13 @@ export async function askChat({
   history: { role: "user" | "bot"; text: string }[];
   context: string;
   results: Results | null;
+  /** Loaded inputs and crash statistics for the built-in answers. */
+  data?: ChatData;
   timeoutMs?: number;
   url?: string;
 }): Promise<ChatAnswer> {
   const basic = (): ChatAnswer => ({
-    ...answerQuestion(question, results),
+    ...answerQuestion(question, results, data),
     mode: "basic",
   });
   if (!url) return basic();

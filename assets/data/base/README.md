@@ -56,3 +56,7 @@ Native Google Maps credentials can be supplied through
 `GOOGLE_MAPS_IOS_API_KEY` and `GOOGLE_MAPS_ANDROID_API_KEY` when building with
 Expo/EAS. Without Google Maps configured, iOS retains Apple Maps with the SVG
 density fallback. No generated native files are edited.
+
+### Derived crash locations
+
+`assets/data/derived/crash-locations.json` splits the crashes placed on each segment into at an intersection, along the road and unknown. Rebuild it with `node scripts/build-crash-locations.cjs path/to/norman_centerline_lanes.geojson` whenever `norman_crash_points.geojson` changes; the app hides the split when the recorded checksum no longer matches.

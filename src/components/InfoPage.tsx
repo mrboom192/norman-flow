@@ -1,0 +1,224 @@
+import { router } from "expo-router";
+import { X } from "lucide-react-native";
+import type { ReactNode } from "react";
+import { View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { fonts, useTheme } from "../theme";
+import { IconButton, Row, Screen, T } from "./ui";
+
+/** Layout for the "About this analysis" pages: title, close button, scrolling content. */
+export function InfoPage({
+  title,
+  intro,
+  children,
+}: {
+  title: string;
+  intro?: string;
+  children: ReactNode;
+}) {
+  const c = useTheme();
+  const close = () =>
+    router.canGoBack() ? router.back() : router.replace("/");
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+      <Screen style={{ gap: 22 }}>
+        <Row style={{ alignItems: "flex-start" }}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <T heading size={27}>
+              {title}
+            </T>
+            {intro && (
+              <T muted size={14} style={{ lineHeight: 21 }}>
+                {intro}
+              </T>
+            )}
+          </View>
+          <IconButton icon={X} label="Close" onPress={close} />
+        </Row>
+        {children}
+      </Screen>
+    </SafeAreaView>
+  );
+}
+
+export function InfoSection({
+  title,
+  children,
+  note,
+}: {
+  title: string;
+  children: ReactNode;
+  note?: string;
+}) {
+  return (
+    <View style={{ gap: 10 }}>
+      <T heading size={19}>
+        {title}
+      </T>
+      {children}
+      {note && (
+        <T muted size={12} style={{ lineHeight: 18 }}>
+          {note}
+        </T>
+      )}
+    </View>
+  );
+}
+
+export function Paragraph({ children }: { children: ReactNode }) {
+  return (
+    <T size={14} style={{ lineHeight: 21 }}>
+      {children}
+    </T>
+  );
+}
+
+/** A grouped list of label / value rows on the data surface. */
+export function NumberList({
+  rows,
+}: {
+  rows: { label: string; value: string; strong?: boolean }[];
+}) {
+  const c = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: c.dataSurface,
+        borderRadius: 20,
+        paddingHorizontal: 16,
+      }}
+    >
+      {rows.map((r, i) => (
+        <Row
+          key={r.label}
+          style={{
+            minHeight: 46,
+            gap: 12,
+            paddingVertical: 8,
+            borderTopWidth: i ? 1 : 0,
+            borderColor: c.divider,
+          }}
+        >
+          <T
+            muted={!r.strong}
+            size={13}
+            style={{ flex: 1, fontFamily: r.strong ? fonts.bold : undefined }}
+          >
+            {r.label}
+          </T>
+          <T size={13} style={{ fontFamily: fonts.bold }}>
+            {r.value}
+          </T>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
+/** A titled card with a short body, used for strengths, gaps and lessons. */
+export function PointCard({
+  title,
+  body,
+  tone = "neutral",
+  index,
+}: {
+  title: string;
+  body: string;
+  tone?: "neutral" | "good" | "gap";
+  index?: number;
+}) {
+  const c = useTheme();
+  const accent =
+    tone === "good" ? c.mapBlue : tone === "gap" ? c.orange : c.primaryText;
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        gap: 12,
+        padding: 16,
+        borderRadius: 20,
+        backgroundColor: c.dataSurface,
+      }}
+    >
+      <View
+        style={{
+          width: index === undefined ? 6 : 30,
+          height: index === undefined ? undefined : 30,
+          alignSelf: index === undefined ? "stretch" : "flex-start",
+          borderRadius: index === undefined ? 3 : 10,
+          backgroundColor: index === undefined ? accent : c.primary,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {index !== undefined && (
+          <T size={14} style={{ color: c.onPrimary, fontFamily: fonts.bold }}>
+            {index}
+          </T>
+        )}
+      </View>
+      <View style={{ flex: 1, gap: 4 }}>
+        <T size={15} style={{ fontFamily: fonts.bold }}>
+          {title}
+        </T>
+        {!!body && (
+          <T size={14} style={{ lineHeight: 20 }}>
+            {body}
+          </T>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** A horizontal bar for simple counts (years, wards, shares). */
+export function CountBar({
+  label,
+  value,
+  max,
+  display,
+  color,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  display?: string;
+  color?: string;
+}) {
+  const c = useTheme();
+  return (
+    <View
+      style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+      accessible
+      accessibilityLabel={`${label}: ${display ?? value.toLocaleString("en-US")}`}
+    >
+      <T size={13} style={{ width: 64 }}>
+        {label}
+      </T>
+      <View
+        style={{
+          flex: 1,
+          height: 14,
+          borderRadius: 7,
+          backgroundColor: c.dataSurface,
+          overflow: "hidden",
+        }}
+      >
+        <View
+          style={{
+            width: `${max ? Math.max(1, (value / max) * 100) : 0}%`,
+            height: "100%",
+            borderRadius: 7,
+            backgroundColor: color ?? c.mapBlue,
+          }}
+        />
+      </View>
+      <T
+        size={13}
+        style={{ width: 64, textAlign: "right", fontFamily: fonts.bold }}
+      >
+        {display ?? value.toLocaleString("en-US")}
+      </T>
+    </View>
+  );
+}

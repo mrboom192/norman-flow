@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { FileText, X } from "lucide-react-native";
+import { ArrowRight, FileText, X } from "lucide-react-native";
 import { useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -110,6 +110,13 @@ export default function DataPage() {
             Counted from the data loaded in the app.
           </T>
         </View>
+        {page.more && (
+          <Button
+            icon={ArrowRight}
+            label={page.more.label}
+            onPress={() => router.push(page.more!.href)}
+          />
+        )}
         <View style={{ gap: 8 }}>
           <T heading size={18}>
             Files

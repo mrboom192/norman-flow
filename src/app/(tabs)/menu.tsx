@@ -1,5 +1,10 @@
 import { router } from "expo-router";
 import {
+  BookOpen,
+  Calculator,
+  ChartColumn,
+  History,
+  Scale,
   ChevronRight,
   CirclePlay,
   Clapperboard,
@@ -282,6 +287,43 @@ export default function Menu() {
           <View
             style={{ gap: 24, ...(desktop && { width: 390, flexShrink: 0 }) }}
           >
+            <Section
+              title="About this analysis"
+              desktop={desktop}
+              icon={BookOpen}
+            >
+              <MenuRow
+                icon={Calculator}
+                title="How a score is calculated"
+                subtitle="V/C rank + collision rank, with a real example"
+                onPress={() => router.push("/about/score")}
+              />
+              <MenuRow
+                icon={ChartColumn}
+                title="Crash data"
+                subtitle="By segment, ward and year; intersection or along the road"
+                onPress={() => router.push("/about/crashes")}
+              />
+              <MenuRow
+                icon={Scale}
+                title="What’s strong / what’s missing"
+                subtitle="Strengths, data gaps and our recommendations"
+                onPress={() => router.push("/about/strengths")}
+              />
+              <MenuRow
+                icon={BookOpen}
+                title="Sources"
+                subtitle="Every data source behind the map"
+                onPress={() => router.push("/about/sources")}
+              />
+              <MenuRow
+                icon={History}
+                title="Timeline & lessons learned"
+                subtitle="How the project went and what we learned"
+                onPress={() => router.push("/about/timeline")}
+              />
+            </Section>
+
             <Section title="Help" desktop={desktop} icon={CirclePlay}>
               <MenuRow
                 icon={Clapperboard}

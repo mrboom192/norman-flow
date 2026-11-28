@@ -1,0 +1,1808 @@
+{
+ "about": "Crashes placed on each study segment, split by location: [at an intersection, along the road, location type unknown]. Built by scripts/build-crash-locations.cjs.",
+ "thresholdMeters": 15,
+ "crashPointsSha256": "0c365d16f7e14c9dc9a0ea75023b86f5746f2afda45f5f776eede136a1860e06",
+ "centerline": "norman_centerline_lanes.geojson (8094 records, City of Norman Open Data)",
+ "totals": {
+  "atIntersection": 9455,
+  "alongRoad": 7630,
+  "unknown": 896
+ },
+ "segments": {
+  "108TH AVE NE/SE | 01": [
+   2,
+   1,
+   1
+  ],
+  "108TH AVE NE/SE | 02": [
+   3,
+   6,
+   1
+  ],
+  "108TH AVE NE/SE | 03": [
+   0,
+   3,
+   0
+  ],
+  "108TH AVE NE/SE | 04": [
+   1,
+   0,
+   0
+  ],
+  "108TH AVE NE/SE | 05": [
+   0,
+   1,
+   0
+  ],
+  "108TH AVE NE/SE | 06": [
+   5,
+   0,
+   0
+  ],
+  "108TH AVE NE/SE | 07": [
+   2,
+   2,
+   0
+  ],
+  "108TH AVE NE/SE | 08": [
+   7,
+   1,
+   1
+  ],
+  "108TH AVE NE/SE | 09": [
+   0,
+   1,
+   0
+  ],
+  "108TH AVE NE/SE | 10": [
+   0,
+   3,
+   0
+  ],
+  "108TH AVE NE/SE | 11": [
+   2,
+   2,
+   2
+  ],
+  "120TH AVE NE/SE | 01": [
+   0,
+   7,
+   0
+  ],
+  "120TH AVE NE/SE | 02": [
+   3,
+   0,
+   1
+  ],
+  "120TH AVE NE/SE | 03": [
+   14,
+   10,
+   1
+  ],
+  "120TH AVE NE/SE | 05": [
+   9,
+   2,
+   0
+  ],
+  "120TH AVE NE/SE | 06": [
+   0,
+   1,
+   2
+  ],
+  "120TH AVE NE/SE | 07": [
+   20,
+   4,
+   0
+  ],
+  "120TH AVE NE/SE | 08": [
+   2,
+   5,
+   1
+  ],
+  "120TH AVE NE/SE | 09": [
+   2,
+   2,
+   0
+  ],
+  "120TH AVE NE/SE | 10": [
+   5,
+   13,
+   0
+  ],
+  "12TH AVE NE/SE | 01": [
+   84,
+   41,
+   2
+  ],
+  "12TH AVE NE/SE | 02": [
+   187,
+   156,
+   6
+  ],
+  "12TH AVE NE/SE | 03": [
+   217,
+   210,
+   7
+  ],
+  "12TH AVE NE/SE | 04": [
+   237,
+   255,
+   16
+  ],
+  "12TH AVE NE/SE | 05": [
+   109,
+   98,
+   2
+  ],
+  "12TH AVE NE/SE | 06": [
+   61,
+   47,
+   0
+  ],
+  "12TH AVE NE/SE | 07": [
+   15,
+   21,
+   0
+  ],
+  "12TH AVE NE/SE | 08": [
+   16,
+   12,
+   1
+  ],
+  "12TH AVE NW/SW | 01": [
+   16,
+   6,
+   0
+  ],
+  "12TH AVE NW/SW | 02": [
+   18,
+   7,
+   3
+  ],
+  "12TH AVE NW/SW | 03": [
+   3,
+   5,
+   1
+  ],
+  "132ND AVE NE/SE | 01": [
+   0,
+   0,
+   1
+  ],
+  "132ND AVE NE/SE | 02": [
+   0,
+   1,
+   0
+  ],
+  "132ND AVE NE/SE | 03": [
+   0,
+   6,
+   0
+  ],
+  "132ND AVE NE/SE | 06": [
+   0,
+   1,
+   0
+  ],
+  "144TH AVE NE/SE | 02": [
+   0,
+   1,
+   0
+  ],
+  "144TH AVE NE/SE | 04": [
+   1,
+   0,
+   0
+  ],
+  "144TH AVE NE/SE | 07": [
+   1,
+   0,
+   0
+  ],
+  "156TH AVE NE/SE | 01": [
+   1,
+   3,
+   0
+  ],
+  "156TH AVE NE/SE | 02": [
+   0,
+   8,
+   0
+  ],
+  "156TH AVE NE/SE | 04": [
+   2,
+   7,
+   0
+  ],
+  "156TH AVE NE/SE | 05": [
+   9,
+   2,
+   1
+  ],
+  "156TH AVE NE/SE | 06": [
+   6,
+   10,
+   0
+  ],
+  "156TH AVE NE/SE | 07": [
+   0,
+   10,
+   0
+  ],
+  "156TH AVE NE/SE | 08": [
+   6,
+   8,
+   0
+  ],
+  "156TH AVE NE/SE | 09": [
+   4,
+   3,
+   2
+  ],
+  "168TH AVE NE/SE | 02": [
+   1,
+   7,
+   1
+  ],
+  "168TH AVE NE/SE | 03": [
+   1,
+   3,
+   0
+  ],
+  "168TH AVE NE/SE | 04": [
+   6,
+   9,
+   0
+  ],
+  "168TH AVE NE/SE | 05": [
+   5,
+   4,
+   0
+  ],
+  "168TH AVE NE/SE | 06": [
+   1,
+   2,
+   0
+  ],
+  "180TH AVE NE/SE | 01": [
+   2,
+   1,
+   1
+  ],
+  "180TH AVE NE/SE | 02": [
+   1,
+   5,
+   0
+  ],
+  "180TH AVE NE/SE | 03": [
+   1,
+   6,
+   0
+  ],
+  "180TH AVE NE/SE | 04": [
+   0,
+   1,
+   1
+  ],
+  "180TH AVE NE/SE | 06": [
+   1,
+   1,
+   0
+  ],
+  "24TH AVE NE/SE | 01": [
+   6,
+   4,
+   2
+  ],
+  "24TH AVE NE/SE | 02": [
+   7,
+   2,
+   3
+  ],
+  "24TH AVE NE/SE | 03": [
+   52,
+   28,
+   1
+  ],
+  "24TH AVE NE/SE | 04": [
+   52,
+   22,
+   2
+  ],
+  "24TH AVE NE/SE | 05": [
+   33,
+   24,
+   2
+  ],
+  "24TH AVE NE/SE | 06": [
+   13,
+   17,
+   0
+  ],
+  "24TH AVE NE/SE | 07": [
+   4,
+   8,
+   0
+  ],
+  "24TH AVE NE/SE | 08": [
+   4,
+   1,
+   1
+  ],
+  "24TH AVE NE/SE | 09": [
+   19,
+   3,
+   2
+  ],
+  "24TH AVE NW/SW | 01": [
+   28,
+   1,
+   0
+  ],
+  "24TH AVE NW/SW | 02": [
+   90,
+   88,
+   4
+  ],
+  "24TH AVE NW/SW | 03": [
+   44,
+   93,
+   3
+  ],
+  "24TH AVE NW/SW | 04": [
+   173,
+   195,
+   14
+  ],
+  "24TH AVE NW/SW | 05": [
+   108,
+   78,
+   7
+  ],
+  "24TH AVE NW/SW | 06": [
+   28,
+   22,
+   2
+  ],
+  "24TH AVE NW/SW | 07": [
+   18,
+   5,
+   1
+  ],
+  "24TH AVE NW/SW | 08": [
+   3,
+   6,
+   0
+  ],
+  "36TH AVE NE/SE | 01": [
+   3,
+   4,
+   0
+  ],
+  "36TH AVE NE/SE | 02": [
+   13,
+   4,
+   0
+  ],
+  "36TH AVE NE/SE | 03": [
+   10,
+   1,
+   0
+  ],
+  "36TH AVE NE/SE | 04": [
+   19,
+   2,
+   0
+  ],
+  "36TH AVE NE/SE | 05": [
+   0,
+   1,
+   0
+  ],
+  "36TH AVE NE/SE | 06": [
+   1,
+   0,
+   0
+  ],
+  "36TH AVE NE/SE | 07": [
+   1,
+   3,
+   0
+  ],
+  "36TH AVE NE/SE | 08": [
+   7,
+   3,
+   0
+  ],
+  "36TH AVE NW/SW | 01": [
+   34,
+   24,
+   2
+  ],
+  "36TH AVE NW/SW | 02": [
+   58,
+   53,
+   1
+  ],
+  "36TH AVE NW/SW | 03": [
+   39,
+   28,
+   1
+  ],
+  "36TH AVE NW/SW | 04": [
+   72,
+   41,
+   0
+  ],
+  "36TH AVE NW/SW | 05": [
+   32,
+   16,
+   1
+  ],
+  "36TH AVE NW/SW | 06": [
+   1,
+   8,
+   0
+  ],
+  "36TH AVE NW/SW | 07": [
+   25,
+   8,
+   1
+  ],
+  "48TH AVE NE/SE | 01": [
+   11,
+   2,
+   1
+  ],
+  "48TH AVE NE/SE | 02": [
+   23,
+   1,
+   0
+  ],
+  "48TH AVE NE/SE | 03": [
+   2,
+   4,
+   0
+  ],
+  "48TH AVE NE/SE | 04": [
+   3,
+   4,
+   1
+  ],
+  "48TH AVE NE/SE | 05": [
+   12,
+   0,
+   0
+  ],
+  "48TH AVE NE/SE | 06": [
+   12,
+   4,
+   1
+  ],
+  "48TH AVE NE/SE | 07": [
+   8,
+   2,
+   0
+  ],
+  "48TH AVE NE/SE | 08": [
+   9,
+   0,
+   0
+  ],
+  "48TH AVE NE/SE | 09": [
+   0,
+   2,
+   0
+  ],
+  "48TH AVE NW/SW | 01": [
+   2,
+   0,
+   0
+  ],
+  "48TH AVE NW/SW | 02": [
+   16,
+   6,
+   1
+  ],
+  "48TH AVE NW/SW | 03": [
+   9,
+   8,
+   0
+  ],
+  "48TH AVE NW/SW | 04": [
+   7,
+   2,
+   0
+  ],
+  "48TH AVE NW/SW | 05": [
+   6,
+   8,
+   0
+  ],
+  "48TH AVE NW/SW | 06": [
+   11,
+   8,
+   0
+  ],
+  "60TH AVE NE/SE | 01": [
+   5,
+   2,
+   0
+  ],
+  "60TH AVE NE/SE | 02": [
+   6,
+   1,
+   1
+  ],
+  "60TH AVE NE/SE | 03": [
+   4,
+   6,
+   0
+  ],
+  "60TH AVE NE/SE | 04": [
+   8,
+   6,
+   0
+  ],
+  "60TH AVE NE/SE | 05": [
+   16,
+   4,
+   0
+  ],
+  "60TH AVE NE/SE | 06": [
+   0,
+   2,
+   0
+  ],
+  "60TH AVE NE/SE | 07": [
+   9,
+   3,
+   0
+  ],
+  "60TH AVE NE/SE | 08": [
+   2,
+   0,
+   0
+  ],
+  "60TH AVE NE/SE | 09": [
+   12,
+   2,
+   0
+  ],
+  "60TH AVE NE/SE | 10": [
+   0,
+   3,
+   0
+  ],
+  "60TH AVE NW/SW | 01": [
+   6,
+   8,
+   0
+  ],
+  "60TH AVE NW/SW | 02": [
+   21,
+   6,
+   1
+  ],
+  "60TH AVE NW/SW | 03": [
+   2,
+   7,
+   1
+  ],
+  "60TH AVE NW/SW | 04": [
+   0,
+   5,
+   1
+  ],
+  "72ND AVE NE/SE | 01": [
+   14,
+   3,
+   1
+  ],
+  "72ND AVE NE/SE | 02": [
+   4,
+   3,
+   0
+  ],
+  "72ND AVE NE/SE | 03": [
+   2,
+   6,
+   0
+  ],
+  "72ND AVE NE/SE | 04": [
+   8,
+   8,
+   0
+  ],
+  "72ND AVE NE/SE | 05": [
+   0,
+   2,
+   1
+  ],
+  "72ND AVE NE/SE | 06": [
+   10,
+   2,
+   1
+  ],
+  "72ND AVE NE/SE | 07": [
+   4,
+   1,
+   0
+  ],
+  "72ND AVE NE/SE | 08": [
+   0,
+   1,
+   1
+  ],
+  "72ND AVE NE/SE | 09": [
+   0,
+   3,
+   2
+  ],
+  "72ND AVE NE/SE | 10": [
+   0,
+   2,
+   0
+  ],
+  "84TH AVE NE/SE | 01": [
+   8,
+   3,
+   1
+  ],
+  "84TH AVE NE/SE | 02": [
+   0,
+   1,
+   1
+  ],
+  "84TH AVE NE/SE | 03": [
+   1,
+   3,
+   0
+  ],
+  "84TH AVE NE/SE | 04": [
+   5,
+   3,
+   0
+  ],
+  "84TH AVE NE/SE | 05": [
+   4,
+   8,
+   0
+  ],
+  "84TH AVE NE/SE | 06": [
+   13,
+   4,
+   0
+  ],
+  "84TH AVE NE/SE | 07": [
+   0,
+   3,
+   0
+  ],
+  "84TH AVE NE/SE | 08": [
+   1,
+   0,
+   0
+  ],
+  "84TH AVE NE/SE | 09": [
+   1,
+   1,
+   0
+  ],
+  "84TH AVE NE/SE | 10": [
+   0,
+   2,
+   0
+  ],
+  "96TH AVE NE/SE | 03": [
+   0,
+   1,
+   0
+  ],
+  "96TH AVE NE/SE | 04": [
+   1,
+   1,
+   0
+  ],
+  "96TH AVE NE/SE | 06": [
+   0,
+   2,
+   0
+  ],
+  "ALAMEDA DR | 01": [
+   5,
+   7,
+   0
+  ],
+  "ALAMEDA DR | 02": [
+   18,
+   4,
+   0
+  ],
+  "ALAMEDA DR | 03": [
+   3,
+   10,
+   0
+  ],
+  "ALAMEDA DR | 04": [
+   2,
+   4,
+   0
+  ],
+  "ALAMEDA DR | 05": [
+   4,
+   4,
+   0
+  ],
+  "ALAMEDA ST | 01": [
+   124,
+   117,
+   9
+  ],
+  "ALAMEDA ST | 02": [
+   66,
+   25,
+   9
+  ],
+  "ALAMEDA ST | 03": [
+   36,
+   9,
+   0
+  ],
+  "ALAMEDA ST | 04": [
+   1,
+   6,
+   2
+  ],
+  "ALAMEDA ST | 05": [
+   15,
+   3,
+   0
+  ],
+  "ALAMEDA ST | 06": [
+   3,
+   2,
+   0
+  ],
+  "ALAMEDA ST | 07": [
+   1,
+   0,
+   0
+  ],
+  "BERRY RD | 01": [
+   12,
+   2,
+   0
+  ],
+  "BERRY RD | 02": [
+   23,
+   9,
+   0
+  ],
+  "BERRY RD | 03": [
+   43,
+   18,
+   0
+  ],
+  "BERRY RD | 04": [
+   67,
+   25,
+   2
+  ],
+  "BETHEL RD | 01": [
+   1,
+   0,
+   0
+  ],
+  "BETHEL RD | 02": [
+   2,
+   0,
+   0
+  ],
+  "BOYD ST | 01": [
+   81,
+   26,
+   2
+  ],
+  "BOYD ST | 02": [
+   219,
+   122,
+   4
+  ],
+  "BOYD ST | 03": [
+   47,
+   6,
+   1
+  ],
+  "BROADWAY | 01": [
+   6,
+   1,
+   1
+  ],
+  "BROOKS ST | 01": [
+   9,
+   6,
+   5
+  ],
+  "BROOKS ST | 02": [
+   14,
+   5,
+   0
+  ],
+  "BROOKS ST | 03": [
+   22,
+   10,
+   4
+  ],
+  "BROOKS ST | 04": [
+   25,
+   5,
+   0
+  ],
+  "CEDAR LANE RD | 01": [
+   8,
+   0,
+   0
+  ],
+  "CEDAR LANE RD | 02": [
+   52,
+   60,
+   4
+  ],
+  "CEDAR LANE RD | 03": [
+   4,
+   6,
+   0
+  ],
+  "CEDAR LANE RD | 04": [
+   9,
+   4,
+   0
+  ],
+  "CEDAR LANE RD | 05": [
+   8,
+   0,
+   0
+  ],
+  "CEDAR LANE RD | 06": [
+   5,
+   0,
+   0
+  ],
+  "CEDAR LANE RD | 07": [
+   3,
+   0,
+   0
+  ],
+  "CEDAR LANE RD | 08": [
+   1,
+   0,
+   0
+  ],
+  "CEDAR LANE RD | 09": [
+   0,
+   2,
+   0
+  ],
+  "CHAUTAUQUA AVE | 01": [
+   22,
+   5,
+   2
+  ],
+  "CHAUTAUQUA AVE | 02": [
+   16,
+   10,
+   3
+  ],
+  "CHAUTAUQUA AVE | 03": [
+   47,
+   4,
+   0
+  ],
+  "CHAUTAUQUA AVE | 04": [
+   33,
+   14,
+   0
+  ],
+  "CLASSEN BLVD | 01": [
+   47,
+   38,
+   4
+  ],
+  "CLASSEN BLVD | 02": [
+   115,
+   51,
+   183
+  ],
+  "CLASSEN BLVD | 03": [
+   138,
+   139,
+   67
+  ],
+  "CLASSEN BLVD | 04": [
+   26,
+   84,
+   7
+  ],
+  "CLASSEN BLVD | 05": [
+   136,
+   79,
+   5
+  ],
+  "CONSTITUTION ST | 01": [
+   59,
+   37,
+   2
+  ],
+  "DAWS ST | 01": [
+   8,
+   0,
+   0
+  ],
+  "ED NOBLE PKWY | 01": [
+   50,
+   37,
+   8
+  ],
+  "ETOWAH RD | 01": [
+   1,
+   0,
+   0
+  ],
+  "ETOWAH RD | 02": [
+   3,
+   1,
+   0
+  ],
+  "ETOWAH RD | 03": [
+   0,
+   2,
+   0
+  ],
+  "ETOWAH RD | 04": [
+   0,
+   1,
+   0
+  ],
+  "ETOWAH RD | 05": [
+   0,
+   1,
+   0
+  ],
+  "ETOWAH RD | 06": [
+   3,
+   3,
+   3
+  ],
+  "ETOWAH RD | 07": [
+   1,
+   3,
+   0
+  ],
+  "EUFAULA ST | 01": [
+   28,
+   7,
+   1
+  ],
+  "EUFAULA ST | 02": [
+   36,
+   8,
+   3
+  ],
+  "FLOOD AVE | 01": [
+   60,
+   21,
+   0
+  ],
+  "FLOOD AVE | 02": [
+   142,
+   57,
+   2
+  ],
+  "FLOOD AVE | 03": [
+   84,
+   90,
+   3
+  ],
+  "FLOOD AVE | 04": [
+   110,
+   76,
+   2
+  ],
+  "FLOOD AVE | 05": [
+   88,
+   186,
+   24
+  ],
+  "FRANKLIN RD | 01": [
+   4,
+   2,
+   0
+  ],
+  "FRANKLIN RD | 02": [
+   10,
+   3,
+   0
+  ],
+  "FRANKLIN RD | 03": [
+   0,
+   2,
+   0
+  ],
+  "FRANKLIN RD | 04": [
+   30,
+   6,
+   7
+  ],
+  "FRANKLIN RD | 05": [
+   13,
+   13,
+   1
+  ],
+  "FRANKLIN RD | 06": [
+   6,
+   20,
+   1
+  ],
+  "FRANKLIN RD | 07": [
+   10,
+   5,
+   0
+  ],
+  "FRANKLIN RD | 08": [
+   1,
+   2,
+   0
+  ],
+  "FRANKLIN RD | 09": [
+   28,
+   5,
+   0
+  ],
+  "FRANKLIN RD | 10": [
+   2,
+   4,
+   0
+  ],
+  "FRANKLIN RD | 11": [
+   3,
+   6,
+   0
+  ],
+  "FRANKLIN RD | 12": [
+   5,
+   4,
+   1
+  ],
+  "FRANKLIN RD | 13": [
+   8,
+   4,
+   0
+  ],
+  "FRANKLIN RD | 14": [
+   0,
+   2,
+   3
+  ],
+  "FRANKLIN RD | 15": [
+   0,
+   3,
+   2
+  ],
+  "FRANKLIN RD | 16": [
+   15,
+   0,
+   0
+  ],
+  "FRANKLIN RD | 18": [
+   3,
+   0,
+   0
+  ],
+  "FRANKLIN RD | 19": [
+   0,
+   4,
+   1
+  ],
+  "FRANKLIN RD | 20": [
+   4,
+   9,
+   3
+  ],
+  "GRAY ST | 01": [
+   314,
+   54,
+   8
+  ],
+  "IMHOFF RD | 01": [
+   38,
+   35,
+   4
+  ],
+  "IMHOFF RD | 02": [
+   14,
+   4,
+   0
+  ],
+  "IMHOFF RD | 03": [
+   18,
+   15,
+   2
+  ],
+  "IMHOFF RD | 04": [
+   4,
+   1,
+   0
+  ],
+  "IMHOFF RD | 05": [
+   0,
+   1,
+   0
+  ],
+  "IMHOFF RD | 06": [
+   0,
+   1,
+   0
+  ],
+  "IMHOFF RD | 07": [
+   1,
+   0,
+   0
+  ],
+  "INDIAN HILLS RD | 01": [
+   1,
+   0,
+   1
+  ],
+  "INDIAN HILLS RD | 02": [
+   0,
+   1,
+   2
+  ],
+  "INDIAN HILLS RD | 03": [
+   8,
+   4,
+   1
+  ],
+  "INDIAN HILLS RD | 04": [
+   74,
+   20,
+   4
+  ],
+  "INDIAN HILLS RD | 05": [
+   4,
+   4,
+   5
+  ],
+  "INDIAN HILLS RD | 06": [
+   7,
+   5,
+   3
+  ],
+  "INDIAN HILLS RD | 07": [
+   4,
+   9,
+   0
+  ],
+  "INDIAN HILLS RD | 08": [
+   2,
+   1,
+   0
+  ],
+  "INDIAN HILLS RD | 09": [
+   2,
+   3,
+   0
+  ],
+  "INDIAN HILLS RD | 10": [
+   1,
+   0,
+   0
+  ],
+  "INDIAN HILLS RD | 11": [
+   0,
+   2,
+   0
+  ],
+  "INDIAN HILLS RD | 12": [
+   1,
+   1,
+   0
+  ],
+  "INDIAN HILLS RD | 13": [
+   0,
+   2,
+   0
+  ],
+  "INDIAN HILLS RD | 14": [
+   0,
+   1,
+   0
+  ],
+  "INDIAN HILLS RD | 15": [
+   0,
+   1,
+   0
+  ],
+  "INDIAN HILLS RD | 17": [
+   0,
+   2,
+   0
+  ],
+  "INDIAN HILLS RD | 18": [
+   3,
+   0,
+   1
+  ],
+  "INDIAN HILLS RD | 19": [
+   0,
+   1,
+   0
+  ],
+  "JAMES GARNER AVE | 01": [
+   52,
+   5,
+   2
+  ],
+  "JENKINS AVE | 01": [
+   24,
+   0,
+   1
+  ],
+  "JENKINS AVE | 02": [
+   50,
+   13,
+   0
+  ],
+  "JENKINS AVE | 03": [
+   54,
+   20,
+   9
+  ],
+  "JENKINS AVE | 04": [
+   46,
+   30,
+   1
+  ],
+  "LINDSEY ST | 01": [
+   26,
+   41,
+   27
+  ],
+  "LINDSEY ST | 02": [
+   101,
+   233,
+   12
+  ],
+  "LINDSEY ST | 03": [
+   254,
+   180,
+   7
+  ],
+  "LINDSEY ST | 04": [
+   129,
+   81,
+   16
+  ],
+  "LINDSEY ST | 05": [
+   84,
+   51,
+   7
+  ],
+  "LINDSEY ST | 06": [
+   15,
+   7,
+   0
+  ],
+  "LINDSEY ST | 07": [
+   6,
+   4,
+   0
+  ],
+  "LINDSEY ST | 08": [
+   7,
+   4,
+   0
+  ],
+  "LINDSEY ST | 09": [
+   1,
+   0,
+   0
+  ],
+  "LINDSEY ST | 10": [
+   1,
+   0,
+   0
+  ],
+  "LINDSEY ST | 12": [
+   0,
+   1,
+   0
+  ],
+  "LINDSEY ST | 13": [
+   0,
+   1,
+   0
+  ],
+  "LINDSEY ST | 14": [
+   1,
+   4,
+   0
+  ],
+  "MAIN ST | 01": [
+   0,
+   2,
+   0
+  ],
+  "MAIN ST | 02": [
+   63,
+   51,
+   3
+  ],
+  "MAIN ST | 03": [
+   128,
+   413,
+   78
+  ],
+  "MAIN ST | 04": [
+   207,
+   219,
+   12
+  ],
+  "MAIN ST | 05": [
+   106,
+   84,
+   8
+  ],
+  "MAIN ST | 06": [
+   154,
+   108,
+   3
+  ],
+  "MAIN ST | 07": [
+   60,
+   5,
+   0
+  ],
+  "MAIN ST | 08": [
+   40,
+   25,
+   1
+  ],
+  "PORTER AVE | 01": [
+   243,
+   135,
+   10
+  ],
+  "PORTER AVE | 02": [
+   72,
+   47,
+   3
+  ],
+  "PORTER AVE | 03": [
+   67,
+   19,
+   1
+  ],
+  "PORTER AVE | 04": [
+   17,
+   30,
+   0
+  ],
+  "PORTER AVE | 05": [
+   8,
+   6,
+   2
+  ],
+  "POST OAK RD | 01": [
+   1,
+   0,
+   0
+  ],
+  "POST OAK RD | 02": [
+   1,
+   3,
+   0
+  ],
+  "POST OAK RD | 03": [
+   6,
+   1,
+   0
+  ],
+  "POST OAK RD | 04": [
+   0,
+   2,
+   0
+  ],
+  "POST OAK RD | 05": [
+   6,
+   0,
+   0
+  ],
+  "POST OAK RD | 06": [
+   0,
+   1,
+   0
+  ],
+  "POST OAK RD | 07": [
+   2,
+   3,
+   0
+  ],
+  "POST OAK RD | 08": [
+   1,
+   0,
+   0
+  ],
+  "POST OAK RD | 09": [
+   1,
+   1,
+   1
+  ],
+  "POST OAK RD | 10": [
+   1,
+   0,
+   0
+  ],
+  "ROBINSON ST | 01": [
+   7,
+   13,
+   0
+  ],
+  "ROBINSON ST | 02": [
+   162,
+   103,
+   8
+  ],
+  "ROBINSON ST | 03": [
+   172,
+   85,
+   16
+  ],
+  "ROBINSON ST | 04": [
+   135,
+   162,
+   1
+  ],
+  "ROBINSON ST | 05": [
+   291,
+   276,
+   6
+  ],
+  "ROBINSON ST | 06": [
+   109,
+   88,
+   4
+  ],
+  "ROBINSON ST | 07": [
+   23,
+   40,
+   1
+  ],
+  "ROBINSON ST | 08": [
+   24,
+   5,
+   1
+  ],
+  "ROBINSON ST | 09": [
+   9,
+   5,
+   0
+  ],
+  "ROBINSON ST | 10": [
+   1,
+   5,
+   0
+  ],
+  "ROBINSON ST | 11": [
+   0,
+   2,
+   0
+  ],
+  "ROBINSON ST | 12": [
+   5,
+   1,
+   1
+  ],
+  "ROCK CREEK RD | 01": [
+   2,
+   1,
+   0
+  ],
+  "ROCK CREEK RD | 02": [
+   8,
+   1,
+   0
+  ],
+  "ROCK CREEK RD | 03": [
+   14,
+   1,
+   0
+  ],
+  "ROCK CREEK RD | 04": [
+   13,
+   5,
+   2
+  ],
+  "ROCK CREEK RD | 05": [
+   22,
+   16,
+   2
+  ],
+  "ROCK CREEK RD | 06": [
+   68,
+   31,
+   3
+  ],
+  "ROCK CREEK RD | 07": [
+   25,
+   14,
+   2
+  ],
+  "ROCK CREEK RD | 08": [
+   26,
+   7,
+   0
+  ],
+  "ROCK CREEK RD | 09": [
+   5,
+   0,
+   0
+  ],
+  "ROCK CREEK RD | 10": [
+   1,
+   0,
+   0
+  ],
+  "ROCK CREEK RD | 11": [
+   3,
+   2,
+   0
+  ],
+  "ROCK CREEK RD | 12": [
+   0,
+   2,
+   0
+  ],
+  "ROCK CREEK RD | 15": [
+   1,
+   2,
+   0
+  ],
+  "ROCK CREEK RD | 16": [
+   1,
+   2,
+   0
+  ],
+  "ROCK CREEK RD | 17": [
+   3,
+   0,
+   0
+  ],
+  "STATE HWY 9 HWY | 01": [
+   9,
+   48,
+   11
+  ],
+  "STATE HWY 9 HWY | 02": [
+   271,
+   261,
+   3
+  ],
+  "STATE HWY 9 HWY | 03": [
+   67,
+   200,
+   1
+  ],
+  "STATE HWY 9 HWY | 04": [
+   97,
+   110,
+   1
+  ],
+  "STATE HWY 9 HWY | 05": [
+   22,
+   74,
+   20
+  ],
+  "STATE HWY 9 HWY | 06": [
+   35,
+   27,
+   0
+  ],
+  "STATE HWY 9 HWY | 07": [
+   27,
+   13,
+   1
+  ],
+  "STATE HWY 9 HWY | 08": [
+   0,
+   13,
+   1
+  ],
+  "STATE HWY 9 HWY | 09": [
+   33,
+   11,
+   1
+  ],
+  "STATE HWY 9 HWY | 10": [
+   10,
+   17,
+   0
+  ],
+  "STATE HWY 9 HWY | 11": [
+   1,
+   22,
+   0
+  ],
+  "STATE HWY 9 HWY | 12": [
+   2,
+   24,
+   0
+  ],
+  "STATE HWY 9 HWY | 13": [
+   17,
+   20,
+   0
+  ],
+  "STATE HWY 9 HWY | 14": [
+   8,
+   13,
+   2
+  ],
+  "STATE HWY 9 HWY | 15": [
+   11,
+   10,
+   1
+  ],
+  "STATE HWY 9 HWY | 16": [
+   1,
+   5,
+   0
+  ],
+  "STATE HWY 9 HWY | 17": [
+   10,
+   13,
+   0
+  ],
+  "STATE HWY 9 HWY | 18": [
+   5,
+   13,
+   0
+  ],
+  "STATE HWY 9 HWY | 19": [
+   5,
+   6,
+   0
+  ],
+  "STELLA RD | 01": [
+   0,
+   3,
+   3
+  ],
+  "STELLA RD | 02": [
+   4,
+   3,
+   1
+  ],
+  "STELLA RD | 03": [
+   0,
+   1,
+   1
+  ],
+  "STELLA RD | 04": [
+   1,
+   4,
+   0
+  ],
+  "SYMMES ST | 01": [
+   15,
+   9,
+   0
+  ],
+  "SYMMES ST | 02": [
+   14,
+   4,
+   0
+  ],
+  "TECUMSEH RD | 01": [
+   0,
+   1,
+   0
+  ],
+  "TECUMSEH RD | 02": [
+   20,
+   2,
+   1
+  ],
+  "TECUMSEH RD | 03": [
+   30,
+   17,
+   1
+  ],
+  "TECUMSEH RD | 04": [
+   92,
+   100,
+   47
+  ],
+  "TECUMSEH RD | 05": [
+   86,
+   117,
+   6
+  ],
+  "TECUMSEH RD | 06": [
+   17,
+   20,
+   4
+  ],
+  "TECUMSEH RD | 07": [
+   21,
+   11,
+   0
+  ],
+  "TECUMSEH RD | 08": [
+   24,
+   6,
+   0
+  ],
+  "TECUMSEH RD | 09": [
+   3,
+   6,
+   0
+  ],
+  "TECUMSEH RD | 10": [
+   0,
+   1,
+   0
+  ],
+  "TECUMSEH RD | 11": [
+   4,
+   0,
+   1
+  ],
+  "TECUMSEH RD | 12": [
+   1,
+   0,
+   0
+  ],
+  "TECUMSEH RD | 13": [
+   1,
+   1,
+   0
+  ],
+  "TECUMSEH RD | 14": [
+   0,
+   1,
+   0
+  ],
+  "TECUMSEH RD | 15": [
+   0,
+   2,
+   0
+  ],
+  "TECUMSEH RD | 16": [
+   0,
+   1,
+   0
+  ],
+  "TECUMSEH RD | 17": [
+   1,
+   0,
+   0
+  ],
+  "TECUMSEH RD | 18": [
+   2,
+   1,
+   0
+  ],
+  "UNIVERSITY BLVD | 01": [
+   56,
+   19,
+   3
+  ],
+  "WEBSTER AVE | 01": [
+   53,
+   4,
+   2
+  ]
+ }
+}

@@ -7,7 +7,7 @@ compatibility_date = "2026-11-01"
 
 [vars]
 # Comma-separated web origins allowed to call the proxy (native apps send no Origin).
-ALLOWED_ORIGINS = "http://localhost:8081"
+ALLOWED_ORIGINS = "http://localhost:8081,https://normanflow.netlify.app"
 
 # 10 questions per minute per client IP.
 [[ratelimits]]

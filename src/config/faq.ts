@@ -38,6 +38,21 @@ export const faqs: Faq[] = [
       "Ties share the best rank, like the official Excel tool: two segments tied for 1st are both #1 and the next is #3 (1, 1, 3). In the combined list, a tie is listed with the higher V/C first.",
   },
   {
+    question: "What is the watch line?",
+    topic: "Rankings",
+    keywords: /watch ?line|0?\.90?\b/i,
+    answer:
+      "The watch line is V/C 0.90. Segments at or above it are close to or over capacity. We suggest the City track which segments cross it each year, after new counts come in. Right now only Lindsey St, Berry Rd to Jenkins Ave, is over 1.0 (V/C 1.06).",
+  },
+  {
+    question: "Why does one segment rank above another?",
+    topic: "Rankings",
+    keywords:
+      /rank(s|ed)? (above|below|higher|lower|ahead)|why is .* (above|ahead|higher)/i,
+    answer:
+      "Each segment’s combined score is its V/C rank plus its collision rank in that ward; the lower score ranks higher. Ask about two segments by name, for example “Why does Robinson St segment 5 rank above Lindsey St segment 3 in Ward 4?”, and I’ll show both ranks and scores side by side.",
+  },
+  {
     question: "Why is a road in two wards’ lists?",
     topic: "Rankings",
     keywords:
@@ -62,6 +77,29 @@ export const faqs: Faq[] = [
     source: "ACOG roadway capacity guidelines",
   },
   {
+    question: "Why do crashes happen on a road?",
+    topic: "Data",
+    keywords:
+      /\b(why|cause[sd]?|causing|reason|because|due to)\b.*\b(crash|collision|accident)|\b(crash|collision|accident)e?s?\b.*\b(cause[sd]?|reason|why|speed|speeding|drunk|alcohol|distract|weather|behavior|behaviour)\b/i,
+    answer:
+      "The City asked us not to analyze or guess the cause of crashes, so the app never says why they happen. It shows where and how many crashes were recorded: by segment, ward and year, and at an intersection or along the road (Menu → Crash data).",
+  },
+  {
+    question: "How severe were the crashes?",
+    topic: "Data",
+    keywords: /sever|fatal|injur|death|died|killed|serious|minor crash/i,
+    answer:
+      "The app doesn’t analyze crash severity, as the City asked. Every crash counts the same in the collision totals and rankings.",
+  },
+  {
+    question: "What data is missing?",
+    topic: "Data",
+    keywords:
+      /missing|gap|limit|weak|uncounted|no count|strength|how (good|reliable)/i,
+    answer:
+      "The biggest gaps: 242 segments have no usable traffic count, so they can’t be ranked; 532 crash records had no usable location; and the City records traffic counts as text (for example “NB 2,009vpd - 55mph / SB 1,889vpd”), which has to be read carefully. Strengths: 24 ranked lists (3 lists in each of 8 wards), a repeatable tool, and lane counts checked by the team. See Menu → What’s strong / what’s missing.",
+  },
+  {
     question: "Which traffic count is used?",
     topic: "Data",
     keywords:
@@ -75,7 +113,7 @@ export const faqs: Faq[] = [
     keywords:
       /which years|years? of (crash|collision)|2016|2026|how (old|recent)|date range/i,
     answer:
-      "The bundled official results cover 2016 to 2026. Collision totals count crashes per segment.",
+      "Police crash records from January 1, 2016 to August 11, 2026 (2026 is a partial year). Duplicates, parking-lot crashes and crashes with no usable location are removed first. An intersection crash counts for both roads that meet there.",
   },
   {
     question: "Where does the data come from?",
@@ -83,7 +121,7 @@ export const faqs: Faq[] = [
     keywords:
       /where.*(data|come from)|source|city data|files? (are|is) (included|bundled)/i,
     answer:
-      "The app ships with the official 2026 results from the team’s Excel tool, including the rankings table, road segments, City Council ward boundaries and recorded crash locations. To update them, import a new results file from Menu.",
+      "City traffic counts (FY19 to FY26, collected by ACOG), City police crash records (2016 to 2026), the ACOG capacity table, City street centerlines with lanes, City Council ward boundaries and the team’s aerial and Street View lane checks. Menu → Sources lists each one. The app ships with the official 2026 results from the team’s Excel tool.",
   },
   {
     question: "Is my data sent anywhere?",
@@ -159,8 +197,9 @@ export const faqs: Faq[] = [
   {
     question: "Does the app recommend projects?",
     topic: "Using the app",
-    keywords: /recommend|fix|cost|project|should we|budget/i,
+    keywords:
+      /recommend|suggest|fix|cost|project|should (we|the city)|budget|fund|prefer|build|construct|widen|repair|improve/i,
     answer:
-      "No. Norman Flow only produces ranked lists of road segments for each ward. It never recommends projects, costs or fixes; those decisions stay with City staff.",
+      "No. Norman Flow ranks and explains; it never recommends road projects, construction or fixes, and doesn’t say which road to fund. Those decisions belong to the City. Our only recommendations: review the top-ranked segments first, re-count traffic where it matters (including roads with no count), track a yearly watch line at V/C 0.90, and improve data quality at the source.",
   },
 ];

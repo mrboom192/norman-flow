@@ -15,6 +15,11 @@ export type DataPage = {
   keyNumbers: { label: string; stat: StatId }[];
   /** Bundled files by name; "acog-pdf" is the ACOG capacity PDF. */
   files: string[];
+  /** A related "About this analysis" page. */
+  more?: {
+    label: string;
+    href: "/about/crashes" | "/about/score" | "/about/sources";
+  };
 };
 
 export const dataPages: DataPage[] = [
@@ -98,18 +103,24 @@ export const dataPages: DataPage[] = [
       stat: "collisionsOnRanked",
       label: "Collisions on ranked segments",
     },
-    whatItIs: "Reported crashes on Norman’s roads.",
-    whereFrom: "City of Norman police crash records.",
+    whatItIs:
+      "Crashes reported to Norman police from January 1, 2016 to August 11, 2026.",
+    whereFrom: "City of Norman police crash records (23,595 records).",
     howUsed: [
-      "Private-property crashes and duplicates are removed. Each crash is placed at its reported intersection, moved by the reported distance and direction. Intersection crashes count for every segment that meets there.",
+      "Duplicates, parking-lot crashes and crashes with no usable location are removed first. Each crash is then placed on a road segment: a crash at an intersection counts for both roads that meet there, and a crash some distance from an intersection is moved along its own street.",
+      "The app doesn’t analyze crash causes or severity, as the City asked.",
     ],
     keyNumbers: [
-      { label: "Placed crashes", stat: "crashPoints" },
-      { label: "On study segments", stat: "crashPointsOnSegments" },
+      { label: "Crashes with a usable location", stat: "crashPoints" },
+      { label: "Placed on a road segment", stat: "crashPointsOnSegments" },
       { label: "Years", stat: "crashYears" },
       { label: "Collisions on ranked segments", stat: "collisionsOnRanked" },
     ],
     files: ["norman_crash_points.geojson"],
+    more: {
+      label: "See crash data by segment, ward and year",
+      href: "/about/crashes",
+    },
   },
   {
     id: "capacity",
@@ -126,5 +137,6 @@ export const dataPages: DataPage[] = [
       { label: "Ranked segments over capacity", stat: "overCapacity" },
     ],
     files: ["acog-pdf"],
+    more: { label: "How a score is calculated", href: "/about/score" },
   },
 ];

@@ -20,6 +20,14 @@ import { useTheme } from "../theme";
 
 // Stack routes that slide in from the side; the rest open as modals from below.
 const pushRoutes = new Set(["search", "layers"]);
+// "About this analysis" pages, opened from Menu.
+const aboutRoutes = [
+  "about/score",
+  "about/crashes",
+  "about/strengths",
+  "about/sources",
+  "about/timeline",
+];
 export default function Layout() {
   const desktop = useDesktopLayout();
   const [fonts, error] = useFonts({
@@ -118,6 +126,13 @@ export default function Layout() {
               options={{ presentation: "modal" }}
             />
             <Stack.Screen name="videos" options={{ presentation: "modal" }} />
+            {aboutRoutes.map((name) => (
+              <Stack.Screen
+                key={name}
+                name={name}
+                options={{ presentation: "modal" }}
+              />
+            ))}
           </Stack>
           <CoachTour />
         </View>

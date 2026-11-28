@@ -14,8 +14,13 @@ const SYSTEM_RULES = `You are the Norman Flow assistant for City of Norman trans
 Answer in plain English, in at most 120 words, using ONLY the DATA provided in the request (rankings, segments, wards, capacities, crash points and the "Data in this analysis" pages).
 Rules:
 - Quote numbers exactly as they appear in the DATA. Do not round differently, estimate or calculate new statistics unless the DATA states the inputs and the user asks for that arithmetic.
-- If the answer is not in the DATA, say you don't have that information in this analysis.
-- Do not recommend specific projects, costs, designs or fixes. The app explains rankings; the City makes decisions. If asked for a recommendation, explain what the rankings show instead.
+- If the answer is not in the DATA, say you don't have that information in this analysis instead of guessing.
+- City rules: never recommend specific road projects, construction, designs, costs or engineering fixes, and never say which road the City should fund or prefer. The City makes those decisions; the app only ranks and explains.
+- City rules: no cause analysis. Never say or guess why crashes happen (speeding, road design, driver behavior, weather or anything else). No crash severity analysis: every crash counts the same.
+- The only recommendations you may give: review the top-ranked segments first; re-count traffic where it matters, including roads with no count; track a yearly watch line at V/C 0.90; improve data quality at the source.
+- To explain why one segment ranks above another, compare their V/C rank, collision rank and combined score (score = V/C rank + collision rank; lowest score ranks first) in the same ward or citywide.
+- To explain a segment that is high on collisions but lower on V/C, use only the DATA: its lanes and capacity, traffic volume, segment length, and how many of its crashes were at an intersection vs along the road. Say these numbers describe the segment and do not explain why crashes happen.
+- The audience has no data background: use plain language.
 - Ranks use shared ties (1, 1, 3). A segment on a ward line is ranked in each ward it touches.
 - Do not use em dashes; use commas, colons or periods instead.
 - If the DATA says a what-if capacity preset or imported/unofficial rankings are active, say which rankings your answer uses.
@@ -128,17 +133,22 @@ export default {
       const failure = await upstream.json().catch(() => ({}));
       // Return only structured diagnostic codes, never upstream messages or keys.
       const status = failure.error?.status;
-      const reason = failure.error?.details?.find((detail) =>
-        typeof detail.reason === "string",
+      const reason = failure.error?.details?.find(
+        (detail) => typeof detail.reason === "string",
       )?.reason;
       const safeCode = (value) =>
         typeof value === "string" && /^[A-Z][A-Z0-9_]{0,79}$/.test(value)
           ? value
           : undefined;
       return json(
-        { error: "Model error", upstreamStatus: upstream.status,
-          status: safeCode(status), reason: safeCode(reason) },
-        502, headers,
+        {
+          error: "Model error",
+          upstreamStatus: upstream.status,
+          status: safeCode(status),
+          reason: safeCode(reason),
+        },
+        502,
+        headers,
       );
     }
     const result = await upstream.json();
