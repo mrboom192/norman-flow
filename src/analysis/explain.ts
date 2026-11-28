@@ -135,10 +135,16 @@ export function compareSegments(
     const vcBetter = first.vcRank! < second.vcRank!;
     const collBetter = first.collisionRank! < second.collisionRank!;
     const gap = second.combinedScore! - first.combinedScore!;
+    const vcSame = first.vcRank === second.vcRank;
+    const collSame = first.collisionRank === second.collisionRank;
     const why =
       vcBetter && collBetter
         ? "it ranks higher on both V/C and collisions"
-        : vcBetter
+        : vcBetter && collSame
+          ? "its V/C rank is better and their collision ranks are the same"
+          : collBetter && vcSame
+            ? "its collision rank is better and their V/C ranks are the same"
+            : vcBetter
           ? `its V/C rank is ${second.vcRank! - first.vcRank!} places better, which outweighs its collision rank being ${first.collisionRank! - second.collisionRank!} places worse`
           : collBetter
             ? `its collision rank is ${second.collisionRank! - first.collisionRank!} places better, which outweighs its V/C rank being ${first.vcRank! - second.vcRank!} places worse`

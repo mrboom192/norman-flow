@@ -50,7 +50,7 @@ export const faqs: Faq[] = [
   {
     question: "What is the watch line?",
     topic: "Rankings",
-    keywords: /watch ?line|0?\.90?\b/i,
+    keywords: /watch ?line|(?:^|[^\d.])0?\.90?(?!\d)/i,
     answer:
       "The watch line is V/C 0.90. Segments at or above it are close to or over capacity. We suggest the City track which segments cross it each year, after new counts come in. Right now only Lindsey St, Berry Rd to Jenkins Ave, is over 1.0 (V/C 1.06).",
   },

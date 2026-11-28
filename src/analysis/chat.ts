@@ -111,7 +111,8 @@ export function answerQuestion(
   }
 
   // Watch line: V/C 0.90 and above.
-  if (results && /watch\s*line|0?\.9\b|0?\.90\b/i.test(question)) {
+  // Only "0.9"/"0.90"/".9" on its own, not "2.9" or "0.95".
+  if (results && /watch\s*line|(?:^|[^\d.])0?\.90?(?!\d)/i.test(question)) {
     const rows = rankScope(results, "city")!
       .vc.filter((s) => (s.vc ?? 0) >= 0.9)
       .map((s) => `${segmentLabel(s)}: V/C ${s.vc!.toFixed(2)}`);
@@ -121,7 +122,13 @@ export function answerQuestion(
   }
 
   const ward = question.match(/ward\s*([1-8])/i);
-  if (ward && /top|#?1|first|highest/i.test(question.replace(ward[0], ""))) {
+  // "#1", "number 1", "top", "first": not any "1" (e.g. "more than 100").
+  if (
+    ward &&
+    /\b(?:top|first|1st|highest|number one)\b|#\s*1(?!\d)|\b(?:number|no\.?|rank(?:ed)?)\s*1(?!\d)/i.test(
+      question.replace(ward[0], ""),
+    )
+  ) {
     const row = results?.wards[Number(ward[1])].combined[0];
     return {
       text: row
@@ -132,9 +139,17 @@ export function answerQuestion(
   if (/collision|crash/i.test(question) && /segment\s*\d+/i.test(question)) {
     const index = Number(question.match(/segment\s*(\d+)/i)?.[1]);
     const normalized = normalizeRoad(question);
-    const s = results?.segments.find(
-      (s) => s.index === index && normalized.includes(normalizeRoad(s.road)),
-    );
+    // Prefer the segment parser (handles NE/SE pairs and SH-9); otherwise the
+    // longest road name in the question, so "W Robinson St" beats "Robinson St".
+    const mentioned = mentions.segments[0];
+    const s =
+      (mentioned && results?.segments.find((x) => x.id === mentioned.id)) ||
+      results?.segments
+        .filter(
+          (s) =>
+            s.index === index && normalized.includes(normalizeRoad(s.road)),
+        )
+        .sort((a, b) => b.road.length - a.road.length)[0];
     return {
       text:
         s?.collisions === null
