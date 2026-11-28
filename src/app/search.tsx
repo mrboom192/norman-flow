@@ -1,3 +1,4 @@
+import { displayRoad } from "../analysis/roads";
 import { visibleCrashPoints } from "../analysis/crashMap";
 import type { SegmentResult } from "../analysis/types";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -192,6 +193,7 @@ export default function SearchScreen() {
     return searchable.filter(
       (segment) =>
         segment.road.toLowerCase().includes(term) ||
+        displayRoad(segment.road).toLowerCase().includes(term) ||
         (ward && segment.wards.includes(Number(ward[1]))),
     );
   }, [searchable, query]);
@@ -484,7 +486,7 @@ export default function SearchScreen() {
         <Pressable
           onPress={() => setSheet("roads")}
           accessibilityRole="button"
-          accessibilityLabel={`View ${selected.road} details`}
+          accessibilityLabel={`View ${displayRoad(selected.road)} details`}
           style={({ pressed }) => ({
             flexDirection: "row",
             alignItems: "center",
@@ -505,7 +507,7 @@ export default function SearchScreen() {
           />
           <View style={{ flex: 1 }}>
             <T heading size={16} numberOfLines={1}>
-              {selected.road}
+              {displayRoad(selected.road)}
             </T>
             <T muted size={11}>
               {[
@@ -556,7 +558,7 @@ export default function SearchScreen() {
       <CollapsibleCard
         open={cardExpanded}
         onOpen={() => setCardOpen(true)}
-        label={selected ? selected.road : "Map details"}
+        label={selected ? displayRoad(selected.road) : "Map details"}
         selected={Boolean(selected)}
       >
         {summaryBody}
@@ -570,7 +572,9 @@ export default function SearchScreen() {
         ? "Filter the map"
         : sheet === "layers"
           ? "Data layers"
-          : (selected?.road ?? "Road segments");
+          : selected
+            ? displayRoad(selected.road)
+            : "Road segments";
   const panel =
     sheet === "basemap" ? (
       <BasemapSettings
@@ -720,7 +724,7 @@ export default function SearchScreen() {
                 key={s.id}
                 onPress={() => state.set({ selected: s.id })}
                 accessibilityRole="button"
-                accessibilityLabel={`${s.road}, segment ${s.index} of ${s.of}`}
+                accessibilityLabel={`${displayRoad(s.road)}, segment ${s.index} of ${s.of}`}
                 style={({ pressed }) => ({
                   minHeight: 60,
                   flexDirection: "row",
@@ -745,7 +749,7 @@ export default function SearchScreen() {
                     style={{ fontFamily: fonts.bold }}
                     numberOfLines={1}
                   >
-                    {s.road}
+                    {displayRoad(s.road)}
                   </T>
                   <T muted size={12}>
                     Segment {s.index} of {s.of} · {wardLabel(s)} ·{" "}

@@ -1,3 +1,4 @@
+import { displayRoad } from "../analysis/roads";
 import { Clock3, MapPin, Search, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -74,7 +75,7 @@ export function RoadSearch({
   }, [open]);
 
   const names = useMemo(
-    () => [...new Set(segments.map((s) => s.road))].sort(),
+    () => [...new Set(segments.map((s) => displayRoad(s.road)))].sort(),
     [segments],
   );
   const term = draft.trim().toLowerCase();

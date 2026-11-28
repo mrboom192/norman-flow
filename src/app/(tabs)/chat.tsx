@@ -23,10 +23,14 @@ import {
 import { buildChatContext } from "../../analysis/chatContext";
 import {
   computeCrashStats,
-  crashLocationsMatch,
+  policeLocationSplit,
 } from "../../analysis/crashStats";
 import { collisionHeavySegments } from "../../analysis/explain";
-import { crashLocations } from "../../config/crashLocations";
+import {
+  displayRoad,
+  prettifyRoadNames,
+  segmentNames,
+} from "../../analysis/roads";
 import { askChat } from "../../services/aiChat";
 import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
@@ -43,13 +47,7 @@ type Message = {
   /** "How I got this": files, fields or pages the AI answer used. */
   sources?: string[];
 };
-/** "LINDSEY ST" -> "Lindsey St" for suggested questions. */
-const titleRoad = (road: string) =>
-  road
-    .toLowerCase()
-    .replace(/\b([a-z])/g, (m) => m.toUpperCase())
-    .replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, (_, d, x) => d + x.toLowerCase())
-    .replace(/\b(Ne|Nw|Se|Sw)\b/g, (m) => m.toUpperCase());
+const titleRoad = displayRoad;
 
 const greeting: Message = {
   role: "bot",
@@ -80,7 +78,7 @@ export default function Chat() {
       computeCrashStats(
         inputs,
         results,
-        crashLocationsMatch(files, crashLocations) ? crashLocations : undefined,
+        policeLocationSplit(files),
       ),
     [files, inputs, results],
   );
@@ -98,9 +96,7 @@ export default function Chat() {
       ...(heavy
         ? [`Why is ${name(heavy)} high on collisions but lower on V/C?`]
         : []),
-      ...(top
-        ? [`How many collisions on ${top.road} segment ${top.index}?`]
-        : []),
+      ...(top ? [`How many collisions on ${name(top)}?`] : []),
     ];
   }, [results, ward]);
   const asked = new Set(
@@ -124,7 +120,7 @@ export default function Chat() {
       question,
       history,
       results,
-      data: { inputs, crashes },
+      data: { inputs },
       context: buildChatContext({
         inputs,
         results,
@@ -137,7 +133,8 @@ export default function Chat() {
       ...m,
       {
         role: "bot",
-        text: answer.text,
+        // Show the City's all-caps names in title case, and SH-9.
+        text: prettifyRoadNames(answer.text, segmentNames(inputs.segments)),
         source: answer.source,
         sources: answer.sources,
       },

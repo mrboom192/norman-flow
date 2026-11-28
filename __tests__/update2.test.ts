@@ -158,9 +158,9 @@ it("D3: a custom preset changes only V/C-based ranks, and Back to official resto
 
   const banner = describeDataset(whatIf, base, useFlow.getState().settings);
   expect(banner.whatIf).toBe(
-    "What-if view: capacities from “Two-lane test”. These are not the official rankings.",
+    "What-if view: capacities from “Two-lane test”. Our baseline rankings are available separately.",
   );
-  expect(banner.fileTag).toBe("Official-2026-WhatIf-Two-lane-test");
+  expect(banner.fileTag).toBe("Our-2026-WhatIf-Two-lane-test");
 
   useFlow.getState().applyPreset(officialPresetId);
   const back = useFlow.getState().results!;
@@ -184,7 +184,7 @@ it("D3: a custom preset changes only V/C-based ranks, and Back to official resto
 it("D4: the official preset can't be saved over", () => {
   expect(() =>
     useFlow.getState().savePreset({ ...officialPreset, name: "Changed" }),
-  ).toThrow(/official preset can't be changed/);
+  ).toThrow(/default ACOG preset can't be changed/);
   expect(useFlow.getState().capacityPresets).toEqual([]);
 });
 
@@ -206,7 +206,7 @@ it("Reset map removes added data and presets in use, returns to official, and ke
 
 it("D7: dataset says official by default and new rankings after an import", async () => {
   expect(describeDataset(official, base, official.settings).viewing).toBe(
-    "Viewing base data (official 2026 results).",
+    "Our team’s results · City data through FY26",
   );
   const upload = await parseFile({
     name: "norman_flow_rankings 2027.csv",

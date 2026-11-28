@@ -144,13 +144,13 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/import",
       target: "import-files",
       title: "Import and review new results",
-      body: "Choose a rankings CSV from the Norman Flow Excel tool or Colab notebook. Add updated map layers if needed, review the changes, then confirm. Use Advanced only for unofficial raw-data runs.",
+      body: "Choose a rankings CSV from the Norman Flow Excel tool or Colab notebook. Add updated map layers if needed, review the changes, then confirm. Use Advanced only to calculate from raw data in the app.",
     },
     {
       route: "/diagnostics",
       target: "diagnostics-review",
       title: "Review an analysis run",
-      body: "Analysis review reports matched records, unmatched records and lane checks for raw-data runs. The official results CSV already supplies segment totals.",
+      body: "Analysis review reports matched records, unmatched records and lane checks for raw-data runs. Our results CSV already supplies segment totals.",
     },
     {
       route: "/menu",

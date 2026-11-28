@@ -129,7 +129,7 @@ export async function exportWorkbook(
       ...(datasetHeader ? [["Dataset", datasetHeader]] : []),
       [
         "Capacity preset",
-        result.settings.capacityPreset?.name ?? "ACOG 2025 LOS E (official)",
+        result.settings.capacityPreset?.name ?? "ACOG 2025 LOS E (default)",
       ],
       ["Input files", result.sources.join("; ")],
       ["Match distance (meters)", result.settings.matchDistance],

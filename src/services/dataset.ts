@@ -10,7 +10,7 @@ export type Dataset = {
   viewing: string;
   /** Set when a custom capacity preset is active. */
   whatIf?: string;
-  /** Short tag for export file names, e.g. "Official-2026". */
+  /** Short tag for export file names, e.g. "Our-2026". */
   fileTag: string;
   /** One-line description for export headers. */
   header: string;
@@ -23,7 +23,7 @@ export function describeDataset(
 ): Dataset {
   const preset = settings?.capacityPreset;
   const whatIf = preset
-    ? `What-if view: capacities from “${preset.name}”. These are not the official rankings.`
+    ? `What-if view: capacities from “${preset.name}”. Our baseline rankings are available separately.`
     : undefined;
   const presetTag = preset
     ? `-WhatIf-${preset.name.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "")}`
@@ -50,7 +50,7 @@ export function describeDataset(
     : raw
       ? {
           kind: "unofficial",
-          viewing: `Viewing base data plus your uploaded data, recalculated in the app (unofficial): ${names}${added}.`,
+          viewing: `Viewing base data plus your uploaded data, recalculated in the app: ${names}${added}.`,
         }
       : uploads.length
         ? {
@@ -61,26 +61,29 @@ export function describeDataset(
           ? {
               kind: "unofficial",
               viewing:
-                "Viewing base data with changed analysis settings (unofficial).",
+                "Viewing base data with changed in-app analysis settings.",
             }
           : {
               kind: "official",
-              viewing: "Viewing base data (official 2026 results).",
+              // These are the team's results, not official City results.
+              viewing: "Our team’s results · City data through FY26",
             };
   const tag =
     base.kind === "official"
-      ? "Official-2026"
+      ? "Our-2026"
       : base.kind === "imported"
         ? "Imported"
-        : "Unofficial";
+        : "In-App";
   return {
     ...base,
     whatIf,
     fileTag: tag + presetTag,
     // Under a what-if preset the rankings aren't official, only the file is.
     header: [
-      whatIf && base.kind === "official"
-        ? "Dataset: base data (official 2026 results file)."
+      base.kind === "official"
+        ? whatIf
+          ? "Dataset: our team’s results file (City data through FY26)."
+          : "Dataset: our team’s results (City data through FY26)."
         : base.viewing.replace(/^Viewing /, "Dataset: "),
       whatIf,
     ]

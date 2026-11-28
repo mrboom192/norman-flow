@@ -109,6 +109,8 @@ it("sorts ranking metrics in both directions for a ward and citywide", async () 
     await fireEvent.press(screen.getByRole("button", { name: control }));
     await fireEvent.press(screen.getByRole("button", { name: option }));
   };
+  // The page opens on Collisions; Combined score sorting needs the Combined tab.
+  await fireEvent.press(screen.getByRole("tab", { name: "Combined" }));
   await choose("Sort by Final rank", "Combined score");
   expect(firstRank()).toMatch(/^Rank 1: First Road/);
   await choose("Sort order: Lowest to highest", "Highest to lowest");

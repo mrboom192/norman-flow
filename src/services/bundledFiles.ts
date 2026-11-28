@@ -8,6 +8,10 @@ export type BundledFile = {
   label: string;
   module: number;
   mimeType: string;
+  /** Button text; defaults to "Open <label>". */
+  buttonLabel?: string;
+  /** Extra steps shown in the "Open file" sheet. */
+  howTo?: string;
 };
 
 /** The ACOG capacity table, a scanned fax (the typed values match it). */
@@ -18,6 +22,47 @@ export const acogPdf: BundledFile = {
   mimeType: "application/pdf",
 };
 
+/**
+ * The finished segment map for Google Earth and Google My Maps: all 383
+ * segments plus the 8 council wards. Download only. It lives outside
+ * assets/data/base so startup never reads it as analysis input.
+ */
+export const finalSegmentsKmz: BundledFile = {
+  name: "Final_Segments.kmz",
+  label: "Final_Segments.kmz",
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro needs a literal asset reference; Expo's lint only allows common asset types.
+  module: require("../../assets/data/downloads/Final_Segments.kmz"),
+  mimeType: "application/vnd.google-earth.kmz",
+  buttonLabel: "Download segments for Google Earth or My Maps",
+  howTo:
+    "Google Earth: open the file, or drag it onto earth.google.com. Google My Maps: create a map, choose Import, then pick this file.",
+};
+/**
+ * The City's original traffic count files, one per fiscal year, exactly as
+ * received (502 count rows in all). Download only, like the KMZ: in
+ * assets/data/base they would be parsed as raw traffic input.
+ */
+const xlsxType =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const countFile = (year: string, rows: number, module: number) => ({
+  name: `ACOG FY${year}.xlsx`,
+  label: `ACOG FY${year}.xlsx`,
+  module,
+  mimeType: xlsxType,
+  buttonLabel: `Download ACOG FY${year}.xlsx`,
+  howTo: `The City’s FY${year} traffic counts as received: ${rows} count rows. Fiscal years run July 1 to June 30.`,
+});
+/* eslint-disable @typescript-eslint/no-require-imports -- Metro needs literal asset references. */
+export const cityCountFiles: BundledFile[] = [
+  countFile("19", 100, require("../../assets/data/downloads/ACOG FY19.xlsx")),
+  countFile("21", 100, require("../../assets/data/downloads/ACOG FY21.xlsx")),
+  countFile("23", 100, require("../../assets/data/downloads/ACOG FY23.xlsx")),
+  countFile("25", 101, require("../../assets/data/downloads/ACOG FY25.xlsx")),
+  countFile("26", 101, require("../../assets/data/downloads/ACOG FY26.xlsx")),
+];
+/* eslint-enable @typescript-eslint/no-require-imports */
+const downloadOnly = [finalSegmentsKmz, ...cityCountFiles];
+
 const mimeTypes: Record<string, string> = {
   csv: "text/csv",
   geojson: "application/geo+json",
@@ -27,6 +72,8 @@ const mimeTypes: Record<string, string> = {
 
 /** A bundled base data file by name, if this build includes it. */
 export function bundledDataFile(name: string): BundledFile | undefined {
+  const download = downloadOnly.find((f) => f.name === name);
+  if (download) return download;
   const asset = baseAssets.find((a) => a.name === name);
   if (!asset) return undefined;
   return {
@@ -39,11 +86,41 @@ export function bundledDataFile(name: string): BundledFile | undefined {
   };
 }
 
-/** Open (web: new tab) or share/save (native) a file bundled with the app. */
+// iOS uses these to list the apps that can open each file type.
+const utis: Record<string, string> = {
+  csv: "public.comma-separated-values-text",
+  geojson: "public.json",
+  kmz: "com.google.earth.kmz",
+  pdf: "com.adobe.pdf",
+};
+const extension = (file: BundledFile) =>
+  file.name.split(".").pop()!.toLowerCase();
+
+/** Apps people can open each kind of file with, for the "Open in…" sheet. */
+export function suggestedApps(file: BundledFile) {
+  switch (extension(file)) {
+    case "csv":
+    case "xlsx":
+      return "Excel, Numbers or Google Sheets";
+    case "geojson":
+      return "a text editor (Notepad, TextEdit) or a map app (Google Earth, QGIS)";
+    case "pdf":
+      return "a PDF viewer (Preview, Acrobat, Files)";
+    case "kmz":
+      return "Google Earth or Google My Maps";
+    default:
+      return "any app that opens this file type";
+  }
+}
+
+/**
+ * Native: hands the file to the system "Open in…" share sheet (Excel, Numbers,
+ * Files, Notes…). Web uses the sheet in components/OpenFileButton instead.
+ */
 export async function openBundledFile(file: BundledFile) {
   const asset = Asset.fromModule(file.module);
   if (Platform.OS === "web") {
-    window.open(asset.uri, "_blank", "noopener");
+    viewBundledFile(file);
     return;
   }
   await asset.downloadAsync();
@@ -52,6 +129,60 @@ export async function openBundledFile(file: BundledFile) {
     throw new Error("Opening files is unavailable on this device.");
   await Sharing.shareAsync(asset.localUri, {
     mimeType: file.mimeType,
-    dialogTitle: file.label,
+    UTI: utis[extension(file)],
+    dialogTitle: `Open ${file.label} in…`,
   });
+}
+
+/** Web: the bundled file as a File, ready to share or download. */
+export async function loadBundledFile(file: BundledFile) {
+  const response = await fetch(Asset.fromModule(file.module).uri);
+  if (!response.ok) throw new Error("The bundled file is unavailable.");
+  const blob = await response.blob();
+  return new File([blob], file.name, { type: file.mimeType });
+}
+
+/** Web: whether the device's share sheet can take this file (phones, the installed app, some desktops). */
+export function canShareFile(file: File) {
+  try {
+    return (
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function" &&
+      Boolean(navigator.canShare?.({ files: [file] }))
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Web: opens the device's share sheet, where people pick Excel, Numbers,
+ * Files and so on. Resolves false if they closed it without choosing.
+ */
+export async function shareFile(file: File, title: string) {
+  try {
+    await navigator.share({ files: [file], title });
+    return true;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError")
+      return false;
+    throw error;
+  }
+}
+
+/** Web: saves the file; the browser then opens it with the default app on request. */
+export function downloadFile(file: File) {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Web: shows the raw file in a new browser tab. */
+export function viewBundledFile(file: BundledFile) {
+  window.open(Asset.fromModule(file.module).uri, "_blank", "noopener");
 }

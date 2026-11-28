@@ -26,7 +26,7 @@ import {
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import { useDesktopLayout } from "../../components/desktopLayout";
-import { OfficialNote } from "../../components/OfficialNote";
+import { OfficialNote, ourResultsTitle } from "../../components/OfficialNote";
 import { CapacityPresets } from "../../components/CapacityPresets";
 import {
   ResetAliasesButton,
@@ -104,7 +104,7 @@ export default function Menu() {
   ).length;
   const overrideCount = Object.keys(state.settings.laneOverrides).length;
   const mapWasReset = () =>
-    setStatus("Map reset. Only the official 2026 base data remains.");
+    setStatus("Map reset. Only our 2026 base data remains.");
 
   return (
     <View style={{ flex: 1 }}>
@@ -145,7 +145,7 @@ export default function Menu() {
                 icon={FolderOpen}
               >
                 <View style={{ marginBottom: 10 }}>
-                  <OfficialNote />
+                  <OfficialNote title={ourResultsTitle} />
                 </View>
                 {!desktop && (
                   <View style={{ gap: 6, marginBottom: 12 }}>
@@ -172,12 +172,12 @@ export default function Menu() {
                 />
                 <MenuRow
                   icon={ShieldCheck}
-                  title="Restore official 2026 results"
+                  title="Restore our 2026 results"
                   subtitle="Reload the bundled results and clear uploads"
                   onPress={() => {
                     state.restoreOfficial();
                     setStatus(
-                      "Official 2026 results restored. Undo last analysis run brings back your previous data.",
+                      "Our 2026 results restored. Undo last analysis run brings back your previous data.",
                     );
                   }}
                 />

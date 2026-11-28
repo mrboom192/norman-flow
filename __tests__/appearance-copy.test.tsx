@@ -97,7 +97,7 @@ const upload = (name: string, data = emptyInputs()): DatasetFile => ({
 
 it("banner says base data, or base data plus uploads for any uploaded file", () => {
   expect(describeDataset(results, []).viewing).toBe(
-    "Viewing base data (official 2026 results).",
+    "Our team’s results · City data through FY26",
   );
   const crashes = describeDataset(results, [upload("crashes.geojson")]);
   expect(crashes.kind).toBe("imported");
@@ -111,5 +111,5 @@ it("banner says base data, or base data plus uploads for any uploaded file", () 
     upload("counts.xlsx", { ...emptyInputs(), traffic: [{} as never] }),
   ]);
   expect(raw.kind).toBe("unofficial");
-  expect(raw.viewing).toMatch(/recalculated in the app \(unofficial\)/);
+  expect(raw.viewing).toMatch(/recalculated in the app/);
 });

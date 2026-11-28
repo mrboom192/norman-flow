@@ -1,3 +1,4 @@
+import { displayRoad } from "../analysis/roads";
 import { useShallow } from "zustand/react/shallow";
 import { defaultLayerStyle, type MapLayer } from "../analysis/mapLayers";
 import { withAlpha } from "../theme/palette";
@@ -432,7 +433,7 @@ export function RoadMap({
               longitude: marker.point[1],
             }}
             title={marker.title}
-            description={marker.road}
+            description={displayRoad(marker.road)}
             zIndex={10}
             tracksViewChanges={false}
             onPress={() => select(marker.id)}

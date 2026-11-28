@@ -1,17 +1,14 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { ArrowRight, FileText, X } from "lucide-react-native";
-import { useMemo, useRef, useState } from "react";
+import { ArrowRight, X } from "lucide-react-native";
+import { useMemo, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { computeStats } from "../../analysis/dataStats";
 import { Button, IconButton, Row, Screen, T } from "../../components/ui";
 import { useTourTarget } from "../../components/tourTargets";
 import { dataPages } from "../../config/dataPages";
-import {
-  acogPdf,
-  bundledDataFile,
-  openBundledFile,
-} from "../../services/bundledFiles";
+import { OpenFileButton } from "../../components/OpenFileButton";
+import { acogPdf, bundledDataFile } from "../../services/bundledFiles";
 import { combine, useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 
@@ -24,8 +21,7 @@ export default function DataPage() {
   const c = useTheme(),
     { topic } = useLocalSearchParams<{ topic: string }>(),
     files = useFlow((s) => s.files),
-    results = useFlow((s) => s.results),
-    [message, setMessage] = useState("");
+    results = useFlow((s) => s.results);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const sourceTarget = useTourTarget("data-source", scroll);
   const page = dataPages.find((p) => p.id === topic);
@@ -121,27 +117,32 @@ export default function DataPage() {
           <T heading size={18}>
             Files
           </T>
-          {page.files.map((name) => {
-            const file = name === "acog-pdf" ? acogPdf : bundledDataFile(name);
-            return file ? (
-              <Button
-                key={name}
-                outline
-                icon={FileText}
-                label={`Open ${file.label}`}
-                onPress={() =>
-                  openBundledFile(file).catch((e) =>
-                    setMessage(e instanceof Error ? e.message : String(e)),
-                  )
-                }
-              />
-            ) : (
-              <T key={name} muted size={12}>
-                {name}: not included in this build.
-              </T>
-            );
-          })}
-          {!!message && <T size={12}>{message}</T>}
+          {(page.fileGroups ?? [{ title: "", files: page.files }]).map(
+            (group) => (
+              <View key={group.title || "files"} style={{ gap: 8 }}>
+                {!!group.title && (
+                  <T
+                    muted
+                    size={13}
+                    style={{ fontFamily: fonts.bold, marginTop: 4 }}
+                  >
+                    {group.title}
+                  </T>
+                )}
+                {group.files.map((name) => {
+                  const file =
+                    name === "acog-pdf" ? acogPdf : bundledDataFile(name);
+                  return file ? (
+                    <OpenFileButton key={name} file={file} />
+                  ) : (
+                    <T key={name} muted size={12}>
+                      {name}: not included in this build.
+                    </T>
+                  );
+                })}
+              </View>
+            ),
+          )}
         </View>
       </Screen>
     </SafeAreaView>

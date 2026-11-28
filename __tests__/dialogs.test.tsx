@@ -117,7 +117,7 @@ it("D2: Reset column aliases asks first; Cancel keeps them; Reset clears them", 
 it("D2/D4: capacity editor: official Save is disabled; Reset asks first and restores ACOG values", async () => {
   await render(<CapacityPresets mode="edit" onMode={() => {}} />);
   expect(
-    screen.getByText("The official preset can’t be changed. Use Save as new."),
+    screen.getByText("The default ACOG preset can’t be changed. Use Save as new."),
   ).toBeTruthy();
   expect(
     screen.getByRole("button", { name: "Save" }).props.accessibilityState,
@@ -168,7 +168,7 @@ it("D5: themed buttons follow the selected accent color immediately", async () =
 
 it("D7: the banner says official by default, and offers a way back after an import", async () => {
   await render(<DatasetBanner />);
-  expect(screen.getByText("Viewing base data (official 2026 results).")).toBeTruthy();
+  expect(screen.getByText("Our team’s results · City data through FY26")).toBeTruthy();
   expect(screen.queryByText("Use base data only")).toBeNull();
 
   const restoreOfficial = jest.fn();
@@ -193,7 +193,7 @@ it("D7: the banner says official by default, and offers a way back after an impo
   expect(restoreOfficial).toHaveBeenCalled();
 });
 
-it("the what-if banner offers Back to official", async () => {
+it("the what-if banner offers Back to our rankings", async () => {
   const applyPreset = jest.fn();
   useFlow.setState({
     applyPreset,
@@ -211,9 +211,9 @@ it("the what-if banner offers Back to official", async () => {
   await render(<DatasetBanner />);
   expect(
     screen.getByText(
-      "What-if view: capacities from “Test”. These are not the official rankings.",
+      "What-if view: capacities from “Test”. Our baseline rankings are available separately.",
     ),
   ).toBeTruthy();
-  await fireEvent.press(screen.getByText("Back to official"));
+  await fireEvent.press(screen.getByText("Back to our rankings"));
   expect(applyPreset).toHaveBeenCalledWith(officialPresetId);
 });

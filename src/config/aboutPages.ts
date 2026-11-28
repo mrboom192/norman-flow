@@ -28,7 +28,14 @@ export const sources: Source[] = [
       "How many vehicles pass a count location in a day, in both directions. 502 count rows in all; 93 collector-road rows were left out, as the City asked.",
     usedFor:
       "Each segment uses its highest count across all years. That number divided by the road’s capacity is its V/C.",
-    files: ["norman_flow_rankings.csv"],
+    files: [
+      "ACOG FY19.xlsx",
+      "ACOG FY21.xlsx",
+      "ACOG FY23.xlsx",
+      "ACOG FY25.xlsx",
+      "ACOG FY26.xlsx",
+      "norman_flow_rankings.csv",
+    ],
   },
   {
     id: "crashes",
@@ -60,7 +67,7 @@ export const sources: Source[] = [
     gives: "Street names, number of lanes, one-way streets and speed limits.",
     usedFor:
       "Cutting the 54 main roads into 383 segments of about a mile, setting each segment’s lanes, and telling whether a crash was at an intersection or along the road.",
-    files: ["norman_segments.geojson"],
+    files: ["norman_segments.geojson", "Final_Segments.kmz"],
   },
   {
     id: "wards",

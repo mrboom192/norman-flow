@@ -170,7 +170,6 @@ type State = {
 type SavedState = Pick<
   State,
   | "welcomeSeen"
-  | "ward"
   | "dark"
   | "colorblindMode"
   | "primary"
@@ -293,7 +292,7 @@ export const useFlow = create<State>()(
       savePreset: (preset) => {
         if (preset.id === officialPresetId)
           throw new Error(
-            "The official preset can't be changed. Use Save as new.",
+            "The default ACOG preset can't be changed. Use Save as new.",
           );
         const state = get();
         const capacityPresets = [
@@ -382,6 +381,8 @@ export const useFlow = create<State>()(
           mapLayerOrder: normalizeLayerOrder(saved.mapLayerOrder),
           mapLayersVisible: normalizeLayersVisible(saved.mapLayersVisible),
           mapLayerStyles: normalizeLayerStyles(saved.mapLayerStyles),
+          // Every visit opens Rankings on Ward 1; the ward isn't saved.
+          ward: 1,
           basemap: saved.basemap === "satellite" ? "satellite" : "map",
           primary:
             !saved.primary || saved.primary.toLowerCase() === "#c2255c"
@@ -394,7 +395,6 @@ export const useFlow = create<State>()(
       },
       partialize: (s) => ({
         welcomeSeen: s.welcomeSeen,
-        ward: s.ward,
         dark: s.dark,
         colorblindMode: s.colorblindMode,
         primary: s.primary,

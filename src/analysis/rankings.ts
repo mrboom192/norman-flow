@@ -92,3 +92,29 @@ export function rankSegments(
   ranks(combined, (r) => r.combinedScore!, "combinedRank", true);
   return { vc, collisions, combined };
 }
+
+const tieFields = rankFields;
+/**
+ * Ranks that two or more segments share in each list (competition ranking
+ * gives tied segments the same number). Display only; never changes ranks.
+ */
+export function tiedRanks(
+  lists: Record<RankKind, SegmentResult[]> | undefined,
+): Record<RankKind, Set<number>> {
+  const out = {
+    combined: new Set<number>(),
+    vc: new Set<number>(),
+    collisions: new Set<number>(),
+  };
+  if (!lists) return out;
+  for (const kind of Object.keys(tieFields) as RankKind[]) {
+    const seen = new Set<number>();
+    for (const row of lists[kind] ?? []) {
+      const rank = row[tieFields[kind]];
+      if (rank === undefined) continue;
+      if (seen.has(rank)) out[kind].add(rank);
+      seen.add(rank);
+    }
+  }
+  return out;
+}

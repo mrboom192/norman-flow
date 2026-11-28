@@ -36,10 +36,16 @@ export async function askChat({
   timeoutMs?: number;
   url?: string;
 }): Promise<ChatAnswer> {
-  const basic = (): ChatAnswer => ({
-    ...answerQuestion(question, results, data),
-    mode: "basic",
-  });
+  const basic = (): ChatAnswer => {
+    const previousQuestion = history
+      .slice()
+      .reverse()
+      .find((message) => message.role === "user")?.text;
+    return {
+      ...answerQuestion(question, results, data, previousQuestion),
+      mode: "basic",
+    };
+  };
   if (!url) return basic();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

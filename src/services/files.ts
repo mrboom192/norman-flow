@@ -111,7 +111,7 @@ export async function parseFile(
   else if (/\.(kmz|kml)$/i.test(file.name)) {
     if (!advanced)
       throw new Error(
-        `${file.name} is a raw road file. Import the Excel tool's results (norman_flow_rankings.csv, plus norman_segments.geojson for new roads), or turn on Advanced (unofficial).`,
+        `${file.name} is a raw road file. Import the Excel tool's results (norman_flow_rankings.csv, plus norman_segments.geojson for new roads), or turn on Advanced (calculate in app).`,
       );
     Object.assign(data, await parseKml(file.bytes, file.name, onProgress));
   } else if (/\.(xlsx|xls|csv)$/i.test(file.name)) {
@@ -142,7 +142,7 @@ export async function parseFile(
         );
     } else
       throw new Error(
-        `${file.name} looks like raw traffic data. The official rankings come from the Norman Flow Excel tool: run it with this data, then import the norman_flow_rankings.csv it creates. To recalculate in the app instead, turn on Advanced (unofficial).`,
+        `${file.name} looks like raw traffic data. Our rankings come from the Norman Flow Excel tool: run it with this data, then import the norman_flow_rankings.csv it creates. To recalculate in the app instead, turn on Advanced (calculate in app).`,
       );
   } else
     throw new Error(
@@ -153,7 +153,7 @@ export async function parseFile(
       ? `${data.crashPoints.length.toLocaleString()} crash locations${crashYears(data.crashPoints)}`
       : "",
     data.summaries?.length
-      ? data.summaries.length + " ranked segments (official results)"
+      ? data.summaries.length + " ranked segments (results file)"
       : "",
     data.segments.length
       ? `${data.segments.length.toLocaleString()} segments`

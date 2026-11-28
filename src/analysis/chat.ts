@@ -1,5 +1,4 @@
-import { faqs } from "../config/faq";
-import { computeCrashStats, type CrashStats } from "./crashStats";
+import { faqs, logoFaq } from "../config/faq";
 import {
   collisionHeavySegments,
   comparisonScope,
@@ -10,10 +9,10 @@ import {
   segmentLabel,
 } from "./explain";
 import type { Inputs, Results, Segment } from "./types";
-import { normalizeRoad } from "./roads";
+import { displayRoad, normalizeRoad } from "./roads";
 
 /** Loaded data the rule-based answers can look things up in. */
-export type ChatData = { inputs?: Inputs; crashes?: CrashStats };
+export type ChatData = { inputs?: Inputs };
 
 const compareWords =
   /\b(above|below|ahead|behind|higher|lower|better|worse|before|after|beat|outrank|vs|versus|compare|compared|than|over|under)\b/i;
@@ -44,7 +43,24 @@ export function answerQuestion(
   question: string,
   results: Results | null,
   data: ChatData = {},
+  previousQuestion?: string,
 ): { text: string; source?: string } {
+  if (logoFaq.keywords.test(question)) {
+    const wantsDetail = /\b(?:more|details?|elaborate|in[- ]depth|expand)\b/i.test(
+      question,
+    );
+    return { text: wantsDetail ? logoFaq.detailedAnswer : logoFaq.answer };
+  }
+  if (
+    previousQuestion &&
+    logoFaq.keywords.test(previousQuestion) &&
+    /^(?:(?:can|could|would) you )?(?:tell me more|(?:explain|say) more|more details?|elaborate|expand on (?:it|that))(?: please)?[?!.]*$/i.test(
+      question.trim(),
+    )
+  ) {
+    return { text: logoFaq.detailedAnswer };
+  }
+
   const inputs = data.inputs;
   const segments = inputs?.segments ?? results?.segments ?? [];
   const wardAsked = Number(question.match(/ward\s*([1-8])/i)?.[1]) || undefined;
@@ -62,14 +78,9 @@ export function answerQuestion(
 
   // High on collisions but lower on V/C.
   if (results && isCollisionsVsVc(question)) {
-    const crashes =
-      data.crashes ?? (inputs ? computeCrashStats(inputs, results) : undefined);
-    const row = (s: Segment) =>
-      crashes?.bySegment.find((r) => r.segment.id === s.id);
     if (mentions.segments.length === 1) {
-      const s = mentions.segments[0];
       return {
-        text: explainCollisionsVsVc(results, s, row(s), wardAsked ?? "city"),
+        text: explainCollisionsVsVc(results, mentions.segments[0], wardAsked ?? "city"),
       };
     }
     const examples = collisionHeavySegments(results);
@@ -82,7 +93,7 @@ export function answerQuestion(
           )
           .join(
             "; ",
-          )}. V/C depends on traffic and capacity (lanes); collisions are counted separately, so the two ranks can differ a lot. Ask about one by name, for example “Why is ${segmentLabel(examples[0], false).replace(", segment", " segment")} high on collisions but lower on V/C?”, and I’ll show its lanes, capacity, traffic, length and intersection crashes.`,
+          )}. V/C depends on traffic and capacity (lanes); collisions are counted separately, so the two ranks can differ a lot. Ask about one by name, for example “Why is ${segmentLabel(examples[0], false).replace(", segment", " segment")} high on collisions but lower on V/C?”, and I’ll show its lanes, capacity, traffic, length and crash total.`,
       };
   }
 
@@ -114,7 +125,7 @@ export function answerQuestion(
     const row = results?.wards[Number(ward[1])].combined[0];
     return {
       text: row
-        ? `${row.road}, segment ${row.index} of ${row.of}, is ranked #${row.combinedRank} in Ward ${ward[1]}’s combined list. Score: ${row.combinedScore} (V/C rank ${row.vcRank} + collision rank ${row.collisionRank}).`
+        ? `${displayRoad(row.road)}, segment ${row.index} of ${row.of}, is ranked #${row.combinedRank} in Ward ${ward[1]}’s combined list. Score: ${row.combinedScore} (V/C rank ${row.vcRank} + collision rank ${row.collisionRank}).`
         : `There are no computed combined rankings for Ward ${ward[1]} yet. Import the data to calculate them.`,
     };
   }
@@ -129,7 +140,7 @@ export function answerQuestion(
         s?.collisions === null
           ? "The supplied data has no collision total for that segment."
           : s
-            ? `${s.road}, segment ${s.index}, has ${s.collisions} matched collisions${s.maxVolume === undefined ? " and no matched traffic count; it is excluded from rankings" : ""}.`
+            ? `${displayRoad(s.road)}, segment ${s.index}, has ${s.collisions} matched collisions${s.maxVolume === undefined ? " and no matched traffic count; it is excluded from rankings" : ""}.`
             : "I couldn’t find that road segment in the loaded analysis. Try the full road name and segment number.",
     };
   }
@@ -141,7 +152,7 @@ export function answerQuestion(
     };
   if (/score|combined|rank/i.test(question))
     return {
-      text: "Each ward is ranked separately, and ties share the best rank (1, 1, 3), as in the official Excel tool. The combined score adds the V/C rank and collision rank: the lowest score comes first, and higher V/C breaks a score tie. Only segments with a V/C and at least one matched collision enter the combined list.",
+      text: "Each ward is ranked separately, and ties share the best rank (1, 1, 3), as in our Excel tool. The combined score adds the V/C rank and collision rank: the lowest score comes first, and higher V/C breaks a score tie. Only segments with a V/C and at least one matched collision enter the combined list.",
     };
   return {
     text: "I can’t answer that from the data in this analysis, so I won’t guess. Try one of the suggested questions, ask “What’s #1 in Ward 3?”, ask why one segment ranks above another, or ask for collisions on a named road segment.",

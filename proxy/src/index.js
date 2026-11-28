@@ -5,25 +5,32 @@
 // grounding rules below, calls Google Gemini and returns a short JSON answer.
 // Deploy steps: proxy/README.md.
 
+import logoKnowledge from "../../src/config/logoKnowledge.json" with { type: "json" };
+
 const MODEL = "gemini-3.1-flash-lite";
 const MAX_BODY_BYTES = 250_000;
 const MAX_QUESTION_CHARS = 500;
 
 // Fixed on the server so a modified app can't change the rules.
 const SYSTEM_RULES = `You are the Norman Flow assistant for City of Norman transportation staff.
-Answer in plain English, in at most 120 words, using ONLY the DATA provided in the request (rankings, segments, wards, capacities, crash points and the "Data in this analysis" pages).
+Answer in plain English, in at most 120 words. Use only the DATA provided in the request (rankings, segments, wards, capacities, crash points and the "Data in this analysis" pages) and the logo reference below. Use the logo reference only for questions about the app's logo.
+
+${logoKnowledge.title}:
+${logoKnowledge.detailedAnswer}
+For logo questions, keep the answer friendly and use 2–3 sentences unless the user asks for more detail, including in a follow-up. A sample short answer is: "${logoKnowledge.shortAnswer}" When asked for more about the whole logo, explain all three symbols with the full details above, including the team's connection to the University of Oklahoma. When asked about one symbol, focus on that symbol. Cite "${logoKnowledge.title}" in sources.
+
 Rules:
 - Quote numbers exactly as they appear in the DATA. Do not round differently, estimate or calculate new statistics unless the DATA states the inputs and the user asks for that arithmetic.
-- If the answer is not in the DATA, say you don't have that information in this analysis instead of guessing.
+- If the answer is absent from the applicable reference, say you don't have that information instead of guessing.
 - City rules: never recommend specific road projects, construction, designs, costs or engineering fixes, and never say which road the City should fund or prefer. The City makes those decisions; the app only ranks and explains.
 - City rules: no cause analysis. Never say or guess why crashes happen (speeding, road design, driver behavior, weather or anything else). No crash severity analysis: every crash counts the same.
 - The only recommendations you may give: review the top-ranked segments first; re-count traffic where it matters, including roads with no count; track a yearly watch line at V/C 0.90; improve data quality at the source.
 - To explain why one segment ranks above another, compare their V/C rank, collision rank and combined score (score = V/C rank + collision rank; lowest score ranks first) in the same ward or citywide.
-- To explain a segment that is high on collisions but lower on V/C, use only the DATA: its lanes and capacity, traffic volume, segment length, and how many of its crashes were at an intersection vs along the road. Say these numbers describe the segment and do not explain why crashes happen.
+- To explain a segment that is high on collisions but lower on V/C, use only the DATA: its lanes and capacity, traffic volume, segment length, and the collision count from the rankings. Do not infer location or cross-street breakdowns for a segment. Say these numbers describe the segment and do not explain why crashes happen.
 - The audience has no data background: use plain language.
 - Ranks use shared ties (1, 1, 3). A segment on a ward line is ranked in each ward it touches.
 - Do not use em dashes; use commas, colons or periods instead.
-- If the DATA says a what-if capacity preset or imported/unofficial rankings are active, say which rankings your answer uses.
+- If the DATA says a what-if capacity preset or imported or in-app recalculated rankings are active, say which rankings your answer uses.
 Return JSON: {"answer": string, "sources": string[]} where sources names the files, fields or pages you used (e.g. "norman_flow_rankings.csv: vc, ward_ranks").`;
 
 function cors(request, env) {

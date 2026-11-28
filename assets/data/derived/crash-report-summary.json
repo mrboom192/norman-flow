@@ -1,0 +1,51 @@
+{
+  "crashPointsSha256": "0c365d16f7e14c9dc9a0ea75023b86f5746f2afda45f5f776eede136a1860e06",
+  "intersectionSplit": {
+    "atIntersection": 7108,
+    "alongRoad": 10873,
+    "total": 17981
+  },
+  "citywideReportCount": 23323,
+  "factors": [
+    {
+      "label": "Inattention Other",
+      "value": 2877
+    },
+    {
+      "label": "Improper Act Other Unkn",
+      "value": 2428
+    },
+    {
+      "label": "From Stop Sign",
+      "value": 1577
+    },
+    {
+      "label": "Other Distraction Inside",
+      "value": 1550
+    },
+    {
+      "label": "Changed Lanes Unsafely",
+      "value": 1193
+    },
+    {
+      "label": "Human Element",
+      "value": 1129
+    },
+    {
+      "label": "Incident Report",
+      "value": 1113
+    },
+    {
+      "label": "Private Drive",
+      "value": 874
+    },
+    {
+      "label": "For Traffic Signal",
+      "value": 839
+    },
+    {
+      "label": "Fail to Yield Other",
+      "value": 818
+    }
+  ]
+}

@@ -107,7 +107,7 @@ export function runPipeline(
         : undefined;
     if (row && preset && fromPreset === undefined)
       s.flags.push(
-        "Facility not in the capacity preset, so the official capacity is used",
+        "Facility not in the capacity preset, so the default capacity is used",
       );
     s.capacity =
       fromPreset ??

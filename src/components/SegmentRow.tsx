@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { ChevronDown, MapPin, TriangleAlert } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { displayRoad } from "../analysis/roads";
 import { RankKind, SegmentResult } from "../analysis/types";
 import { useFlow } from "../store/useFlow";
 import { colors, fonts, format, useTheme } from "../theme";
@@ -51,9 +52,12 @@ export function SegmentRow({
   divider = false,
   highlighted = false,
   desktop = false,
+  ties,
 }: {
   segment: SegmentResult;
   kind?: RankKind;
+  /** Ranks shared by two or more segments in each list of the current scope. */
+  ties?: Record<RankKind, Set<number>>;
   divider?: boolean;
   /** Opened from the map's "See its rank": outlined and expanded. */
   highlighted?: boolean;
@@ -67,6 +71,22 @@ export function SegmentRow({
       : kind === "vc"
         ? s.vcRank
         : s.collisionRank;
+  const tied = (k: RankKind, r?: number) =>
+    r !== undefined && Boolean(ties?.[k].has(r));
+  /** "#2 (tie)" when the rank is shared, else the plain number. */
+  const rankText = (k: RankKind, r?: number) =>
+    tied(k, r) ? `#${r} (tie)` : format(r);
+  const isTie = tied(kind, rank);
+  const road = displayRoad(s.road);
+  const ends =
+    s.from && s.to ? `${displayRoad(s.from)} → ${displayRoad(s.to)}` : "";
+  // Combined: show how the score was made, e.g. "V/C #2 + crashes #3".
+  const breakdown =
+    kind === "combined" &&
+    s.vcRank !== undefined &&
+    s.collisionRank !== undefined
+      ? `V/C #${s.vcRank} + crashes #${s.collisionRank}`
+      : undefined;
   const medal = rank && rank <= 3 ? c.medals[rank - 1] : undefined;
   const medalBorder = rank && rank <= 3 ? c.medalBorders[rank - 1] : undefined;
   const [value, unit] =
@@ -110,7 +130,7 @@ export function SegmentRow({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Rank ${format(rank)}: ${s.road}, segment ${s.index}. ${metricSummary}. ${expanded ? "Collapse" : "Expand"} details`}
+        accessibilityLabel={`Rank ${format(rank)}${isTie ? ", tied" : ""}: ${road}, segment ${s.index}. ${metricSummary}${breakdown ? ` (${breakdown})` : ""}. ${expanded ? "Collapse" : "Expand"} details`}
         accessibilityState={{ expanded }}
         onPress={() => setExpanded(!expanded)}
         style={({ pressed }) => ({
@@ -133,34 +153,56 @@ export function SegmentRow({
             borderColor: medalBorder ?? c.border,
           }}
         >
-          <T heading size={17} style={{ color: medal ? colors.ink : c.ink }}>
-            {format(rank)}
-          </T>
+          {isTie ? (
+            <>
+              <T
+                heading
+                size={15}
+                style={{ color: medal ? colors.ink : c.ink, lineHeight: 17 }}
+              >
+                #{format(rank)}
+              </T>
+              <T
+                size={9}
+                style={{
+                  color: medal ? colors.ink : c.muted,
+                  fontFamily: fonts.bold,
+                  lineHeight: 11,
+                }}
+              >
+                (tie)
+              </T>
+            </>
+          ) : (
+            <T heading size={17} style={{ color: medal ? colors.ink : c.ink }}>
+              {format(rank)}
+            </T>
+          )}
         </View>
         <View style={{ flex: 1 }}>
           <T size={14} style={{ fontFamily: fonts.bold }} numberOfLines={1}>
-            {s.road}
+            {road}
           </T>
           <T muted size={12} numberOfLines={1}>
-            {s.from && s.to
-              ? `${s.from} → ${s.to}`
-              : `Segment ${s.index} of ${s.of}`}{" "}
-            · {s.lengthMi.toFixed(2)} mi
+            {ends || `Segment ${s.index} of ${s.of}`} · {s.lengthMi.toFixed(2)}{" "}
+            mi
           </T>
         </View>
         {desktop ? (
           desktopValues.map((metric, i) => (
-            <T
-              key={desktopColumns[i]}
-              size={14}
-              style={{
-                width: metricWidth,
-                textAlign: "right",
-                fontFamily: fonts.bold,
-              }}
-            >
-              {metric}
-            </T>
+            <View key={desktopColumns[i]} style={{ width: metricWidth }}>
+              <T
+                size={14}
+                style={{ textAlign: "right", fontFamily: fonts.bold }}
+              >
+                {metric}
+              </T>
+              {desktopColumns[i] === "Score" && breakdown && (
+                <T muted size={10} style={{ textAlign: "right" }}>
+                  {breakdown}
+                </T>
+              )}
+            </View>
           ))
         ) : (
           <View style={{ alignItems: "flex-end", minWidth: 44 }}>
@@ -170,6 +212,11 @@ export function SegmentRow({
             <T muted size={10}>
               {unit}
             </T>
+            {breakdown && (
+              <T muted size={10} numberOfLines={1}>
+                {breakdown}
+              </T>
+            )}
           </View>
         )}
         <ChevronDown
@@ -190,10 +237,14 @@ export function SegmentRow({
             }}
           >
             {[
-              ["V/C rank", format(s.vcRank), `ratio ${format(s.vc, 2)}`],
+              [
+                "V/C rank",
+                rankText("vc", s.vcRank),
+                `ratio ${format(s.vc, 2)}`,
+              ],
               [
                 "Collision rank",
-                format(s.collisionRank),
+                rankText("collisions", s.collisionRank),
                 `${format(s.collisions)} crashes`,
               ],
               [

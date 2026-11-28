@@ -12,6 +12,8 @@ export const crashCleaning = {
   noUsableLocation: 532,
   /** 23,595 − 272 − 1,638 − 532 */
   usableLocation: 21153,
+  /** 21,153 − 17,981: usable location, but not on any study road segment. */
+  notOnStudySegment: 3172,
   placedOnStudySegment: 17981,
   dateRange: "January 1, 2016 to August 11, 2026",
 };

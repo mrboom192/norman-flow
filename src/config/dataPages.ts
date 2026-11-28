@@ -15,6 +15,8 @@ export type DataPage = {
   keyNumbers: { label: string; stat: StatId }[];
   /** Bundled files by name; "acog-pdf" is the ACOG capacity PDF. */
   files: string[];
+  /** Files shown in titled groups instead of one "Files" list. */
+  fileGroups?: { title: string; files: string[] }[];
   /** A related "About this analysis" page. */
   more?: {
     label: string;
@@ -95,6 +97,19 @@ export const dataPages: DataPage[] = [
       { label: "Collector roads left out", stat: "collectorRoads" },
     ],
     files: ["norman_flow_rankings.csv"],
+    fileGroups: [
+      {
+        title: "Original City data",
+        files: [
+          "ACOG FY19.xlsx",
+          "ACOG FY21.xlsx",
+          "ACOG FY23.xlsx",
+          "ACOG FY25.xlsx",
+          "ACOG FY26.xlsx",
+        ],
+      },
+      { title: "Our results", files: ["norman_flow_rankings.csv"] },
+    ],
   },
   {
     id: "collisions",

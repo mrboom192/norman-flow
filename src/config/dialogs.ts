@@ -12,13 +12,13 @@ export const dialogs = {
   },
   resetCapacities: {
     title: "Reset capacities?",
-    body: "This will replace the values in the editor with the official ACOG capacities. If you have unsaved changes, save them first (Save or Save as new) or they will be lost.",
+    body: "This will replace the values in the editor with the default ACOG capacities. If you have unsaved changes, save them first (Save or Save as new) or they will be lost.",
     saveFirst: "Save first",
     confirm: "Reset",
   },
   deletePreset: {
     title: "Delete this preset?",
-    body: "The preset's capacities will be removed from this device. The official rankings are not affected.",
+    body: "The preset's capacities will be removed from this device. Our baseline rankings are preserved.",
     confirm: "Delete",
   },
 } as const;

@@ -1,6 +1,7 @@
 import { expect, it } from "@jest/globals";
 import { answerQuestion } from "../src/analysis/chat";
 import { faqs } from "../src/config/faq";
+import { askChat } from "../src/services/aiChat";
 
 it("answers every suggested question with its own FAQ entry", () => {
   for (const faq of faqs)
@@ -26,4 +27,33 @@ it("routes common phrasings to the intended answers", () => {
 
 it("keeps every suggested question unique", () => {
   expect(new Set(faqs.map((f) => f.question)).size).toBe(faqs.length);
+});
+
+it.each(["What's your logo?", "Why a pegasus?"])(
+  "explains the logo in three sentences offline for %s",
+  (question) => {
+    const { text } = answerQuestion(question, null);
+    expect(text.match(/[.!?]/g)).toHaveLength(3);
+    expect(text).toMatch(/winged horse.*Boomer and Sooner/);
+    expect(text).toMatch(/wings.*traffic moving smoothly/);
+    expect(text).toMatch(/wheat stalk.*agricultural heritage.*prairie roots/);
+  },
+);
+
+it("goes into detail when asked directly or in an offline follow-up", async () => {
+  const { text } = answerQuestion("Tell me more about the logo", null);
+  expect(text).toContain("pull the Sooner Schooner at the University of Oklahoma");
+  expect(text).toContain("where our team studies");
+  await expect(
+    askChat({
+      question: "Can you tell me more?",
+      history: [
+        { role: "user", text: "Why a pegasus?" },
+        { role: "bot", text: answerQuestion("Why a pegasus?", null).text },
+      ],
+      context: "",
+      results: null,
+      url: "",
+    }),
+  ).resolves.toMatchObject({ text, mode: "basic" });
 });

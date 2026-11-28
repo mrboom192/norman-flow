@@ -5,13 +5,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   computeCrashStats,
-  crashLocationsMatch,
+  policeLocationSplit,
 } from "../src/analysis/crashStats";
 import {
   collisionHeavySegments,
   compareSegments,
   explainCollisionsVsVc,
   findSegmentMentions,
+  rankScope,
 } from "../src/analysis/explain";
 import { answerQuestion } from "../src/analysis/chat";
 import {
@@ -23,7 +24,7 @@ import {
 import { runPipeline } from "../src/analysis/pipeline";
 import type { Inputs, Results } from "../src/analysis/types";
 import { crashCleaning } from "../src/config/crashCleaning";
-import { crashLocations } from "../src/config/crashLocations";
+import policeReports from "../assets/data/derived/crash-report-summary.json";
 import { parseFile } from "../src/services/files";
 import { combine, type DatasetFile } from "../src/store/useFlow";
 
@@ -56,7 +57,7 @@ beforeAll(async () => {
 });
 
 it("counts crashes the way the team's notebook does", () => {
-  const stats = computeCrashStats(inputs, results, crashLocations);
+  const stats = computeCrashStats(inputs, results, policeLocationSplit(base));
   expect(stats.usable).toBe(crashCleaning.usableLocation);
   expect(stats.placed).toBe(crashCleaning.placedOnStudySegment);
   expect(stats.notOnStudySegment).toBe(3172);
@@ -72,27 +73,43 @@ it("counts crashes the way the team's notebook does", () => {
   expect(stats.latestDate?.startsWith("2026-08")).toBe(true);
 });
 
-it("splits placed crashes by location and agrees with the rankings file", () => {
-  const stats = computeCrashStats(inputs, results, crashLocations);
-  const loc = stats.location!;
-  expect(loc.atIntersection + loc.alongRoad + loc.unknown).toBe(17981);
-  expect(loc).toEqual(crashLocations.totals);
-  // Rankings count an intersection crash for both roads, never fewer than placed.
-  const ranked = stats.bySegment.filter((r) => r.ranked);
-  expect(ranked).toHaveLength(119);
-  for (const r of ranked) expect(r.counted! >= r.placed).toBe(true);
-  expect(ranked.reduce((n, r) => n + r.counted!, 0)).toBe(16862);
-  // A border segment counts in every ward it touches.
-  const total = stats.byWard.reduce((n, w) => n + w.countedOnRanked, 0);
-  expect(total).toBeGreaterThan(16862);
-});
-
-it("only trusts the location split for the matching crash file", () => {
-  expect(crashLocationsMatch(base, crashLocations)).toBe(true);
+it("uses the police report location split for the matching crash file", () => {
+  const split = policeLocationSplit(base);
+  expect(split).toEqual({
+    atIntersection: 7108,
+    alongRoad: 10873,
+    total: 17981,
+  });
+  expect(computeCrashStats(inputs, results, split).location).toEqual(split);
   const changed = base.map((f) =>
     f.data.crashPoints ? { ...f, baseVersion: "other" } : f,
   );
-  expect(crashLocationsMatch(changed, crashLocations)).toBe(false);
+  expect(policeLocationSplit(changed)).toBeUndefined();
+});
+
+it("keeps the results CSV crash counts and citywide crash ranks", () => {
+  const rows = rankScope(results, "city")!.collisions;
+  expect(rows).toHaveLength(119);
+  expect(rows.reduce((sum, row) => sum + row.collisions!, 0)).toBe(16862);
+  const csv = new Map(inputs.summaries!.map((row) => [row.id, row]));
+  for (const row of rows) {
+    expect(row.collisions).toBe(csv.get(row.id)?.collisions);
+    expect(row.collisionRank).toBe(csv.get(row.id)?.cityCollisionRank);
+  }
+});
+
+it("counts citywide factors from deduplicated reports", () => {
+  expect(policeReports.citywideReportCount).toBe(
+    crashCleaning.rawRecords - crashCleaning.duplicates,
+  );
+  expect(policeReports.factors).toHaveLength(10);
+  expect(policeReports.factors[0]).toEqual({
+    label: "Inattention Other",
+    value: 2877,
+  });
+  expect(policeReports.factors.map((row) => row.value)).toEqual(
+    policeReports.factors.map((row) => row.value).sort((a, b) => b - a),
+  );
 });
 
 it("finds segments named in a question", () => {
@@ -130,17 +147,15 @@ it("explains a ward comparison from V/C rank, collision rank and score", () => {
 });
 
 it("explains high collisions with lower V/C using only the data", () => {
-  const stats = computeCrashStats(inputs, results, crashLocations);
   const heavy = collisionHeavySegments(results);
   expect(heavy.length).toBeGreaterThan(0);
   const s = heavy[0];
-  const text = explainCollisionsVsVc(
-    results,
-    s,
-    stats.bySegment.find((r) => r.segment.id === s.id),
-  );
+  const text = explainCollisionsVsVc(results, s);
   expect(text).toContain("capacity");
-  expect(text).toContain("intersection");
+  expect(text).toContain(`${s.collisions!.toLocaleString("en-US")} crashes`);
+  expect(text).not.toMatch(
+    /placed|cross streets|along the road|at an intersection/i,
+  );
   expect(text).not.toMatch(/speed|design|driver|because of/i);
 });
 
@@ -162,7 +177,7 @@ it("sends the City rules and crash data to the AI within the proxy's size limit"
   const { buildChatContext } = jest.requireActual<
     typeof import("../src/analysis/chatContext")
   >("../src/analysis/chatContext");
-  const crashes = computeCrashStats(inputs, results, crashLocations);
+  const crashes = computeCrashStats(inputs, results, policeLocationSplit(base));
   const context = buildChatContext({
     inputs,
     results,
@@ -171,6 +186,9 @@ it("sends the City rules and crash data to the AI within the proxy's size limit"
   });
   expect(context).toContain("No cause analysis");
   expect(context).toContain("watch line at V/C 0.90");
-  expect(context).toContain("LINDSEY ST | 03 | 485 |");
+  expect(context).toContain(
+    "7108 at an intersection and 10873 reported at a distance along the road",
+  );
+  expect(context).not.toContain("credited from cross streets");
   expect(new TextEncoder().encode(context).length).toBeLessThan(200_000);
 });

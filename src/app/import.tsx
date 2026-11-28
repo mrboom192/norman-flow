@@ -221,14 +221,14 @@ export default function Import() {
           <FlaskConical size={20} color={c.muted} />
           <View style={{ flex: 1 }}>
             <T size={14} style={{ fontFamily: fonts.bold }}>
-              Advanced (unofficial)
+              Advanced (calculate in app)
             </T>
             <T muted size={12}>
               Recalculate from raw traffic and crash spreadsheets in the app.
             </T>
           </View>
           <Toggle
-            accessibilityLabel="Advanced (unofficial) import"
+            accessibilityLabel="Advanced (calculate in app) import"
             value={advanced}
             disabled={busy}
             onValueChange={(on) => {
@@ -250,8 +250,8 @@ export default function Import() {
             <TriangleAlert size={18} color={c.primaryDeep} />
             <T size={12} style={{ flex: 1, color: c.primaryDeep }}>
               Results calculated in the app use different rules from the
-              official Excel tool (for example, crash crediting at intersections
-              and the team’s lane checks), so they won’t match the official
+              team’s Excel tool (for example, crash crediting at intersections
+              and the team’s lane checks), so they can differ from our baseline
               rankings.
             </T>
           </Row>
@@ -363,14 +363,14 @@ export default function Import() {
                   <ShieldCheck size={20} color={c.ink} />
                   <T heading size={19}>
                     {check.results.official
-                      ? "Official results check passed"
-                      : "Unofficial results"}
+                      ? "Results file check passed"
+                      : "Results calculated in the app"}
                   </T>
                 </Row>
                 <T muted size={12}>
                   {check.results.official
                     ? "Every ward rank matches the file’s ward_ranks, and every V/C equals volume ÷ capacity."
-                    : "These rankings are calculated in the app and won’t match the official Excel tool."}
+                    : "These rankings are calculated in the app and won’t match the team’s Excel tool."}
                 </T>
                 <T size={13}>
                   {
@@ -474,7 +474,7 @@ export default function Import() {
             <Button
               outline
               icon={RotateCcw}
-              label="Restore official 2026 results"
+              label="Restore our 2026 results"
               disabled={busy}
               onPress={() => {
                 state.restoreOfficial();

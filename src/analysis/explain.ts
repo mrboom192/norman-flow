@@ -3,20 +3,14 @@
 // V/C. Pure TypeScript. These describe the numbers; they never say why crashes
 // happen or recommend projects (City rules).
 import { rankSegments } from "./rankings";
-import { normalizeRoad, roadNames } from "./roads";
-import type { SegmentCrashRow } from "./crashStats";
+import { displayRoad, normalizeRoad, roadNames } from "./roads";
 import type { RankKind, Results, Segment, SegmentResult } from "./types";
 
 export type Scope = number | "city";
 
 const num = (n: number) => n.toLocaleString("en-US");
 const vc2 = (v?: number) => (v === undefined ? "N/A" : v.toFixed(2));
-const titleCase = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/\b([a-z])/g, (m) => m.toUpperCase())
-    .replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, (_, d, x) => d + x.toLowerCase())
-    .replace(/\b(Ne|Nw|Se|Sw)\b/g, (m) => m.toUpperCase());
+const titleCase = displayRoad;
 
 /** "Lindsey St, segment 3 (Berry Rd to Jenkins Ave)" */
 export function segmentLabel(s: Segment, withEnds = true) {
@@ -43,7 +37,12 @@ export function rankScope(
  * Roads named without a number come back in `roadsOnly`.
  */
 export function findSegmentMentions(question: string, segments: Segment[]) {
-  const text = ` ${normalizeRoad(question).replace(/[?!,;:]/g, " ")} `;
+  // People write SH-9, SH 9, Hwy 9 or Highway 9 for the City's "STATE HWY 9 HWY".
+  const asked = question.replace(
+    /\b(?:SH|STATE\s+(?:HWY|HIGHWAY)|HWY|HIGHWAY)[\s-]*9\b(?:\s+HWY\b)?/gi,
+    "STATE HWY 9 HWY",
+  );
+  const text = ` ${normalizeRoad(asked).replace(/[?!,;:]/g, " ")} `;
   const roads = [...new Set(segments.map((s) => s.road))];
   type Hit = { at: number; end: number; road: string };
   const hits: Hit[] = [];
@@ -162,12 +161,11 @@ export function medianLength(segments: Segment[]) {
 
 /**
  * The data behind a segment's collision rank vs its V/C rank: capacity from
- * its lanes, traffic volume, length, and where its crashes were placed.
+ * its lanes, traffic volume, length, and published collision count.
  */
 export function explainCollisionsVsVc(
   results: Results,
   segment: Segment,
-  crashes: SegmentCrashRow | undefined,
   scope: Scope = "city",
 ): string {
   const lists = rankScope(results, scope);
@@ -186,20 +184,6 @@ export function explainCollisionsVsVc(
     `V/C: its highest traffic count is ${num(s.maxVolume ?? 0)} vehicles a day. As a ${s.facility ?? "road"}${s.lanes && !/lane/i.test(s.facility ?? "") ? ` (${s.lanes} lanes)` : ""}, its LOS E capacity is ${num(s.capacity ?? 0)}, so V/C = ${num(s.maxVolume ?? 0)} ÷ ${num(s.capacity ?? 0)} = ${vc2(s.vc)}. ${higherCap === 0 ? "No ranked segment has a higher capacity." : `${higherCap} of the ${ranked.length} ranked segments have a higher capacity.`} A higher capacity lowers V/C for the same traffic.`,
     `Collisions are counted without regard to capacity: ${num(s.collisions ?? 0)} crashes from 2016 to 2026 are counted on this segment.`,
   ];
-  if (crashes) {
-    const credited = crashes.creditedFromCrossStreets;
-    const loc = crashes.location;
-    const placed = `${num(crashes.placed)} were placed on this road itself`;
-    parts.push(
-      credited !== undefined
-        ? `Of those, ${placed}, and ${num(credited)} are intersection crashes counted here because an intersection crash counts for both roads.`
-        : `${placed[0].toUpperCase()}${placed.slice(1)}.`,
-    );
-    if (loc)
-      parts.push(
-        `Of the ${num(crashes.placed)} placed on this road, ${num(loc.atIntersection)} were at an intersection and ${num(loc.alongRoad)} were along the road between intersections${loc.unknown ? ` (${num(loc.unknown)} couldn’t be classified)` : ""}.`,
-      );
-  }
   if (median !== undefined)
     parts.push(
       `Length: ${s.lengthMi.toFixed(2)} miles, compared with a typical ranked segment of ${median.toFixed(2)} miles${s.lengthMi > median * 1.15 ? ", so it covers more road than most" : s.lengthMi < median * 0.85 ? ", so it covers less road than most" : ""}.`,

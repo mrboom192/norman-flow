@@ -1,20 +1,14 @@
-import { FileText } from "lucide-react-native";
-import { useState } from "react";
 import { View } from "react-native";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
-import { Button, T } from "../../components/ui";
+import { T } from "../../components/ui";
 import { cityRulesNote, sources } from "../../config/aboutPages";
-import {
-  acogPdf,
-  bundledDataFile,
-  openBundledFile,
-} from "../../services/bundledFiles";
+import { OpenFileButton } from "../../components/OpenFileButton";
+import { acogPdf, bundledDataFile } from "../../services/bundledFiles";
 import { fonts, useTheme } from "../../theme";
 
 /** Every data source behind the map and rankings. Wording: src/config/aboutPages.ts. */
 export default function Sources() {
   const c = useTheme();
-  const [message, setMessage] = useState("");
   return (
     <InfoPage
       title="Sources"
@@ -84,23 +78,10 @@ export default function Sources() {
           )}
           {s.files.map((name) => {
             const file = name === "acog-pdf" ? acogPdf : bundledDataFile(name);
-            return file ? (
-              <Button
-                key={name}
-                outline
-                icon={FileText}
-                label={`Open ${file.label}`}
-                onPress={() =>
-                  openBundledFile(file).catch((e) =>
-                    setMessage(e instanceof Error ? e.message : String(e)),
-                  )
-                }
-              />
-            ) : null;
+            return file ? <OpenFileButton key={name} file={file} /> : null;
           })}
         </View>
       ))}
-      {!!message && <T size={12}>{message}</T>}
       <InfoSection title="What we didn’t use">
         <Paragraph>{cityRulesNote}</Paragraph>
         <Paragraph>

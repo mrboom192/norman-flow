@@ -11,6 +11,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import {
   rankSegments,
   sortRankingRows,
+  tiedRanks,
   type RankingSort,
   type SortDirection,
 } from "../../analysis/rankings";
@@ -25,6 +26,7 @@ import { download } from "../../services/download";
 import { describeDataset } from "../../services/dataset";
 import { exportWorkbook } from "../../services/export";
 import { useFlow } from "../../store/useFlow";
+import { displayRoad } from "../../analysis/roads";
 import { fonts, useTheme } from "../../theme";
 
 const sorts: Record<RankingSort, string> = {
@@ -40,9 +42,9 @@ const sortFields = Object.keys(sorts) as RankingSort[];
 const directions = ["ascending", "descending"] as const;
 const kinds: { key: RankKind; label: string; description: string }[] = [
   {
-    key: "combined",
-    label: "Combined",
-    description: "V/C rank + collision rank",
+    key: "collisions",
+    label: "Collisions",
+    description: "Crashes on the segment",
   },
   {
     key: "vc",
@@ -50,9 +52,9 @@ const kinds: { key: RankKind; label: string; description: string }[] = [
     description: "Traffic volume ÷ LOS E capacity",
   },
   {
-    key: "collisions",
-    label: "Collisions",
-    description: "Crashes on the segment",
+    key: "combined",
+    label: "Combined",
+    description: "V/C rank + collision rank",
   },
 ];
 
@@ -67,7 +69,7 @@ export default function Rankings() {
   const metricsTarget = useTourTarget("ranks-metrics", scroll);
   const sortTarget = useTourTarget("ranks-sort", scroll);
   const exportTarget = useTourTarget("ranks-export", scroll);
-  const [kind, setKind] = useState<RankKind>("combined"),
+  const [kind, setKind] = useState<RankKind>("collisions"),
     [query, setQuery] = useState(""),
     [sort, setSort] = useState<RankingSort>("rank"),
     [direction, setDirection] = useState<SortDirection>(),
@@ -105,7 +107,7 @@ export default function Rankings() {
       setHighlight(null);
       setNotice(
         segment
-          ? `${segment.road}, segment ${segment.index}, isn’t ranked in Ward ${rankFocus.ward}${segment.preparedStatus ? ` (${segment.preparedStatus.replace(/^Not ranked - /, "")})` : ""}.`
+          ? `${displayRoad(segment.road)}, segment ${segment.index}, isn’t ranked in Ward ${rankFocus.ward}${segment.preparedStatus ? ` (${segment.preparedStatus.replace(/^Not ranked - /, "")})` : ""}.`
           : "That segment isn’t in the loaded rankings.",
       );
     }
@@ -153,12 +155,23 @@ export default function Rankings() {
         (allWards
           ? citywide[kind]
           : (result?.wards[ward]?.[kind] ?? [])
-        ).filter((s) => s.road.toLowerCase().includes(query.toLowerCase())),
+        ).filter((s) => {
+          const q = query.toLowerCase();
+          return (
+            s.road.toLowerCase().includes(q) ||
+            displayRoad(s.road).toLowerCase().includes(q)
+          );
+        }),
         kind,
         sort,
         order,
       ),
     [allWards, citywide, kind, result, ward, query, sort, order],
+  );
+  // Ranks shared by two or more segments in the current list (shown "#2 (tie)").
+  const ties = useMemo(
+    () => tiedRanks(allWards ? citywide : result?.wards[ward]),
+    [allWards, citywide, result, ward],
   );
   // A new highlight remounts its row so it opens expanded.
   const rowKey = (id: string) =>
@@ -271,7 +284,7 @@ export default function Rankings() {
             contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
             accessibilityLabel="Filter rankings by ward"
           >
-            {(["all", 1, 2, 3, 4, 5, 6, 7, 8] as const).map((value) => {
+            {([1, 2, 3, 4, 5, 6, 7, 8, "all"] as const).map((value) => {
               const active =
                 value === "all" ? allWards : !allWards && ward === value;
               return (
@@ -396,6 +409,7 @@ export default function Rankings() {
                 key={rowKey(rows[0].id)}
                 segment={rows[0]}
                 kind={kind}
+                ties={ties}
                 desktop={desktop}
                 highlighted={highlight?.id === rows[0].id}
               />
@@ -440,6 +454,7 @@ export default function Rankings() {
                 key={rowKey(segment.id)}
                 segment={segment}
                 kind={kind}
+                ties={ties}
                 desktop={desktop}
                 divider
                 highlighted={highlight?.id === segment.id}

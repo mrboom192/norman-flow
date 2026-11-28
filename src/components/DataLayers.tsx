@@ -1,3 +1,4 @@
+import { displayRoad } from "../analysis/roads";
 import { Slider, Host } from "@expo/ui";
 import {
   ArrowDownUp,
@@ -650,7 +651,7 @@ function HotspotSettings({ onSelect }: { onSelect: (id: string) => void }) {
               <ListLine
                 key={m.id}
                 onPress={() => onSelect(m.id)}
-                text={`${m.rank} ${m.road}: ${m.from && m.to ? `${m.from} to ${m.to}` : m.id} · ${format(m.collisions)} crashes`}
+                text={`${m.rank} ${displayRoad(m.road)}: ${m.from && m.to ? `${displayRoad(m.from)} to ${displayRoad(m.to)}` : m.id} · ${format(m.collisions)} crashes`}
               />
             ))}
         </>

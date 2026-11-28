@@ -25,7 +25,7 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
         <Line
           icon={FlaskConical}
           text={dataset.whatIf}
-          action="Back to official"
+          action="Back to our rankings"
           onAction={() => applyPreset(officialPresetId)}
           tone="warn"
         />

@@ -38,7 +38,7 @@ export function buildChatContext({
   ];
   const preset = results?.settings.capacityPreset;
   lines.push(
-    `Capacity table in use: ${preset ? `what-if preset "${preset.name}"` : "ACOG 2025 LOS E (official)"}.`,
+    `Capacity table in use: ${preset ? `what-if preset "${preset.name}"` : "ACOG 2025 LOS E (default)"}.`,
   );
   if (results) {
     const ranked = results.segments.filter(
@@ -106,29 +106,10 @@ export function buildChatContext({
       "",
       `CRASH DATA (no causes, no severity). Cleaning in the team's notebook: ${crashCleaning.rawRecords.toLocaleString("en-US")} raw police records (${crashCleaning.dateRange}) → ${crashCleaning.duplicates} duplicates removed → ${crashCleaning.privateProperty.toLocaleString("en-US")} parking-lot (private property) crashes and ${crashCleaning.noUsableLocation} with no usable location removed → ${crashes.usable.toLocaleString("en-US")} with a usable location → ${crashes.notOnStudySegment.toLocaleString("en-US")} not on any study segment → ${crashes.placed.toLocaleString("en-US")} placed on a study segment (${crashes.placedOnRanked.toLocaleString("en-US")} on ranked segments, ${crashes.placedOnUnranked.toLocaleString("en-US")} on unranked ones). Each crash point is placed once; in the rankings an intersection crash counts for both roads, so a segment's counted collisions can exceed the crashes placed on it.`,
       loc
-        ? `Location of placed crashes: ${loc.atIntersection} at an intersection, ${loc.alongRoad} along the road, ${loc.unknown} unknown. Rule: at an intersection = crash point within ${crashes.locationThresholdMeters} m of the cross street named in the police report (measured on the City street centerline map).`
-        : "Location split (intersection vs along the road) isn't available for the loaded crash file.",
+        ? `Police reports classified the ${loc.total} placed crashes using their From_At field: ${loc.atIntersection} at an intersection and ${loc.alongRoad} reported at a distance along the road.`
+        : "The police-reported intersection split isn't available for the loaded crash file.",
       `Placed crashes by year: ${crashes.byYear.map((y) => `${y.year} ${y.placed}`).join(", ")}${crashes.latestDate ? ` (latest crash date ${crashes.latestDate}, so the last year is partial)` : ""}.`,
-      `By ward (segments touching the ward; a border segment counts in each ward): ${crashes.byWard
-        .map(
-          (w) =>
-            `Ward ${w.ward}: ${w.placed} placed, ${w.countedOnRanked} counted on ranked segments${w.location ? `, ${w.location.atIntersection} at intersections, ${w.location.alongRoad} along the road` : ""}`,
-        )
-        .join("; ")}.`,
-      "BY SEGMENT (key | counted in rankings | placed on this road | credited from cross streets | at intersection | along road | unknown)",
-      ...crashes.bySegment
-        .filter((r) => r.ranked)
-        .map((r) =>
-          [
-            r.segment.id,
-            r.counted ?? "",
-            r.placed,
-            r.creditedFromCrossStreets ?? "",
-            r.location?.atIntersection ?? "",
-            r.location?.alongRoad ?? "",
-            r.location?.unknown ?? "",
-          ].join(" | "),
-        ),
+      `Placed crashes by ward (a border segment counts in each ward): ${crashes.byWard.map((w) => `Ward ${w.ward}: ${w.placed}`).join("; ")}.`,
     );
   }
   lines.push("", "ABOUT THIS ANALYSIS PAGES", aboutText());

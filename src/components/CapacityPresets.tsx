@@ -1,4 +1,4 @@
-import { Check, FileText, Lock, Pencil, Trash2 } from "lucide-react-native";
+import { Check, Lock, Pencil, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import {
@@ -8,7 +8,8 @@ import {
 } from "../analysis/capacity";
 import type { CapacityPreset } from "../analysis/types";
 import { dialogs } from "../config/dialogs";
-import { acogPdf, openBundledFile } from "../services/bundledFiles";
+import { acogPdf } from "../services/bundledFiles";
+import { OpenFileButton } from "./OpenFileButton";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -191,7 +192,7 @@ export function CapacityPresets({
             </Row>
             {official && (
               <T muted size={12}>
-                The official preset can’t be changed. Use Save as new.
+                The default ACOG preset can’t be changed. Use Save as new.
               </T>
             )}
           </>
@@ -227,7 +228,7 @@ export function CapacityPresets({
                 setDialog("");
                 setDraft(toDraft(officialPreset.values));
                 setMessage(
-                  "Editor reset to the official ACOG capacities. Nothing is saved until you choose Save or Save as new.",
+                  "Editor reset to the default ACOG capacities. Nothing is saved until you choose Save or Save as new.",
                 );
               },
             },
@@ -240,7 +241,7 @@ export function CapacityPresets({
     <>
       <T muted size={13}>
         Daily vehicles at LOS E (2025 OCARTS plan). V/C = highest traffic count
-        ÷ capacity. Custom presets are what-if tests; the official rankings
+        ÷ capacity. Custom presets are what-if tests; our baseline rankings
         never change.
       </T>
       <View>
@@ -308,13 +309,13 @@ export function CapacityPresets({
       {selected.id !== activeId && (
         <Button
           label={
-            official ? "Back to official" : `Use “${selected.name}” for V/C`
+            official ? "Back to our rankings" : `Use “${selected.name}” for V/C`
           }
           onPress={() => {
             state.applyPreset(selected.id);
             setMessage(
               official
-                ? "Showing the official rankings."
+                ? "Showing our baseline rankings."
                 : `What-if view: V/C and combined ranks now use “${selected.name}”.`,
             );
           }}
@@ -358,16 +359,7 @@ export function CapacityPresets({
           </View>
         ))}
       </View>
-      <Button
-        outline
-        icon={FileText}
-        label="Open the ACOG PDF"
-        onPress={() =>
-          openBundledFile(acogPdf).catch((e) =>
-            setMessage(e instanceof Error ? e.message : String(e)),
-          )
-        }
-      />
+      <OpenFileButton file={acogPdf} label="Open the ACOG PDF" />
       <T muted size={11}>
         The PDF is a scanned fax; the values above are typed from it.
       </T>

@@ -178,46 +178,71 @@ export function CountBar({
   max,
   display,
   color,
+  stackedLabel = false,
 }: {
   label: string;
   value: number;
   max: number;
   display?: string;
   color?: string;
+  stackedLabel?: boolean;
 }) {
   const c = useTheme();
+  const count = display ?? value.toLocaleString("en-US");
+  const bar = (
+    <View
+      style={{
+        flex: stackedLabel ? undefined : 1,
+        height: 14,
+        borderRadius: 7,
+        backgroundColor: c.dataSurface,
+        overflow: "hidden",
+      }}
+    >
+      <View
+        style={{
+          width: `${max && value ? Math.max(1, (value / max) * 100) : 0}%`,
+          height: "100%",
+          borderRadius: 7,
+          backgroundColor: color ?? c.mapBlue,
+        }}
+      />
+    </View>
+  );
+  if (stackedLabel) {
+    return (
+      <View
+        accessible
+        accessibilityLabel={`${label}: ${count}`}
+        style={{ gap: 4 }}
+      >
+        <Row style={{ gap: 12 }}>
+          <T size={13} style={{ flex: 1 }}>
+            {label}
+          </T>
+          <T size={13} style={{ fontFamily: fonts.bold }}>
+            {count}
+          </T>
+        </Row>
+        {bar}
+      </View>
+    );
+  }
   return (
     <View
       style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
       accessible
-      accessibilityLabel={`${label}: ${display ?? value.toLocaleString("en-US")}`}
+      accessibilityLabel={`${label}: ${count}`}
     >
       <T size={13} style={{ width: 64 }}>
         {label}
       </T>
-      <View
-        style={{
-          flex: 1,
-          height: 14,
-          borderRadius: 7,
-          backgroundColor: c.dataSurface,
-          overflow: "hidden",
-        }}
-      >
-        <View
-          style={{
-            width: `${max ? Math.max(1, (value / max) * 100) : 0}%`,
-            height: "100%",
-            borderRadius: 7,
-            backgroundColor: color ?? c.mapBlue,
-          }}
-        />
-      </View>
+      {bar}
       <T
         size={13}
         style={{ width: 64, textAlign: "right", fontFamily: fonts.bold }}
       >
-        {display ?? value.toLocaleString("en-US")}
+        {count}
       </T>
     </View>
   );

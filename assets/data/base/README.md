@@ -59,4 +59,4 @@ density fallback. No generated native files are edited.
 
 ### Derived crash locations
 
-`assets/data/derived/crash-locations.json` splits the crashes placed on each segment into at an intersection, along the road and unknown. Rebuild it with `node scripts/build-crash-locations.cjs path/to/norman_centerline_lanes.geojson` whenever `norman_crash_points.geojson` changes; the app hides the split when the recorded checksum no longer matches.
+`assets/data/derived/crash-report-summary.json` contains the police-reported intersection split for crashes placed on study segments and the ten most frequent citywide report factors. Rebuild with `node scripts/build-crash-report-summary.cjs <crash-workbook.xlsx> <Accident-Reasons.xlsx>`. The script joins placed crash points to `Base_Data` on accident number for the `From_At` split, and joins unique citywide reports to the lookup on `CauseCode = EntryID` for factors.

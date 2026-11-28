@@ -1,5 +1,6 @@
-// Offline answers for the Chatbot. Content comes from the project READMEs and
-// AGENTS.md. Order matters: the first matching entry answers, so specific
+import logoKnowledge from "./logoKnowledge.json";
+
+// Offline answers for the Chatbot. Order matters: the first matching entry answers, so specific
 // questions sit above broad ones (e.g. "V/C of 1.0" before "How is V/C calculated?").
 export type FaqTopic = "Rankings" | "Data" | "Map" | "Using the app";
 export type Faq = {
@@ -15,6 +16,15 @@ export const faqTopics: FaqTopic[] = [
   "Map",
   "Using the app",
 ];
+export const logoFaq = {
+  question: "Why a pegasus?",
+  topic: "Using the app",
+  keywords:
+    /\b(?:logo|pegasus|winged horse|sooner schooner|boomer and sooner|wheat(?: stalk)?|(?:your|the|its) wings)\b/i,
+  answer: logoKnowledge.shortAnswer,
+  detailedAnswer: logoKnowledge.detailedAnswer,
+} satisfies Faq & { detailedAnswer: string };
+
 export const faqs: Faq[] = [
   {
     question: "What does a V/C of 1.0 mean?",
@@ -35,7 +45,7 @@ export const faqs: Faq[] = [
     topic: "Rankings",
     keywords: /\btie|tied|same rank|equal/i,
     answer:
-      "Ties share the best rank, like the official Excel tool: two segments tied for 1st are both #1 and the next is #3 (1, 1, 3). In the combined list, a tie is listed with the higher V/C first.",
+      "Ties share the best rank, like our Excel tool: two segments tied for 1st are both #1 and the next is #3 (1, 1, 3). In the combined list, a tie is listed with the higher V/C first.",
   },
   {
     question: "What is the watch line?",
@@ -121,7 +131,7 @@ export const faqs: Faq[] = [
     keywords:
       /where.*(data|come from)|source|city data|files? (are|is) (included|bundled)/i,
     answer:
-      "City traffic counts (FY19 to FY26, collected by ACOG), City police crash records (2016 to 2026), the ACOG capacity table, City street centerlines with lanes, City Council ward boundaries and the team’s aerial and Street View lane checks. Menu → Sources lists each one. The app ships with the official 2026 results from the team’s Excel tool.",
+      "City traffic counts (FY19 to FY26, collected by ACOG), City police crash records (2016 to 2026), the ACOG capacity table, City street centerlines with lanes, City Council ward boundaries and the team’s aerial and Street View lane checks. Menu → Sources lists each one. The app ships with our 2026 results from the team’s Excel tool.",
   },
   {
     question: "Is my data sent anywhere?",
@@ -152,12 +162,13 @@ export const faqs: Faq[] = [
     answer:
       "Gray roads have no computed value: either there is no usable traffic count, or it is a collector road the City left out of the rankings. They stay on the map for reference.",
   },
+  logoFaq,
   {
     question: "How do I add a file?",
     topic: "Using the app",
     keywords: /add|upload|import|new file|replace/i,
     answer:
-      "Run the Norman Flow Excel tool (or the Colab notebook) with the new data, then tap “Add new data & re-rank” in Menu and choose the norman_flow_rankings.csv it creates (plus new segment, ward or crash-point files if they changed). The app checks the file, shows a preview, and updates every screen when you confirm. You can undo the last run, or restore the official 2026 results, from Menu.",
+      "Run the Norman Flow Excel tool (or the Colab notebook) with the new data, then tap “Add new data & re-rank” in Menu and choose the norman_flow_rankings.csv it creates (plus new segment, ward or crash-point files if they changed). The app checks the file, shows a preview, and updates every screen when you confirm. You can undo the last run, or restore our 2026 results, from Menu.",
   },
   {
     question: "How do I update the data next year?",
@@ -178,7 +189,7 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords: /file type|format|csv|kmz|kml|geojson/i,
     answer:
-      "The official update is the results CSV from the Norman Flow Excel tool, optionally with the segments, wards and crash-points GeoJSON files. A crash spreadsheet with Lat/Lon columns can refresh the hotspot map only. Raw traffic and collision spreadsheets and KML/KMZ road files work only under Advanced (unofficial), and those results won’t match the official tool. Rankings export to XLSX.",
+      "To update our results, use the CSV from the Norman Flow Excel tool, optionally with the segments, wards and crash-points GeoJSON files. A crash spreadsheet with Lat/Lon columns can refresh the hotspot map only. Raw traffic and collision spreadsheets and KML/KMZ road files work only under Advanced (calculate in app), and those results can differ from our Excel tool. Rankings export to XLSX.",
   },
   {
     question: "Why 1-mile segments?",
