@@ -11,8 +11,32 @@ export default function RootHtml({ children }: PropsWithChildren) {
     <html lang="en" {...htmlAttributes}>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
         <title>Norman Flow</title>
+        <meta
+          name="description"
+          content="See which Norman road segments rank highest for traffic load and collisions, ward by ward."
+        />
+        {/* Progressive Web App: install metadata and home-screen icons. */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta
+          name="theme-color"
+          content="#FFF5F8"
+          media="(prefers-color-scheme: light)"
+        />
+        <meta
+          name="theme-color"
+          content="#2A1A21"
+          media="(prefers-color-scheme: dark)"
+        />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Norman Flow" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <ScrollViewStyleReset />
         {headNodes}
       </head>

@@ -1,5 +1,6 @@
 import { Link, usePathname } from "expo-router";
-import { Bot, ChartNoAxesColumn, Home, Map, Menu } from "lucide-react-native";
+import { ChartNoAxesColumn, Home, Map, Menu } from "lucide-react-native";
+import { PegasusGlyph } from "./Pegasus";
 import { Pressable, View } from "react-native";
 import { fonts, useTheme } from "../theme";
 import { desktopContentWidth } from "./desktopLayout";
@@ -9,7 +10,7 @@ const links = [
   { href: "/", label: "Home", icon: Home },
   { href: "/search", label: "Map", icon: Map },
   { href: "/ranks", label: "Rankings", icon: ChartNoAxesColumn },
-  { href: "/chat", label: "Chatbot", icon: Bot },
+  { href: "/chat", label: "Chatbot", icon: PegasusGlyph },
   { href: "/menu", label: "Menu", icon: Menu },
 ] as const;
 

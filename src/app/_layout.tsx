@@ -13,6 +13,7 @@ import { CoachTour } from "../components/CoachTour";
 import { StartupScreen } from "../components/StartupScreen";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { initializeData, StartupProgress } from "../services/startup";
+import { registerServiceWorker } from "../services/serviceWorker";
 import { useFlow } from "../store/useFlow";
 import { useTheme } from "../theme";
 export default function Layout() {
@@ -31,6 +32,7 @@ export default function Layout() {
   });
   const [ready, setReady] = useState(false);
   const [issues, setIssues] = useState<string[] | null>(null);
+  useEffect(registerServiceWorker, []);
   useEffect(() => {
     initializeData(setProgress)
       .then((warnings) => {

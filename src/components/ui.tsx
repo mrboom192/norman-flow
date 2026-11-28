@@ -13,7 +13,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import Svg, { Circle, Path, Rect } from "react-native-svg";
+import { PegasusMark } from "./Pegasus";
 import { desktopContentWidth, useDesktopLayout } from "./desktopLayout";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
@@ -404,33 +404,9 @@ export function Empty({
     </View>
   );
 }
+/** App mark: the full-colour pegasus. */
 export function Logo({ size = 40 }: { size?: number }) {
-  const c = useTheme();
-  return (
-    <Svg width={size} height={size} viewBox="0 0 96 96">
-      <Rect
-        x="2"
-        y="2"
-        width="92"
-        height="92"
-        rx="27"
-        fill={c.surface}
-        stroke={c.border}
-        strokeWidth="3"
-      />
-      <Path
-        d="M11 40 Q22 24 34 31 M62 31 Q75 24 85 40"
-        fill="none"
-        stroke={c.mapBlue}
-        strokeWidth="5"
-        strokeLinecap="round"
-      />
-      <Path d="M25 50 L30 36 H65 L72 51 V62 H24 Z" fill={c.primary} />
-      <Rect x="36" y="39" width="24" height="11" rx="2" fill={c.white} />
-      <Circle cx="33" cy="63" r="7" fill={c.ink} />
-      <Circle cx="65" cy="63" r="7" fill={c.ink} />
-    </Svg>
-  );
+  return <PegasusMark size={size} />;
 }
 /** Switch with a visible off-state track so it lines up with row edges on every platform. */
 export function Toggle(props: SwitchProps) {

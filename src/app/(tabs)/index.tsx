@@ -2,7 +2,6 @@ import { router } from "expo-router";
 import {
   ArrowRight,
   ArrowUpRight,
-  Bot,
   CircleHelp,
   type LucideIcon,
   Gauge,
@@ -23,6 +22,7 @@ import { useDesktopLayout } from "../../components/desktopLayout";
 import { MapPreviewCard } from "../../components/MapPreviewCard";
 import { useDatasetLabel } from "../../components/OfficialNote";
 import { useTourTarget } from "../../components/tourTargets";
+import { PegasusGlyph } from "../../components/Pegasus";
 import { Logo, Row, Screen, T } from "../../components/ui";
 import { combine, useFlow } from "../../store/useFlow";
 import { colors, fonts, useTheme } from "../../theme";
@@ -147,7 +147,7 @@ export default function Home() {
               backgroundColor: colors.darkTint,
             }}
           >
-            <Bot color={colors.white} size={19} />
+            <PegasusGlyph color={colors.white} size={24} />
           </View>
           <View style={{ flex: 1 }}>
             <T heading size={19} style={{ color: colors.white }}>

@@ -6,7 +6,6 @@ import { useLocalSearchParams } from "expo-router";
 import {
   ArrowUp,
   ArrowUpRight,
-  Bot,
   FileText,
   RotateCcw,
   Sparkles,
@@ -25,6 +24,7 @@ import { buildChatContext } from "../../analysis/chatContext";
 import { askChat } from "../../services/aiChat";
 import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
+import { PegasusGlyph } from "../../components/Pegasus";
 import { Input, Row, T } from "../../components/ui";
 import { faqs, faqTopics, type FaqTopic } from "../../config/faq";
 import { combine, useFlow } from "../../store/useFlow";
@@ -225,7 +225,7 @@ export default function Chat() {
                 justifyContent: "center",
               }}
             >
-              <Bot color={colors.white} size={22} />
+              <PegasusGlyph color={colors.white} size={28} />
             </View>
             <View style={{ flex: 1 }}>
               <Row style={{ justifyContent: "flex-start", gap: 8 }}>

@@ -1,7 +1,8 @@
 import { DesktopPage } from "../../components/DesktopPage";
 import { Tabs, router } from "expo-router";
 import { View, Pressable } from "react-native";
-import { Home, ChartNoAxesColumn, Bot, Menu } from "lucide-react-native";
+import { Home, ChartNoAxesColumn, Menu } from "lucide-react-native";
+import { PegasusGlyph } from "../../components/Pegasus";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEffect } from "react";
 import { useTheme } from "../../theme";
@@ -12,7 +13,7 @@ import { useFlow } from "../../store/useFlow";
 const items = [
   { name: "index", label: "Home", icon: Home },
   { name: "ranks", label: "Ranks", icon: ChartNoAxesColumn },
-  { name: "chat", label: "Chatbot", icon: Bot },
+  { name: "chat", label: "Chatbot", icon: PegasusGlyph },
   { name: "menu", label: "Menu", icon: Menu },
 ];
 export default function TabLayout() {

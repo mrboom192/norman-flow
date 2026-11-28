@@ -8,12 +8,12 @@
     "scheme": "normanflow",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/norman-flow.icon",
       "bundleIdentifier": "com.mrboom192.norman-flow"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#018EFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -22,7 +22,12 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "Norman Flow",
+      "shortName": "Norman Flow",
+      "description": "Ranked road segments for traffic load and collisions, ward by ward.",
+      "themeColor": "#FFF5F8",
+      "backgroundColor": "#FFF5F8"
     },
     "plugins": [
       "expo-router",
@@ -31,7 +36,7 @@
         {
           "backgroundColor": "#FFF5F8",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 140
         }
       ],
       "expo-sharing",

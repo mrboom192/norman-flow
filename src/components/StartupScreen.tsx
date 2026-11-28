@@ -1,6 +1,8 @@
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { Check, Database, MapPinned, ShieldCheck } from "lucide-react-native";
-import { Logo, Button } from "./ui";
+import { Button } from "./ui";
+import { FlappingPegasus } from "./FlappingPegasus";
+import { PegasusMark } from "./Pegasus";
 import { fonts, useTheme } from "../theme";
 import { StartupProgress, startupSteps } from "../services/startup";
 
@@ -31,7 +33,15 @@ export function StartupScreen({
       }}
     >
       <View style={{ alignItems: "center", gap: 16 }}>
-        <Logo size={88} />
+        {issues ? (
+          <PegasusMark size={104} />
+        ) : (
+          <FlappingPegasus
+            size={120}
+            color={c.primaryText}
+            background={c.background}
+          />
+        )}
         <Text
           style={{
             ...body,
