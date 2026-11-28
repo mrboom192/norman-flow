@@ -3,6 +3,7 @@ import { CrashPointDots, MapViewport } from "./CrashPointDots";
 import {
   type ComponentProps,
   type ComponentType,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   useRef,
   useEffect,
@@ -108,6 +109,105 @@ function MapSurface({
     moved: boolean;
   } | null>(null);
   const dragged = useRef(false);
+  // Touch gestures: every active pointer, the current two-finger pinch and the last tap.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; x: number; y: number } | null>(null);
+  const lastTap = useRef<{ time: number; x: number; y: number } | null>(null);
+  // Latest zoom and center, updated synchronously so several gesture events
+  // between renders build on each other instead of on stale props.
+  const live = useRef({ zoom, center, onZoomTo });
+  useEffect(() => {
+    live.current = { zoom, center, onZoomTo };
+  }, [zoom, center, onZoomTo]);
+  /** Zooms to `next`, keeping the map point under (clientX - panX, clientY - panY) under (clientX, clientY). */
+  const zoomAt = useCallback(
+    (next: number, clientX: number, clientY: number, panX = 0, panY = 0) => {
+      const element = surface.current;
+      if (!element) return;
+      const rect = element.getBoundingClientRect();
+      const k = 360 / Math.max(1, Math.min(rect.width, rect.height));
+      const { zoom: z, center: c, onZoomTo: setZoom } = live.current;
+      const z2 = Math.min(1024, Math.max(0.5, next));
+      const px = clientX - rect.left - rect.width / 2;
+      const py = clientY - rect.top - rect.height / 2;
+      const c2 = {
+        x: c.x + ((px - panX) * k) / z - (px * k) / z2,
+        y: c.y + ((py - panY) * k) / z - (py * k) / z2,
+      };
+      live.current = { ...live.current, zoom: z2, center: c2 };
+      setCenter(c2);
+      if (z2 !== z) setZoom?.(z2);
+    },
+    [],
+  );
+  useEffect(() => {
+    const element = surface.current;
+    if (!element || preview) return;
+    // Mouse wheel and trackpad pinch (ctrlKey) zoom around the cursor.
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      const rate = e.ctrlKey ? 0.01 : 0.0025;
+      zoomAt(live.current.zoom * Math.exp(-delta * rate), e.clientX, e.clientY);
+    };
+    // Safari's trackpad pinch arrives as gesture events instead of ctrl+wheel.
+    // Touch pinches are handled with pointers, so ignore gestures while fingers are down.
+    let gestureStart = 1;
+    type GestureEvent = UIEvent & {
+      scale: number;
+      clientX: number;
+      clientY: number;
+    };
+    const onGestureStart = (e: Event) => {
+      e.preventDefault();
+      gestureStart = live.current.zoom;
+    };
+    const onGestureChange = (e: Event) => {
+      e.preventDefault();
+      if (pointers.current.size) return;
+      const g = e as GestureEvent;
+      zoomAt(gestureStart * g.scale, g.clientX, g.clientY);
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    element.addEventListener("gesturestart", onGestureStart);
+    element.addEventListener("gesturechange", onGestureChange);
+    return () => {
+      element.removeEventListener("wheel", onWheel);
+      element.removeEventListener("gesturestart", onGestureStart);
+      element.removeEventListener("gesturechange", onGestureChange);
+    };
+  }, [preview, zoomAt]);
+  const endPointer = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const wasPinching = Boolean(pinch.current);
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+    // Double-tap with one finger zooms in, like a native map.
+    if (
+      e.type === "pointerup" &&
+      e.pointerType === "touch" &&
+      !wasPinching &&
+      d?.id === e.pointerId &&
+      !d.moved
+    ) {
+      const now = Date.now();
+      const tap = lastTap.current;
+      if (
+        tap &&
+        now - tap.time < 320 &&
+        Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 32
+      ) {
+        lastTap.current = null;
+        dragged.current = true;
+        zoomAt(live.current.zoom * 2, e.clientX, e.clientY);
+      } else lastTap.current = { time: now, x: e.clientX, y: e.clientY };
+    }
+    // Lifting one finger of a pinch keeps panning with the other.
+    const [rest] = pointers.current;
+    drag.current = rest
+      ? { id: rest[0], x: rest[1].x, y: rest[1].y, moved: true }
+      : null;
+  };
   const [basemapStatus, setBasemapStatus] =
     useState<BasemapStatus>("unavailable");
   const hasBasemap = Boolean(googleMapsWebKey);
@@ -141,11 +241,13 @@ function MapSurface({
           position: "absolute",
           inset: 0,
           touchAction: preview ? "auto" : "none",
+          overscrollBehavior: "contain",
           clipPath: showAttribution ? "inset(0 0 26px 0)" : undefined,
           cursor: preview ? undefined : "grab",
           pointerEvents: preview ? "none" : "auto",
         }}
         tabIndex={preview ? undefined : 0}
+        data-no-press
         aria-label={preview ? undefined : "Interactive road map"}
         onKeyDown={(event) => {
           if (preview || event.target !== event.currentTarget) return;
@@ -176,7 +278,23 @@ function MapSurface({
           event.preventDefault();
         }}
         onPointerDown={(e) => {
-          if (preview || !e.isPrimary || e.button !== 0) return;
+          if (preview || e.button !== 0) return;
+          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pointers.current.size === 2) {
+            // Second finger down: switch from panning to pinching.
+            const [a, b] = [...pointers.current.values()];
+            for (const id of pointers.current.keys())
+              capture(e.currentTarget, id);
+            drag.current = null;
+            dragged.current = true;
+            pinch.current = {
+              dist: Math.hypot(a.x - b.x, a.y - b.y),
+              x: (a.x + b.x) / 2,
+              y: (a.y + b.y) / 2,
+            };
+            return;
+          }
+          if (!e.isPrimary) return;
           dragged.current = false;
           drag.current = {
             id: e.pointerId,
@@ -186,27 +304,45 @@ function MapSurface({
           };
         }}
         onPointerMove={(e) => {
+          if (pointers.current.has(e.pointerId))
+            pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          const p = pinch.current;
+          if (p && pointers.current.size >= 2) {
+            const [a, b] = [...pointers.current.values()];
+            const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+            const x = (a.x + b.x) / 2,
+              y = (a.y + b.y) / 2;
+            zoomAt(
+              (live.current.zoom * dist) / Math.max(1, p.dist),
+              x,
+              y,
+              x - p.x,
+              y - p.y,
+            );
+            pinch.current = { dist, x, y };
+            return;
+          }
           const d = drag.current;
           if (!d || d.id !== e.pointerId) return;
           const dx = e.clientX - d.x,
             dy = e.clientY - d.y;
           if (!d.moved && Math.hypot(dx, dy) < 4) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
+          capture(e.currentTarget, e.pointerId);
           d.moved = dragged.current = true;
           d.x = e.clientX;
           d.y = e.clientY;
           const rect = e.currentTarget.getBoundingClientRect();
           const factor =
-            360 / (Math.max(1, Math.min(rect.width, rect.height)) * zoom);
+            360 /
+            (Math.max(1, Math.min(rect.width, rect.height)) *
+              live.current.zoom);
           setCenter((c) => ({ x: c.x - dx * factor, y: c.y - dy * factor }));
         }}
-        onPointerUp={() => {
-          drag.current = null;
-        }}
-        onPointerCancel={() => {
-          drag.current = null;
-        }}
-        onPointerLeave={() => {
+        onPointerUp={endPointer}
+        onPointerCancel={endPointer}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "touch") return;
+          pointers.current.delete(e.pointerId);
           if (!drag.current?.moved) drag.current = null;
         }}
         onClickCapture={(e) => {
@@ -235,6 +371,14 @@ function MapSurface({
       </div>
     </>
   );
+}
+/** Captures a pointer, ignoring pointers the browser no longer tracks. */
+function capture(element: HTMLElement, pointerId: number) {
+  try {
+    element.setPointerCapture(pointerId);
+  } catch {
+    // The pointer already ended; nothing to capture.
+  }
 }
 type Focus = { x: number; y: number; key: number; shift?: number };
 // Ranked-road widths by emphasis tier (0 = strongest), in SVG units.

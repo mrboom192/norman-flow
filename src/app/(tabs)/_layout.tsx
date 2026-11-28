@@ -35,6 +35,8 @@ export default function TabLayout() {
         }
         screenOptions={{
           headerShown: false,
+          // Native-style tab switch: a short slide on phones, a cross-fade on desktop.
+          animation: desktop ? "fade" : "shift",
           tabBarPosition: desktop ? "top" : "bottom",
           sceneStyle: { backgroundColor: c.background },
         }}

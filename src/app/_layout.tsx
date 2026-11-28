@@ -13,9 +13,13 @@ import { CoachTour } from "../components/CoachTour";
 import { StartupScreen } from "../components/StartupScreen";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { initializeData, StartupProgress } from "../services/startup";
-import { registerServiceWorker } from "../services/serviceWorker";
+import { setupWebApp } from "../services/webApp";
+import { ScreenTransition } from "../components/ScreenTransition";
 import { useFlow } from "../store/useFlow";
 import { useTheme } from "../theme";
+
+// Stack routes that slide in from the side; the rest open as modals from below.
+const pushRoutes = new Set(["search", "layers"]);
 export default function Layout() {
   const desktop = useDesktopLayout();
   const [fonts, error] = useFonts({
@@ -32,7 +36,7 @@ export default function Layout() {
   });
   const [ready, setReady] = useState(false);
   const [issues, setIssues] = useState<string[] | null>(null);
-  useEffect(registerServiceWorker, []);
+  useEffect(setupWebApp, []);
   useEffect(() => {
     initializeData(setProgress)
       .then((warnings) => {
@@ -78,13 +82,23 @@ export default function Layout() {
         >
           <StatusBar style={dark ? "light" : "dark"} />
           <Stack
-            screenLayout={({ children, route }) =>
-              desktop && route.name !== "(tabs)" ? (
-                <DesktopPage>{children}</DesktopPage>
-              ) : (
-                children
-              )
-            }
+            screenLayout={({ children, route }) => (
+              <ScreenTransition
+                kind={
+                  route.name === "(tabs)"
+                    ? "none"
+                    : pushRoutes.has(route.name)
+                      ? "push"
+                      : "modal"
+                }
+              >
+                {desktop && route.name !== "(tabs)" ? (
+                  <DesktopPage>{children}</DesktopPage>
+                ) : (
+                  children
+                )}
+              </ScreenTransition>
+            )}
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: c.background },

@@ -1,0 +1,94 @@
+/* App-wide web polish so the PWA behaves like a native app on touch screens. */
+
+html,
+body {
+  /* No pull-to-refresh or rubber-band scrolling of the whole page. */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Every tappable control: no 300 ms tap delay, no long-press callout or text
+   selection, and a quick press-down scale. `scale` composes with any inline
+   `transform` set by React Native styles. */
+:is(
+  button,
+  a[href],
+  [role="button"],
+  [role="tab"],
+  [role="link"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="menuitem"]
+):not([data-no-press]) {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    scale 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    opacity 180ms ease;
+}
+/* Only the innermost pressed control shrinks, not its pressable parents. */
+:is(
+    button,
+    a[href],
+    [role="button"],
+    [role="tab"],
+    [role="link"],
+    [role="menuitem"]
+  ):not([data-no-press]):not(:disabled):not([aria-disabled="true"]):active:not(
+    :has(
+      :is(button, a[href], [role="button"], [role="tab"], [role="link"]):active
+    )
+  ) {
+  scale: 0.96;
+  transition-duration: 80ms;
+}
+
+/* The bottom tab bar's active pill fades between tabs. */
+[role="tab"] > div:first-child {
+  transition: background-color 220ms ease;
+}
+
+/* iOS Safari zooms the page when focusing a field under 16px. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
+/* Installed app: no text selection on chrome, like a native app. Content
+   text (chat answers, data pages) stays selectable via inputs and long-press. */
+@media (display-mode: standalone) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+  :active {
+    scale: none !important;
+  }
+}

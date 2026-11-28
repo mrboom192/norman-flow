@@ -4,6 +4,14 @@ import { useTheme } from "../theme";
 import { DialogTitle, type SheetProps } from "./DialogTitle";
 import "./desktopSheet.css";
 
+const CLOSE_MS = 220;
+const phoneQuery = "(max-width: 767px)";
+
+/**
+ * Web sheet on a native <dialog> (browser top layer). Phones get a bottom sheet
+ * that slides up and can be swiped down from its handle or title; wider screens
+ * get a centered dialog that fades and scales in. Closing animates out first.
+ */
 export function Sheet({
   title,
   visible,
@@ -14,15 +22,40 @@ export function Sheet({
   const c = useTheme();
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
+  const swipe = useRef<{
+    id: number;
+    y: number;
+    dy: number;
+    time: number;
+  } | null>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (visible && !dialog.open) dialog.showModal();
-    if (!visible && dialog.open) {
-      dialog.close();
-      onDismiss?.();
+    if (visible) {
+      dialog.classList.remove("is-closing");
+      dialog.style.removeProperty("--sheet-drag");
+      if (!dialog.open) dialog.showModal();
+      return;
     }
+    if (!dialog.open) return;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    dialog.classList.add("is-closing");
+    const timer = setTimeout(
+      () => {
+        dialog.close();
+        dialog.classList.remove("is-closing");
+        dialog.style.removeProperty("--sheet-drag");
+        onDismiss?.();
+      },
+      reduced ? 0 : CLOSE_MS,
+    );
+    return () => clearTimeout(timer);
   }, [visible, onDismiss]);
+
+  const setDrag = (dy: number) =>
+    ref.current?.style.setProperty("--sheet-drag", `${dy}px`);
 
   return (
     <dialog
@@ -50,7 +83,46 @@ export function Sheet({
           onClose();
       }}
     >
-      <DialogTitle title={title} titleId={titleId} onClose={onClose} />
+      <div
+        className="sheet-grab"
+        onPointerDown={(e) => {
+          if (!window.matchMedia(phoneQuery).matches) return;
+          if ((e.target as HTMLElement).closest("button")) return;
+          swipe.current = {
+            id: e.pointerId,
+            y: e.clientY,
+            dy: 0,
+            time: e.timeStamp,
+          };
+          e.currentTarget.setPointerCapture(e.pointerId);
+          ref.current?.classList.add("is-dragging");
+        }}
+        onPointerMove={(e) => {
+          const s = swipe.current;
+          if (!s || s.id !== e.pointerId) return;
+          // Follow the finger downward; resist dragging upward.
+          const raw = e.clientY - s.y;
+          s.dy = raw > 0 ? raw : raw / 6;
+          setDrag(s.dy);
+        }}
+        onPointerUp={(e) => {
+          const s = swipe.current;
+          swipe.current = null;
+          ref.current?.classList.remove("is-dragging");
+          if (!s) return;
+          const velocity = s.dy / Math.max(1, e.timeStamp - s.time);
+          if (s.dy > 110 || (s.dy > 24 && velocity > 0.5)) onClose();
+          else setDrag(0);
+        }}
+        onPointerCancel={() => {
+          swipe.current = null;
+          ref.current?.classList.remove("is-dragging");
+          setDrag(0);
+        }}
+      >
+        <div className="sheet-handle" style={{ backgroundColor: c.border }} />
+        <DialogTitle title={title} titleId={titleId} onClose={onClose} />
+      </div>
       <div className="desktop-sheet-content">
         <View style={{ gap: 14, paddingHorizontal: 20, paddingBottom: 24 }}>
           {children}
