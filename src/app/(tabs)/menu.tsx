@@ -33,7 +33,7 @@ import {
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import { useDesktopLayout } from "../../components/desktopLayout";
-import { OfficialNote, ourResultsTitle } from "../../components/OfficialNote";
+import { OfficialNote } from "../../components/OfficialNote";
 import { openInstall, useInstallAvailable } from "../../components/Install";
 import { CapacityPresets } from "../../components/CapacityPresets";
 import {
@@ -140,7 +140,7 @@ export default function Menu() {
       section: "Data",
       title: "Add new data & re-rank",
       subtitle:
-        "Import results from the Excel tool and preview changes before saving.",
+        "Choose the results file from the Excel tool. You’ll see a preview before anything is saved.",
       keywords: "upload import results csv update new year",
       icon: Upload,
       onPress: () => router.push("/import"),
@@ -155,8 +155,8 @@ export default function Menu() {
               onPress={() => router.push("/import")}
             />
             <T muted size={12}>
-              Import results from the Excel tool and preview changes before
-              saving.
+              Choose the results file from the Excel tool. You’ll see a preview
+              before anything is saved.
             </T>
           </View>
         ),
@@ -175,14 +175,14 @@ export default function Menu() {
     {
       key: "restore",
       section: "Data",
-      title: "Restore our 2026 results",
-      subtitle: "Reload the bundled results and clear uploads",
-      keywords: "reset official base data",
+      title: "Restore original rankings",
+      subtitle: "Go back to the FY26 rankings that came with the app",
+      keywords: "reset official base data our 2026 results clear uploads",
       icon: ShieldCheck,
       onPress: () => {
         state.restoreOfficial();
         setStatus(
-          "Our 2026 results restored. Undo last analysis run brings back your previous data.",
+          "Original rankings restored. Undo last analysis run brings back your previous data.",
         );
       },
     },
@@ -562,7 +562,10 @@ export default function Menu() {
                     icon={FolderOpen}
                   >
                     <View style={{ marginTop: 13, marginBottom: 12 }}>
-                      <OfficialNote title={ourResultsTitle} />
+                      <OfficialNote
+                        title="Current rankings · City of Norman data through FY26"
+                        body="When new traffic counts or crash reports come in, open the Norman Flow Excel tool and click Update Rankings. Then tap Add new data & re-rank below to bring the new results into the app. (The Colab notebook does the same thing and is the backup.)"
+                      />
                     </View>
                     {sectionEntries("Data").map((e) => renderEntry(e))}
                   </Section>

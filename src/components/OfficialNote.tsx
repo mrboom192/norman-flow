@@ -31,7 +31,13 @@ export function useDatasetLabel() {
   };
 }
 
-export function OfficialNote({ title }: { title?: string }) {
+export function OfficialNote({
+  title,
+  body = officialNote,
+}: {
+  title?: string;
+  body?: string;
+}) {
   const c = useTheme(),
     { official, label } = useDatasetLabel();
   const Icon = official ? ShieldCheck : TriangleAlert;
@@ -51,7 +57,7 @@ export function OfficialNote({ title }: { title?: string }) {
         </T>
       </View>
       <T muted size={12}>
-        {officialNote}
+        {body}
       </T>
     </View>
   );
