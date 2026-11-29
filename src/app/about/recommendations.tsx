@@ -9,6 +9,7 @@ import { crashCleaning } from "../../config/crashCleaning";
 import { recommendationDetails } from "../../config/insightPages";
 import { combine, useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
+import { isCloseToCapacity, isOverCapacity } from "../../config/watchLine";
 
 /** Our four recommendations, each with what it's based on and what to do. */
 export default function Recommendations() {
@@ -21,9 +22,9 @@ export default function Recommendations() {
     const vc = results ? rankSegments(results.segments).vc : [];
     return {
       overCapacity: vc
-        .filter((s) => s.vc! >= 1)
+        .filter((s) => isOverCapacity(s.vc!))
         .map((s) => ({ ...s, vc: s.vc! })),
-      nearCapacity: vc.filter((s) => s.vc! >= 0.8 && s.vc! < 1).length,
+      nearCapacity: vc.filter((s) => isCloseToCapacity(s.vc!)).length,
       noCount: gapCounts(inputs.segments)["no-count"],
       noLocation: crashCleaning.noUsableLocation,
     };

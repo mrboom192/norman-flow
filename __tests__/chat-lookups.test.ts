@@ -57,6 +57,14 @@ it("finds collisions on roads named with one quadrant", () => {
   );
 });
 
+it("answers the watch line with V/C 0.80 and the 5 segments at or above it", () => {
+  const text = ask("What is the watch line?");
+  expect(text).toContain("The watch line is V/C 0.80");
+  expect(text).not.toContain("0.90");
+  expect(text.match(/V\/C \d\.\d\d/g)).toHaveLength(6); // the line + 5 segments
+  expect(text).toContain("V/C 1.06");
+});
+
 it("only treats 0.8 / 0.80 as the watch line", () => {
   expect(ask("Which segments are above 0.80?")).toMatch(/watch line/);
   expect(ask("Is anything at 2.8 lanes?")).not.toMatch(/watch line/);

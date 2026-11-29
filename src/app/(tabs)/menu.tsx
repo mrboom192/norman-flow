@@ -93,6 +93,7 @@ import { matchesQuery, type Searchable } from "../../services/menuSearch";
 import { useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import { appColors } from "../../theme/palette";
+import { watchLineLabel } from "../../config/watchLine";
 
 type MenuSheet = "" | "files" | "analysis" | "remove" | "undo" | "capacity";
 
@@ -339,7 +340,7 @@ export default function Menu() {
       section: "About this analysis",
       title: "Watch list",
       subtitle: "Segments at or near capacity (V/C 0.75 and up)",
-      keywords: "over capacity congestion early warning watch line 0.80",
+      keywords: `over capacity congestion early warning watch line ${watchLineLabel}`,
       icon: TriangleAlert,
       onPress: () => router.push("/about/watch"),
     },

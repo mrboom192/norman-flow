@@ -1,4 +1,5 @@
 // Wording for the "About this analysis" pages (Menu → About this analysis).
+import { watchLineRecommendation } from "./watchLine";
 // Sources come from the team's data files and the "Norman Flow: Scripted
 // Method (Google Colab)" guide. Numbers that can be counted from the loaded
 // data are counted live on each page; numbers here describe steps that happen
@@ -242,7 +243,7 @@ export const gaps: { title: string; body: string }[] = [
 export const recommendations: string[] = [
   "Review the top-ranked segments first.",
   "Re-count traffic where it matters, including roads with no count.",
-  "Track a yearly watch line at V/C 0.80.",
+  `${watchLineRecommendation}.`,
   "Improve data quality at the source.",
 ];
 

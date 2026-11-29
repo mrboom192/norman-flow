@@ -4,16 +4,15 @@
 // rules: no project or construction recommendations, no crash cause or
 // severity analysis.
 import { displayRoad } from "../analysis/roads";
+import {
+  earlyWarningLabel,
+  watchLineLabel,
+  watchLineRecommendation,
+} from "./watchLine";
 
-/** V/C levels for the watch list. 0.80 is our suggested watch line. */
-export const watchLevels = {
-  overCapacity: 1,
-  watchLine: 0.8,
-  earlyWarning: 0.75,
-};
+export { watchLevels } from "./watchLine";
 
-export const watchNote =
-  "The 0.80 line is our suggested watch level. The City can set its own.";
+export const watchNote = `The ${watchLineLabel} line is our suggested watch level. The City can set its own.`;
 
 export type OverCapacitySegment = {
   road: string;
@@ -24,7 +23,7 @@ export type OverCapacitySegment = {
 export type RecommendationNumbers = {
   /** Ranked segments at V/C 1.0 or more, highest first. */
   overCapacity: OverCapacitySegment[];
-  /** Ranked segments from 0.80 up to (not including) 1.0. */
+  /** Ranked segments from the watch line up to (not including) over capacity. */
   nearCapacity: number;
   noCount: number;
   noLocation: number;
@@ -63,11 +62,10 @@ export const recommendationDetails: Recommendation[] = [
       "Confirm the over-capacity reading with a fresh count, and schedule counts on uncounted segments so they can join the rankings.",
   },
   {
-    title: "Track a yearly watch line at V/C 0.80",
+    title: watchLineRecommendation,
     basedOn: (n) =>
-      `${fmt(n.nearCapacity)} more segment${n.nearCapacity === 1 ? " is" : "s are"} between 0.80 and 0.99.`,
-    whatToDo:
-      "After each year’s counts, rerun the rankings and check the Watch list: segments at or above 0.80, and the early-warning group from 0.75 to 0.80.",
+      `${fmt(n.nearCapacity)} more segment${n.nearCapacity === 1 ? " is" : "s are"} between ${watchLineLabel} and 0.99.`,
+    whatToDo: `After each year’s counts, rerun the rankings and check the Watch list: segments at or above ${watchLineLabel}, and the early-warning group from ${earlyWarningLabel} to ${watchLineLabel}.`,
   },
   {
     title: "Improve data at the source",

@@ -20,7 +20,7 @@ import {
 import { crashCleaning } from "../../config/crashCleaning";
 import { combine, useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
-import { watchLevels } from "../../config/insightPages";
+import { watchLevels, watchLineLabel } from "../../config/watchLine";
 
 /** Strengths, gaps and the only recommendations the City allows. */
 export default function Strengths() {
@@ -101,7 +101,7 @@ export default function Strengths() {
         ))}
       </InfoSection>
       <InfoSection
-        title="The watch line: V/C 0.80"
+        title={`The watch line: V/C ${watchLineLabel}`}
         note="Above 1.0 means more traffic than the road is built for. Checking this list each year, after new counts, shows which segments are getting close."
       >
         {watch.length ? (
@@ -127,7 +127,7 @@ export default function Strengths() {
                 </T>
                 <T muted size={13}>
                   V/C {s.vc!.toFixed(2)}
-                  {s.vc! >= 1
+                  {s.vc! >= watchLevels.overCapacity
                     ? " · over capacity"
                     : " · at or above the watch line"}
                 </T>

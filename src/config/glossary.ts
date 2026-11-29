@@ -1,4 +1,5 @@
 // Glossary (Menu → About this analysis → Glossary, and Menu search).
+import { watchLineLabel } from "./watchLine";
 // Plain-language definitions for readers with no data background. Numbers
 // here match the bundled FY26 results; edit the wording here.
 
@@ -62,10 +63,9 @@ export const glossary: GlossaryEntry[] = [
       "A V/C of 1.0 or more. Only Lindsey St (Berry Rd → Jenkins Ave, 1.06) is over capacity.",
   },
   {
-    term: "Watch line (0.80)",
+    term: `Watch line (${watchLineLabel})`,
     category: "Traffic & capacity",
-    definition:
-      "Roads at 0.80 V/C or higher are close to full and worth tracking each year.",
+    definition: `Roads at ${watchLineLabel} V/C or higher are close to full and worth tracking each year.`,
   },
   {
     term: "Lane check",

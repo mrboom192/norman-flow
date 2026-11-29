@@ -8,23 +8,31 @@ import type { SegmentResult } from "../../analysis/types";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { OverCapacityTag, VcChip } from "../../components/decor";
 import { T } from "../../components/ui";
-import { watchLevels, watchNote } from "../../config/insightPages";
+import { watchNote } from "../../config/insightPages";
 import { useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
+import {
+  earlyWarningLabel,
+  isCloseToCapacity,
+  isEarlyWarning,
+  isOverCapacity,
+  overCapacityLabel,
+  watchLineLabel,
+} from "../../config/watchLine";
 
 /**
  * Segments at or near capacity, citywide, from the results file's V/C:
- * over capacity, close to it (0.80 and up), and an early-warning group.
+ * over capacity, close to it (the watch line and up), and an early-warning group.
  */
 export default function WatchList() {
   const results = useFlow((s) => s.results);
   const groups = useMemo(() => {
     const vc = results ? rankSegments(results.segments).vc : [];
-    const { overCapacity, watchLine, earlyWarning } = watchLevels;
+    // Levels come from src/config/watchLine.ts.
     return {
-      over: vc.filter((s) => s.vc! >= overCapacity),
-      close: vc.filter((s) => s.vc! >= watchLine && s.vc! < overCapacity),
-      early: vc.filter((s) => s.vc! >= earlyWarning && s.vc! < watchLine),
+      over: vc.filter((s) => isOverCapacity(s.vc!)),
+      close: vc.filter((s) => isCloseToCapacity(s.vc!)),
+      early: vc.filter((s) => isEarlyWarning(s.vc!)),
     };
   }, [results]);
 
@@ -41,15 +49,15 @@ export default function WatchList() {
         over
       />
       <Group
-        title="Close to capacity (V/C 0.80 to 1.0)"
-        empty="No ranked segment is between 0.80 and 1.0."
+        title={`Close to capacity (V/C ${watchLineLabel} to ${overCapacityLabel})`}
+        empty={`No ranked segment is between ${watchLineLabel} and ${overCapacityLabel}.`}
         rows={groups.close}
       />
       <Group
-        title="Early warning (V/C 0.75 to 0.80)"
-        empty="No ranked segment is between 0.75 and 0.80."
+        title={`Early warning (V/C ${earlyWarningLabel} to ${watchLineLabel})`}
+        empty={`No ranked segment is between ${earlyWarningLabel} and ${watchLineLabel}.`}
         rows={groups.early}
-        note="Below our 0.80 line, but worth checking when new counts arrive."
+        note={`Below our ${watchLineLabel} line, but worth checking when new counts arrive.`}
       />
       {!results && (
         <Paragraph>Load a rankings file to see the watch list.</Paragraph>

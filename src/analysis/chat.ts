@@ -10,7 +10,13 @@ import {
 } from "./explain";
 import type { Inputs, Results, Segment } from "./types";
 import { displayRoad, normalizeRoad } from "./roads";
-import { watchLevels } from "../config/insightPages";
+import { watchLevels, watchLineLabel } from "../config/watchLine";
+
+// "watch line", or the line's number written alone (0.80 → 0.8, 0.80, .8).
+const watchLineQuestion = new RegExp(
+  `watch\\s*line|(?:^|[^\\d.])0?\\.${watchLineLabel[2]}${watchLineLabel[3] === "0" ? "0?" : watchLineLabel[3]}(?!\\d)`,
+  "i",
+);
 
 /** Loaded data the rule-based answers can look things up in. */
 export type ChatData = { inputs?: Inputs };
@@ -114,14 +120,14 @@ export function answerQuestion(
     };
   }
 
-  // Watch line: V/C 0.80 and above.
-  // Only "0.8"/"0.80"/".8" on its own, not "2.8" or "0.85".
-  if (results && /watch\s*line|(?:^|[^\d.])0?\.80?(?!\d)/i.test(question)) {
+  // Watch line (src/config/watchLine.ts) and above. Also answers its number
+  // on its own ("0.8", "0.80", ".8"), not "2.8" or "0.85".
+  if (results && watchLineQuestion.test(question)) {
     const rows = rankScope(results, "city")!
       .vc.filter((s) => (s.vc ?? 0) >= watchLevels.watchLine)
       .map((s) => `${segmentLabel(s)}: V/C ${s.vc!.toFixed(2)}`);
     return {
-      text: `The watch line is V/C 0.80: segments at or above it are close to or over capacity and worth tracking every year. ${rows.length ? `At or above it now: ${rows.join("; ")}.` : "No ranked segment is at or above it now."}`,
+      text: `The watch line is V/C ${watchLineLabel}: segments at or above it are close to or over capacity and worth tracking every year. ${rows.length ? `At or above it now: ${rows.join("; ")}.` : "No ranked segment is at or above it now."}`,
     };
   }
 
