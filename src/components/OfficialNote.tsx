@@ -8,7 +8,7 @@ export const ourResultsTitle =
   "Current rankings · City of Norman data through FY26";
 
 export const officialNote =
-  "These are our team's results. To update them, run the Norman Flow Excel tool or Colab notebook with new traffic and crash data, then import the results file here.";
+  "When new traffic counts or crash reports come in, open the Norman Flow Excel tool and click Update Rankings. Then tap Add new data & re-rank below to bring the new results into the app. (The Colab notebook does the same thing and is the backup.)";
 
 /** Names the loaded dataset: the bundled official results, an imported results file, or an in-app calculation. */
 export function useDatasetLabel() {

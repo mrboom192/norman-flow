@@ -172,7 +172,7 @@ export default function Import() {
     )
       return {
         error:
-          "New road segments need the matching results file. Import norman_flow_rankings.csv from the same Excel tool run.",
+          "New road segments need the matching rankings. Choose the Excel tool (after Update Rankings) or the Colab notebook’s norman_flow_rankings.csv from the same run.",
       };
     try {
       return { results: runPipeline(next, nextSettings) };
@@ -240,7 +240,7 @@ export default function Import() {
               <T muted size={13} style={{ textAlign: "center" }}>
                 {advanced
                   ? "Raw traffic counts and collisions: CSV or XLSX\nRoad segments and wards: KML, KMZ or GeoJSON"
-                  : "Required: norman_flow_rankings.csv\nOptional: norman_segments.geojson, norman_wards.geojson, norman_crash_points.geojson (or a crash sheet with Lat/Lon, for the hotspot map)"}
+                  : "Required: the Norman Flow Excel tool (.xlsm or .xlsx), or the Colab notebook’s norman_flow_rankings.csv\nOptional: norman_segments.geojson, norman_wards.geojson, norman_crash_points.geojson (or a crash sheet with Lat/Lon, for the hotspot map)"}
               </T>
               <Button
                 label={
@@ -521,7 +521,7 @@ export default function Import() {
             <T muted size={13}>
               {advanced
                 ? "1. Select raw traffic, crash or road files.\n2. Check the preview and column matches.\n3. Confirm to recalculate all eight ward lists in the app."
-                : "1. Run the Norman Flow Excel tool (or the Colab notebook) with the new data.\n2. Select the norman_flow_rankings.csv it creates, plus any new map files.\n3. Check the preview, then confirm to update every screen."}
+                : "1. Open the Excel tool and click Update Rankings.\n2. Save it.\n3. Choose that Excel file here.\n\nUsing the Colab notebook instead? Choose the norman_flow_rankings.csv it downloads. Either way you’ll see a preview before anything is saved."}
             </T>
             <Button
               outline

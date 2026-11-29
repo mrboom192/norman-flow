@@ -4,6 +4,10 @@ import { File } from "expo-file-system";
 import { Platform } from "react-native";
 import { readPrepared } from "../analysis/parse/prepared";
 import {
+  excelToolAsResultsFile,
+  isExcelToolWorkbook,
+} from "../analysis/parse/excelTool";
+import {
   rankingsName,
   segmentLayer,
   wardLayer,
@@ -104,14 +108,23 @@ export async function parseFile(
 ): Promise<DatasetFile> {
   const data = emptyInputs();
   let rawSheets;
-  const prepared = detectPrepared(file);
-  if (prepared)
+  // The Excel tool workbook itself (.xlsm/.xlsx): read its ranking sheets
+  // into the same data as norman_flow_rankings.csv.
+  const excelTool =
+    /\.(xlsm|xlsx)$/i.test(file.name) && isExcelToolWorkbook(file.bytes);
+  const prepared = excelTool ? undefined : detectPrepared(file);
+  if (excelTool)
+    Object.assign(
+      data,
+      readPrepared(excelToolAsResultsFile(file.bytes).bytes, rankingsName),
+    );
+  else if (prepared)
     // Records use the canonical layer name so joins work for renamed files.
     Object.assign(data, readPrepared(file.bytes, prepared));
   else if (/\.(kmz|kml)$/i.test(file.name)) {
     if (!advanced)
       throw new Error(
-        `${file.name} is a raw road file. Import the Excel tool's results (norman_flow_rankings.csv, plus norman_segments.geojson for new roads), or turn on Advanced (calculate in app).`,
+        `${file.name} is a raw road file. Choose the Norman Flow Excel tool after Update Rankings (or the Colab notebook’s norman_flow_rankings.csv, plus norman_segments.geojson for new roads), or turn on Advanced (calculate in app).`,
       );
     Object.assign(data, await parseKml(file.bytes, file.name, onProgress));
   } else if (/\.(xlsx|xls|csv)$/i.test(file.name)) {
@@ -142,18 +155,18 @@ export async function parseFile(
         );
     } else
       throw new Error(
-        `${file.name} looks like raw traffic data. Our rankings come from the Norman Flow Excel tool: run it with this data, then import the norman_flow_rankings.csv it creates. To recalculate in the app instead, turn on Advanced (calculate in app).`,
+        `${file.name} looks like raw traffic data. Our rankings come from the Norman Flow Excel tool: add this data there, click Update Rankings, save, and choose that Excel file here. To recalculate in the app instead, turn on Advanced (calculate in app).`,
       );
   } else
     throw new Error(
-      "Choose the results CSV from the Norman Flow Excel tool, or a Norman segments, wards or crash-points GeoJSON file.",
+      "Choose the Norman Flow Excel tool (after Update Rankings), the Colab notebook’s norman_flow_rankings.csv, or a Norman segments, wards or crash-points GeoJSON file.",
     );
   const summary = [
     data.crashPoints?.length
       ? `${data.crashPoints.length.toLocaleString()} crash locations${crashYears(data.crashPoints)}`
       : "",
     data.summaries?.length
-      ? data.summaries.length + " ranked segments (results file)"
+      ? `${data.summaries.length} ranked segments (${excelTool ? "Excel tool" : "results file"})`
       : "",
     data.segments.length
       ? `${data.segments.length.toLocaleString()} segments`

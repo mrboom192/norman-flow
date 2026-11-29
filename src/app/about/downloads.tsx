@@ -55,7 +55,7 @@ export default function Downloads() {
         </Item>
         <Item
           name="Norman Flow Excel tool"
-          about="The macro-enabled workbook that reruns the rankings with new data and creates the results file the app imports. Use Excel on a computer and choose Enable Content."
+          about="The macro-enabled workbook that reruns the rankings with new data. Click Update Rankings, save it, then choose the saved workbook in Add new data & re-rank. Use Excel on a computer and choose Enable Content."
         >
           <OpenFileButton file={excelTool} />
         </Item>

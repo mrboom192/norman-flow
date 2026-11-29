@@ -620,10 +620,7 @@ export default function Menu() {
                     icon={FolderOpen}
                   >
                     <View style={{ marginTop: 13, marginBottom: 12 }}>
-                      <OfficialNote
-                        title="Current rankings · City of Norman data through FY26"
-                        body="When new traffic counts or crash reports come in, open the Norman Flow Excel tool and click Update Rankings. Then tap Add new data & re-rank below to bring the new results into the app. (The Colab notebook does the same thing and is the backup.)"
-                      />
+                      <OfficialNote title="Current rankings · City of Norman data through FY26" />
                     </View>
                     {sectionEntries("Data").map((e) => renderEntry(e))}
                   </Section>

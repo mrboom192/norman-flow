@@ -29,7 +29,7 @@ export const tools: Tool[] = [
     id: "excel",
     name: "Norman Flow Excel tool",
     about:
-      "The macro-enabled workbook City staff use to re-rank with new data. It creates the results file the app imports.",
+      "The macro-enabled workbook City staff use to re-rank with new data. After Update Rankings, save it and import the workbook itself into the app.",
   },
   {
     id: "colab",
@@ -58,7 +58,7 @@ export const toolVideos: ToolVideo[] = [
     tool: "excel",
     title: "Create the results file and import it into the app",
     description:
-      "Export norman_flow_rankings.csv, then use Add new data & re-rank in Norman Flow.",
+      "Click Update Rankings, save the workbook, then choose it in Add new data & re-rank in Norman Flow.",
   },
   {
     id: "colab-run",

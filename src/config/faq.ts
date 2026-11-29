@@ -168,14 +168,14 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords: /add|upload|import|new file|replace/i,
     answer:
-      "Run the Norman Flow Excel tool (or the Colab notebook) with the new data, then tap “Add new data & re-rank” in Menu and choose the norman_flow_rankings.csv it creates (plus new segment, ward or crash-point files if they changed). The app checks the file, shows a preview, and updates every screen when you confirm. You can undo the last run, or restore our 2026 results, from Menu.",
+      "Open the Norman Flow Excel tool, add the new data and click Update Rankings, then save it. In the app, tap “Add new data & re-rank” in Menu and choose that Excel file (or the norman_flow_rankings.csv the Colab notebook downloads), plus new segment, ward or crash-point files if they changed. The app checks the file, shows a preview, and updates every screen when you confirm. You can undo the last run, or restore the original rankings, from Menu.",
   },
   {
     question: "How do I update the data next year?",
     topic: "Using the app",
     keywords: /update|next year|refresh|rerun|re-run|new year/i,
     answer:
-      "Don’t edit the base data. Run the team’s Excel tool or Colab notebook with the new traffic and crash data, then import the norman_flow_rankings.csv it creates. Add new norman_segments.geojson and norman_wards.geojson files only if the segments or wards changed. The app checks every ward rank against the file before anything changes, and keeps the previous run so you can undo.",
+      "Don’t edit the base data. Add the new traffic and crash data to the team’s Excel tool, click Update Rankings, save, and import that Excel file (or the Colab notebook’s norman_flow_rankings.csv). Add new norman_segments.geojson and norman_wards.geojson files only if the segments or wards changed. The app checks every ward rank against the file before anything changes, and keeps the previous run so you can undo.",
   },
   {
     question: "How do I export the rankings?",
