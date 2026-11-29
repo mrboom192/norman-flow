@@ -14,7 +14,7 @@ import { InstallSheet } from "../components/Install";
 import { StartupScreen } from "../components/StartupScreen";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { initializeData, StartupProgress } from "../services/startup";
-import { setupWebApp } from "../services/webApp";
+import { setupWebApp, syncWebChrome } from "../services/webApp";
 // Loaded early so the browser's install event is caught during startup.
 import "../services/installPrompt";
 import { ScreenTransition } from "../components/ScreenTransition";
@@ -48,6 +48,8 @@ export default function Layout() {
   const [ready, setReady] = useState(false);
   const [issues, setIssues] = useState<string[] | null>(null);
   useEffect(setupWebApp, []);
+  // Browser top bar and page background follow the app's theme.
+  useEffect(() => syncWebChrome(c.background, dark), [c.background, dark]);
   useEffect(() => {
     initializeData(setProgress)
       .then((warnings) => {

@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { useTheme } from "../../theme";
 import { DesktopNav } from "../../components/DesktopNav";
 import { InstallBanner } from "../../components/Install";
+import { tabBarHeight } from "../../components/tabBar";
 import { useDesktopLayout } from "../../components/desktopLayout";
 import { T } from "../../components/ui";
 import { useFlow } from "../../store/useFlow";
@@ -48,9 +49,9 @@ export default function TabLayout() {
             <View
               style={{
                 flexDirection: "row",
-                height: 84 + insets.bottom,
-                paddingBottom: insets.bottom,
-                paddingTop: 10,
+                height: tabBarHeight(insets.bottom),
+                paddingBottom: Math.max(insets.bottom, 8),
+                paddingTop: 8,
                 borderTopWidth: 1,
                 borderColor: c.border,
                 backgroundColor: c.surface,

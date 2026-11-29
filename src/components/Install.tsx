@@ -42,6 +42,7 @@ import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { useDesktopLayout } from "./desktopLayout";
 import { Sheet } from "./Sheet";
+import { tabBarHeight } from "./tabBar";
 import { Button, Logo, T } from "./ui";
 
 const icons: Record<GuideIcon, LucideIcon> = {
@@ -425,7 +426,7 @@ export function InstallBanner() {
         zIndex: 20,
         ...(desktop
           ? { right: 24, bottom: 24, width: 380 }
-          : { left: 12, right: 12, bottom: 84 + insets.bottom + 10 }),
+          : { left: 12, right: 12, bottom: tabBarHeight(insets.bottom) + 10 }),
         flexDirection: "row",
         alignItems: "center",
         gap: 12,

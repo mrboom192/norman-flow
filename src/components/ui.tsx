@@ -416,6 +416,8 @@ export function Toggle(props: SwitchProps) {
       trackColor={{ false: c.border, true: c.primary }}
       thumbColor={c.white}
       ios_backgroundColor={c.border}
+      // react-native-web colors the "on" knob separately (teal by default).
+      {...({ activeThumbColor: c.white } as object)}
       {...props}
     />
   );

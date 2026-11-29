@@ -24,3 +24,33 @@ function registerServiceWorker() {
   if (document.readyState === "complete") register();
   else window.addEventListener("load", register, { once: true });
 }
+
+/**
+ * Keeps the browser's own chrome in the app's colors: the theme color (the
+ * iOS status bar of the installed app, Android's status bar, Safari's tab
+ * bar) and the page background behind the app, so no white strip shows at
+ * the top or bottom in dark mode. Follows the in-app Dark mode setting, not
+ * just the system's.
+ */
+export function syncWebChrome(background: string, dark: boolean) {
+  if (typeof document === "undefined") return;
+  const metas = document.querySelectorAll<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  );
+  metas.forEach((meta, i) => {
+    if (i === 0) {
+      meta.content = background;
+      meta.removeAttribute("media");
+    } else meta.remove();
+  });
+  if (!metas.length) {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = background;
+    document.head.appendChild(meta);
+  }
+  const root = document.documentElement;
+  root.style.backgroundColor = background;
+  root.style.colorScheme = dark ? "dark" : "light";
+  document.body.style.backgroundColor = background;
+}
