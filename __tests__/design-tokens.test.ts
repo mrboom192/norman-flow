@@ -70,3 +70,13 @@ it("keeps V/C chip numbers readable in both palettes", () => {
   expect(colors.vcChipUnder).toBe("#118DFF");
   expect(colors.vcChipOver).toBe("#D64550");
 });
+
+it("keeps dark-mode accent fills and text readable", () => {
+  // LINGGO accent fills turn lavender with dark text in dark mode.
+  expect(ratio(colors.ink, linggo.lavender)).toBeGreaterThanOrEqual(4.5);
+  // White and muted text on the navy dark surfaces.
+  for (const surface of ["#121733", "#1B2148", "#222A55", "#20274F"]) {
+    expect(ratio(colors.white, surface)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(colors.darkMuted, surface)).toBeGreaterThanOrEqual(4.5);
+  }
+});

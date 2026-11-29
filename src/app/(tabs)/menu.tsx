@@ -56,6 +56,7 @@ import {
   HeaderBand,
 } from "../../components/ui";
 import { fileDisplayName } from "../../services/displayNames";
+import { FocusFade } from "../../components/motion";
 import { matchesQuery, type Searchable } from "../../services/menuSearch";
 import { useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
@@ -147,7 +148,7 @@ export default function Menu() {
       inSection: !desktop,
       render: (searching) =>
         searching ? undefined : (
-          <View key="import" style={{ gap: 6, marginBottom: 12 }}>
+          <View key="import" style={{ gap: 6, marginBottom: 14 }}>
             <Button
               icon={Upload}
               label="Add new data & re-rank"
@@ -385,7 +386,16 @@ export default function Menu() {
       onPress: () => router.push("/welcome"),
       render: (searching) =>
         searching ? undefined : (
-          <View key="tutorial" style={{ gap: 10, paddingTop: 12 }}>
+          <View
+            key="tutorial"
+            style={{
+              gap: 10,
+              paddingTop: 12,
+              paddingBottom: 14,
+              borderTopWidth: 1,
+              borderColor: c.divider,
+            }}
+          >
             <Button
               icon={CirclePlay}
               label="Replay tutorial"
@@ -493,123 +503,134 @@ export default function Menu() {
             </T>
           </HeaderBand>
         )}
+        <FocusFade style={{ gap: 24 }}>
+          <Input
+            search
+            placeholder="Search the menu"
+            accessibilityLabel="Search the menu"
+            value={query}
+            onChangeText={setQuery}
+            returnKeyType="search"
+            autoCorrect={false}
+            style={desktop ? { maxWidth: 520 } : undefined}
+          />
 
-        <Input
-          search
-          placeholder="Search the menu"
-          accessibilityLabel="Search the menu"
-          value={query}
-          onChangeText={setQuery}
-          returnKeyType="search"
-          autoCorrect={false}
-          style={desktop ? { maxWidth: 520 } : undefined}
-        />
-
-        {searching ? (
-          <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
-            <T muted size={12}>
-              {results.length
-                ? `${results.length} result${results.length === 1 ? "" : "s"}`
-                : `Nothing in the menu matches “${query.trim()}”. Try a shorter word, like “data”, “map” or “video”.`}
-            </T>
-            {results.map((entry, i) => (
-              <View key={entry.key}>
-                {(i === 0 || results[i - 1].section !== entry.section) && (
-                  <T
-                    muted
-                    size={11}
-                    style={{
-                      fontFamily: fonts.bold,
-                      letterSpacing: 0.4,
-                      marginTop: i ? 14 : 6,
-                      marginBottom: 2,
-                    }}
+          {searching ? (
+            <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
+              <T muted size={12}>
+                {results.length
+                  ? `${results.length} result${results.length === 1 ? "" : "s"}`
+                  : `Nothing in the menu matches “${query.trim()}”. Try a shorter word, like “data”, “map” or “video”.`}
+              </T>
+              {results.map((entry, i) => (
+                <View key={entry.key}>
+                  {(i === 0 || results[i - 1].section !== entry.section) && (
+                    <T
+                      muted
+                      size={11}
+                      style={{
+                        fontFamily: fonts.bold,
+                        letterSpacing: 0.4,
+                        marginTop: i ? 14 : 6,
+                        marginBottom: 2,
+                      }}
+                    >
+                      {entry.section.toUpperCase()}
+                    </T>
+                  )}
+                  {renderEntry(entry, true)}
+                </View>
+              ))}
+            </View>
+          ) : (
+            <View
+              style={{
+                gap: 24,
+                ...(desktop && {
+                  flexDirection: "row",
+                  alignItems: "flex-start",
+                }),
+              }}
+            >
+              <View
+                style={{ gap: 24, ...(desktop && { flex: 1, minWidth: 0 }) }}
+              >
+                <View {...dataTarget}>
+                  <Section
+                    title={desktop ? "Analysis & files" : "Data"}
+                    desktop={desktop}
+                    icon={FolderOpen}
                   >
-                    {entry.section.toUpperCase()}
-                  </T>
-                )}
-                {renderEntry(entry, true)}
+                    <View style={{ marginTop: 13, marginBottom: 12 }}>
+                      <OfficialNote title={ourResultsTitle} />
+                    </View>
+                    {sectionEntries("Data").map((e) => renderEntry(e))}
+                  </Section>
+                </View>
+                <View {...appearanceTarget}>
+                  <Section title="Appearance" desktop={desktop} icon={Palette}>
+                    {sectionEntries("Appearance").map((e) => renderEntry(e))}
+                  </Section>
+                </View>
               </View>
+              <View
+                style={{
+                  gap: 24,
+                  ...(desktop && { width: 390, flexShrink: 0 }),
+                }}
+              >
+                <Section
+                  title="About this analysis"
+                  desktop={desktop}
+                  icon={BookOpen}
+                >
+                  {sectionEntries("About this analysis").map((e) =>
+                    renderEntry(e),
+                  )}
+                </Section>
+                <Section title="Help" desktop={desktop} icon={CirclePlay}>
+                  {sectionEntries("Help").map((e) => renderEntry(e))}
+                </Section>
+                <Section title="Resources" desktop={desktop} icon={Globe}>
+                  {sectionEntries("Resources").map((e) => renderEntry(e))}
+                </Section>
+                {desktop && (
+                  <Section title="Map reset" desktop icon={Trash2}>
+                    <T
+                      muted
+                      size={13}
+                      style={{ marginTop: 15, marginBottom: 10 }}
+                    >
+                      Clear added map data and restore the bundled analysis.
+                    </T>
+                    <ResetMapButton
+                      onDone={mapWasReset}
+                      style={{ alignSelf: "flex-start", marginBottom: 14 }}
+                    />
+                  </Section>
+                )}
+              </View>
+            </View>
+          )}
+
+          {Boolean(status || state.persistenceError) && (
+            <T size={12} accessibilityLiveRegion="polite">
+              {status ||
+                `Could not save device data: ${state.persistenceError}`}
+            </T>
+          )}
+
+          <View style={{ alignItems: "center", gap: 4, paddingTop: 4 }}>
+            <T heading size={15}>
+              Norman Flow
+            </T>
+            {credits.map((line) => (
+              <T key={line} muted size={12} style={{ textAlign: "center" }}>
+                {line}
+              </T>
             ))}
           </View>
-        ) : (
-          <View
-            style={{
-              gap: 24,
-              ...(desktop && {
-                flexDirection: "row",
-                alignItems: "flex-start",
-              }),
-            }}
-          >
-            <View style={{ gap: 24, ...(desktop && { flex: 1, minWidth: 0 }) }}>
-              <View {...dataTarget}>
-                <Section
-                  title={desktop ? "Analysis & files" : "Data"}
-                  desktop={desktop}
-                  icon={FolderOpen}
-                >
-                  <View style={{ marginBottom: 10 }}>
-                    <OfficialNote title={ourResultsTitle} />
-                  </View>
-                  {sectionEntries("Data").map((e) => renderEntry(e))}
-                </Section>
-              </View>
-              <View {...appearanceTarget}>
-                <Section title="Appearance" desktop={desktop} icon={Palette}>
-                  {sectionEntries("Appearance").map((e) => renderEntry(e))}
-                </Section>
-              </View>
-            </View>
-            <View
-              style={{ gap: 24, ...(desktop && { width: 390, flexShrink: 0 }) }}
-            >
-              <Section
-                title="About this analysis"
-                desktop={desktop}
-                icon={BookOpen}
-              >
-                {sectionEntries("About this analysis").map((e) =>
-                  renderEntry(e),
-                )}
-              </Section>
-              <Section title="Help" desktop={desktop} icon={CirclePlay}>
-                {sectionEntries("Help").map((e) => renderEntry(e))}
-              </Section>
-              <Section title="Resources" desktop={desktop} icon={Globe}>
-                {sectionEntries("Resources").map((e) => renderEntry(e))}
-              </Section>
-              {desktop && (
-                <Section title="Map reset" desktop icon={Trash2}>
-                  <T muted size={13} style={{ marginBottom: 10 }}>
-                    Clear added map data and restore the bundled analysis.
-                  </T>
-                  <ResetMapButton
-                    onDone={mapWasReset}
-                    style={{ alignSelf: "flex-start" }}
-                  />
-                </Section>
-              )}
-            </View>
-          </View>
-        )}
-
-        {Boolean(status || state.persistenceError) && (
-          <T size={12} accessibilityLiveRegion="polite">
-            {status || `Could not save device data: ${state.persistenceError}`}
-          </T>
-        )}
-
-        <View style={{ alignItems: "center", gap: 4, paddingTop: 4 }}>
-          <T heading size={15}>
-            Norman Flow
-          </T>
-          {credits.map((line) => (
-            <T key={line} muted size={12} style={{ textAlign: "center" }}>
-              {line}
-            </T>
-          ))}
-        </View>
+        </FocusFade>
       </Screen>
 
       <Sheet
@@ -911,6 +932,11 @@ function AppColorRow() {
   );
 }
 
+/**
+ * A Menu section: a bold heading above a white card with a 1px border.
+ * Items inside are separated by their own 1px top dividers; the first one's
+ * divider tucks under the card's top edge.
+ */
 function Section({
   title,
   children,
@@ -923,46 +949,27 @@ function Section({
   icon: LucideIcon;
 }) {
   const c = useTheme();
-  if (desktop)
-    return (
+  return (
+    <View style={{ gap: 10 }}>
+      <Row style={{ justifyContent: "flex-start", gap: 8 }}>
+        <Icon size={18} strokeWidth={2} color={c.primaryText} />
+        <T heading size={desktop ? 21 : 19}>
+          {title}
+        </T>
+      </Row>
       <View
         style={{
           backgroundColor: c.surface,
           borderColor: c.border,
           borderWidth: 1,
           borderRadius: 22,
-          padding: 20,
-          gap: 4,
+          paddingHorizontal: 16,
+          paddingBottom: 2,
+          overflow: "hidden",
         }}
       >
-        <Row
-          style={{ justifyContent: "flex-start", gap: 10, marginBottom: 10 }}
-        >
-          <View
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 12,
-              backgroundColor: c.primaryTint,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Icon size={18} color={c.primaryText} />
-          </View>
-          <T heading size={22}>
-            {title}
-          </T>
-        </Row>
-        {children}
+        <View style={{ marginTop: -1 }}>{children}</View>
       </View>
-    );
-  return (
-    <View style={{ gap: 2 }}>
-      <T heading size={19} style={{ marginBottom: 4 }}>
-        {title}
-      </T>
-      {children}
     </View>
   );
 }

@@ -1,32 +1,9 @@
 import { useId } from "react";
 import { View, type ViewStyle } from "react-native";
-import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
+import Svg, { Defs, Pattern, Rect } from "react-native-svg";
 import { fonts, useTheme } from "../theme";
 import { withAlpha } from "../theme/palette";
 import { T } from "./ui";
-
-/** A thin dashed row separator (SVG, so the dashes draw on every platform). */
-export function DashedDivider({ style }: { style?: ViewStyle }) {
-  const c = useTheme();
-  return (
-    <View
-      pointerEvents="none"
-      style={[{ height: 1, overflow: "hidden" }, style]}
-    >
-      <Svg width="100%" height={1}>
-        <Line
-          x1={0}
-          x2="100%"
-          y1={0.5}
-          y2={0.5}
-          stroke={c.border}
-          strokeWidth={1}
-          strokeDasharray="4 4"
-        />
-      </Svg>
-    </View>
-  );
-}
 
 /**
  * A V/C value in a small rounded chip: blue under 1.0, red at 1.0 or above

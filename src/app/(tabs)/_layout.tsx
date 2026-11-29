@@ -42,8 +42,12 @@ export default function TabLayout() {
         }
         screenOptions={{
           headerShown: false,
-          // Native-style tab switch: a short slide on phones, a cross-fade on desktop.
-          animation: desktop ? "fade" : "shift",
+          // Screens switch instantly so the navy header never fades; the
+          // content below it fades up (FocusFade) instead.
+          animation: "none",
+          // Build every tab at startup (under the loading screen), so a first
+          // visit never shows a blank page while the screen draws.
+          lazy: false,
           tabBarPosition: desktop ? "top" : "bottom",
           sceneStyle: { backgroundColor: c.background },
         }}

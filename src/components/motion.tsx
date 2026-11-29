@@ -1,5 +1,17 @@
+import * as Router from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Platform } from "react-native";
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Platform,
+  type LayoutChangeEvent,
+  type ViewStyle,
+} from "react-native";
+
+// Outside a navigator (component tests mock expo-router), treat as focused.
+const useFocused: () => boolean =
+  typeof Router.useIsFocused === "function" ? Router.useIsFocused : () => true;
 
 const webPrefersReduced = () =>
   Platform.OS === "web" &&
@@ -93,4 +105,66 @@ export function useCountUp(text: string, duration = 700) {
   }, [target, reduced, duration]);
   if (!Number.isFinite(target) || reduced || shown === null) return text;
   return shown.toLocaleString("en-US");
+}
+
+/**
+ * Page content below the header: fades and rises gently (220 ms) each time
+ * the screen comes into focus, while the navy header above it stays put, so
+ * switching tabs or opening a page never flashes. No motion under Reduce
+ * motion.
+ */
+export function FocusFade({
+  children,
+  style,
+  onLayout,
+}: {
+  children: ReactNode;
+  style?: ViewStyle;
+  onLayout?: (e: LayoutChangeEvent) => void;
+}) {
+  const focused = useFocused();
+  const reduced = useReducedMotion();
+  const [progress] = useState(
+    () => new Animated.Value(webPrefersReduced() ? 1 : 0),
+  );
+  useEffect(() => {
+    if (reduced) {
+      progress.setValue(1);
+      return;
+    }
+    // Hidden screens reset, so the next focus starts from the beginning.
+    if (!focused) {
+      progress.setValue(0);
+      return;
+    }
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== "web",
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [focused, reduced, progress]);
+  return (
+    <Animated.View
+      onLayout={onLayout}
+      style={[
+        style,
+        {
+          opacity: progress,
+          transform: [
+            {
+              translateY: progress.interpolate({
+                inputRange: [0, 1],
+                outputRange: [6, 0],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
 }

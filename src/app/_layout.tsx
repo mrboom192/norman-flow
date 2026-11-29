@@ -156,7 +156,9 @@ export default function Layout() {
             screenLayout={({ children, route }) => (
               <ScreenTransition
                 kind={
-                  route.name === "(tabs)"
+                  // Pages with the navy header fade their content in below
+                  // it (InfoPage), so the header itself never fades.
+                  route.name === "(tabs)" || route.name.startsWith("about/")
                     ? "none"
                     : pushRoutes.has(route.name)
                       ? "push"

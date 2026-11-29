@@ -6,7 +6,7 @@ import { displayRoad } from "../analysis/roads";
 import { RankKind, SegmentResult } from "../analysis/types";
 import { useFlow } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
-import { DashedDivider, OverCapacityTag, VcChip } from "./decor";
+import { OverCapacityTag, VcChip } from "./decor";
 import { RankShield } from "./RankShield";
 import { Button, Row, T } from "./ui";
 
@@ -14,19 +14,18 @@ const metricWidth = 96;
 const desktopColumns = ["V/C ratio", "Collisions", "Traffic / day", "Score"];
 
 export function SegmentColumns() {
-  const c = useTheme();
   return (
     <View
       style={{
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
+        // Lines up with the row cards' border and padding.
+        paddingHorizontal: 13,
         paddingVertical: 12,
-        borderBottomWidth: 1,
-        borderColor: c.divider,
       }}
     >
-      <T muted size={12} style={{ width: 38, textAlign: "center" }}>
+      <T muted size={12} style={{ width: 40, textAlign: "center" }}>
         Rank
       </T>
       <T muted size={12} style={{ flex: 1 }}>
@@ -51,7 +50,6 @@ export function SegmentColumns() {
 export function SegmentRow({
   segment: s,
   kind = "combined",
-  divider = false,
   highlighted = false,
   desktop = false,
   ties,
@@ -60,7 +58,6 @@ export function SegmentRow({
   kind?: RankKind;
   /** Ranks shared by two or more segments in each list of the current scope. */
   ties?: Record<RankKind, Set<number>>;
-  divider?: boolean;
   /** Opened from the map's "See its rank" or the V/C chart: outlined and expanded. */
   highlighted?: boolean;
   desktop?: boolean;
@@ -113,23 +110,18 @@ export function SegmentRow({
   return (
     <View
       accessibilityLabel={highlighted ? "Selected segment" : undefined}
+      // Each row is its own card; the highlighted one gets an accent outline.
       style={{
         paddingBottom: expanded ? 14 : 0,
+        paddingHorizontal: highlighted ? 11 : 12,
+        marginBottom: 8,
         gap: 12,
-        ...(highlighted && {
-          borderWidth: 2,
-          borderTopWidth: 2,
-          borderColor: c.primary,
-          borderRadius: 18,
-          backgroundColor: c.chipTint,
-          paddingHorizontal: 10,
-          marginHorizontal: -10,
-          marginVertical: 4,
-        }),
+        borderRadius: 16,
+        borderWidth: highlighted ? 2 : 1,
+        borderColor: highlighted ? c.primary : c.border,
+        backgroundColor: highlighted ? c.chipTint : c.surface,
       }}
     >
-      {/* Thin dashed separator between rows. */}
-      {divider && !highlighted && <DashedDivider />}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Rank ${format(rank)}${isTie ? ", tied" : ""}: ${road}, segment ${s.index}. ${metricSummary}${breakdown ? ` (${breakdown})` : ""}${over ? ". Over capacity" : ""}. ${expanded ? "Collapse" : "Expand"} details`}

@@ -35,7 +35,7 @@ import { askChat } from "../../services/aiChat";
 import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
 import { PegasusGlyph } from "../../components/Pegasus";
-import { LowPolyBackground } from "../../components/LowPolyBackground";
+import { FocusFade } from "../../components/motion";
 import { HeaderBand, Input, Row, T } from "../../components/ui";
 import { faqs, faqTopics, type FaqTopic } from "../../config/faq";
 import { combine, useFlow } from "../../store/useFlow";
@@ -229,7 +229,6 @@ export default function Chat() {
       }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <LowPolyBackground />
       <View
         style={{
           flex: 1,
@@ -311,128 +310,134 @@ export default function Chat() {
             )}
           </Row>
         </HeaderBand>
-
-        <ScrollView
-          ref={scroll}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 4,
-            paddingBottom: 16,
-            gap: 12,
-            flexGrow: 1,
-          }}
-          scrollEventThrottle={32}
-          onScroll={({
-            nativeEvent: { contentSize, contentOffset, layoutMeasurement },
-          }) => {
-            followReplies.current =
-              contentSize.height - contentOffset.y - layoutMeasurement.height <
-              72;
-          }}
-          onContentSizeChange={() =>
-            started &&
-            followReplies.current &&
-            scroll.current?.scrollToEnd({ animated: true })
-          }
-        >
-          {messages.map((m, i) => (
-            <Bubble key={i} message={m} />
-          ))}
-          {thinking && <Thinking />}
-
-          {!desktop && !started && questions}
-        </ScrollView>
-
-        {aiUnavailable && (
-          <T
-            muted
-            size={12}
-            accessibilityLiveRegion="polite"
-            style={{ paddingHorizontal: 20, paddingBottom: 8 }}
-          >
-            AI unavailable, showing basic answers.
-          </T>
-        )}
-        {!desktop && started && nextQuestions.length > 0 && (
+        <FocusFade style={{ flex: 1 }}>
           <ScrollView
-            horizontal
+            ref={scroll}
             keyboardShouldPersistTaps="handled"
-            showsHorizontalScrollIndicator={false}
-            style={{ flexGrow: 0 }}
             contentContainerStyle={{
-              gap: 8,
               paddingHorizontal: 20,
-              paddingBottom: 10,
+              paddingTop: 4,
+              paddingBottom: 16,
+              gap: 12,
+              flexGrow: 1,
             }}
+            scrollEventThrottle={32}
+            onScroll={({
+              nativeEvent: { contentSize, contentOffset, layoutMeasurement },
+            }) => {
+              followReplies.current =
+                contentSize.height -
+                  contentOffset.y -
+                  layoutMeasurement.height <
+                72;
+            }}
+            onContentSizeChange={() =>
+              started &&
+              followReplies.current &&
+              scroll.current?.scrollToEnd({ animated: true })
+            }
           >
-            {nextQuestions.slice(0, 8).map((q) => (
+            {messages.map((m, i) => (
+              <Bubble key={i} message={m} />
+            ))}
+            {thinking && <Thinking />}
+
+            {!desktop && !started && questions}
+          </ScrollView>
+
+          {aiUnavailable && (
+            <T
+              muted
+              size={12}
+              accessibilityLiveRegion="polite"
+              style={{ paddingHorizontal: 20, paddingBottom: 8 }}
+            >
+              AI unavailable, showing basic answers.
+            </T>
+          )}
+          {!desktop && started && nextQuestions.length > 0 && (
+            <ScrollView
+              horizontal
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
+              style={{ flexGrow: 0 }}
+              contentContainerStyle={{
+                gap: 8,
+                paddingHorizontal: 20,
+                paddingBottom: 10,
+              }}
+            >
+              {nextQuestions.slice(0, 8).map((q) => (
+                <Pressable
+                  key={q}
+                  accessibilityRole="button"
+                  onPress={() => send(q)}
+                  style={({ pressed }) => ({
+                    minHeight: 40,
+                    paddingHorizontal: 14,
+                    borderRadius: 999,
+                    justifyContent: "center",
+                    borderWidth: 1,
+                    borderColor: c.border,
+                    backgroundColor: c.surface,
+                    opacity: pressed ? 0.7 : 1,
+                  })}
+                >
+                  <T size={12} style={{ fontFamily: fonts.medium }}>
+                    {q}
+                  </T>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
+
+          <View {...inputTarget}>
+            <Row
+              style={{
+                paddingHorizontal: 16,
+                paddingTop: 10,
+                paddingBottom: 12,
+                gap: 10,
+                borderTopWidth: 1,
+                borderColor: c.divider,
+              }}
+            >
+              <Input
+                value={draft}
+                onChangeText={setDraft}
+                placeholder="Ask about the data…"
+                style={{
+                  flex: 1,
+                  borderWidth: 0,
+                  backgroundColor: c.dataSurface,
+                }}
+                onSubmitEditing={() => send(draft)}
+                returnKeyType="send"
+              />
               <Pressable
-                key={q}
                 accessibilityRole="button"
-                onPress={() => send(q)}
+                accessibilityLabel="Send message"
+                accessibilityState={{ disabled: !draft.trim() }}
+                disabled={!draft.trim()}
+                onPress={() => send(draft)}
                 style={({ pressed }) => ({
-                  minHeight: 40,
-                  paddingHorizontal: 14,
-                  borderRadius: 999,
+                  width: 50,
+                  height: 50,
+                  borderRadius: 25,
+                  alignItems: "center",
                   justifyContent: "center",
-                  borderWidth: 1,
-                  borderColor: c.border,
-                  backgroundColor: c.surface,
-                  opacity: pressed ? 0.7 : 1,
+                  backgroundColor: draft.trim() ? c.primary : c.dataSurface,
+                  opacity: pressed ? 0.75 : 1,
                 })}
               >
-                <T size={12} style={{ fontFamily: fonts.medium }}>
-                  {q}
-                </T>
+                <ArrowUp
+                  size={21}
+                  color={draft.trim() ? c.onPrimary : c.muted}
+                />
               </Pressable>
-            ))}
-          </ScrollView>
-        )}
-
-        <View {...inputTarget}>
-          <Row
-            style={{
-              paddingHorizontal: 16,
-              paddingTop: 10,
-              paddingBottom: 12,
-              gap: 10,
-              borderTopWidth: 1,
-              borderColor: c.divider,
-            }}
-          >
-            <Input
-              value={draft}
-              onChangeText={setDraft}
-              placeholder="Ask about the data…"
-              style={{
-                flex: 1,
-                borderWidth: 0,
-                backgroundColor: c.dataSurface,
-              }}
-              onSubmitEditing={() => send(draft)}
-              returnKeyType="send"
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Send message"
-              accessibilityState={{ disabled: !draft.trim() }}
-              disabled={!draft.trim()}
-              onPress={() => send(draft)}
-              style={({ pressed }) => ({
-                width: 50,
-                height: 50,
-                borderRadius: 25,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: draft.trim() ? c.primary : c.dataSurface,
-                opacity: pressed ? 0.75 : 1,
-              })}
-            >
-              <ArrowUp size={21} color={draft.trim() ? c.onPrimary : c.muted} />
-            </Pressable>
-          </Row>
-        </View>
+            </Row>
+          </View>
+        </FocusFade>
       </View>
       {desktop && (
         <ScrollView

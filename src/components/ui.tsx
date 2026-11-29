@@ -13,7 +13,6 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { LowPolyBackground } from "./LowPolyBackground";
 import { PegasusMark } from "./Pegasus";
 import { desktopContentWidth, useDesktopLayout } from "./desktopLayout";
 import { useFlow } from "../store/useFlow";
@@ -109,22 +108,28 @@ export function Screen({
   scrollRef,
   wide = false,
   backgroundColor,
+  onScroll,
+  overlay,
 }: {
   children: React.ReactNode;
   style?: ViewStyle;
   scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
   wide?: boolean;
   backgroundColor?: string;
+  onScroll?: (y: number) => void;
+  /** Drawn over the top of the scroll area (e.g. a pinned header). */
+  overlay?: React.ReactNode;
 }) {
   const c = useTheme();
   const desktop = useDesktopLayout();
   return (
     <View style={{ flex: 1, backgroundColor: backgroundColor ?? c.background }}>
-      <LowPolyBackground />
       <ScrollView
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
+        onScroll={onScroll && ((e) => onScroll(e.nativeEvent.contentOffset.y))}
+        scrollEventThrottle={16}
         contentContainerStyle={[
           { padding: 20, gap: 16, paddingBottom: 32 },
           desktop && {
@@ -139,6 +144,7 @@ export function Screen({
       >
         {children}
       </ScrollView>
+      {overlay}
     </View>
   );
 }
@@ -305,7 +311,7 @@ export function Input({
           gap: 10,
           borderRadius: 999,
           borderWidth: 1,
-          borderColor: focused ? c.primaryText : c.border,
+          borderColor: focused ? c.inputBorderFocused : c.inputBorder,
           backgroundColor: c.surface,
           paddingHorizontal: 16,
           minHeight: 50,

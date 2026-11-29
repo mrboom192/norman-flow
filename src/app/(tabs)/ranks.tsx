@@ -20,8 +20,11 @@ import { RankKind } from "../../analysis/types";
 import { DatasetBanner } from "../../components/DatasetBanner";
 import { SegmentColumns, SegmentRow } from "../../components/SegmentRow";
 import { VcChart } from "../../components/VcChart";
-import { FadeUp } from "../../components/motion";
-import { useDesktopLayout } from "../../components/desktopLayout";
+import { FadeUp, FocusFade } from "../../components/motion";
+import {
+  desktopContentWidth,
+  useDesktopLayout,
+} from "../../components/desktopLayout";
 import { Sheet } from "../../components/Sheet";
 import { useTourTarget } from "../../components/tourTargets";
 import {
@@ -127,6 +130,18 @@ export default function Rankings() {
   // Row positions, for scrolling to the highlighted row. The first row sits
   // in its own container (the tour target), the rest in a second one.
   const containerY = useRef({ first: 0, rest: 0 });
+  // Offset of the content wrapper (below the header) in the scroll view.
+  const contentY = useRef(0);
+  // Sticky list header: pinned to the top while its list is scrolled past.
+  const listHeaderH = useRef(0);
+  const restBottom = useRef(0);
+  const [pinned, setPinned] = useState(false);
+  const onScroll = (y: number) => {
+    const top = contentY.current + containerY.current.first;
+    const end = contentY.current + restBottom.current - listHeaderH.current;
+    const next = listHeaderH.current > 0 && y > top && y < end;
+    if (next !== pinned) setPinned(next);
+  };
   const rowY = useRef<
     Record<string, { container: "first" | "rest"; y: number }>
   >({});
@@ -137,7 +152,10 @@ export default function Rankings() {
       const row = rowY.current[highlight.id];
       if (row)
         scroll.current?.scrollTo({
-          y: Math.max(0, containerY.current[row.container] + row.y - 140),
+          y: Math.max(
+            0,
+            contentY.current + containerY.current[row.container] + row.y - 140,
+          ),
           animated: true,
         });
     }, 350);
@@ -197,6 +215,21 @@ export default function Rankings() {
     setLimit((n) => Math.max(n, Math.ceil((index + 1) / 20) * 20));
     setHighlight({ id, key: Date.now() });
   }
+  const listHeader = (
+    <>
+      <Row style={{ alignItems: "flex-end" }}>
+        <T heading size={19}>
+          {allWards ? "All of Norman" : `Ward ${ward}`}
+        </T>
+        <T muted size={12}>
+          {result ? rows.length : 0} ranked
+        </T>
+      </Row>
+      <T muted size={12} style={{ marginTop: 2, marginBottom: 6 }}>
+        {kindInfo.description}
+      </T>
+    </>
+  );
   // Rows fade up when the tab or ward changes.
   const listKey = `${kind}-${allWards ? "city" : ward}`;
   // A new highlight remounts its row so it opens expanded.
@@ -268,6 +301,39 @@ export default function Rankings() {
         wide
         scrollRef={scroll}
         style={{ paddingHorizontal: desktop ? 8 : 0 }}
+        onScroll={onScroll}
+        overlay={
+          pinned && (
+            // The pinned copy: solid, with a thin border so rows don't show through.
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                backgroundColor: c.background,
+                borderBottomWidth: 1,
+                borderColor: c.border,
+              }}
+            >
+              <View
+                style={{
+                  width: "100%",
+                  maxWidth: desktopContentWidth,
+                  alignSelf: "center",
+                  paddingHorizontal: desktop ? 36 : 20,
+                  paddingTop: 10,
+                  paddingBottom: desktop ? 0 : 4,
+                }}
+              >
+                {listHeader}
+                {desktop && rows.length > 0 && <SegmentColumns />}
+              </View>
+            </View>
+          )
+        }
       >
         <HeaderBand bleed={0} top={20}>
           <Row style={{ paddingHorizontal: 20 }}>
@@ -295,298 +361,315 @@ export default function Rankings() {
             </View>
           </Row>
         </HeaderBand>
-        <DatasetBanner style={{ paddingHorizontal: 20 }} />
+        <FocusFade
+          style={{ gap: 16 }}
+          onLayout={(e) => {
+            contentY.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <DatasetBanner style={{ paddingHorizontal: 20 }} />
 
-        <View {...wardsTarget} style={{ gap: 16 }}>
+          {/* All the list controls in one card, set apart from the list. */}
           <View
-            {...metricsTarget}
-            accessibilityRole="tablist"
-            accessibilityLabel="Ranking type"
+            {...wardsTarget}
             style={{
-              flexDirection: "row",
+              gap: 14,
               marginHorizontal: 20,
-              padding: 4,
-              borderRadius: 24,
-              backgroundColor: c.dataSurface,
+              marginBottom: 8,
+              padding: 14,
+              borderRadius: 22,
+              borderWidth: 1,
+              borderColor: c.controlsBorder,
+              backgroundColor: c.controlsCard,
             }}
           >
-            {kinds.map((item) => (
-              <Pressable
-                key={item.key}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: kind === item.key }}
-                onPress={() => {
-                  if (kind === item.key) return;
-                  clearFocus();
-                  setKind(item.key);
-                  if (sort === "combinedScore") setSort("rank");
-                  setLimit(20);
-                }}
-                style={{
-                  flex: 1,
-                  minHeight: 44,
-                  borderRadius: 22,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor:
-                    kind === item.key ? c.primary : c.dataSurface,
-                }}
-              >
-                <T
-                  size={14}
-                  style={{
-                    fontFamily: fonts.bold,
-                    color: kind === item.key ? c.onPrimary : c.ink,
-                  }}
-                >
-                  {item.label}
-                </T>
-              </Pressable>
-            ))}
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
-            accessibilityLabel="Filter rankings by ward"
-          >
-            {([1, 2, 3, 4, 5, 6, 7, 8, "all"] as const).map((value) => {
-              const active =
-                value === "all" ? allWards : !allWards && ward === value;
-              return (
+            <View
+              {...metricsTarget}
+              accessibilityRole="tablist"
+              accessibilityLabel="Ranking type"
+              style={{
+                flexDirection: "row",
+                padding: 4,
+                borderRadius: 24,
+                borderWidth: 1,
+                borderColor: c.controlsBorder,
+                backgroundColor: c.surface,
+              }}
+            >
+              {kinds.map((item) => (
                 <Pressable
-                  key={value}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    value === "all" ? "All wards" : `Ward ${value}`
-                  }
-                  accessibilityState={{ selected: active }}
+                  key={item.key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: kind === item.key }}
                   onPress={() => {
+                    if (kind === item.key) return;
                     clearFocus();
-                    setAllWards(value === "all");
-                    if (value !== "all")
-                      useFlow.getState().set({ ward: value });
+                    setKind(item.key);
+                    if (sort === "combinedScore") setSort("rank");
                     setLimit(20);
                   }}
-                  style={({ pressed }) => ({
+                  style={{
+                    flex: 1,
                     minHeight: 44,
-                    paddingHorizontal: 18,
+                    borderRadius: 22,
                     alignItems: "center",
                     justifyContent: "center",
-                    borderRadius: 999,
-                    backgroundColor: active ? c.primary : c.dataSurface,
-                    opacity: pressed ? 0.75 : 1,
-                    flexDirection: "row",
-                    gap: 7,
-                  })}
+                    backgroundColor: kind === item.key ? c.primary : c.surface,
+                  }}
                 >
-                  {value !== "all" && (
-                    // The ward's color on the map.
-                    <View
-                      style={{
-                        width: 9,
-                        height: 9,
-                        borderRadius: 5,
-                        backgroundColor: c.wardStrokes[value - 1],
-                        borderWidth: 1,
-                        borderColor: active ? c.onPrimary : c.border,
-                      }}
-                    />
-                  )}
                   <T
                     size={14}
                     style={{
                       fontFamily: fonts.bold,
-                      color: active ? c.onPrimary : c.muted,
+                      color: kind === item.key ? c.onPrimary : c.ink,
                     }}
                   >
-                    {value === "all" ? "Citywide" : `Ward ${value}`}
+                    {item.label}
                   </T>
                 </Pressable>
-              );
-            })}
-          </ScrollView>
+              ))}
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              // Scrolls edge to edge inside the card.
+              style={{ marginHorizontal: -14 }}
+              contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }}
+              accessibilityLabel="Filter rankings by ward"
+            >
+              {([1, 2, 3, 4, 5, 6, 7, 8, "all"] as const).map((value) => {
+                const active =
+                  value === "all" ? allWards : !allWards && ward === value;
+                return (
+                  <Pressable
+                    key={value}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      value === "all" ? "All wards" : `Ward ${value}`
+                    }
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      clearFocus();
+                      setAllWards(value === "all");
+                      if (value !== "all")
+                        useFlow.getState().set({ ward: value });
+                      setLimit(20);
+                    }}
+                    style={({ pressed }) => ({
+                      minHeight: 44,
+                      paddingHorizontal: 18,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: 999,
+                      backgroundColor: active ? c.primary : c.surface,
+                      borderWidth: 1,
+                      borderColor: active ? c.primary : c.controlsBorder,
+                      opacity: pressed ? 0.75 : 1,
+                      flexDirection: "row",
+                      gap: 7,
+                    })}
+                  >
+                    {value !== "all" && (
+                      // The ward's color on the map.
+                      <View
+                        style={{
+                          width: 9,
+                          height: 9,
+                          borderRadius: 5,
+                          backgroundColor: c.wardStrokes[value - 1],
+                          borderWidth: 1,
+                          borderColor: active ? c.onPrimary : c.border,
+                        }}
+                      />
+                    )}
+                    <T
+                      size={14}
+                      style={{
+                        fontFamily: fonts.bold,
+                        color: active ? c.onPrimary : c.muted,
+                      }}
+                    >
+                      {value === "all" ? "Citywide" : `Ward ${value}`}
+                    </T>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View
+              {...sortTarget}
+              style={{
+                gap: 12,
+                ...(desktop && { flexDirection: "row" }),
+              }}
+            >
+              <Row style={{ gap: 10, ...(desktop && { width: 390 }) }}>
+                <Dropdown
+                  icon={ArrowUpDown}
+                  label={sorts[sort]}
+                  accessibilityLabel={`Sort by ${sorts[sort]}`}
+                  onPress={() => setSheet("sort")}
+                />
+                <Dropdown
+                  label={orderLabels[order]}
+                  accessibilityLabel={`Sort order: ${orderLabels[order]}`}
+                  onPress={() => setSheet("direction")}
+                />
+              </Row>
+              <Input
+                search
+                placeholder="Search roads"
+                value={query}
+                onChangeText={setQuery}
+                style={desktop ? { flex: 1 } : undefined}
+              />
+            </View>
+            {result && rows.length > 0 && (
+              <Button
+                outline
+                icon={FileText}
+                label="Download as PDF"
+                disabled={busy}
+                onPress={savePdf}
+                style={{
+                  alignSelf: "flex-start",
+                  backgroundColor: c.surface,
+                  borderColor: c.controlsBorder,
+                }}
+              />
+            )}
+          </View>
+          {kind === "vc" && (
+            <View style={{ paddingHorizontal: 20 }}>
+              <VcChart
+                rows={scopeLists?.vc ?? []}
+                ties={ties.vc}
+                onSelect={showSegment}
+              />
+            </View>
+          )}
 
           <View
-            {...sortTarget}
-            style={{
-              paddingHorizontal: 20,
-              gap: 12,
-              ...(desktop && { flexDirection: "row" }),
+            {...firstTarget}
+            onLayout={(e) => {
+              firstTarget.onLayout(e);
+              containerY.current.first = e.nativeEvent.layout.y;
             }}
+            style={{ paddingHorizontal: 20 }}
           >
-            <Row style={{ gap: 10, ...(desktop && { width: 390 }) }}>
-              <Dropdown
-                icon={ArrowUpDown}
-                label={sorts[sort]}
-                accessibilityLabel={`Sort by ${sorts[sort]}`}
-                onPress={() => setSheet("sort")}
-              />
-              <Dropdown
-                label={orderLabels[order]}
-                accessibilityLabel={`Sort order: ${orderLabels[order]}`}
-                onPress={() => setSheet("direction")}
-              />
-            </Row>
-            <Input
-              search
-              placeholder="Search roads"
-              value={query}
-              onChangeText={setQuery}
-              style={{
-                borderWidth: 0,
-                backgroundColor: c.dataSurface,
-                ...(desktop && { flex: 1 }),
-              }}
-            />
-          </View>
-        </View>
-
-        {result && rows.length > 0 && (
-          <View style={{ paddingHorizontal: 20 }}>
-            <Button
-              outline
-              icon={FileText}
-              label="Download as PDF"
-              disabled={busy}
-              onPress={savePdf}
-              style={{ alignSelf: "flex-start" }}
-            />
-          </View>
-        )}
-        {kind === "vc" && (
-          <View style={{ paddingHorizontal: 20 }}>
-            <VcChart
-              rows={scopeLists?.vc ?? []}
-              ties={ties.vc}
-              onSelect={showSegment}
-            />
-          </View>
-        )}
-
-        <View
-          {...firstTarget}
-          onLayout={(e) => {
-            firstTarget.onLayout(e);
-            containerY.current.first = e.nativeEvent.layout.y;
-          }}
-          style={{ paddingHorizontal: 20 }}
-        >
-          <Row style={{ alignItems: "flex-end" }}>
-            <T heading size={19}>
-              {allWards ? "All of Norman" : `Ward ${ward}`}
-            </T>
-            <T muted size={12}>
-              {result ? rows.length : 0} ranked
-            </T>
-          </Row>
-          <T muted size={12} style={{ marginTop: 2, marginBottom: 6 }}>
-            {kindInfo.description}
-          </T>
-          {!!notice && (
-            <T
-              size={13}
-              accessibilityLiveRegion="polite"
-              style={{
-                padding: 12,
-                marginBottom: 6,
-                borderRadius: 14,
-                color: c.primaryDeep,
-                backgroundColor: c.chipTint,
-              }}
-            >
-              {notice}
-            </T>
-          )}
-          {desktop && rows.length > 0 && <SegmentColumns />}
-          {rows[0] ? (
             <View
               onLayout={(e) => {
-                rowY.current[rows[0].id] = {
-                  container: "first",
-                  y: e.nativeEvent.layout.y,
-                };
+                listHeaderH.current = e.nativeEvent.layout.height;
               }}
             >
-              <FadeUp key={listKey}>
-                <SegmentRow
-                  key={rowKey(rows[0].id)}
-                  segment={rows[0]}
-                  kind={kind}
-                  ties={ties}
-                  desktop={desktop}
-                  highlighted={highlight?.id === rows[0].id}
-                />
-              </FadeUp>
+              {listHeader}
             </View>
-          ) : (
-            <Empty
-              title={
-                query
-                  ? "No matching segments"
-                  : result
-                    ? "No segments in this list"
-                    : "Rankings are waiting for data"
-              }
-              body={
-                query
-                  ? "Try another road name."
-                  : "Import a rankings file to load the ward lists."
-              }
-              action={() => router.push("/import")}
-            />
-          )}
-        </View>
-
-        {/* Rows after the first sit outside the tour target so it stays one row tall. */}
-        <View
-          onLayout={(e) => {
-            containerY.current.rest = e.nativeEvent.layout.y;
-          }}
-          style={{ paddingHorizontal: 20, marginTop: -16 }}
-        >
-          <FadeUp key={listKey}>
-            {rows.slice(1, limit).map((segment) => (
+            {!!notice && (
+              <T
+                size={13}
+                accessibilityLiveRegion="polite"
+                style={{
+                  padding: 12,
+                  marginBottom: 6,
+                  borderRadius: 14,
+                  color: c.primaryDeep,
+                  backgroundColor: c.chipTint,
+                }}
+              >
+                {notice}
+              </T>
+            )}
+            {desktop && rows.length > 0 && <SegmentColumns />}
+            {rows[0] ? (
               <View
-                key={segment.id}
                 onLayout={(e) => {
-                  rowY.current[segment.id] = {
-                    container: "rest",
+                  rowY.current[rows[0].id] = {
+                    container: "first",
                     y: e.nativeEvent.layout.y,
                   };
                 }}
               >
-                <SegmentRow
-                  key={rowKey(segment.id)}
-                  segment={segment}
-                  kind={kind}
-                  ties={ties}
-                  desktop={desktop}
-                  divider
-                  highlighted={highlight?.id === segment.id}
-                />
+                <FadeUp key={listKey}>
+                  <SegmentRow
+                    key={rowKey(rows[0].id)}
+                    segment={rows[0]}
+                    kind={kind}
+                    ties={ties}
+                    desktop={desktop}
+                    highlighted={highlight?.id === rows[0].id}
+                  />
+                </FadeUp>
               </View>
-            ))}
-          </FadeUp>
-          {rows.length > limit && (
-            <Button
-              outline
-              label={`Show more (${rows.length - limit} left)`}
-              onPress={() => setLimit((n) => n + 20)}
-              style={{ marginTop: 8 }}
-            />
-          )}
-          {Boolean(status) && (
-            <T
-              muted
-              size={12}
-              accessibilityLiveRegion="polite"
-              style={{ marginTop: 8 }}
-            >
-              {status}
-            </T>
-          )}
-        </View>
+            ) : (
+              <Empty
+                title={
+                  query
+                    ? "No matching segments"
+                    : result
+                      ? "No segments in this list"
+                      : "Rankings are waiting for data"
+                }
+                body={
+                  query
+                    ? "Try another road name."
+                    : "Import a rankings file to load the ward lists."
+                }
+                action={() => router.push("/import")}
+              />
+            )}
+          </View>
+
+          {/* Rows after the first sit outside the tour target so it stays one row tall. */}
+          <View
+            onLayout={(e) => {
+              containerY.current.rest = e.nativeEvent.layout.y;
+              restBottom.current =
+                e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+            }}
+            style={{ paddingHorizontal: 20, marginTop: -16 }}
+          >
+            <FadeUp key={listKey}>
+              {rows.slice(1, limit).map((segment) => (
+                <View
+                  key={segment.id}
+                  onLayout={(e) => {
+                    rowY.current[segment.id] = {
+                      container: "rest",
+                      y: e.nativeEvent.layout.y,
+                    };
+                  }}
+                >
+                  <SegmentRow
+                    key={rowKey(segment.id)}
+                    segment={segment}
+                    kind={kind}
+                    ties={ties}
+                    desktop={desktop}
+                    highlighted={highlight?.id === segment.id}
+                  />
+                </View>
+              ))}
+            </FadeUp>
+            {rows.length > limit && (
+              <Button
+                outline
+                label={`Show more (${rows.length - limit} left)`}
+                onPress={() => setLimit((n) => n + 20)}
+                style={{ marginTop: 8 }}
+              />
+            )}
+            {Boolean(status) && (
+              <T
+                muted
+                size={12}
+                accessibilityLiveRegion="polite"
+                style={{ marginTop: 8 }}
+              >
+                {status}
+              </T>
+            )}
+          </View>
+        </FocusFade>
       </Screen>
 
       <Sheet

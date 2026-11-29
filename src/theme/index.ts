@@ -100,9 +100,11 @@ export const colors = {
   // "Over capacity" caution stripes.
   cautionYellow: "#F2C230",
   cautionNavy: linggo.navy,
-  // Faint low-poly page pattern.
-  patternInk: linggo.navy,
-  patternOpacity: 0.05,
+  // Rankings controls card and text inputs.
+  controlsCard: "#E6E8F5",
+  controlsBorder: "#C9CDE8",
+  inputBorder: "#C9CDE8",
+  inputBorderFocused: "#8288CF",
   // Lift for controls floating over the map.
   floatShadow: "0px 6px 20px rgba(23, 23, 23, 0.14)",
 };
@@ -225,23 +227,31 @@ export function useTheme() {
       ...appColorSet(primary),
       ...(dark
         ? {
-            background: colors.ink,
-            surface: colors.darkSurface,
+            // Dark mode: a deep navy page with navy-tinted surfaces.
+            background: "#121733",
+            surface: "#1B2148",
             ink: colors.white,
             muted: colors.darkMuted,
             primaryText: lightenAccent(primary),
             primaryDeep: "#D4D4D4",
-            primaryTint: colors.darkTint,
-            chipTint: colors.darkTint,
-            divider: "#2E2E2E",
-            border: "#383838",
-            blueTint: colors.darkTint,
+            primaryTint: "#2A3263",
+            chipTint: "#2A3263",
+            divider: "#2A3160",
+            border: "#39427A",
+            blueTint: "#2A3263",
             blue: "#AAC8FF",
-            mapBackground: "#1D1D1D",
-            dataSurface: "#242424",
+            mapBackground: "#161B3D",
+            dataSurface: "#222A55",
             floatShadow: "0px 6px 20px rgba(0, 0, 0, 0.45)",
-            patternInk: colors.white,
-            patternOpacity: 0.04,
+            // LINGGO's navy would vanish on navy surfaces: accent fills
+            // (selected tabs, buttons, switches) use lavender with dark text.
+            ...(primary.toLowerCase() === linggo.navy.toLowerCase()
+              ? { primary: linggo.lavender, onPrimary: colors.ink }
+              : {}),
+            controlsCard: "#20274F",
+            controlsBorder: "#39427A",
+            inputBorder: "#39427A",
+            inputBorderFocused: "#8288CF",
           }
         : {}),
     }),

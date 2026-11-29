@@ -2,7 +2,6 @@
 import { expect, it } from "@jest/globals";
 import { installGuide } from "../src/config/installGuides";
 import {
-  bannerAllowed,
   describePlatform,
   detectPlatform,
   type InstallEnv,
@@ -135,18 +134,4 @@ it("has steps for every guide, and unsupported guides offer another browser", ()
   }
   expect(installGuide(detect(ua.windowsFirefox)).unsupported).toBe(true);
   expect(installGuide(detect(ua.iphoneInstagram)).unsupported).toBe(true);
-});
-
-it("snoozes the banner for 14 days and stops after three dismissals", () => {
-  const now = new Date("2026-11-28T12:00:00Z");
-  expect(bannerAllowed({ dismissals: 0 }, now)).toBe(true);
-  expect(
-    bannerAllowed({ dismissals: 1, dismissedAt: "2026-11-20T12:00:00Z" }, now),
-  ).toBe(false);
-  expect(
-    bannerAllowed({ dismissals: 1, dismissedAt: "2026-11-10T12:00:00Z" }, now),
-  ).toBe(true);
-  expect(
-    bannerAllowed({ dismissals: 3, dismissedAt: "2026-01-01T12:00:00Z" }, now),
-  ).toBe(false);
 });

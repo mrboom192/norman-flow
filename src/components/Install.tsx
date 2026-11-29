@@ -33,7 +33,6 @@ import {
   useInstallState,
 } from "../services/installPrompt";
 import {
-  bannerAllowed,
   describePlatform,
   type InstallGuideId,
   type InstallPlatform,
@@ -362,9 +361,9 @@ function Callout({
 }
 
 /**
- * A small reminder to install, shown in the browser only: after Welcome and
- * the tour, a few seconds into the visit, and not again for two weeks after
- * it's closed (and never after the third time).
+ * A small reminder to install, shown in the browser only: on every visit, a
+ * few seconds in, after Welcome and outside the tour. Closing it hides it
+ * until the next visit.
  */
 export function InstallBanner() {
   const c = useTheme();
@@ -374,8 +373,7 @@ export function InstallBanner() {
   const hydrated = useFlow((s) => s.hydrated),
     welcomeSeen = useFlow((s) => s.welcomeSeen),
     touring = useFlow((s) => s.tour !== null),
-    sheetOpen = useFlow((s) => s.installOpen),
-    snooze = useFlow((s) => s.installBanner);
+    sheetOpen = useFlow((s) => s.installOpen);
   const [delayed, setDelayed] = useState(false);
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
@@ -393,20 +391,12 @@ export function InstallBanner() {
     !install.available ||
     // No way to install here: only Menu's Install app explains why.
     guide === "unsupported" ||
-    guide === "ios-old-browser" ||
-    !bannerAllowed(snooze, new Date())
+    guide === "ios-old-browser"
   )
     return null;
 
-  const dismiss = () => {
-    setHidden(true);
-    useFlow.getState().set({
-      installBanner: {
-        dismissedAt: new Date().toISOString(),
-        dismissals: snooze.dismissals + 1,
-      },
-    });
-  };
+  // Closing it hides it for this visit only; it comes back on the next one.
+  const dismiss = () => setHidden(true);
   const inApp = guide === "in-app";
   async function install_() {
     if (install.canPrompt) {

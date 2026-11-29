@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { fonts, useTheme } from "../theme";
 import { useDesktopLayout } from "./desktopLayout";
+import { FocusFade } from "./motion";
 import { HeaderBand, IconButton, Row, Screen, T } from "./ui";
 
 /** Layout for the "About this analysis" pages: title, close button, scrolling content. */
@@ -43,7 +44,7 @@ export function InfoPage({
             <IconButton icon={X} label="Close" onPress={close} />
           </Row>
         </HeaderBand>
-        {children}
+        <FocusFade style={{ gap: 22 }}>{children}</FocusFade>
       </Screen>
     </SafeAreaView>
   );

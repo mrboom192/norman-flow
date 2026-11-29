@@ -1,3 +1,4 @@
+import { FocusFade } from "../../components/motion";
 import { router } from "expo-router";
 import {
   ArrowRight,
@@ -52,7 +53,16 @@ export default function Home() {
   const analysis = (
     <View
       {...dataTarget}
-      style={{ gap: 12, ...(desktop && { flex: 1, minWidth: 0 }) }}
+      // A white card with a 1px border, like the Menu sections.
+      style={{
+        gap: 12,
+        padding: 16,
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: c.border,
+        backgroundColor: c.surface,
+        ...(desktop && { flex: 1, minWidth: 0 }),
+      }}
     >
       <SectionHeader
         title="Data in this analysis"
@@ -116,84 +126,94 @@ export default function Home() {
           />
         </Row>
       </HeaderBand>
-      <DatasetBanner style={{ marginTop: -12 }} />
-      {desktop ? (
-        <View
-          style={{ flexDirection: "row", gap: 24, alignItems: "flex-start" }}
-        >
-          {map}
-          {analysis}
-        </View>
-      ) : (
-        <>
-          {map}
-          {analysis}
-        </>
-      )}
-
-      <View
-        style={{
-          backgroundColor: colors.ink,
-          borderRadius: 24,
-          padding: 18,
-          gap: 12,
-        }}
-      >
-        <Row style={{ justifyContent: "flex-start", gap: 10 }}>
+      <FocusFade style={{ gap: 26 }}>
+        <DatasetBanner style={{ marginTop: -12 }} />
+        {desktop ? (
           <View
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 12,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: colors.darkTint,
-            }}
+            style={{ flexDirection: "row", gap: 24, alignItems: "flex-start" }}
           >
-            <PegasusGlyph color={colors.white} size={24} />
+            {map}
+            {analysis}
           </View>
-          <View style={{ flex: 1 }}>
-            <T heading size={19} style={{ color: colors.white }}>
-              Ask me about the data
-            </T>
-            <T size={12} style={{ color: colors.darkMuted }}>
-              Beta · answers from the data in this analysis
-            </T>
-          </View>
-        </Row>
-        {[
-          `What’s #1 in Ward ${state.ward}?`,
-          "How is V/C calculated?",
-          "Why are only some segments ranked?",
-        ].map((q) => (
-          <Pressable
-            key={q}
-            accessibilityRole="button"
-            accessibilityLabel={`Ask: ${q}`}
-            onPress={() =>
-              router.push({ pathname: "/chat", params: { question: q } })
-            }
-            style={({ pressed }) => ({
-              minHeight: 48,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 10,
-              paddingHorizontal: 14,
-              borderRadius: 16,
-              backgroundColor: colors.darkSurface,
-              opacity: pressed ? 0.7 : 1,
-            })}
-          >
-            <T
-              size={14}
-              style={{ flex: 1, color: colors.white, fontFamily: fonts.medium }}
+        ) : (
+          <>
+            {map}
+            {analysis}
+          </>
+        )}
+
+        <View
+          // The Ask card keeps its dark fill, with the same rounded 1px-border
+          // card edge as the other sections.
+          style={{
+            backgroundColor: colors.ink,
+            borderRadius: 22,
+            borderWidth: 1,
+            borderColor: c.border,
+            padding: 18,
+            gap: 12,
+          }}
+        >
+          <Row style={{ justifyContent: "flex-start", gap: 10 }}>
+            <View
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 12,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.darkTint,
+              }}
             >
-              {q}
-            </T>
-            <ArrowUpRight size={17} color={colors.darkMuted} />
-          </Pressable>
-        ))}
-      </View>
+              <PegasusGlyph color={colors.white} size={24} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T heading size={19} style={{ color: colors.white }}>
+                Ask me about the data
+              </T>
+              <T size={12} style={{ color: colors.darkMuted }}>
+                Beta · answers from the data in this analysis
+              </T>
+            </View>
+          </Row>
+          {[
+            `What’s #1 in Ward ${state.ward}?`,
+            "How is V/C calculated?",
+            "Why are only some segments ranked?",
+          ].map((q) => (
+            <Pressable
+              key={q}
+              accessibilityRole="button"
+              accessibilityLabel={`Ask: ${q}`}
+              onPress={() =>
+                router.push({ pathname: "/chat", params: { question: q } })
+              }
+              style={({ pressed }) => ({
+                minHeight: 48,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+                paddingHorizontal: 14,
+                borderRadius: 16,
+                backgroundColor: colors.darkSurface,
+                opacity: pressed ? 0.7 : 1,
+              })}
+            >
+              <T
+                size={14}
+                style={{
+                  flex: 1,
+                  color: colors.white,
+                  fontFamily: fonts.medium,
+                }}
+              >
+                {q}
+              </T>
+              <ArrowUpRight size={17} color={colors.darkMuted} />
+            </Pressable>
+          ))}
+        </View>
+      </FocusFade>
     </Screen>
   );
 }

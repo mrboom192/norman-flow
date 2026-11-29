@@ -220,19 +220,3 @@ export function describePlatform(p: InstallPlatform) {
   }[p.browser];
   return `${browser} on ${os}`;
 }
-
-/**
- * Whether the reminder banner may show: not installed, not dismissed in the
- * last `cooldownDays`, and dismissed fewer than `maxDismissals` times.
- */
-export function bannerAllowed(
-  state: { dismissedAt?: string; dismissals?: number },
-  now: Date,
-  cooldownDays = 14,
-  maxDismissals = 3,
-) {
-  if ((state.dismissals ?? 0) >= maxDismissals) return false;
-  if (!state.dismissedAt) return true;
-  const since = now.getTime() - new Date(state.dismissedAt).getTime();
-  return !(since >= 0 && since < cooldownDays * 24 * 60 * 60 * 1000);
-}
