@@ -157,6 +157,14 @@ type State = {
   savedVersions: SavedVersion[];
   /** The saved version currently loaded, if any (cleared by imports and restore). */
   activeVersionId: string | null;
+  /** Optional sign-in: true once Supabase is configured and reachable. Not saved. */
+  cloudAvailable: boolean;
+  /** The signed-in account, if any. Not saved (Supabase keeps the session). */
+  cloudUser: { id: string; email: string } | null;
+  /** The account's saved versions (a cached copy, cleared on sign-out). Saved. */
+  cloudVersions: SavedVersion[];
+  /** Accounts already asked about copying this device's versions. Saved. */
+  cloudCopyAsked: Record<string, boolean>;
   /** Collapsed sections by key ("menu.Data", "ranks.filters"…). Saved. */
   collapsed: Record<string, boolean>;
   /** The install instructions sheet is open. Not saved. */
@@ -210,6 +218,8 @@ type SavedState = Pick<
   | "collapsed"
   | "savedVersions"
   | "activeVersionId"
+  | "cloudVersions"
+  | "cloudCopyAsked"
 >;
 export const flowStorage = createFlowStorage<SavedState>(Storage, (error) => {
   useFlow.setState({
@@ -248,6 +258,10 @@ export const useFlow = create<State>()(
       collapsed: {},
       savedVersions: [],
       activeVersionId: null,
+      cloudAvailable: false,
+      cloudUser: null,
+      cloudVersions: [],
+      cloudCopyAsked: {},
       set,
       commit: (files) => {
         const state = get();
@@ -375,7 +389,10 @@ export const useFlow = create<State>()(
       },
       loadVersion: (id) => {
         const state = get();
-        const version = state.savedVersions.find((v) => v.id === id);
+        // A version saved on this device or in the signed-in account.
+        const version = [...state.savedVersions, ...state.cloudVersions].find(
+          (v) => v.id === id,
+        );
         if (!version) throw new Error("That saved version no longer exists.");
         const files = [
           ...state.files.filter((f) => f.source === "base"),
@@ -515,6 +532,8 @@ export const useFlow = create<State>()(
         collapsed: s.collapsed,
         savedVersions: s.savedVersions,
         activeVersionId: s.activeVersionId,
+        cloudVersions: s.cloudVersions,
+        cloudCopyAsked: s.cloudCopyAsked,
       }),
       onRehydrateStorage: () => (_state, error) => {
         useFlow.setState({

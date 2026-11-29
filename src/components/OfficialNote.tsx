@@ -15,7 +15,9 @@ export function useDatasetLabel() {
   const results = useFlow((s) => s.results),
     files = useFlow((s) => s.files),
     loaded = useFlow((s) =>
-      s.savedVersions.find((v) => v.id === s.activeVersionId),
+      [...s.savedVersions, ...s.cloudVersions].find(
+        (v) => v.id === s.activeVersionId,
+      ),
     );
   const imported = [...files]
     .reverse()

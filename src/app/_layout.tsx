@@ -12,6 +12,7 @@ import { Animated, Platform, Pressable, View } from "react-native";
 import { useEffect, useState } from "react";
 import { CoachTour } from "../components/CoachTour";
 import { InstallSheet } from "../components/Install";
+import { CloudPrompts } from "../components/CloudPrompts";
 import { StartupScreen } from "../components/StartupScreen";
 import { StatusBarBackdrop } from "../components/StatusBarBackdrop";
 import { useDesktopLayout } from "../components/desktopLayout";
@@ -203,6 +204,7 @@ export default function Layout() {
           </Stack>
           <CoachTour />
           <InstallSheet />
+          <CloudPrompts />
         </View>
         {!splashGone && (
           <Animated.View

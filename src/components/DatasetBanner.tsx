@@ -22,7 +22,9 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
     restoreOfficial = useFlow((s) => s.restoreOfficial),
     applyPreset = useFlow((s) => s.applyPreset),
     loaded = useFlow((s) =>
-      s.savedVersions.find((v) => v.id === s.activeVersionId),
+      [...s.savedVersions, ...s.cloudVersions].find(
+        (v) => v.id === s.activeVersionId,
+      ),
     );
   const dataset = describeDataset(results, files, settings);
   if (dataset.kind === "none") return null;

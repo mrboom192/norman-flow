@@ -33,6 +33,10 @@ import {
   FileUp,
   Pencil,
   Save,
+  CircleUser,
+  LogIn,
+  LogOut,
+  UserX,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -47,6 +51,14 @@ import {
 import { Sheet } from "../../components/Sheet";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { download } from "../../services/download";
+import {
+  deleteAccount,
+  deleteFromCloud,
+  renameInCloud,
+  saveToCloud,
+  sendSignInLink,
+  signOut,
+} from "../../services/cloud/session";
 import {
   cleanVersionName,
   formatSavedAt,
@@ -944,8 +956,18 @@ export default function Menu() {
  */
 function SavedVersionsPanel() {
   const c = useTheme();
-  const versions = useFlow((s) => s.savedVersions);
+  const cloudAvailable = useFlow((s) => s.cloudAvailable);
+  const user = useFlow((s) => s.cloudUser);
+  // Signed in: the account's versions; signed out: this device's.
+  const versions = useFlow((s) =>
+    s.cloudUser ? s.cloudVersions : s.savedVersions,
+  );
   const activeId = useFlow((s) => s.activeVersionId);
+  const [signingIn, setSigningIn] = useState(false);
+  const [email, setEmail] = useState("");
+  const [linkSentTo, setLinkSentTo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [naming, setNaming] = useState<{
     mode: "save" | "rename";
     id?: string;
@@ -954,17 +976,49 @@ function SavedVersionsPanel() {
   const [deleting, setDeleting] = useState<SavedVersion | null>(null);
   const [message, setMessage] = useState("");
   const name = cleanVersionName(naming?.value ?? "");
+  const run = async (task: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await task();
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  async function requestLink() {
+    const address = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(address)) {
+      setMessage("Enter a valid email address.");
+      return;
+    }
+    await run(async () => {
+      await sendSignInLink(address);
+      setLinkSentTo(address);
+    });
+  }
   function submitName() {
     if (!naming || !name) return;
     const state = useFlow.getState();
-    if (naming.mode === "save") {
+    const current = naming;
+    setNaming(null);
+    if (user)
+      void run(async () => {
+        if (current.mode === "save") {
+          await saveToCloud(name);
+          setMessage(`Saved “${name}” to your account.`);
+        } else if (current.id) {
+          await renameInCloud(current.id, name);
+          setMessage(`Renamed to “${name}”.`);
+        }
+      });
+    else if (current.mode === "save") {
       state.saveVersion(name);
       setMessage(`Saved “${name}” on this device.`);
-    } else if (naming.id) {
-      state.renameVersion(naming.id, name);
+    } else if (current.id) {
+      state.renameVersion(current.id, name);
       setMessage(`Renamed to “${name}”.`);
     }
-    setNaming(null);
   }
   async function downloadVersion(v: SavedVersion) {
     try {
@@ -979,10 +1033,66 @@ function SavedVersionsPanel() {
   }
   return (
     <View key="versions">
+      {user ? (
+        // Who's signed in, at the top of Saved versions.
+        <View
+          style={{
+            minHeight: 64,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            borderTopWidth: 1,
+            borderColor: c.divider,
+          }}
+        >
+          <IconTile icon={CircleUser} />
+          <View style={{ flex: 1 }}>
+            <T size={14} style={{ fontFamily: fonts.bold }} numberOfLines={1}>
+              {user.email}
+            </T>
+            <T muted size={12}>
+              Signed in. Saved versions sync to your account.
+            </T>
+          </View>
+          <VersionAction
+            icon={LogOut}
+            label="Sign out"
+            hint={`Sign out of ${user.email}`}
+            onPress={() =>
+              run(async () => {
+                await signOut();
+                setMessage("Signed out. Versions on this device are shown.");
+              })
+            }
+          />
+        </View>
+      ) : (
+        cloudAvailable && (
+          <View>
+            <MenuRow
+              icon={LogIn}
+              title="Sign in to sync across devices"
+              subtitle="Use your saved versions on any device"
+              onPress={() => {
+                setLinkSentTo("");
+                setSigningIn(true);
+              }}
+            />
+            <T muted size={12} style={{ marginTop: -6, marginBottom: 10 }}>
+              Your email is only used to sign in. Saved versions are private to
+              your account.
+            </T>
+          </View>
+        )
+      )}
       <MenuRow
         icon={Save}
         title="Save current rankings"
-        subtitle="Name it and keep a copy on this device"
+        subtitle={
+          user
+            ? "Name it and save it to your account"
+            : "Name it and keep a copy on this device"
+        }
         onPress={() => setNaming({ mode: "save", value: "" })}
       />
       <MenuRow
@@ -1001,8 +1111,9 @@ function SavedVersionsPanel() {
       >
         {versions.length === 0 ? (
           <T muted size={13}>
-            No saved versions yet. Save the current rankings to keep a copy you
-            can come back to.
+            {user
+              ? "No versions in your account yet. Save the current rankings to add one."
+              : "No saved versions yet. Save the current rankings to keep a copy you can come back to."}
           </T>
         ) : (
           versions.map((v) => {
@@ -1088,12 +1199,89 @@ function SavedVersionsPanel() {
             );
           })
         )}
+        {busy && (
+          <T muted size={12}>
+            Working…
+          </T>
+        )}
         {!!message && (
           <T size={12} accessibilityLiveRegion="polite">
             {message}
           </T>
         )}
       </View>
+      {user && (
+        <MenuRow
+          icon={UserX}
+          title="Delete my account and saved versions"
+          subtitle="Removes your email and every version in your account"
+          onPress={() => setDeletingAccount(true)}
+        />
+      )}
+
+      <Sheet
+        title="Sign in to sync"
+        visible={signingIn}
+        onClose={() => setSigningIn(false)}
+      >
+        {linkSentTo ? (
+          <T size={14} style={{ lineHeight: 21 }}>
+            Check your inbox at {linkSentTo}. Open the sign-in link on this
+            device to finish. You can close this.
+          </T>
+        ) : (
+          <>
+            <T muted size={13}>
+              We’ll email you a one-time sign-in link. No password needed.
+            </T>
+            <Input
+              placeholder="you@example.com"
+              accessibilityLabel="Email address"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              onSubmitEditing={requestLink}
+              returnKeyType="send"
+            />
+            <Button
+              label={busy ? "Sending…" : "Email me a sign-in link"}
+              disabled={busy || !email.trim()}
+              onPress={requestLink}
+            />
+            <T muted size={12}>
+              Your email is only used to sign in. Saved versions are private to
+              your account.
+            </T>
+          </>
+        )}
+      </Sheet>
+      <ConfirmDialog
+        visible={deletingAccount}
+        title="Delete your account?"
+        body="This permanently deletes your sign-in and every saved version in your account. Versions saved on this device stay on this device. This can’t be undone."
+        onDismiss={() => setDeletingAccount(false)}
+        actions={[
+          {
+            label: "Cancel",
+            tone: "cancel",
+            onPress: () => setDeletingAccount(false),
+          },
+          {
+            label: "Delete account",
+            tone: "destructive",
+            onPress: () => {
+              setDeletingAccount(false);
+              void run(async () => {
+                await deleteAccount();
+                setMessage("Your account and its saved versions were deleted.");
+              });
+            },
+          },
+        ]}
+      />
 
       <Sheet
         title={
@@ -1126,7 +1314,7 @@ function SavedVersionsPanel() {
       <ConfirmDialog
         visible={deleting !== null}
         title="Delete this saved version?"
-        body={`“${deleting?.name ?? ""}” will be removed from this device. The rankings on screen don’t change. Download it first if you want to keep a copy.`}
+        body={`“${deleting?.name ?? ""}” will be removed from ${user ? "your account on every device" : "this device"}. The rankings on screen don’t change. Download it first if you want to keep a copy.`}
         onDismiss={() => setDeleting(null)}
         actions={[
           { label: "Cancel", tone: "cancel", onPress: () => setDeleting(null) },
@@ -1134,11 +1322,18 @@ function SavedVersionsPanel() {
             label: "Delete",
             tone: "destructive",
             onPress: () => {
-              if (deleting) {
-                useFlow.getState().deleteVersion(deleting.id);
-                setMessage(`Deleted “${deleting.name}”.`);
-              }
+              const target = deleting;
               setDeleting(null);
+              if (!target) return;
+              if (user)
+                void run(async () => {
+                  await deleteFromCloud(target.id);
+                  setMessage(`Deleted “${target.name}” from your account.`);
+                });
+              else {
+                useFlow.getState().deleteVersion(target.id);
+                setMessage(`Deleted “${target.name}”.`);
+              }
             },
           },
         ]}
