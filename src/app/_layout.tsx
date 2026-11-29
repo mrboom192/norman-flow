@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { CoachTour } from "../components/CoachTour";
 import { InstallSheet } from "../components/Install";
 import { StartupScreen } from "../components/StartupScreen";
+import { StatusBarBackdrop } from "../components/StatusBarBackdrop";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { initializeData, StartupProgress } from "../services/startup";
 import { setupWebApp, syncWebChrome } from "../services/webApp";
@@ -62,8 +63,8 @@ export default function Layout() {
   // The browser's top bar continues the app header; the page behind the app
   // follows the theme background.
   useEffect(
-    () => syncWebChrome(c.header, c.background, dark),
-    [c.header, c.background, dark],
+    () => syncWebChrome(c.statusBar, c.background, dark),
+    [c.statusBar, c.background, dark],
   );
   useEffect(() => {
     initializeData(setProgress)
@@ -113,7 +114,7 @@ export default function Layout() {
         alignSelf: "center",
       }}
     >
-      <StatusBar style={dark ? "light" : "dark"} />
+      <StatusBar style="light" />
       <StartupScreen
         progress={progress}
         fontsReady={fontsReady}
@@ -138,6 +139,7 @@ export default function Layout() {
             {splash}
           </Pressable>
         )}
+        <StatusBarBackdrop />
       </SafeAreaProvider>
     );
   return (
@@ -151,7 +153,7 @@ export default function Layout() {
             alignSelf: "center",
           }}
         >
-          <StatusBar style={dark ? "light" : "dark"} />
+          <StatusBar style="light" />
           <Stack
             screenLayout={({ children, route }) => (
               <ScreenTransition
@@ -225,6 +227,7 @@ export default function Layout() {
           </Animated.View>
         )}
       </View>
+      <StatusBarBackdrop />
     </SafeAreaProvider>
   );
 }

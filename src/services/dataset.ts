@@ -65,8 +65,8 @@ export function describeDataset(
             }
           : {
               kind: "official",
-              // These are the team's results, not official City results.
-              viewing: "Our team’s results · City data through FY26",
+              // The team's current rankings (not official City results).
+              viewing: "Current rankings · City of Norman data through FY26",
             };
   const tag =
     base.kind === "official"
@@ -82,8 +82,8 @@ export function describeDataset(
     header: [
       base.kind === "official"
         ? whatIf
-          ? "Dataset: our team’s results file (City data through FY26)."
-          : "Dataset: our team’s results (City data through FY26)."
+          ? "Dataset: current rankings file (City of Norman data through FY26)."
+          : "Dataset: current rankings (City of Norman data through FY26)."
         : base.viewing.replace(/^Viewing /, "Dataset: "),
       whatIf,
     ]

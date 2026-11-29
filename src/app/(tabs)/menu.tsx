@@ -56,6 +56,11 @@ import {
   HeaderBand,
 } from "../../components/ui";
 import { fileDisplayName } from "../../services/displayNames";
+import {
+  Collapsible,
+  SectionToggle,
+  useSectionOpen,
+} from "../../components/Collapsible";
 import { FocusFade } from "../../components/motion";
 import { matchesQuery, type Searchable } from "../../services/menuSearch";
 import { useFlow } from "../../store/useFlow";
@@ -936,7 +941,8 @@ function AppColorRow() {
 }
 
 /**
- * A Menu section: a bold heading above a white card with a 1px border.
+ * A Menu section: a bold heading (tap to collapse or expand, remembered on
+ * the device) above a white card with a 1px border.
  * Items inside are separated by their own 1px top dividers; the first one's
  * divider tucks under the card's top edge.
  */
@@ -952,27 +958,32 @@ function Section({
   icon: LucideIcon;
 }) {
   const c = useTheme();
+  const [open, toggle] = useSectionOpen(`menu.${title}`);
   return (
     <View style={{ gap: 10 }}>
-      <Row style={{ justifyContent: "flex-start", gap: 8 }}>
-        <Icon size={18} strokeWidth={2} color={c.primaryText} />
-        <T heading size={desktop ? 21 : 19}>
-          {title}
-        </T>
-      </Row>
-      <View
-        style={{
-          backgroundColor: c.surface,
-          borderColor: c.border,
-          borderWidth: 1,
-          borderRadius: 22,
-          paddingHorizontal: 16,
-          paddingBottom: 2,
-          overflow: "hidden",
-        }}
-      >
-        <View style={{ marginTop: -1 }}>{children}</View>
-      </View>
+      <SectionToggle open={open} onToggle={toggle} label={title}>
+        <Row style={{ justifyContent: "flex-start", gap: 8 }}>
+          <Icon size={18} strokeWidth={2} color={c.primaryText} />
+          <T heading size={desktop ? 21 : 19}>
+            {title}
+          </T>
+        </Row>
+      </SectionToggle>
+      <Collapsible open={open}>
+        <View
+          style={{
+            backgroundColor: c.surface,
+            borderColor: c.border,
+            borderWidth: 1,
+            borderRadius: 22,
+            paddingHorizontal: 16,
+            paddingBottom: 2,
+            overflow: "hidden",
+          }}
+        >
+          <View style={{ marginTop: -1 }}>{children}</View>
+        </View>
+      </Collapsible>
     </View>
   );
 }

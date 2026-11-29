@@ -4,6 +4,7 @@ import Svg, { Line } from "react-native-svg";
 import { displayRoad } from "../analysis/roads";
 import type { SegmentResult } from "../analysis/types";
 import { fonts, useTheme } from "../theme";
+import { Collapsible, SectionToggle, useSectionOpen } from "./Collapsible";
 import { OverCapacityTag } from "./decor";
 import { Button, T } from "./ui";
 
@@ -28,6 +29,7 @@ export function VcChart({
 }) {
   const c = useTheme();
   const [all, setAll] = useState(false);
+  const [open, toggle] = useSectionOpen("ranks.vcChart");
   const values = rows.filter((s) => s.vc !== undefined);
   if (!values.length) return null;
   const shown = all ? values : values.slice(0, defaultCount);
@@ -38,123 +40,142 @@ export function VcChart({
   return (
     <View
       style={{
-        gap: 10,
         padding: 14,
         borderRadius: 20,
         backgroundColor: c.dataSurface,
       }}
     >
-      <View style={{ gap: 2 }}>
-        <T heading size={17}>
-          V/C by segment
-        </T>
-        <T muted size={12}>
-          {all || values.length <= defaultCount
-            ? `All ${values.length} ranked segments, highest first.`
-            : `Top ${defaultCount} of ${values.length}, highest first.`}{" "}
-          Tap a bar for details.
-        </T>
-      </View>
-
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-        <Key color={c.vcUnder} label="Under 1.0" />
-        <Key color={c.vcOver} label="1.0 or more: over capacity" />
-      </View>
-
-      <View>
-        {/* Label for the dashed line, ending at the line. */}
-        <View style={{ height: 18, marginBottom: 2 }}>
-          <T
-            size={11}
-            numberOfLines={1}
-            style={{
-              position: "absolute",
-              right: `${100 - capacityAt}%`,
-              paddingRight: 4,
-              fontFamily: fonts.bold,
-              color: c.ink,
-            }}
-          >
-            1.0 = at capacity
+      <SectionToggle
+        open={open}
+        onToggle={toggle}
+        label="V/C by segment chart"
+        style={{ marginVertical: -4 }}
+      >
+        <View style={{ gap: 2 }}>
+          <T heading size={17}>
+            V/C by segment
+          </T>
+          <T muted size={12}>
+            {all || values.length <= defaultCount
+              ? `All ${values.length} ranked segments, highest first.`
+              : `Top ${defaultCount} of ${values.length}, highest first.`}{" "}
+            Tap a bar for details.
           </T>
         </View>
-        <View>
-          {shown.map((s) => {
-            const over = s.vc! >= 1;
-            const road = displayRoad(s.road);
-            const ends =
-              s.from && s.to
-                ? `${displayRoad(s.from)} → ${displayRoad(s.to)}`
-                : `segment ${s.index} of ${s.of}`;
-            const rank =
-              s.vcRank === undefined
-                ? ""
-                : `, V/C rank ${s.vcRank}${ties.has(s.vcRank) ? " (tie)" : ""}`;
-            return (
-              <Pressable
-                key={s.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${road}, ${ends}: V/C ${s.vc!.toFixed(2)}${over ? ", over capacity" : ""}${rank}. Show details`}
-                onPress={() => onSelect(s.id)}
-                style={({ pressed }) => ({
-                  minHeight: 44,
-                  paddingVertical: 5,
-                  gap: 3,
-                  opacity: pressed ? 0.6 : 1,
-                })}
-              >
-                <View
-                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-                >
-                  <T size={12} numberOfLines={1} style={{ flexShrink: 1 }}>
-                    <T size={12} style={{ fontFamily: fonts.bold }}>
-                      {road}
-                    </T>{" "}
-                    <T muted size={12}>
-                      ({ends})
-                    </T>
-                  </T>
-                  {over && <OverCapacityTag />}
-                </View>
-                <View
-                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-                >
-                  <View
-                    style={{
-                      width: `${share(s.vc!)}%`,
-                      minWidth: 2,
-                      height: 14,
-                      borderRadius: 4,
-                      backgroundColor: over ? c.vcOver : c.vcUnder,
-                    }}
-                  />
-                  {/* Over the bar, under the value (which has a backing). */}
-                  <CapacityLine at={capacityAt} />
-                  <T
-                    size={12}
-                    style={{
-                      fontFamily: fonts.bold,
-                      paddingHorizontal: 3,
-                      borderRadius: 4,
-                      backgroundColor: c.dataSurface,
-                    }}
-                  >
-                    {s.vc!.toFixed(2)}
-                  </T>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      </SectionToggle>
+      <Collapsible open={open}>
+        <View style={{ gap: 10, paddingTop: 10 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+            <Key color={c.vcUnder} label="Under 1.0" />
+            <Key color={c.vcOver} label="1.0 or more: over capacity" />
+          </View>
 
-      {values.length > defaultCount && (
-        <Button
-          outline
-          label={all ? `Show top ${defaultCount}` : `Show all ${values.length}`}
-          onPress={() => setAll(!all)}
-        />
-      )}
+          <View>
+            {/* Label for the dashed line, ending at the line. */}
+            <View style={{ height: 18, marginBottom: 2 }}>
+              <T
+                size={11}
+                numberOfLines={1}
+                style={{
+                  position: "absolute",
+                  right: `${100 - capacityAt}%`,
+                  paddingRight: 4,
+                  fontFamily: fonts.bold,
+                  color: c.ink,
+                }}
+              >
+                1.0 = at capacity
+              </T>
+            </View>
+            <View>
+              {shown.map((s) => {
+                const over = s.vc! >= 1;
+                const road = displayRoad(s.road);
+                const ends =
+                  s.from && s.to
+                    ? `${displayRoad(s.from)} → ${displayRoad(s.to)}`
+                    : `segment ${s.index} of ${s.of}`;
+                const rank =
+                  s.vcRank === undefined
+                    ? ""
+                    : `, V/C rank ${s.vcRank}${ties.has(s.vcRank) ? " (tie)" : ""}`;
+                return (
+                  <Pressable
+                    key={s.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${road}, ${ends}: V/C ${s.vc!.toFixed(2)}${over ? ", over capacity" : ""}${rank}. Show details`}
+                    onPress={() => onSelect(s.id)}
+                    style={({ pressed }) => ({
+                      minHeight: 44,
+                      paddingVertical: 5,
+                      gap: 3,
+                      opacity: pressed ? 0.6 : 1,
+                    })}
+                  >
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <T size={12} numberOfLines={1} style={{ flexShrink: 1 }}>
+                        <T size={12} style={{ fontFamily: fonts.bold }}>
+                          {road}
+                        </T>{" "}
+                        <T muted size={12}>
+                          ({ends})
+                        </T>
+                      </T>
+                      {over && <OverCapacityTag />}
+                    </View>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: `${share(s.vc!)}%`,
+                          minWidth: 2,
+                          height: 14,
+                          borderRadius: 4,
+                          backgroundColor: over ? c.vcOver : c.vcUnder,
+                        }}
+                      />
+                      {/* Over the bar, under the value (which has a backing). */}
+                      <CapacityLine at={capacityAt} />
+                      <T
+                        size={12}
+                        style={{
+                          fontFamily: fonts.bold,
+                          paddingHorizontal: 3,
+                          borderRadius: 4,
+                          backgroundColor: c.dataSurface,
+                        }}
+                      >
+                        {s.vc!.toFixed(2)}
+                      </T>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {values.length > defaultCount && (
+            <Button
+              outline
+              label={
+                all ? `Show top ${defaultCount}` : `Show all ${values.length}`
+              }
+              onPress={() => setAll(!all)}
+            />
+          )}
+        </View>
+      </Collapsible>
     </View>
   );
 }

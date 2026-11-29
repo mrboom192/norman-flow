@@ -37,7 +37,7 @@ export function rankingsPdf({
   scope: string;
   rows: SegmentResult[];
   ties: Set<number>;
-  /** e.g. "Our team’s results · City data through FY26" */
+  /** e.g. "Current rankings · City of Norman data through FY26" */
   dataset: string;
   /** Sort and search, e.g. "Sorted by final rank, lowest to highest". */
   view: string;

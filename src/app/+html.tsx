@@ -22,16 +22,8 @@ export default function RootHtml({ children }: PropsWithChildren) {
         />
         {/* Progressive Web App: install metadata and home-screen icons. */}
         <link rel="manifest" href="/manifest.webmanifest?v=2" />
-        <meta
-          name="theme-color"
-          content="#283371"
-          media="(prefers-color-scheme: light)"
-        />
-        <meta
-          name="theme-color"
-          content="#171717"
-          media="(prefers-color-scheme: dark)"
-        />
+        {/* The navy header color; the app keeps it in sync with the theme. */}
+        <meta name="theme-color" content="#263577" />
         {/* ?v=2 makes browsers fetch the new pegasus icons instead of cached ones. */}
         <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
         <link
@@ -50,7 +42,12 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Norman Flow" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        {/* The page draws under the iOS status bar (white icons), and the app
+            pads its navy header with the safe-area inset. */}
+        <meta
+          name="apple-mobile-web-app-status-bar-style"
+          content="black-translucent"
+        />
         <ScrollViewStyleReset />
         {headNodes}
       </head>

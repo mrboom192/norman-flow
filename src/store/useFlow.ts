@@ -148,6 +148,8 @@ type State = {
    * highlights this segment in this ward. `key` changes on every request.
    */
   rankFocus: { id: string; ward: number; key: number } | null;
+  /** Collapsed sections by key ("menu.Data", "ranks.filters"…). Saved. */
+  collapsed: Record<string, boolean>;
   /** The install instructions sheet is open. Not saved. */
   installOpen: boolean;
   set: (value: Partial<State>) => void;
@@ -187,6 +189,7 @@ type SavedState = Pick<
   | "mapLayerStyles"
   | "basemap"
   | "basemapLabels"
+  | "collapsed"
 >;
 export const flowStorage = createFlowStorage<SavedState>(Storage, (error) => {
   useFlow.setState({
@@ -222,6 +225,7 @@ export const useFlow = create<State>()(
       tour: null,
       rankFocus: null,
       installOpen: false,
+      collapsed: {},
       set,
       commit: (files) => {
         const state = get();
@@ -416,6 +420,7 @@ export const useFlow = create<State>()(
         mapLayerStyles: s.mapLayerStyles,
         basemap: s.basemap,
         basemapLabels: s.basemapLabels,
+        collapsed: s.collapsed,
       }),
       onRehydrateStorage: () => (_state, error) => {
         useFlow.setState({

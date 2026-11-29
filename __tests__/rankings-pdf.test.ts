@@ -45,7 +45,7 @@ it("writes a one-page PDF with the title, table, date and team line", () => {
     scope: "Ward 1",
     rows,
     ties: tiedRanks(results.wards[1]).collisions,
-    dataset: "Our team’s results · City data through FY26",
+    dataset: "Current rankings · City of Norman data through FY26",
     view: "Sorted by final rank, lowest to highest",
     date: new Date("2026-11-29T12:00:00"),
   });

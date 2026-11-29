@@ -268,6 +268,8 @@ export function appColorSet(primary: string) {
   if (primary.toLowerCase() === linggo.navy.toLowerCase())
     return {
       header: linggo.navy,
+      // Status bar / browser theme color for LINGGO.
+      statusBar: "#263577",
       headerStrip: linggo.lavender,
       onHeader: colors.white,
       onHeaderMuted: linggo.lightLavender,
@@ -288,6 +290,7 @@ export function appColorSet(primary: string) {
       .join("")}`;
   return {
     header,
+    statusBar: header,
     headerStrip: luminance(primary) > 0.18 ? primary : lightenAccent(primary),
     onHeader: colors.white,
     onHeaderMuted: "#E6E6E6",

@@ -206,7 +206,7 @@ it("Reset map removes added data and presets in use, returns to official, and ke
 
 it("D7: dataset says official by default and new rankings after an import", async () => {
   expect(describeDataset(official, base, official.settings).viewing).toBe(
-    "Our team’s results · City data through FY26",
+    "Current rankings · City of Norman data through FY26",
   );
   const upload = await parseFile({
     name: "norman_flow_rankings 2027.csv",
