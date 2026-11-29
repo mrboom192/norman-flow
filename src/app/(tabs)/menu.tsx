@@ -55,11 +55,25 @@ import {
   Toggle,
 } from "../../components/ui";
 import { fileDisplayName } from "../../services/displayNames";
+import { matchesQuery, type Searchable } from "../../services/menuSearch";
 import { useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import { appColors } from "../../theme/palette";
 
 type MenuSheet = "" | "files" | "analysis" | "remove" | "undo" | "capacity";
+
+/** One Menu item; `render` replaces the standard row (buttons, swatches). */
+type MenuEntry = Searchable & {
+  key: string;
+  icon: LucideIcon;
+  onPress?: () => void;
+  trailing?: ReactNode;
+  external?: boolean;
+  /** Return nothing to fall back to the standard row (e.g. in search results). */
+  render?: (inResults: boolean) => ReactNode | undefined;
+  /** false: only reachable from search (shown elsewhere in the layout). */
+  inSection?: boolean;
+};
 
 export default function Menu() {
   const desktop = useDesktopLayout();
@@ -72,7 +86,8 @@ export default function Menu() {
     [segment, setSegment] = useState(""),
     [lanes, setLanes] = useState(""),
     [status, setStatus] = useState(""),
-    [capacityMode, setCapacityMode] = useState<"view" | "edit">("view");
+    [capacityMode, setCapacityMode] = useState<"view" | "edit">("view"),
+    [query, setQuery] = useState("");
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const dataTarget = useTourTarget("menu-data", scroll);
   const appearanceTarget = useTourTarget("menu-appearance", scroll);
@@ -115,6 +130,342 @@ export default function Menu() {
   const mapWasReset = () =>
     setStatus("Map reset. Only our 2026 base data remains.");
 
+  // Every Menu item, in display order. The sections and the search results
+  // are both drawn from this list, so anything added here is searchable.
+  const entries: MenuEntry[] = [
+    {
+      key: "import",
+      section: "Data",
+      title: "Add new data & re-rank",
+      subtitle:
+        "Import results from the Excel tool and preview changes before saving.",
+      keywords: "upload import results csv update new year",
+      icon: Upload,
+      onPress: () => router.push("/import"),
+      // On desktop this is the header button, so the section skips it.
+      inSection: !desktop,
+      render: (searching) =>
+        searching ? undefined : (
+          <View key="import" style={{ gap: 6, marginBottom: 12 }}>
+            <Button
+              icon={Upload}
+              label="Add new data & re-rank"
+              onPress={() => router.push("/import")}
+            />
+            <T muted size={12}>
+              Import results from the Excel tool and preview changes before
+              saving.
+            </T>
+          </View>
+        ),
+    },
+    {
+      key: "files",
+      section: "Data",
+      title: "Data files",
+      subtitle: state.files.length
+        ? `${state.files.length} in use${uploadedCount ? ` · ${uploadedCount} uploaded` : ""}`
+        : "No files yet",
+      keywords: "uploaded files remove replace base",
+      icon: FolderOpen,
+      onPress: () => setSheet("files"),
+    },
+    {
+      key: "restore",
+      section: "Data",
+      title: "Restore our 2026 results",
+      subtitle: "Reload the bundled results and clear uploads",
+      keywords: "reset official base data",
+      icon: ShieldCheck,
+      onPress: () => {
+        state.restoreOfficial();
+        setStatus(
+          "Our 2026 results restored. Undo last analysis run brings back your previous data.",
+        );
+      },
+    },
+    ...(state.previous
+      ? [
+          {
+            key: "undo",
+            section: "Data",
+            title: "Undo last analysis run",
+            subtitle: "Restore the previous files and results",
+            keywords: "revert back previous",
+            icon: Undo2,
+            onPress: () => setSheet("undo"),
+          },
+        ]
+      : []),
+    {
+      key: "analysis",
+      section: "Data",
+      title: "Analysis settings",
+      subtitle: `Match distance ${state.settings.matchDistance} m${overrideCount ? ` · ${overrideCount} lane override${overrideCount === 1 ? "" : "s"}` : ""}`,
+      keywords:
+        "match distance lane overrides column aliases capacity advanced",
+      icon: SlidersHorizontal,
+      onPress: () => setSheet("analysis"),
+    },
+    {
+      key: "dark",
+      section: "Appearance",
+      title: "Dark mode",
+      keywords: "theme night black light",
+      icon: Moon,
+      trailing: (
+        <Toggle
+          accessibilityLabel="Dark mode"
+          value={state.dark}
+          onValueChange={(dark) => state.set({ dark })}
+        />
+      ),
+    },
+    {
+      key: "colorblind",
+      section: "Appearance",
+      title: "Colorblind-friendly colors",
+      subtitle:
+        "Uses colors that people with red-green color blindness can tell apart.",
+      keywords: "color blind accessibility accessible palette contrast",
+      icon: Eye,
+      trailing: (
+        <Toggle
+          accessibilityLabel="Colorblind-friendly colors"
+          value={state.colorblindMode}
+          onValueChange={(colorblindMode) => state.set({ colorblindMode })}
+        />
+      ),
+    },
+    {
+      key: "color",
+      section: "Appearance",
+      title: "App color",
+      keywords: "accent theme pink blue green plum",
+      icon: Palette,
+      render: () => <AppColorRow key="color" />,
+    },
+    {
+      key: "score",
+      section: "About this analysis",
+      title: "How a score is calculated",
+      subtitle: "V/C rank + collision rank, with a real example",
+      keywords: "combined ranking method formula",
+      icon: Calculator,
+      onPress: () => router.push("/about/score"),
+    },
+    {
+      key: "crashes",
+      section: "About this analysis",
+      title: "Crash data",
+      subtitle: "By segment, ward and year; intersection or along the road",
+      keywords: "collisions accidents police factors",
+      icon: ChartColumn,
+      onPress: () => router.push("/about/crashes"),
+    },
+    {
+      key: "strengths",
+      section: "About this analysis",
+      title: "What’s strong / what’s missing",
+      subtitle: "Strengths, data gaps and our recommendations",
+      keywords: "limitations gaps",
+      icon: Scale,
+      onPress: () => router.push("/about/strengths"),
+    },
+    {
+      key: "sources",
+      section: "About this analysis",
+      title: "Sources",
+      subtitle: "Every data source behind the map",
+      keywords: "data origin city acog",
+      icon: BookOpen,
+      onPress: () => router.push("/about/sources"),
+    },
+    {
+      key: "timeline",
+      section: "About this analysis",
+      title: "Timeline & lessons learned",
+      subtitle: "How the project went and what we learned",
+      keywords: "history",
+      icon: History,
+      onPress: () => router.push("/about/timeline"),
+    },
+    {
+      key: "watch",
+      section: "About this analysis",
+      title: "Watch list",
+      subtitle: "Segments at or near capacity (V/C 0.75 and up)",
+      keywords: "over capacity congestion early warning 0.90",
+      icon: TriangleAlert,
+      onPress: () => router.push("/about/watch"),
+    },
+    {
+      key: "yearly",
+      section: "About this analysis",
+      title: "Year by year",
+      subtitle: "#1 segment each count year, and each year’s top 10",
+      keywords: "fy19 fy21 fy23 fy25 fy26 history trend",
+      icon: CalendarRange,
+      onPress: () => router.push("/about/yearly"),
+    },
+    {
+      key: "recommendations",
+      section: "About this analysis",
+      title: "Recommendations",
+      subtitle: "Our 4 recommendations: based on, and what to do",
+      keywords: "next steps advice",
+      icon: Lightbulb,
+      onPress: () => router.push("/about/recommendations"),
+    },
+    {
+      key: "glossary",
+      section: "About this analysis",
+      title: "Glossary",
+      subtitle: "V/C, capacity, LOS E and other terms in plain English",
+      keywords: "definitions terms words meaning acog segment collector tie",
+      icon: BookA,
+      onPress: () => router.push("/about/glossary"),
+    },
+    {
+      key: "colab",
+      section: "About this analysis",
+      title: "Google Colab tool",
+      subtitle: "Walkthrough video, open the notebook, files you’ll need",
+      keywords: "notebook python ipynb video rerun",
+      icon: SquareTerminal,
+      onPress: () => router.push("/about/colab"),
+    },
+    {
+      key: "downloads",
+      section: "About this analysis",
+      title: "Downloads",
+      subtitle: "City count files, our results and tools",
+      keywords: "files excel xlsm csv kmz guide acog",
+      icon: Download,
+      onPress: () => router.push("/about/downloads"),
+    },
+    {
+      key: "team",
+      section: "About this analysis",
+      title: "About Norman Flow",
+      subtitle: "Team, course, data dates and app version",
+      keywords: "credits version mis 3213 group",
+      icon: Info,
+      onPress: () => router.push("/about/team"),
+    },
+    ...(installAvailable
+      ? [
+          {
+            key: "install",
+            section: "Help",
+            title: "Install app",
+            subtitle: "Add Norman Flow to your home screen or desktop",
+            keywords: "pwa home screen offline",
+            icon: Download,
+            onPress: openInstall,
+          },
+        ]
+      : []),
+    {
+      key: "videos",
+      section: "Help",
+      title: "Reusable tools videos",
+      subtitle: "Excel, Colab and Power BI tutorials",
+      keywords: "tutorial watch how to",
+      icon: Clapperboard,
+      onPress: () => router.push("/videos"),
+    },
+    {
+      key: "tutorial",
+      section: "Help",
+      title: "Replay tutorial",
+      keywords: "tour welcome walkthrough help",
+      icon: CirclePlay,
+      onPress: () => router.push("/welcome"),
+      render: (searching) =>
+        searching ? undefined : (
+          <View key="tutorial" style={{ gap: 10, paddingTop: 12 }}>
+            <Button
+              icon={CirclePlay}
+              label="Replay tutorial"
+              onPress={() => router.push("/welcome")}
+              style={desktop ? { alignSelf: "flex-start" } : undefined}
+            />
+            {!desktop && <ResetMapButton onDone={mapWasReset} />}
+          </View>
+        ),
+    },
+    {
+      key: "reset",
+      section: "Help",
+      title: "Reset map",
+      subtitle: "Clear added map data and restore the bundled analysis",
+      keywords: "delete clear uploads start over",
+      icon: Trash2,
+      // Shown with Replay tutorial (phones) or in its own card (desktop).
+      inSection: false,
+      render: () => (
+        <View key="reset" style={{ paddingVertical: 8 }}>
+          <ResetMapButton onDone={mapWasReset} />
+        </View>
+      ),
+    },
+    {
+      key: "capacity",
+      section: "Resources",
+      title: "ACOG network capacities",
+      subtitle: state.settings.capacityPreset
+        ? `What-if preset in use: ${state.settings.capacityPreset.name}`
+        : "LOS E capacity used for V/C · PDF and presets",
+      keywords: "capacity table los e presets what if pdf",
+      icon: Gauge,
+      onPress: () => {
+        setCapacityMode("view");
+        setSheet("capacity");
+      },
+    },
+    {
+      key: "city-map",
+      section: "Resources",
+      title: "City of Norman interactive map",
+      subtitle: "Aerials for counting lanes",
+      keywords: "gis aerial website",
+      icon: Globe,
+      external: true,
+      onPress: () => openLink("https://www.normanok.gov"),
+    },
+    {
+      key: "ward-map",
+      section: "Resources",
+      title: "City Council ward map",
+      subtitle: "All 8 wards",
+      keywords: "council wards boundaries website",
+      icon: MapIcon,
+      external: true,
+      onPress: () => openLink("https://www.normanok.gov"),
+    },
+  ];
+  const searching = query.trim().length > 0;
+  const results = searching
+    ? entries.filter((e) => matchesQuery(e, query))
+    : [];
+  const sectionEntries = (section: string) =>
+    entries.filter((e) => e.section === section && e.inSection !== false);
+  function renderEntry(entry: MenuEntry, inResults = false) {
+    const custom = entry.render?.(inResults);
+    if (custom) return custom;
+    return (
+      <MenuRow
+        key={entry.key}
+        icon={entry.icon}
+        title={entry.title}
+        subtitle={entry.subtitle}
+        trailing={entry.trailing}
+        external={entry.external}
+        onPress={entry.onPress}
+      />
+    );
+  }
   return (
     <View style={{ flex: 1 }}>
       <Screen
@@ -140,309 +491,105 @@ export default function Menu() {
           </T>
         )}
 
-        <View
-          style={{
-            gap: 24,
-            ...(desktop && { flexDirection: "row", alignItems: "flex-start" }),
-          }}
-        >
-          <View style={{ gap: 24, ...(desktop && { flex: 1, minWidth: 0 }) }}>
-            <View {...dataTarget}>
-              <Section
-                title={desktop ? "Analysis & files" : "Data"}
-                desktop={desktop}
-                icon={FolderOpen}
-              >
-                <View style={{ marginBottom: 10 }}>
-                  <OfficialNote title={ourResultsTitle} />
-                </View>
-                {!desktop && (
-                  <View style={{ gap: 6, marginBottom: 12 }}>
-                    <Button
-                      icon={Upload}
-                      label="Add new data & re-rank"
-                      onPress={() => router.push("/import")}
-                    />
-                    <T muted size={12}>
-                      Import results from the Excel tool and preview changes
-                      before saving.
-                    </T>
-                  </View>
-                )}
-                <MenuRow
-                  icon={FolderOpen}
-                  title="Data files"
-                  subtitle={
-                    state.files.length
-                      ? `${state.files.length} in use${uploadedCount ? ` · ${uploadedCount} uploaded` : ""}`
-                      : "No files yet"
-                  }
-                  onPress={() => setSheet("files")}
-                />
-                <MenuRow
-                  icon={ShieldCheck}
-                  title="Restore our 2026 results"
-                  subtitle="Reload the bundled results and clear uploads"
-                  onPress={() => {
-                    state.restoreOfficial();
-                    setStatus(
-                      "Our 2026 results restored. Undo last analysis run brings back your previous data.",
-                    );
-                  }}
-                />
-                {state.previous && (
-                  <MenuRow
-                    icon={Undo2}
-                    title="Undo last analysis run"
-                    subtitle="Restore the previous files and results"
-                    onPress={() => setSheet("undo")}
-                  />
-                )}
-                <MenuRow
-                  icon={SlidersHorizontal}
-                  title="Analysis settings"
-                  subtitle={`Match distance ${state.settings.matchDistance} m${overrideCount ? ` · ${overrideCount} lane override${overrideCount === 1 ? "" : "s"}` : ""}`}
-                  onPress={() => setSheet("analysis")}
-                />
-              </Section>
-            </View>
+        <Input
+          search
+          placeholder="Search the menu"
+          accessibilityLabel="Search the menu"
+          value={query}
+          onChangeText={setQuery}
+          returnKeyType="search"
+          autoCorrect={false}
+          style={desktop ? { maxWidth: 520 } : undefined}
+        />
 
-            <View {...appearanceTarget}>
-              <Section title="Appearance" desktop={desktop} icon={Palette}>
-                <MenuRow
-                  icon={Moon}
-                  title="Dark mode"
-                  trailing={
-                    <Toggle
-                      accessibilityLabel="Dark mode"
-                      value={state.dark}
-                      onValueChange={(dark) => state.set({ dark })}
-                    />
-                  }
-                />
-                <MenuRow
-                  icon={Eye}
-                  title="Colorblind-friendly colors"
-                  subtitle="Uses colors that people with red-green color blindness can tell apart."
-                  trailing={
-                    <Toggle
-                      accessibilityLabel="Colorblind-friendly colors"
-                      value={state.colorblindMode}
-                      onValueChange={(colorblindMode) =>
-                        state.set({ colorblindMode })
-                      }
-                    />
-                  }
-                />
-                <View
-                  style={{
-                    minHeight: 64,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 12,
-                    borderTopWidth: 1,
-                    borderColor: c.divider,
-                  }}
-                >
-                  <IconTile icon={Palette} />
-                  <View style={{ flex: 1 }}>
-                    <T size={14} style={{ fontFamily: fonts.bold }}>
-                      App color
-                    </T>
-                  </View>
-                  <Row style={{ gap: 0 }}>
-                    {appColors.map(([name, color]) => {
-                      const active = state.primary === color;
-                      return (
-                        <Pressable
-                          key={color}
-                          accessibilityLabel={`${name} app color`}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: active }}
-                          onPress={() => state.set({ primary: color })}
-                          style={{
-                            width: 44,
-                            height: 44,
-                            justifyContent: "center",
-                            alignItems: "center",
-                          }}
-                        >
-                          <View
-                            style={{
-                              width: 34,
-                              height: 34,
-                              borderRadius: 17,
-                              padding: 3,
-                              borderWidth: 2,
-                              borderColor: active ? c.ink : "transparent",
-                            }}
-                          >
-                            <View
-                              style={{
-                                flex: 1,
-                                borderRadius: 14,
-                                backgroundColor: color,
-                              }}
-                            />
-                          </View>
-                        </Pressable>
-                      );
-                    })}
-                  </Row>
-                </View>
-              </Section>
-            </View>
-          </View>
-          <View
-            style={{ gap: 24, ...(desktop && { width: 390, flexShrink: 0 }) }}
-          >
-            <Section
-              title="About this analysis"
-              desktop={desktop}
-              icon={BookOpen}
-            >
-              <MenuRow
-                icon={Calculator}
-                title="How a score is calculated"
-                subtitle="V/C rank + collision rank, with a real example"
-                onPress={() => router.push("/about/score")}
-              />
-              <MenuRow
-                icon={ChartColumn}
-                title="Crash data"
-                subtitle="By segment, ward and year; intersection or along the road"
-                onPress={() => router.push("/about/crashes")}
-              />
-              <MenuRow
-                icon={Scale}
-                title="What’s strong / what’s missing"
-                subtitle="Strengths, data gaps and our recommendations"
-                onPress={() => router.push("/about/strengths")}
-              />
-              <MenuRow
-                icon={BookOpen}
-                title="Sources"
-                subtitle="Every data source behind the map"
-                onPress={() => router.push("/about/sources")}
-              />
-              <MenuRow
-                icon={History}
-                title="Timeline & lessons learned"
-                subtitle="How the project went and what we learned"
-                onPress={() => router.push("/about/timeline")}
-              />
-              <MenuRow
-                icon={TriangleAlert}
-                title="Watch list"
-                subtitle="Segments at or near capacity (V/C 0.75 and up)"
-                onPress={() => router.push("/about/watch")}
-              />
-              <MenuRow
-                icon={CalendarRange}
-                title="Year by year"
-                subtitle="#1 segment each count year, and each year’s top 10"
-                onPress={() => router.push("/about/yearly")}
-              />
-              <MenuRow
-                icon={Lightbulb}
-                title="Recommendations"
-                subtitle="Our 4 recommendations: based on, and what to do"
-                onPress={() => router.push("/about/recommendations")}
-              />
-              <MenuRow
-                icon={BookA}
-                title="Glossary"
-                subtitle="V/C, capacity, LOS E and other terms in plain English"
-                onPress={() => router.push("/about/glossary")}
-              />
-              <MenuRow
-                icon={SquareTerminal}
-                title="Google Colab tool"
-                subtitle="Walkthrough video, open the notebook, files you’ll need"
-                onPress={() => router.push("/about/colab")}
-              />
-              <MenuRow
-                icon={Download}
-                title="Downloads"
-                subtitle="City count files, our results and tools"
-                onPress={() => router.push("/about/downloads")}
-              />
-              <MenuRow
-                icon={Info}
-                title="About Norman Flow"
-                subtitle="Team, course, data dates and app version"
-                onPress={() => router.push("/about/team")}
-              />
-            </Section>
-
-            <Section title="Help" desktop={desktop} icon={CirclePlay}>
-              {installAvailable && (
-                <MenuRow
-                  icon={Download}
-                  title="Install app"
-                  subtitle="Add Norman Flow to your home screen or desktop"
-                  onPress={openInstall}
-                />
-              )}
-              <MenuRow
-                icon={Clapperboard}
-                title="Reusable tools videos"
-                subtitle="Excel, Colab and Power BI tutorials"
-                onPress={() => router.push("/videos")}
-              />
-              <View style={{ gap: 10, paddingTop: 12 }}>
-                <Button
-                  icon={CirclePlay}
-                  label="Replay tutorial"
-                  onPress={() => router.push("/welcome")}
-                  style={desktop ? { alignSelf: "flex-start" } : undefined}
-                />
-                {!desktop && <ResetMapButton onDone={mapWasReset} />}
+        {searching ? (
+          <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
+            <T muted size={12}>
+              {results.length
+                ? `${results.length} result${results.length === 1 ? "" : "s"}`
+                : `Nothing in the menu matches “${query.trim()}”. Try a shorter word, like “data”, “map” or “video”.`}
+            </T>
+            {results.map((entry, i) => (
+              <View key={entry.key}>
+                {(i === 0 || results[i - 1].section !== entry.section) && (
+                  <T
+                    muted
+                    size={11}
+                    style={{
+                      fontFamily: fonts.bold,
+                      letterSpacing: 0.4,
+                      marginTop: i ? 14 : 6,
+                      marginBottom: 2,
+                    }}
+                  >
+                    {entry.section.toUpperCase()}
+                  </T>
+                )}
+                {renderEntry(entry, true)}
               </View>
-            </Section>
-
-            <Section title="Resources" desktop={desktop} icon={Globe}>
-              <MenuRow
-                icon={Gauge}
-                title="ACOG network capacities"
-                subtitle={
-                  state.settings.capacityPreset
-                    ? `What-if preset in use: ${state.settings.capacityPreset.name}`
-                    : "LOS E capacity used for V/C · PDF and presets"
-                }
-                onPress={() => {
-                  setCapacityMode("view");
-                  setSheet("capacity");
-                }}
-              />
-              <MenuRow
-                icon={Globe}
-                title="City of Norman interactive map"
-                subtitle="Aerials for counting lanes"
-                external
-                onPress={() => openLink("https://www.normanok.gov")}
-              />
-              <MenuRow
-                icon={MapIcon}
-                title="City Council ward map"
-                subtitle="All 8 wards"
-                external
-                onPress={() => openLink("https://www.normanok.gov")}
-              />
-            </Section>
-            {desktop && (
-              <Section title="Map reset" desktop icon={Trash2}>
-                <T muted size={13} style={{ marginBottom: 10 }}>
-                  Clear added map data and restore the bundled analysis.
-                </T>
-                <ResetMapButton
-                  onDone={mapWasReset}
-                  style={{ alignSelf: "flex-start" }}
-                />
-              </Section>
-            )}
+            ))}
           </View>
-        </View>
+        ) : (
+          <View
+            style={{
+              gap: 24,
+              ...(desktop && {
+                flexDirection: "row",
+                alignItems: "flex-start",
+              }),
+            }}
+          >
+            <View style={{ gap: 24, ...(desktop && { flex: 1, minWidth: 0 }) }}>
+              <View {...dataTarget}>
+                <Section
+                  title={desktop ? "Analysis & files" : "Data"}
+                  desktop={desktop}
+                  icon={FolderOpen}
+                >
+                  <View style={{ marginBottom: 10 }}>
+                    <OfficialNote title={ourResultsTitle} />
+                  </View>
+                  {sectionEntries("Data").map((e) => renderEntry(e))}
+                </Section>
+              </View>
+              <View {...appearanceTarget}>
+                <Section title="Appearance" desktop={desktop} icon={Palette}>
+                  {sectionEntries("Appearance").map((e) => renderEntry(e))}
+                </Section>
+              </View>
+            </View>
+            <View
+              style={{ gap: 24, ...(desktop && { width: 390, flexShrink: 0 }) }}
+            >
+              <Section
+                title="About this analysis"
+                desktop={desktop}
+                icon={BookOpen}
+              >
+                {sectionEntries("About this analysis").map((e) =>
+                  renderEntry(e),
+                )}
+              </Section>
+              <Section title="Help" desktop={desktop} icon={CirclePlay}>
+                {sectionEntries("Help").map((e) => renderEntry(e))}
+              </Section>
+              <Section title="Resources" desktop={desktop} icon={Globe}>
+                {sectionEntries("Resources").map((e) => renderEntry(e))}
+              </Section>
+              {desktop && (
+                <Section title="Map reset" desktop icon={Trash2}>
+                  <T muted size={13} style={{ marginBottom: 10 }}>
+                    Clear added map data and restore the bundled analysis.
+                  </T>
+                  <ResetMapButton
+                    onDone={mapWasReset}
+                    style={{ alignSelf: "flex-start" }}
+                  />
+                </Section>
+              )}
+            </View>
+          </View>
+        )}
 
         {Boolean(status || state.persistenceError) && (
           <T size={12} accessibilityLiveRegion="polite">
@@ -697,6 +844,66 @@ export default function Menu() {
           <CapacityPresets mode={capacityMode} onMode={setCapacityMode} />
         )}
       </Sheet>
+    </View>
+  );
+}
+
+/** App color swatches (replaces only `primary`). */
+function AppColorRow() {
+  const c = useTheme();
+  const primary = useFlow((s) => s.primary);
+  return (
+    <View
+      style={{
+        minHeight: 64,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        borderTopWidth: 1,
+        borderColor: c.divider,
+      }}
+    >
+      <IconTile icon={Palette} />
+      <View style={{ flex: 1 }}>
+        <T size={14} style={{ fontFamily: fonts.bold }}>
+          App color
+        </T>
+      </View>
+      <Row style={{ gap: 0 }}>
+        {appColors.map(([name, color]) => {
+          const active = primary === color;
+          return (
+            <Pressable
+              key={color}
+              accessibilityLabel={`${name} app color`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => useFlow.getState().set({ primary: color })}
+              style={{
+                width: 44,
+                height: 44,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  padding: 3,
+                  borderWidth: 2,
+                  borderColor: active ? c.ink : "transparent",
+                }}
+              >
+                <View
+                  style={{ flex: 1, borderRadius: 14, backgroundColor: color }}
+                />
+              </View>
+            </Pressable>
+          );
+        })}
+      </Row>
     </View>
   );
 }

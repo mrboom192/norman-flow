@@ -594,3 +594,8 @@ Every "Open …" file button (data pages, Sources, ACOG presets) is `OpenFileBut
 - **No "Run in your browser":** tested in Pyodide (what JupyterLite runs on). pandas, numpy, scipy and matplotlib load and openpyxl installs with micropip, but Step 5 runs its engine scripts with `subprocess.run`, which fails with "OSError: emscripten does not support processes", so the notebook can't run end to end in a browser.
 - Recommendations' "Based on" lines now name the over-capacity segment(s) and count ranked segments from 0.80 to under 1.0 at full precision (`RecommendationNumbers`).
 - Icon links in `+html.tsx` and the manifest's icons carry `?v=2` to skip cached icons; `sw.js` is `v4`.
+
+### Menu search (November 29, 2026)
+
+- Menu has a "Search the menu" field. Every Menu item is one `MenuEntry` in the `entries` list in `src/app/(tabs)/menu.tsx` (section, title, subtitle, extra `keywords`, icon, action or trailing control); the sections and the search results are both drawn from it, so add new items there to make them searchable. `render` draws special items (the Add data and Replay tutorial buttons, the App color swatches, Reset map); returning nothing in results falls back to a standard row. `inSection: false` items show only in search.
+- Matching is `matchesQuery` in `src/services/menuSearch.ts`: every typed word must appear in the title, subtitle, section or keywords, ignoring case, accents and apostrophes. Results are grouped by section; toggles work right in the results.
