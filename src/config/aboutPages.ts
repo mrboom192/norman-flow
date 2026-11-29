@@ -242,7 +242,7 @@ export const gaps: { title: string; body: string }[] = [
 export const recommendations: string[] = [
   "Review the top-ranked segments first.",
   "Re-count traffic where it matters, including roads with no count.",
-  "Track a yearly watch line at V/C 0.90.",
+  "Track a yearly watch line at V/C 0.80.",
   "Improve data quality at the source.",
 ];
 

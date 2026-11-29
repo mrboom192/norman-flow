@@ -20,6 +20,7 @@ import {
 import { crashCleaning } from "../../config/crashCleaning";
 import { combine, useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
+import { watchLevels } from "../../config/insightPages";
 
 /** Strengths, gaps and the only recommendations the City allows. */
 export default function Strengths() {
@@ -31,7 +32,9 @@ export default function Strengths() {
   const watch = useMemo(
     () =>
       results
-        ? rankSegments(results.segments).vc.filter((s) => (s.vc ?? 0) >= 0.9)
+        ? rankSegments(results.segments).vc.filter(
+            (s) => (s.vc ?? 0) >= watchLevels.watchLine,
+          )
         : [],
     [results],
   );
@@ -98,7 +101,7 @@ export default function Strengths() {
         ))}
       </InfoSection>
       <InfoSection
-        title="The watch line: V/C 0.90"
+        title="The watch line: V/C 0.80"
         note="Above 1.0 means more traffic than the road is built for. Checking this list each year, after new counts, shows which segments are getting close."
       >
         {watch.length ? (

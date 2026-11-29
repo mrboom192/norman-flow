@@ -52,7 +52,7 @@ it("finds 242 segments with no count and 22 collector roads, none of them ranked
   expect(gapLabels.collector).toBe("Collector road (City rule)");
 });
 
-it("groups the watch list at 1.0, 0.90 and 0.75 without changing V/C", () => {
+it("groups the watch list at 1.0, 0.80 and 0.75 without changing V/C", () => {
   const vc = rankSegments(results.segments).vc;
   const over = vc.filter((s) => s.vc! >= watchLevels.overCapacity);
   const close = vc.filter(
@@ -62,7 +62,7 @@ it("groups the watch list at 1.0, 0.90 and 0.75 without changing V/C", () => {
   expect(close.length).toBeGreaterThan(0);
   expect(watchLevels).toEqual({
     overCapacity: 1,
-    watchLine: 0.9,
+    watchLine: 0.8,
     earlyWarning: 0.75,
   });
 });

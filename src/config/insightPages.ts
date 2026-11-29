@@ -5,15 +5,15 @@
 // severity analysis.
 import { displayRoad } from "../analysis/roads";
 
-/** V/C levels for the watch list. 0.90 is our suggested early-warning line. */
+/** V/C levels for the watch list. 0.80 is our suggested watch line. */
 export const watchLevels = {
   overCapacity: 1,
-  watchLine: 0.9,
+  watchLine: 0.8,
   earlyWarning: 0.75,
 };
 
 export const watchNote =
-  "The 0.90 line is our suggested early-warning level. The City can set its own.";
+  "The 0.80 line is our suggested watch level. The City can set its own.";
 
 export type OverCapacitySegment = {
   road: string;
@@ -63,11 +63,11 @@ export const recommendationDetails: Recommendation[] = [
       "Confirm the over-capacity reading with a fresh count, and schedule counts on uncounted segments so they can join the rankings.",
   },
   {
-    title: "Track a yearly watch line at V/C 0.90",
+    title: "Track a yearly watch line at V/C 0.80",
     basedOn: (n) =>
       `${fmt(n.nearCapacity)} more segment${n.nearCapacity === 1 ? " is" : "s are"} between 0.80 and 0.99.`,
     whatToDo:
-      "After each year’s counts, rerun the rankings and check the Watch list: segments at or above 0.90, and the early-warning group from 0.75 to 0.90.",
+      "After each year’s counts, rerun the rankings and check the Watch list: segments at or above 0.80, and the early-warning group from 0.75 to 0.80.",
   },
   {
     title: "Improve data at the source",

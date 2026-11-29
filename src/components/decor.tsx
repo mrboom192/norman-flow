@@ -13,9 +13,12 @@ import { T } from "./ui";
 export function VcChip({
   value,
   size = 13,
+  digits = 2,
 }: {
   value: number | undefined | null;
   size?: number;
+  /** Decimals shown; the Watch list uses 3 so values near a line don't round onto it. */
+  digits?: number;
 }) {
   const c = useTheme();
   if (value == null)
@@ -28,7 +31,7 @@ export function VcChip({
   return (
     <View
       accessible
-      accessibilityLabel={`V/C ${value.toFixed(2)}${value >= 1 ? ", over capacity" : ""}`}
+      accessibilityLabel={`V/C ${value.toFixed(digits)}${value >= 1 ? ", over capacity" : ""}`}
       style={{
         alignSelf: "flex-start",
         paddingHorizontal: 8,
@@ -40,7 +43,7 @@ export function VcChip({
       }}
     >
       <T size={size} style={{ fontFamily: fonts.number, color: c.ink }}>
-        {value.toFixed(2)}
+        {value.toFixed(digits)}
       </T>
     </View>
   );

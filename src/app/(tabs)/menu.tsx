@@ -339,7 +339,7 @@ export default function Menu() {
       section: "About this analysis",
       title: "Watch list",
       subtitle: "Segments at or near capacity (V/C 0.75 and up)",
-      keywords: "over capacity congestion early warning 0.90",
+      keywords: "over capacity congestion early warning watch line 0.80",
       icon: TriangleAlert,
       onPress: () => router.push("/about/watch"),
     },

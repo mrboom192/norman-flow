@@ -13,7 +13,7 @@ export const cityRules = [
   "Never recommend specific road projects, construction or engineering fixes, and never say which road to fund or prefer. The City decides; the app only ranks and explains.",
   "No cause analysis: never say or guess why crashes happen (speeding, road design, driver behavior, weather or anything else).",
   "No crash severity analysis: every crash counts the same.",
-  "The only recommendations allowed: review the top-ranked segments first; re-count traffic where it matters, including uncounted roads; track a yearly watch line at V/C 0.90; improve data quality at the source.",
+  "The only recommendations allowed: review the top-ranked segments first; re-count traffic where it matters, including uncounted roads; track a yearly watch line at V/C 0.80; improve data quality at the source.",
   "If the DATA can't answer a question, say so instead of guessing.",
 ];
 

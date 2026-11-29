@@ -185,7 +185,7 @@ it("sends the City rules and crash data to the AI within the proxy's size limit"
     dataset: "Dataset: base data (official 2026 results).",
   });
   expect(context).toContain("No cause analysis");
-  expect(context).toContain("watch line at V/C 0.90");
+  expect(context).toContain("watch line at V/C 0.80");
   expect(context).toContain(
     "7108 at an intersection and 10873 reported at a distance along the road",
   );

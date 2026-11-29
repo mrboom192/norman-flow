@@ -14,7 +14,7 @@ import { fonts, useTheme } from "../../theme";
 
 /**
  * Segments at or near capacity, citywide, from the results file's V/C:
- * over capacity, close to it (0.90 and up), and an early-warning group.
+ * over capacity, close to it (0.80 and up), and an early-warning group.
  */
 export default function WatchList() {
   const results = useFlow((s) => s.results);
@@ -41,15 +41,15 @@ export default function WatchList() {
         over
       />
       <Group
-        title="Close to capacity (V/C 0.90 to 1.0)"
-        empty="No ranked segment is between 0.90 and 1.0."
+        title="Close to capacity (V/C 0.80 to 1.0)"
+        empty="No ranked segment is between 0.80 and 1.0."
         rows={groups.close}
       />
       <Group
-        title="Early warning (V/C 0.75 to 0.90)"
-        empty="No ranked segment is between 0.75 and 0.90."
+        title="Early warning (V/C 0.75 to 0.80)"
+        empty="No ranked segment is between 0.75 and 0.80."
         rows={groups.early}
-        note="Below our 0.90 line, but worth checking when new counts arrive."
+        note="Below our 0.80 line, but worth checking when new counts arrive."
       />
       {!results && (
         <Paragraph>Load a rankings file to see the watch list.</Paragraph>
@@ -124,7 +124,7 @@ function WatchRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${road}, ${ends}, ${wards}: V/C ${s.vc!.toFixed(2)}${over ? ", over capacity" : ""}. See its rank`}
+      accessibilityLabel={`${road}, ${ends}, ${wards}: V/C ${s.vc!.toFixed(3)}${over ? ", over capacity" : ""}. See its rank`}
       onPress={open}
       style={({ pressed }) => ({
         minHeight: 56,
@@ -146,7 +146,7 @@ function WatchRow({
         </T>
         {over && <OverCapacityTag style={{ marginTop: 3 }} />}
       </View>
-      <VcChip value={s.vc} size={15} />
+      <VcChip value={s.vc} size={15} digits={3} />
       <ChevronRight size={18} color={c.muted} />
     </Pressable>
   );

@@ -57,8 +57,8 @@ it("finds collisions on roads named with one quadrant", () => {
   );
 });
 
-it("only treats 0.9 / 0.90 as the watch line", () => {
-  expect(ask("Which segments are above 0.90?")).toMatch(/watch line/);
-  expect(ask("Is anything at 2.9 lanes?")).not.toMatch(/watch line/);
-  expect(ask("Which segments are above 0.95?")).not.toMatch(/watch line/);
+it("only treats 0.8 / 0.80 as the watch line", () => {
+  expect(ask("Which segments are above 0.80?")).toMatch(/watch line/);
+  expect(ask("Is anything at 2.8 lanes?")).not.toMatch(/watch line/);
+  expect(ask("Which segments are above 0.85?")).not.toMatch(/watch line/);
 });

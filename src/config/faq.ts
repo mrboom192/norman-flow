@@ -52,7 +52,7 @@ export const faqs: Faq[] = [
     topic: "Rankings",
     keywords: /watch ?line|(?:^|[^\d.])0?\.90?(?!\d)/i,
     answer:
-      "The watch line is V/C 0.90. Segments at or above it are close to or over capacity. We suggest the City track which segments cross it each year, after new counts come in. Right now only Lindsey St, Berry Rd to Jenkins Ave, is over 1.0 (V/C 1.06).",
+      "The watch line is V/C 0.80. Segments at or above it are close to or over capacity. We suggest the City track which segments cross it each year, after new counts come in. Right now only Lindsey St, Berry Rd to Jenkins Ave, is over 1.0 (V/C 1.06).",
   },
   {
     question: "Why does one segment rank above another?",
@@ -211,6 +211,6 @@ export const faqs: Faq[] = [
     keywords:
       /recommend|suggest|fix|cost|project|should (we|the city)|budget|fund|prefer|build|construct|widen|repair|improve/i,
     answer:
-      "No. Norman Flow ranks and explains; it never recommends road projects, construction or fixes, and doesn’t say which road to fund. Those decisions belong to the City. Our only recommendations: review the top-ranked segments first, re-count traffic where it matters (including roads with no count), track a yearly watch line at V/C 0.90, and improve data quality at the source.",
+      "No. Norman Flow ranks and explains; it never recommends road projects, construction or fixes, and doesn’t say which road to fund. Those decisions belong to the City. Our only recommendations: review the top-ranked segments first, re-count traffic where it matters (including roads with no count), track a yearly watch line at V/C 0.80, and improve data quality at the source.",
   },
 ];
