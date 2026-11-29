@@ -118,6 +118,35 @@ export function combine(files: DatasetFile[]): Inputs {
   if (activeCrashes) all.crashPoints = activeCrashes.data.crashPoints;
   return all;
 }
+/**
+ * True when the rankings on screen differ from the bundled FY26 rankings:
+ * imported files that Restore would remove, or lane, capacity or preset
+ * settings it would reset (the match distance isn't used by them).
+ */
+export function differsFromOriginal(state: {
+  files: DatasetFile[];
+  settings: Settings;
+}) {
+  const imported = state.files.some(
+    (f) => f.source !== "base" && !f.referenceOnly,
+  );
+  // Key order and empty values don't count as changes.
+  const sorted = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(sorted)
+      : value && typeof value === "object"
+        ? Object.fromEntries(
+            Object.keys(value)
+              .sort()
+              .map((k) => [k, sorted((value as Record<string, unknown>)[k])])
+              .filter(([, v]) => v !== undefined),
+          )
+        : value;
+  const comparable = (s: Settings) =>
+    JSON.stringify(sorted({ ...s, matchDistance: 0 }));
+  return imported || comparable(state.settings) !== comparable(defaultSettings);
+}
+
 type State = {
   hydrated: boolean;
   persistenceError: string | null;
@@ -246,6 +275,17 @@ export const flowStorage = createFlowStorage<SavedState>(Storage, (error) => {
     persistenceError: error instanceof Error ? error.message : String(error),
   });
 });
+/**
+ * Zustand saves on every state change, even before the saved state has been
+ * read. An early change (sign-in becoming available, startup progress) would
+ * then write the default state over the person's saved data, and a reload
+ * right after would lose it. Saves wait until the saved state has loaded.
+ */
+const hydratedStorage: typeof flowStorage = {
+  ...flowStorage,
+  setItem: (key, value) =>
+    useFlow.getState()?.hydrated ? flowStorage.setItem(key, value) : undefined,
+};
 export const useFlow = create<State>()(
   persist(
     (set, get) => ({
@@ -464,7 +504,7 @@ export const useFlow = create<State>()(
       name: "norman-flow-v1",
       version: 1,
       skipHydration: true,
-      storage: flowStorage,
+      storage: hydratedStorage,
       migrate: (persisted, version) => {
         const saved = persisted as Partial<SavedState>;
         if (version !== 0) return saved as SavedState;
