@@ -6,6 +6,8 @@ import {
   Download,
   FileText,
   type LucideIcon,
+  Search,
+  X,
 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -58,7 +60,16 @@ const sorts: Record<RankingSort, string> = {
   lanes: "Lanes",
   road: "Road name",
 };
-const sortFields = Object.keys(sorts) as RankingSort[];
+// The Sort sheet lists the four main fields first, then the others.
+const sortFields: RankingSort[] = [
+  "rank",
+  "vc",
+  "collisions",
+  "road",
+  "maxVolume",
+  "lanes",
+  "combinedScore",
+];
 const directions = ["ascending", "descending"] as const;
 const kinds: { key: RankKind; label: string; description: string }[] = [
   {
@@ -84,17 +95,21 @@ export default function Rankings() {
     ward = useFlow((s) => s.ward),
     result = useFlow((s) => s.results);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const wardsTarget = useTourTarget("ranks-wards", scroll);
+  // The toolbar stays above the scrolling list, so its targets need no scroll.
+  const wardsTarget = useTourTarget("ranks-wards");
   const firstTarget = useTourTarget("ranks-first", scroll);
-  const metricsTarget = useTourTarget("ranks-metrics", scroll);
-  const sortTarget = useTourTarget("ranks-sort", scroll);
-  const exportTarget = useTourTarget("ranks-export", scroll);
+  const metricsTarget = useTourTarget("ranks-metrics");
+  const sortTarget = useTourTarget("ranks-sort");
+  const exportTarget = useTourTarget("ranks-export");
   const [kind, setKind] = useState<RankKind>("collisions"),
     [query, setQuery] = useState(""),
     [sort, setSort] = useState<RankingSort>("rank"),
     [direction, setDirection] = useState<SortDirection>(),
     [limit, setLimit] = useState(20),
-    [sheet, setSheet] = useState<"" | "sort" | "direction" | "export">(""),
+    [sheet, setSheet] = useState<"" | "kind" | "ward" | "sort" | "download">(
+      "",
+    ),
+    [searchOpen, setSearchOpen] = useState(false),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false),
     [allWards, setAllWards] = useState(false),
@@ -220,7 +235,6 @@ export default function Rankings() {
     setLimit((n) => Math.max(n, Math.ceil((index + 1) / 20) * 20));
     setHighlight({ id, key: Date.now() });
   }
-  const [filtersOpen, toggleFilters] = useSectionOpen("ranks.filters");
   const [listOpen, toggleList] = useSectionOpen(`ranks.list.${kind}`);
   const listHeader = (
     <>
@@ -311,12 +325,172 @@ export default function Rankings() {
       setBusy(false);
     }
   }
+  // What differs from how the page opens (Collisions, Ward 1, final rank).
+  const changed = {
+    kind: kind !== "collisions",
+    ward: allWards || ward !== 1,
+    sort: sort !== "rank" || (direction !== undefined && order !== "ascending"),
+  };
+  const scope = allWards ? "Citywide" : `Ward ${ward}`;
+  const summary = [
+    scope,
+    kindInfo.label,
+    `${result ? rows.length : 0} ranked`,
+    query.trim() ? `“${query.trim()}”` : "",
+    changed.sort ? `${sorts[sort]}, ${orderLabels[order].toLowerCase()}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const chooseKind = (value: RankKind) => {
+    setSheet("");
+    if (kind === value) return;
+    clearFocus();
+    setKind(value);
+    if (sort === "combinedScore") setSort("rank");
+    setLimit(20);
+  };
+  const chooseWard = (value: number | "all") => {
+    setSheet("");
+    clearFocus();
+    setAllWards(value === "all");
+    if (value !== "all") useFlow.getState().set({ ward: value });
+    setLimit(20);
+  };
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery("");
+  };
+  const sheetTitle = {
+    "": "",
+    kind: "Ranking",
+    ward: "Ward",
+    sort: "Sort",
+    download: "Download",
+  }[sheet];
+
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: c.background }}>
+      {/* Header and toolbar stay put; the list scrolls below them. */}
+      <View
+        style={{
+          width: "100%",
+          maxWidth: desktop ? desktopContentWidth : undefined,
+          alignSelf: "center",
+          paddingHorizontal: desktop ? 36 : 0,
+          paddingTop: desktop ? 28 : 0,
+        }}
+      >
+        <HeaderBand bleed={0} top={0} style={{ paddingTop: 20 }}>
+          <Row style={{ paddingHorizontal: desktop ? 0 : 20 }}>
+            <T heading size={30}>
+              Rankings
+            </T>
+          </Row>
+        </HeaderBand>
+        <View
+          {...wardsTarget}
+          style={{
+            paddingHorizontal: desktop ? 0 : 20,
+            paddingTop: 10,
+            paddingBottom: 6,
+            gap: 6,
+            borderBottomWidth: 1,
+            borderColor: c.divider,
+          }}
+        >
+          {searchOpen ? (
+            <Input
+              search
+              autoFocus
+              placeholder="Search roads"
+              accessibilityLabel="Search roads"
+              value={query}
+              onChangeText={(value) => {
+                setQuery(value);
+                setLimit(20);
+              }}
+              returnKeyType="search"
+              autoCorrect={false}
+              style={{ minHeight: 48 }}
+              trailing={
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close search"
+                  onPress={closeSearch}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    marginRight: -10,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <X size={20} color={c.muted} />
+                </Pressable>
+              }
+            />
+          ) : (
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+            >
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ flex: 1 }}
+                contentContainerStyle={{ gap: 4, alignItems: "center" }}
+                accessibilityLabel="Ranking options"
+              >
+                <View {...metricsTarget}>
+                  <ToolButton
+                    label={kindInfo.label}
+                    accessibilityLabel={`Ranking: ${kindInfo.label}`}
+                    changed={changed.kind}
+                    onPress={() => setSheet("kind")}
+                  />
+                </View>
+                <ToolButton
+                  label={scope}
+                  accessibilityLabel={`Ward: ${scope}`}
+                  changed={changed.ward}
+                  onPress={() => setSheet("ward")}
+                />
+                <View {...sortTarget}>
+                  <ToolButton
+                    icon={ArrowUpDown}
+                    // Phones show the icon only, so the row fits at 390 px.
+                    label={desktop ? "Sort" : undefined}
+                    accessibilityLabel={`Sort: ${sorts[sort]}, ${orderLabels[order]}`}
+                    changed={changed.sort}
+                    onPress={() => setSheet("sort")}
+                  />
+                </View>
+              </ScrollView>
+              <ToolButton
+                icon={Search}
+                accessibilityLabel={
+                  query ? `Search roads: ${query}` : "Search roads"
+                }
+                changed={!!query}
+                onPress={() => setSearchOpen(true)}
+              />
+              <View {...exportTarget}>
+                <ToolButton
+                  icon={Download}
+                  accessibilityLabel="Download"
+                  onPress={() => setSheet("download")}
+                />
+              </View>
+            </View>
+          )}
+          <T muted size={12} accessibilityLiveRegion="polite">
+            {summary}
+          </T>
+        </View>
+      </View>
       <Screen
         wide
         scrollRef={scroll}
-        style={{ paddingHorizontal: desktop ? 8 : 0 }}
+        style={{ paddingHorizontal: desktop ? 8 : 0, paddingTop: 14 }}
         onScroll={onScroll}
         overlay={
           pinned && (
@@ -351,32 +525,6 @@ export default function Rankings() {
           )
         }
       >
-        <HeaderBand bleed={0} top={20}>
-          <Row style={{ paddingHorizontal: 20 }}>
-            <T heading size={30}>
-              Rankings
-            </T>
-            <View {...exportTarget}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Export rankings"
-                accessibilityHint="Opens workbook export options"
-                onPress={() => setSheet("export")}
-                style={({ pressed }) => ({
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: c.dataSurface,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <Download size={20} color={c.ink} />
-              </Pressable>
-            </View>
-          </Row>
-        </HeaderBand>
         <FocusFade
           style={{ gap: 16 }}
           onLayout={(e) => {
@@ -384,195 +532,6 @@ export default function Rankings() {
           }}
         >
           <DatasetBanner style={{ paddingHorizontal: 20 }} />
-
-          {/* All the list controls in one card, set apart from the list. */}
-          <View
-            {...wardsTarget}
-            style={{
-              marginHorizontal: 20,
-              marginBottom: 8,
-              padding: 14,
-              borderRadius: 22,
-              borderWidth: 1,
-              borderColor: c.controlsBorder,
-              backgroundColor: c.controlsCard,
-            }}
-          >
-            <SectionToggle
-              open={filtersOpen}
-              onToggle={toggleFilters}
-              label="Filters and sort"
-              style={{ marginVertical: -6 }}
-            >
-              <T heading size={17}>
-                Filters & sort
-              </T>
-            </SectionToggle>
-            <Collapsible open={filtersOpen}>
-              <View style={{ gap: 14, paddingTop: 14 }}>
-                <View
-                  {...metricsTarget}
-                  accessibilityRole="tablist"
-                  accessibilityLabel="Ranking type"
-                  style={{
-                    flexDirection: "row",
-                    padding: 4,
-                    borderRadius: 24,
-                    borderWidth: 1,
-                    borderColor: c.controlsBorder,
-                    backgroundColor: c.surface,
-                  }}
-                >
-                  {kinds.map((item) => (
-                    <Pressable
-                      key={item.key}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: kind === item.key }}
-                      onPress={() => {
-                        if (kind === item.key) return;
-                        clearFocus();
-                        setKind(item.key);
-                        if (sort === "combinedScore") setSort("rank");
-                        setLimit(20);
-                      }}
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        minHeight: 44,
-                        paddingHorizontal: 4,
-                        paddingVertical: 4,
-                        borderRadius: 22,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        backgroundColor:
-                          kind === item.key ? c.primary : c.surface,
-                      }}
-                    >
-                      <T
-                        size={14}
-                        style={{
-                          fontFamily: fonts.bold,
-                          color: kind === item.key ? c.onPrimary : c.ink,
-                          textAlign: "center",
-                        }}
-                      >
-                        {item.label}
-                      </T>
-                    </Pressable>
-                  ))}
-                </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  // Scrolls edge to edge inside the card.
-                  style={{ marginHorizontal: -14 }}
-                  contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }}
-                  accessibilityLabel="Filter rankings by ward"
-                >
-                  {([1, 2, 3, 4, 5, 6, 7, 8, "all"] as const).map((value) => {
-                    const active =
-                      value === "all" ? allWards : !allWards && ward === value;
-                    return (
-                      <Pressable
-                        key={value}
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          value === "all" ? "All wards" : `Ward ${value}`
-                        }
-                        accessibilityState={{ selected: active }}
-                        onPress={() => {
-                          clearFocus();
-                          setAllWards(value === "all");
-                          if (value !== "all")
-                            useFlow.getState().set({ ward: value });
-                          setLimit(20);
-                        }}
-                        style={({ pressed }) => ({
-                          minHeight: 44,
-                          paddingHorizontal: 18,
-                          alignItems: "center",
-                          justifyContent: "center",
-                          borderRadius: 999,
-                          backgroundColor: active ? c.primary : c.surface,
-                          borderWidth: 1,
-                          borderColor: active ? c.primary : c.controlsBorder,
-                          opacity: pressed ? 0.75 : 1,
-                          flexDirection: "row",
-                          gap: 7,
-                        })}
-                      >
-                        {value !== "all" && (
-                          // The ward's color on the map.
-                          <View
-                            style={{
-                              width: 9,
-                              height: 9,
-                              borderRadius: 5,
-                              backgroundColor: c.wardStrokes[value - 1],
-                              borderWidth: 1,
-                              borderColor: active ? c.onPrimary : c.border,
-                            }}
-                          />
-                        )}
-                        <T
-                          size={14}
-                          style={{
-                            fontFamily: fonts.bold,
-                            color: active ? c.onPrimary : c.muted,
-                          }}
-                        >
-                          {value === "all" ? "Citywide" : `Ward ${value}`}
-                        </T>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-
-                <View
-                  {...sortTarget}
-                  style={{
-                    gap: 12,
-                    ...(desktop && { flexDirection: "row" }),
-                  }}
-                >
-                  <Row style={{ gap: 10, ...(desktop && { width: 390 }) }}>
-                    <Dropdown
-                      icon={ArrowUpDown}
-                      label={sorts[sort]}
-                      accessibilityLabel={`Sort by ${sorts[sort]}`}
-                      onPress={() => setSheet("sort")}
-                    />
-                    <Dropdown
-                      label={orderLabels[order]}
-                      accessibilityLabel={`Sort order: ${orderLabels[order]}`}
-                      onPress={() => setSheet("direction")}
-                    />
-                  </Row>
-                  <Input
-                    search
-                    placeholder="Search roads"
-                    value={query}
-                    onChangeText={setQuery}
-                    style={desktop ? { flex: 1 } : undefined}
-                  />
-                </View>
-                {result && rows.length > 0 && (
-                  <Button
-                    outline
-                    icon={FileText}
-                    label="Download as PDF"
-                    disabled={busy}
-                    onPress={savePdf}
-                    style={{
-                      alignSelf: "flex-start",
-                      backgroundColor: c.surface,
-                      borderColor: c.controlsBorder,
-                    }}
-                  />
-                )}
-              </View>
-            </Collapsible>
-          </View>
           {kind === "vc" && (
             <View style={{ paddingHorizontal: 20 }}>
               <VcChart
@@ -710,55 +669,152 @@ export default function Rankings() {
         </FocusFade>
       </Screen>
 
-      <Sheet
-        title={
-          sheet === "sort"
-            ? "Sort by"
-            : sheet === "direction"
-              ? "Sort order"
-              : "Export rankings"
-        }
-        visible={!!sheet}
-        onClose={() => setSheet("")}
-      >
-        {sheet === "sort" ? (
+      <Sheet title={sheetTitle} visible={!!sheet} onClose={() => setSheet("")}>
+        {sheet === "kind" && (
           <View>
-            {sortFields
-              .filter((s) => s !== "combinedScore" || kind === "combined")
-              .map((s, i) => (
+            {kinds.map((item, i) => (
+              <OptionRow
+                key={item.key}
+                label={item.label}
+                description={item.description}
+                selected={kind === item.key}
+                divider={i > 0}
+                onPress={() => chooseKind(item.key)}
+              />
+            ))}
+            {changed.kind && (
+              <ResetLink onPress={() => chooseKind("collisions")} />
+            )}
+          </View>
+        )}
+        {sheet === "ward" && (
+          <View style={{ gap: 12 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {(["all", 1, 2, 3, 4, 5, 6, 7, 8] as const).map((value) => {
+                const active =
+                  value === "all" ? allWards : !allWards && ward === value;
+                return (
+                  <Pressable
+                    key={value}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      value === "all" ? "Citywide" : `Ward ${value}`
+                    }
+                    accessibilityState={{ selected: active }}
+                    onPress={() => chooseWard(value)}
+                    style={({ pressed }) => ({
+                      minHeight: 48,
+                      flexGrow: 1,
+                      flexBasis: value === "all" ? "100%" : "30%",
+                      paddingHorizontal: 12,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: 999,
+                      backgroundColor: active ? c.primary : c.surface,
+                      borderWidth: 1,
+                      borderColor: active ? c.primary : c.controlsBorder,
+                      opacity: pressed ? 0.75 : 1,
+                      flexDirection: "row",
+                      gap: 7,
+                    })}
+                  >
+                    {value !== "all" && (
+                      // The ward's color on the map.
+                      <View
+                        style={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: 5,
+                          backgroundColor: c.wardStrokes[value - 1],
+                          borderWidth: 1,
+                          borderColor: active ? c.onPrimary : c.border,
+                        }}
+                      />
+                    )}
+                    <T
+                      size={14}
+                      style={{
+                        fontFamily: fonts.bold,
+                        color: active ? c.onPrimary : c.ink,
+                      }}
+                    >
+                      {value === "all" ? "Citywide" : `Ward ${value}`}
+                    </T>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {changed.ward && <ResetLink onPress={() => chooseWard(1)} />}
+          </View>
+        )}
+        {sheet === "sort" && (
+          <View style={{ gap: 6 }}>
+            <T heading size={16}>
+              Sort by
+            </T>
+            <View>
+              {sortFields
+                .filter((f) => f !== "combinedScore" || kind === "combined")
+                .map((f, i) => (
+                  <OptionRow
+                    key={f}
+                    label={sorts[f]}
+                    selected={sort === f}
+                    divider={i > 0}
+                    onPress={() => {
+                      clearFocus();
+                      setSort(f);
+                      setDirection(undefined);
+                      setLimit(20);
+                    }}
+                  />
+                ))}
+            </View>
+            <T heading size={16} style={{ marginTop: 10 }}>
+              Order
+            </T>
+            <View>
+              {directions.map((value, i) => (
                 <OptionRow
-                  key={s}
-                  label={sorts[s]}
-                  selected={sort === s}
+                  key={value}
+                  label={orderLabels[value]}
+                  selected={order === value}
                   divider={i > 0}
                   onPress={() => {
                     clearFocus();
-                    setSort(s);
+                    setDirection(value);
                     setLimit(20);
-                    setSheet("");
                   }}
                 />
               ))}
-          </View>
-        ) : sheet === "direction" ? (
-          <View>
-            {directions.map((value, i) => (
-              <OptionRow
-                key={value}
-                label={orderLabels[value]}
-                selected={order === value}
-                divider={i > 0}
+            </View>
+            <Button label="Done" onPress={() => setSheet("")} />
+            {changed.sort && (
+              <ResetLink
                 onPress={() => {
-                  clearFocus();
-                  setDirection(value);
+                  setSort("rank");
+                  setDirection(undefined);
                   setLimit(20);
                   setSheet("");
                 }}
               />
-            ))}
+            )}
           </View>
-        ) : (
+        )}
+        {sheet === "download" && (
           <>
+            <Button
+              icon={FileText}
+              label={busy ? "Preparing…" : "Download as PDF"}
+              disabled={!result || busy || rows.length === 0}
+              onPress={savePdf}
+            />
+            <T muted size={12}>
+              The list as it’s showing: {summary}.
+            </T>
+            <T heading size={16} style={{ marginTop: 6 }}>
+              Excel workbook
+            </T>
             <T muted size={13}>
               One Excel workbook with the rankings, every segment, unmatched
               records and the run settings.
@@ -770,7 +826,8 @@ export default function Rankings() {
               </T>
             )}
             <Button
-              label={busy ? "Preparing workbook…" : `Export Ward ${ward}`}
+              outline
+              label={`Export Ward ${ward}`}
               disabled={!result || busy}
               onPress={() => save(false)}
             />
@@ -796,47 +853,84 @@ export default function Rankings() {
   );
 }
 
-function Dropdown({
+/** A toolbar button: a label with ▾, or an icon; a dot when changed. */
+function ToolButton({
   icon: Icon,
   label,
   accessibilityLabel,
+  changed = false,
   onPress,
 }: {
   icon?: LucideIcon;
-  label: string;
+  label?: string;
   accessibilityLabel: string;
+  changed?: boolean;
   onPress: () => void;
 }) {
   const c = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityHint="Opens ranking options"
+      accessibilityLabel={`${accessibilityLabel}${changed ? ", changed" : ""}`}
       onPress={onPress}
       style={({ pressed }) => ({
-        flex: 1,
-        minHeight: 46,
+        minHeight: 44,
+        minWidth: 44,
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
-        paddingHorizontal: 14,
-        borderRadius: 999,
+        justifyContent: "center",
+        gap: 5,
+        paddingHorizontal: label ? 10 : 0,
+        borderRadius: 22,
         borderWidth: 1,
-        borderColor: c.border,
+        borderColor: c.inputBorder,
         backgroundColor: c.surface,
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      {Icon && <Icon size={17} color={c.muted} />}
-      <T
-        size={13}
+      {Icon && <Icon size={18} color={c.ink} />}
+      {!!label && (
+        <T size={13} style={{ fontFamily: fonts.bold }}>
+          {label}
+        </T>
+      )}
+      {!!label && !Icon && <ChevronDown size={16} color={c.muted} />}
+      {changed && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 2,
+            right: 2,
+            width: 10,
+            height: 10,
+            borderRadius: 5,
+            backgroundColor: c.primary,
+            borderWidth: 2,
+            borderColor: c.surface,
+          }}
+        />
+      )}
+    </Pressable>
+  );
+}
 
-        style={{ flex: 1, fontFamily: fonts.bold }}
-      >
-        {label}
+function ResetLink({ onPress }: { onPress: () => void }) {
+  const c = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Reset"
+      onPress={onPress}
+      style={{
+        minHeight: 44,
+        justifyContent: "center",
+        alignSelf: "flex-start",
+      }}
+    >
+      <T size={14} style={{ color: c.primaryText, fontFamily: fonts.bold }}>
+        Reset
       </T>
-      <ChevronDown size={16} color={c.muted} />
     </Pressable>
   );
 }

@@ -26,7 +26,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/ranks",
       target: "ranks-wards",
       title: "Find the rankings you need",
-      body: "Choose a ward or Citywide, then switch between Combined, V/C ratio and Collisions. Open a road row for its details, or use the download icon to export to Excel.",
+      body: "Use the Ward button to choose a ward or Citywide, and the Ranking button to switch between Collisions, V/C ratio and Combined. Open a road row for its details, or use the download button for a PDF or an Excel workbook.",
     },
     {
       route: "/search",
@@ -70,19 +70,19 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/ranks",
       target: "ranks-wards",
       title: "Choose a ward or Citywide",
-      body: "Select any of the eight wards or view all of Norman. A segment that touches more than one ward can appear in each applicable ward’s results.",
+      body: "The toolbar’s Ward button picks any of the eight wards or all of Norman. A segment that touches more than one ward can appear in each applicable ward’s results.",
     },
     {
       route: "/ranks",
       target: "ranks-metrics",
       title: "Compare the three ranking lists",
-      body: "V/C divides a segment’s highest daily volume by its capacity. Collisions counts crashes on the segment. Combined adds the V/C and collision ranks, so lower scores come first. Ties share a rank.",
+      body: "The Ranking button switches lists. V/C divides a segment’s highest daily volume by its capacity. Collisions counts crashes on the segment. Combined adds the V/C and collision ranks, so lower scores come first. Ties share a rank.",
     },
     {
       route: "/ranks",
       target: "ranks-sort",
       title: "Search and sort the list",
-      body: "Use Search roads to narrow the list. Choose a field and a sort direction to compare results. Changing the display order keeps each segment’s rank number.",
+      body: "The search button narrows the list by road name. Sort picks a field and a direction to compare results. Changing the display order keeps each segment’s rank number. A dot marks anything changed, and each sheet has Reset.",
     },
     {
       route: "/ranks",
@@ -94,7 +94,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/ranks",
       target: "ranks-export",
       title: "Export to Excel",
-      body: "The download button exports the selected ward or all eight wards. Choose Citywide to export the citywide list. Workbooks also include segment data and run details.",
+      body: "The download button saves the list as a PDF, or exports the selected ward or all eight wards to Excel. Choose Citywide to export the citywide list. Workbooks also include segment data and run details.",
     },
     {
       route: "/search",

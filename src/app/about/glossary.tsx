@@ -33,7 +33,9 @@ export default function Glossary() {
   // A–Z jump bar: inline under the filters, and pinned over the top of the
   // page once it has scrolled past.
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const letterViews = useRef(new Map<string, React.ComponentRef<typeof View> | null>());
+  const letterViews = useRef(
+    new Map<string, React.ComponentRef<typeof View> | null>(),
+  );
   const barView = useRef<React.ComponentRef<typeof View> | null>(null);
   const [barY, setBarY] = useState<number | null>(null);
   const [pinned, setPinned] = useState(false);

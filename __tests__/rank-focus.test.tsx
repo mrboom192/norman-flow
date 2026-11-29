@@ -105,31 +105,113 @@ it("sorts ranking metrics in both directions for a ward and citywide", async () 
   const firstRank = () =>
     screen.getAllByRole("button", { name: /^Rank \d+:/ })[0].props
       .accessibilityLabel;
-  const choose = async (control: string, option: string) => {
-    await fireEvent.press(screen.getByRole("button", { name: control }));
-    await fireEvent.press(screen.getByRole("button", { name: option }));
+  const tool = (name: RegExp) =>
+    fireEvent.press(screen.getByRole("button", { name }));
+  const option = (name: RegExp) =>
+    fireEvent.press(screen.getByRole("button", { name }));
+  const sortBy = async (field: RegExp, order?: RegExp) => {
+    await tool(/^Sort:/);
+    await option(field);
+    if (order) await option(order);
+    await option(/^Done$/);
   };
-  // The page opens on Collisions; Combined score sorting needs the Combined tab.
-  await fireEvent.press(screen.getByRole("tab", { name: "Combined" }));
-  await choose("Sort by Final rank", "Combined score");
+  const ranking = async (label: RegExp) => {
+    await tool(/^Ranking:/);
+    await option(label);
+  };
+  const wardPick = async (label: RegExp) => {
+    await tool(/^Ward:/);
+    await option(label);
+  };
+  // The page opens on Collisions; Combined score sorting needs Combined.
+  await ranking(/^Combined/);
+  await sortBy(/^Combined score/);
   expect(firstRank()).toMatch(/^Rank 1: First Road/);
-  await choose("Sort order: Lowest to highest", "Highest to lowest");
+  await sortBy(/^Combined score/, /^Highest to lowest/);
   expect(firstRank()).toMatch(/^Rank 2: Second Road/);
-  await fireEvent.press(screen.getByRole("button", { name: "All wards" }));
+  await wardPick(/^Citywide$/);
   expect(firstRank()).toMatch(/^Rank 3: Third Road/);
 
-  let activeSort = "Final rank";
   for (const metric of ["V/C ratio", "Collisions"]) {
-    await fireEvent.press(screen.getByRole("tab", { name: metric }));
-    await choose(`Sort by ${activeSort}`, metric);
-    activeSort = metric;
+    await ranking(new RegExp(`^${metric.replace("/", "\\/")}`));
+    await sortBy(new RegExp(`^${metric.replace("/", "\\/")}$`));
     expect(firstRank()).toMatch(/^Rank 1: First Road/);
-    await choose("Sort order: Highest to lowest", "Lowest to highest");
+    await sortBy(
+      new RegExp(`^${metric.replace("/", "\\/")}$`),
+      /^Lowest to highest/,
+    );
     expect(firstRank()).toMatch(/^Rank 3: Third Road/);
-    await fireEvent.press(screen.getByRole("button", { name: "Ward 3" }));
+    await wardPick(/^Ward 3$/);
     expect(firstRank()).toMatch(/^Rank 2: Second Road/);
-    await choose("Sort order: Lowest to highest", "Highest to lowest");
+    await sortBy(
+      new RegExp(`^${metric.replace("/", "\\/")}$`),
+      /^Highest to lowest/,
+    );
     expect(firstRank()).toMatch(/^Rank 1: First Road/);
-    await fireEvent.press(screen.getByRole("button", { name: "All wards" }));
+    await wardPick(/^Citywide$/);
   }
+});
+
+it("the toolbar shows a summary, marks changes with a dot, and resets them", async () => {
+  const results = runPipeline(emptyInputs());
+  results.segments = [
+    { ...segment, id: "A", road: "First Road", wards: [1] },
+    { ...segment, id: "B", road: "Second Road", wards: [1], vc: 1.06 },
+  ];
+  results.wards[1] = rankSegments(results.segments);
+  useFlow.setState({ results, ward: 1 });
+  await render(<Rankings />);
+  const press = (name: RegExp) =>
+    fireEvent.press(screen.getByRole("button", { name }));
+
+  // Opens on Ward 1 · Collisions, nothing changed.
+  expect(screen.getByText("Ward 1 · Collisions · 2 ranked")).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Ranking: Collisions" }),
+  ).toBeTruthy();
+  expect(screen.queryByText("Filters & sort")).toBeNull();
+
+  // Ranking sheet: one-line explanations; choosing closes it and adds a dot.
+  await press(/^Ranking:/);
+  expect(screen.getByText("V/C rank + collision rank")).toBeTruthy();
+  await press(/^V\/C ratio/);
+  expect(screen.queryByText("V/C rank + collision rank")).toBeNull();
+  expect(screen.getByText("Ward 1 · V/C ratio · 2 ranked")).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Ranking: V/C ratio, changed" }),
+  ).toBeTruthy();
+  // V/C #1 is the 1.06 segment.
+  expect(
+    screen.getAllByRole("button", { name: /^Rank \d+:/ })[0].props
+      .accessibilityLabel,
+  ).toMatch(/^Rank 1: Second Road/);
+
+  // Ward sheet: Citywide plus Wards 1–8.
+  await press(/^Ward:/);
+  for (const label of [
+    "Citywide",
+    ...Array.from({ length: 8 }, (_, i) => `Ward ${i + 1}`),
+  ])
+    expect(screen.getByRole("button", { name: label })).toBeTruthy();
+  await press(/^Citywide$/);
+  expect(screen.getByText("Citywide · V/C ratio · 2 ranked")).toBeTruthy();
+  await press(/^Ward: Citywide, changed$/);
+  await press(/^Reset$/);
+  expect(screen.getByText("Ward 1 · V/C ratio · 2 ranked")).toBeTruthy();
+
+  // Search opens across the toolbar and closes with X, clearing it.
+  await press(/^Search roads$/);
+  await fireEvent.changeText(screen.getByLabelText("Search roads"), "first");
+  expect(
+    screen.getByText("Ward 1 · V/C ratio · 1 ranked · “first”"),
+  ).toBeTruthy();
+  await press(/^Close search$/);
+  expect(screen.getByText("Ward 1 · V/C ratio · 2 ranked")).toBeTruthy();
+
+  // Download sheet has the PDF and the Excel exports.
+  await press(/^Download$/);
+  expect(screen.getByRole("button", { name: "Download as PDF" })).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Export all 8 wards" }),
+  ).toBeTruthy();
 });
