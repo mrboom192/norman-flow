@@ -1,4 +1,9 @@
-import { FlaskConical, ShieldCheck, TriangleAlert } from "lucide-react-native";
+import {
+  Bookmark,
+  FlaskConical,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react-native";
 import { Pressable, View, type ViewStyle } from "react-native";
 import { officialPresetId } from "../analysis/capacity";
 import { describeDataset } from "../services/dataset";
@@ -15,10 +20,35 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
     files = useFlow((s) => s.files),
     settings = useFlow((s) => s.settings),
     restoreOfficial = useFlow((s) => s.restoreOfficial),
-    applyPreset = useFlow((s) => s.applyPreset);
+    applyPreset = useFlow((s) => s.applyPreset),
+    loaded = useFlow((s) =>
+      s.savedVersions.find((v) => v.id === s.activeVersionId),
+    );
   const dataset = describeDataset(results, files, settings);
   if (dataset.kind === "none") return null;
   const official = dataset.kind === "official";
+  // A loaded saved version is named instead of the data description.
+  if (loaded)
+    return (
+      <View style={[{ gap: 6 }, style]}>
+        {dataset.whatIf && (
+          <Line
+            icon={FlaskConical}
+            text={dataset.whatIf}
+            action="Back to our rankings"
+            onAction={() => applyPreset(officialPresetId)}
+            tone="warn"
+          />
+        )}
+        <Line
+          icon={Bookmark}
+          text={`Viewing: ${loaded.name}`}
+          action="Show original"
+          onAction={restoreOfficial}
+          tone="plain"
+        />
+      </View>
+    );
   return (
     <View style={[{ gap: 6 }, style]}>
       {dataset.whatIf && (

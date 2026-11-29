@@ -16,6 +16,11 @@ import { defaultSettings, runPipeline } from "../analysis/pipeline";
 import { officialPresetId } from "../analysis/capacity";
 import { defaultPrimary, formerDefaultPrimary } from "../theme/palette";
 import {
+  cleanVersionName,
+  newVersionId,
+  type SavedVersion,
+} from "../services/savedVersions";
+import {
   type BasemapType,
   type LayerStyle,
   normalizeLayerStyles,
@@ -148,6 +153,10 @@ type State = {
    * highlights this segment in this ward. `key` changes on every request.
    */
   rankFocus: { id: string; ward: number; key: number } | null;
+  /** Saved versions of the rankings on this device. Saved. */
+  savedVersions: SavedVersion[];
+  /** The saved version currently loaded, if any (cleared by imports and restore). */
+  activeVersionId: string | null;
   /** Collapsed sections by key ("menu.Data", "ranks.filters"…). Saved. */
   collapsed: Record<string, boolean>;
   /** The install instructions sheet is open. Not saved. */
@@ -170,6 +179,15 @@ type State = {
   /** Rank with a preset's capacities ("official" returns to the official view). */
   applyPreset: (id: string) => void;
   remove: (name: string) => void;
+  /** Save the current uploads and settings as a named version; returns it. */
+  saveVersion: (name: string) => SavedVersion;
+  /** Load a saved version: base files plus its files, its settings, rerun. */
+  loadVersion: (id: string) => void;
+  renameVersion: (id: string, name: string) => void;
+  /** Deletes the saved copy only; the rankings on screen don't change. */
+  deleteVersion: (id: string) => void;
+  /** Add a version opened from a downloaded file and load it. */
+  openVersion: (version: SavedVersion) => void;
 };
 type SavedState = Pick<
   State,
@@ -190,6 +208,8 @@ type SavedState = Pick<
   | "basemap"
   | "basemapLabels"
   | "collapsed"
+  | "savedVersions"
+  | "activeVersionId"
 >;
 export const flowStorage = createFlowStorage<SavedState>(Storage, (error) => {
   useFlow.setState({
@@ -226,6 +246,8 @@ export const useFlow = create<State>()(
       rankFocus: null,
       installOpen: false,
       collapsed: {},
+      savedVersions: [],
+      activeVersionId: null,
       set,
       commit: (files) => {
         const state = get();
@@ -237,6 +259,8 @@ export const useFlow = create<State>()(
         set({
           files,
           results,
+          // New data on screen is no longer the loaded saved version.
+          activeVersionId: null,
           previous: {
             files: state.files,
             results: state.results,
@@ -274,6 +298,8 @@ export const useFlow = create<State>()(
         set({
           files,
           settings,
+          // Back to the bundled rankings; saved versions are kept.
+          activeVersionId: null,
           results: runPipeline(
             combine(files),
             settings,
@@ -331,6 +357,72 @@ export const useFlow = create<State>()(
       undo: () => {
         const prev = get().previous;
         if (prev) set({ ...prev, previous: null });
+      },
+      saveVersion: (name) => {
+        const state = get();
+        const version: SavedVersion = {
+          id: newVersionId(),
+          name: cleanVersionName(name) || "Saved version",
+          savedAt: new Date().toISOString(),
+          uploads: state.files.filter((f) => f.source !== "base"),
+          settings: state.settings,
+        };
+        set({
+          savedVersions: [version, ...state.savedVersions],
+          activeVersionId: version.id,
+        });
+        return version;
+      },
+      loadVersion: (id) => {
+        const state = get();
+        const version = state.savedVersions.find((v) => v.id === id);
+        if (!version) throw new Error("That saved version no longer exists.");
+        const files = [
+          ...state.files.filter((f) => f.source === "base"),
+          ...version.uploads,
+        ];
+        set({
+          files,
+          settings: version.settings,
+          results: runPipeline(
+            combine(files),
+            version.settings,
+            new Date().toISOString(),
+          ),
+          activeVersionId: version.id,
+          previous: {
+            files: state.files,
+            results: state.results,
+            settings: state.settings,
+          },
+        });
+      },
+      renameVersion: (id, name) => {
+        const clean = cleanVersionName(name);
+        if (!clean) return;
+        set({
+          savedVersions: get().savedVersions.map((v) =>
+            v.id === id ? { ...v, name: clean } : v,
+          ),
+        });
+      },
+      deleteVersion: (id) => {
+        const state = get();
+        set({
+          savedVersions: state.savedVersions.filter((v) => v.id !== id),
+          activeVersionId:
+            state.activeVersionId === id ? null : state.activeVersionId,
+        });
+      },
+      openVersion: (version) => {
+        const state = get();
+        set({
+          savedVersions: [
+            version,
+            ...state.savedVersions.filter((v) => v.id !== version.id),
+          ],
+        });
+        get().loadVersion(version.id);
       },
       remove: (name) =>
         get().commit(
@@ -421,6 +513,8 @@ export const useFlow = create<State>()(
         basemap: s.basemap,
         basemapLabels: s.basemapLabels,
         collapsed: s.collapsed,
+        savedVersions: s.savedVersions,
+        activeVersionId: s.activeVersionId,
       }),
       onRehydrateStorage: () => (_state, error) => {
         useFlow.setState({

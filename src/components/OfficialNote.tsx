@@ -13,11 +13,19 @@ export const officialNote =
 /** Names the loaded dataset: the bundled official results, an imported results file, or an in-app calculation. */
 export function useDatasetLabel() {
   const results = useFlow((s) => s.results),
-    files = useFlow((s) => s.files);
+    files = useFlow((s) => s.files),
+    loaded = useFlow((s) =>
+      s.savedVersions.find((v) => v.id === s.activeVersionId),
+    );
   const imported = [...files]
     .reverse()
     .find((f) => f.source !== "base" && f.data.summaries);
   if (!results) return { official: false, label: "No results loaded yet" };
+  if (loaded)
+    return {
+      official: Boolean(results.official),
+      label: `Saved version: ${loaded.name}`,
+    };
   if (!results.official)
     return {
       official: false,

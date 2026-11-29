@@ -30,6 +30,11 @@ import { fonts, useTheme } from "../theme";
 import { crashYears, parseFile, pickFiles, Picked } from "../services/files";
 import { MappingError, Aliases } from "../analysis/parse/columns";
 import { combine, DatasetFile, flowStorage, useFlow } from "../store/useFlow";
+import {
+  formatSavedAt,
+  readVersionFile,
+  type SavedVersion,
+} from "../services/savedVersions";
 // Let React commit and paint before starting synchronous workbook parsing or analysis.
 const paintLoadingScreen = () =>
   new Promise<void>((resolve) =>
@@ -47,7 +52,9 @@ export default function Import() {
     [aliases, setAliases] = useState<Aliases>(state.aliases),
     [kind, setKind] = useState<"traffic" | "collisions">("traffic"),
     [stage, setStage] = useState("choose"),
-    [advanced, setAdvanced] = useState(false);
+    [advanced, setAdvanced] = useState(false),
+    // A downloaded saved version (Menu → Saved versions → Open a saved file).
+    [version, setVersion] = useState<SavedVersion | null>(null);
   async function parse(
     files: Picked[],
     mappings: Aliases,
@@ -56,7 +63,20 @@ export default function Import() {
     setBusy(true);
     setError("");
     setMapping(null);
+    setVersion(null);
     try {
+      const saved = files.map((f) => readVersionFile(f));
+      if (saved.some(Boolean)) {
+        if (files.length > 1)
+          throw new Error(
+            "Open a saved version file on its own, not with other files.",
+          );
+        setPicked([]);
+        setParsed([]);
+        setVersion(saved[0]!);
+        setStage("preview");
+        return;
+      }
       const next: DatasetFile[] = [];
       for (const [index, f] of files.entries()) {
         const label = `File ${index + 1} of ${files.length} · ${f.name}`;
@@ -109,24 +129,37 @@ export default function Import() {
     }
   }
   const nextFiles = useMemo(
-    () => [
-      ...state.files.filter(
-        (f) =>
-          f.source === "base" ||
-          (!parsed.some((p) => p.name === f.name) &&
-            !(
-              parsed.some((p) => p.data.segments.length) &&
-              f.data.segments.length
-            ) &&
-            !(parsed.some((p) => p.data.wards.length) && f.data.wards.length) &&
-            // A new results or crash-points file replaces the earlier upload.
-            !(parsed.some((p) => p.data.summaries) && f.data.summaries) &&
-            !(parsed.some((p) => p.data.crashPoints) && f.data.crashPoints)),
-      ),
-      ...parsed,
-    ],
-    [state.files, parsed],
+    () =>
+      // A saved version replaces the added files with its own.
+      version
+        ? [
+            ...state.files.filter((f) => f.source === "base"),
+            ...version.uploads,
+          ]
+        : [
+            ...state.files.filter(
+              (f) =>
+                f.source === "base" ||
+                (!parsed.some((p) => p.name === f.name) &&
+                  !(
+                    parsed.some((p) => p.data.segments.length) &&
+                    f.data.segments.length
+                  ) &&
+                  !(
+                    parsed.some((p) => p.data.wards.length) &&
+                    f.data.wards.length
+                  ) &&
+                  // A new results or crash-points file replaces the earlier upload.
+                  !(parsed.some((p) => p.data.summaries) && f.data.summaries) &&
+                  !(
+                    parsed.some((p) => p.data.crashPoints) && f.data.crashPoints
+                  )),
+            ),
+            ...parsed,
+          ],
+    [state.files, parsed, version],
   );
+  const nextSettings = version?.settings ?? state.settings;
   const previous = useMemo(() => combine(state.files), [state.files]),
     next = useMemo(() => combine(nextFiles), [nextFiles]);
   // Run every check before anything is saved; a failed check changes nothing.
@@ -142,11 +175,11 @@ export default function Import() {
           "New road segments need the matching results file. Import norman_flow_rankings.csv from the same Excel tool run.",
       };
     try {
-      return { results: runPipeline(next, state.settings) };
+      return { results: runPipeline(next, nextSettings) };
     } catch (e) {
       return { error: e instanceof Error ? e.message : String(e) };
     }
-  }, [stage, parsed, next, advanced, state.settings]);
+  }, [stage, parsed, next, advanced, nextSettings]);
   const newResults = parsed.some((f) => f.data.summaries),
     newCrashes = parsed.some((f) => f.data.crashPoints);
   async function confirm() {
@@ -155,8 +188,11 @@ export default function Import() {
     setProgress("Matching records and calculating ward rankings…");
     await paintLoadingScreen();
     try {
-      state.set({ aliases });
-      state.commit(nextFiles);
+      if (version) state.openVersion(version);
+      else {
+        state.set({ aliases });
+        state.commit(nextFiles);
+      }
       setProgress("Saving your analysis on this device…");
       await flowStorage.flush();
       state.set({ persistenceError: null });
@@ -235,6 +271,7 @@ export default function Import() {
             onValueChange={(on) => {
               setAdvanced(on);
               setParsed([]);
+              setVersion(null);
               setStage("choose");
             }}
           />
@@ -333,6 +370,20 @@ export default function Import() {
                 </T>
                 <Check color={c.primaryText} size={23} />
               </Row>
+              {version && (
+                <View style={{ gap: 4 }}>
+                  <T size={14} style={{ fontFamily: fonts.bold }}>
+                    Saved version: {version.name}
+                  </T>
+                  <T muted size={12}>
+                    Saved {formatSavedAt(version.savedAt)} ·{" "}
+                    {version.uploads.length
+                      ? `${version.uploads.length} added file${version.uploads.length === 1 ? "" : "s"}`
+                      : "the original data"}
+                    . Opening it replaces the files you’ve added.
+                  </T>
+                </View>
+              )}
               {parsed.map((f) => (
                 <View key={f.name} style={{ gap: 4 }}>
                   <T size={14}>{f.name}</T>
@@ -449,7 +500,13 @@ export default function Import() {
                 </T>
               )}
               <Button
-                label={busy ? "Running analysis…" : "Confirm & re-rank"}
+                label={
+                  busy
+                    ? "Running analysis…"
+                    : version
+                      ? "Open saved version"
+                      : "Confirm & re-rank"
+                }
                 onPress={confirm}
                 disabled={busy || Boolean(check?.error)}
               />

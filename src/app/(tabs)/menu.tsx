@@ -29,6 +29,10 @@ import {
   SquareTerminal,
   BookA,
   Info,
+  Bookmark,
+  FileUp,
+  Pencil,
+  Save,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -41,6 +45,15 @@ import {
   ResetMapButton,
 } from "../../components/ResetActions";
 import { Sheet } from "../../components/Sheet";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { download } from "../../services/download";
+import {
+  cleanVersionName,
+  formatSavedAt,
+  type SavedVersion,
+  versionFileName,
+  versionToFile,
+} from "../../services/savedVersions";
 import { credits } from "../../config/credits";
 import { useTourTarget } from "../../components/tourTargets";
 import {
@@ -214,6 +227,16 @@ export default function Menu() {
         "match distance lane overrides column aliases capacity advanced",
       icon: SlidersHorizontal,
       onPress: () => setSheet("analysis"),
+    },
+    {
+      key: "versions",
+      section: "Saved versions",
+      title: "Saved versions",
+      subtitle: "Save current rankings, open a saved file",
+      keywords:
+        "save load rename delete download json file version draft backup snapshot",
+      icon: Bookmark,
+      render: () => <SavedVersionsPanel key="versions" />,
     },
     {
       key: "dark",
@@ -593,6 +616,13 @@ export default function Menu() {
                     {sectionEntries("Data").map((e) => renderEntry(e))}
                   </Section>
                 </View>
+                <Section
+                  title="Saved versions"
+                  desktop={desktop}
+                  icon={Bookmark}
+                >
+                  {sectionEntries("Saved versions").map((e) => renderEntry(e))}
+                </Section>
                 <View {...appearanceTarget}>
                   <Section title="Appearance" desktop={desktop} icon={Palette}>
                     {sectionEntries("Appearance").map((e) => renderEntry(e))}
@@ -907,6 +937,257 @@ export default function Menu() {
   );
 }
 
+/**
+ * Saved versions on this device: save the current rankings under a name,
+ * open a downloaded .json file (through the import preview), and load,
+ * rename, delete (after a confirm) or download each saved version.
+ */
+function SavedVersionsPanel() {
+  const c = useTheme();
+  const versions = useFlow((s) => s.savedVersions);
+  const activeId = useFlow((s) => s.activeVersionId);
+  const [naming, setNaming] = useState<{
+    mode: "save" | "rename";
+    id?: string;
+    value: string;
+  } | null>(null);
+  const [deleting, setDeleting] = useState<SavedVersion | null>(null);
+  const [message, setMessage] = useState("");
+  const name = cleanVersionName(naming?.value ?? "");
+  function submitName() {
+    if (!naming || !name) return;
+    const state = useFlow.getState();
+    if (naming.mode === "save") {
+      state.saveVersion(name);
+      setMessage(`Saved “${name}” on this device.`);
+    } else if (naming.id) {
+      state.renameVersion(naming.id, name);
+      setMessage(`Renamed to “${name}”.`);
+    }
+    setNaming(null);
+  }
+  async function downloadVersion(v: SavedVersion) {
+    try {
+      await download(versionToFile(v), versionFileName(v.name), {
+        mimeType: "application/json",
+        UTI: "public.json",
+      });
+      setMessage(`Downloaded “${v.name}”.`);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : String(e));
+    }
+  }
+  return (
+    <View key="versions">
+      <MenuRow
+        icon={Save}
+        title="Save current rankings"
+        subtitle="Name it and keep a copy on this device"
+        onPress={() => setNaming({ mode: "save", value: "" })}
+      />
+      <MenuRow
+        icon={FileUp}
+        title="Open a saved file"
+        subtitle="Load a .json file you downloaded, with a preview first"
+        onPress={() => router.push("/import")}
+      />
+      <View
+        style={{
+          borderTopWidth: 1,
+          borderColor: c.divider,
+          paddingVertical: 12,
+          gap: 10,
+        }}
+      >
+        {versions.length === 0 ? (
+          <T muted size={13}>
+            No saved versions yet. Save the current rankings to keep a copy you
+            can come back to.
+          </T>
+        ) : (
+          versions.map((v) => {
+            const loaded = v.id === activeId;
+            return (
+              <View
+                key={v.id}
+                style={{
+                  gap: 8,
+                  padding: 12,
+                  borderRadius: 16,
+                  borderWidth: loaded ? 2 : 1,
+                  borderColor: loaded ? c.primary : c.border,
+                  backgroundColor: c.dataSurface,
+                }}
+              >
+                <Row style={{ alignItems: "flex-start" }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T size={15} style={{ fontFamily: fonts.bold }}>
+                      {v.name}
+                    </T>
+                    <T muted size={12}>
+                      Saved {formatSavedAt(v.savedAt)}
+                    </T>
+                  </View>
+                  {loaded && (
+                    <View
+                      style={{
+                        paddingHorizontal: 8,
+                        paddingVertical: 2,
+                        borderRadius: 999,
+                        backgroundColor: c.primary,
+                      }}
+                    >
+                      <T
+                        size={11}
+                        style={{ fontFamily: fonts.bold, color: c.onPrimary }}
+                      >
+                        Loaded
+                      </T>
+                    </View>
+                  )}
+                </Row>
+                <View
+                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
+                >
+                  <VersionAction
+                    icon={FolderOpen}
+                    label="Load"
+                    hint={`Load ${v.name}`}
+                    onPress={() => {
+                      try {
+                        useFlow.getState().loadVersion(v.id);
+                        setMessage(`Loaded “${v.name}”.`);
+                      } catch (e) {
+                        setMessage(e instanceof Error ? e.message : String(e));
+                      }
+                    }}
+                  />
+                  <VersionAction
+                    icon={Pencil}
+                    label="Rename"
+                    hint={`Rename ${v.name}`}
+                    onPress={() =>
+                      setNaming({ mode: "rename", id: v.id, value: v.name })
+                    }
+                  />
+                  <VersionAction
+                    icon={Download}
+                    label="Download"
+                    hint={`Download ${v.name} as a .json file`}
+                    onPress={() => downloadVersion(v)}
+                  />
+                  <VersionAction
+                    icon={Trash2}
+                    label="Delete"
+                    hint={`Delete ${v.name}`}
+                    danger
+                    onPress={() => setDeleting(v)}
+                  />
+                </View>
+              </View>
+            );
+          })
+        )}
+        {!!message && (
+          <T size={12} accessibilityLiveRegion="polite">
+            {message}
+          </T>
+        )}
+      </View>
+
+      <Sheet
+        title={
+          naming?.mode === "rename" ? "Rename version" : "Save current rankings"
+        }
+        visible={naming !== null}
+        onClose={() => setNaming(null)}
+      >
+        <T muted size={13}>
+          {naming?.mode === "rename"
+            ? "Give this saved version a new name."
+            : "Saves the rankings on screen, with today’s date, on this device only."}
+        </T>
+        <Input
+          autoFocus
+          placeholder="Name, e.g. FY27 draft"
+          accessibilityLabel="Version name"
+          value={naming?.value ?? ""}
+          onChangeText={(value) => naming && setNaming({ ...naming, value })}
+          onSubmitEditing={submitName}
+          returnKeyType="done"
+          maxLength={60}
+        />
+        <Button
+          label={naming?.mode === "rename" ? "Rename" : "Save"}
+          disabled={!name}
+          onPress={submitName}
+        />
+      </Sheet>
+      <ConfirmDialog
+        visible={deleting !== null}
+        title="Delete this saved version?"
+        body={`“${deleting?.name ?? ""}” will be removed from this device. The rankings on screen don’t change. Download it first if you want to keep a copy.`}
+        onDismiss={() => setDeleting(null)}
+        actions={[
+          { label: "Cancel", tone: "cancel", onPress: () => setDeleting(null) },
+          {
+            label: "Delete",
+            tone: "destructive",
+            onPress: () => {
+              if (deleting) {
+                useFlow.getState().deleteVersion(deleting.id);
+                setMessage(`Deleted “${deleting.name}”.`);
+              }
+              setDeleting(null);
+            },
+          },
+        ]}
+      />
+    </View>
+  );
+}
+
+function VersionAction({
+  icon: Icon,
+  label,
+  hint,
+  onPress,
+  danger = false,
+}: {
+  icon: LucideIcon;
+  label: string;
+  hint: string;
+  onPress: () => void;
+  danger?: boolean;
+}) {
+  const c = useTheme();
+  const color = danger ? c.danger : c.ink;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={hint}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        paddingHorizontal: 12,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: danger ? c.danger : c.border,
+        backgroundColor: c.surface,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Icon size={15} color={color} />
+      <T size={13} style={{ fontFamily: fonts.bold, color }}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
 /** App color swatches (replaces only `primary`). */
 function AppColorRow() {
   const c = useTheme();
@@ -916,14 +1197,17 @@ function AppColorRow() {
       style={{
         minHeight: 64,
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
-        gap: 12,
+        columnGap: 12,
+        paddingVertical: 4,
         borderTopWidth: 1,
         borderColor: c.divider,
       }}
     >
       <IconTile icon={Palette} />
-      <View style={{ flex: 1 }}>
+      {/* The swatches wrap under the label on narrow screens. */}
+      <View style={{ flex: 1, minWidth: 110 }}>
         <T size={14} style={{ fontFamily: fonts.bold }}>
           App color
         </T>
