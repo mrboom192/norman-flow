@@ -1,6 +1,13 @@
 import { useMemo } from "react";
 import { useFlow } from "../store/useFlow";
-import { accentText, defaultPrimary, linggo, luminance } from "./palette";
+import {
+  accentText,
+  darkenUntil,
+  defaultPrimary,
+  linggo,
+  luminance,
+  themeColors,
+} from "./palette";
 export const colors = {
   background: "#F4F5FA",
   surface: "#FFFFFF",
@@ -213,48 +220,61 @@ export function segmentLengthColor(
   if (lengthMi > 1.25) color = palette.segmentLong;
   return color;
 }
+/** Every theme token for an app color, light or dark, with or without colorblind colors. Pure. */
+export function buildTheme(
+  primary: string,
+  colorblind: boolean,
+  dark: boolean,
+) {
+  const theme = {
+    ...colors,
+    ...(colorblind ? colorblindColors : {}),
+    primary,
+    primaryText: accentText(primary),
+    onPrimary: luminance(primary) > 0.179 ? colors.ink : colors.white,
+    ...appColorSet(primary),
+    ...(dark
+      ? {
+          // Dark mode: a deep navy page with navy-tinted surfaces.
+          background: "#121733",
+          surface: "#1B2148",
+          ink: colors.white,
+          muted: colors.darkMuted,
+          primaryText: lightenAccent(primary),
+          primaryDeep: "#D4D4D4",
+          primaryTint: "#2A3263",
+          chipTint: "#2A3263",
+          divider: "#2A3160",
+          border: "#39427A",
+          blueTint: "#2A3263",
+          blue: "#AAC8FF",
+          mapBackground: "#161B3D",
+          dataSurface: "#222A55",
+          floatShadow: "0px 6px 20px rgba(0, 0, 0, 0.45)",
+          // LINGGO's navy would vanish on navy surfaces: accent fills
+          // (selected tabs, buttons, switches) use lavender with dark text.
+          ...(primary.toLowerCase() === linggo.navy.toLowerCase()
+            ? { primary: linggo.lavender, onPrimary: colors.ink }
+            : {}),
+          controlsCard: "#20274F",
+          controlsBorder: "#39427A",
+          inputBorder: "#39427A",
+          inputBorderFocused: "#8288CF",
+        }
+      : {}),
+    ...themeFills(primary, dark),
+  };
+  // Selected-tab labels (accent text on the tint) stay at 4.5:1 in light mode.
+  if (!dark)
+    theme.primaryText = darkenUntil(theme.primaryText, theme.primaryTint);
+  return theme;
+}
 export function useTheme() {
   const dark = useFlow((s) => s.dark),
     primary = useFlow((s) => s.primary),
     colorblind = useFlow((s) => s.colorblindMode);
   return useMemo(
-    () => ({
-      ...colors,
-      ...(colorblind ? colorblindColors : {}),
-      primary,
-      primaryText: accentText(primary),
-      onPrimary: luminance(primary) > 0.179 ? colors.ink : colors.white,
-      ...appColorSet(primary),
-      ...(dark
-        ? {
-            // Dark mode: a deep navy page with navy-tinted surfaces.
-            background: "#121733",
-            surface: "#1B2148",
-            ink: colors.white,
-            muted: colors.darkMuted,
-            primaryText: lightenAccent(primary),
-            primaryDeep: "#D4D4D4",
-            primaryTint: "#2A3263",
-            chipTint: "#2A3263",
-            divider: "#2A3160",
-            border: "#39427A",
-            blueTint: "#2A3263",
-            blue: "#AAC8FF",
-            mapBackground: "#161B3D",
-            dataSurface: "#222A55",
-            floatShadow: "0px 6px 20px rgba(0, 0, 0, 0.45)",
-            // LINGGO's navy would vanish on navy surfaces: accent fills
-            // (selected tabs, buttons, switches) use lavender with dark text.
-            ...(primary.toLowerCase() === linggo.navy.toLowerCase()
-              ? { primary: linggo.lavender, onPrimary: colors.ink }
-              : {}),
-            controlsCard: "#20274F",
-            controlsBorder: "#39427A",
-            inputBorder: "#39427A",
-            inputBorderFocused: "#8288CF",
-          }
-        : {}),
-    }),
+    () => buildTheme(primary, colorblind, dark),
     [primary, colorblind, dark],
   );
 }
@@ -265,17 +285,57 @@ export function useTheme() {
  * color itself.
  */
 export function appColorSet(primary: string) {
-  if (primary.toLowerCase() === linggo.navy.toLowerCase())
+  const key = primary.toLowerCase();
+  if (key === linggo.navy.toLowerCase())
     return {
       header: linggo.navy,
       // Status bar / browser theme color for LINGGO.
       statusBar: "#263577",
       headerStrip: linggo.lavender,
+      headerStripWidth: 4,
       onHeader: colors.white,
       onHeaderMuted: linggo.lightLavender,
       primaryTint: linggo.lightLavender,
       accent: linggo.orange,
       onAccent: colors.ink,
+    };
+  // Light headers: dark text, like the phone's own light status bar.
+  if (key === themeColors.yellow.toLowerCase())
+    return {
+      header: themeColors.yellow,
+      statusBar: themeColors.yellow,
+      headerStrip: "#B8860B",
+      headerStripWidth: 4,
+      onHeader: colors.ink,
+      onHeaderMuted: "#4A3A08",
+      primaryTint: "#FBF0C9",
+      accent: "#8A5A00",
+      onAccent: colors.white,
+    };
+  if (key === themeColors.white.toLowerCase())
+    return {
+      header: colors.white,
+      statusBar: colors.white,
+      // A thin line so the white header doesn't blend into the page.
+      headerStrip: "#D3D6E2",
+      headerStripWidth: 1,
+      onHeader: colors.ink,
+      onHeaderMuted: colors.muted,
+      primaryTint: "#E8E9EF",
+      accent: "#2B2F3A",
+      onAccent: colors.white,
+    };
+  if (key === themeColors.black.toLowerCase())
+    return {
+      header: themeColors.black,
+      statusBar: themeColors.black,
+      headerStrip: "#4A4A4A",
+      headerStripWidth: 4,
+      onHeader: colors.white,
+      onHeaderMuted: "#C9C9C9",
+      primaryTint: "#E6E6E6",
+      accent: "#3A3A3A",
+      onAccent: colors.white,
     };
   // Dark enough that both white and the light-gray secondary text read at
   // 4.5:1 or better.
@@ -292,11 +352,43 @@ export function appColorSet(primary: string) {
     header,
     statusBar: header,
     headerStrip: luminance(primary) > 0.18 ? primary : lightenAccent(primary),
+    headerStripWidth: 4,
     onHeader: colors.white,
     onHeaderMuted: "#E6E6E6",
     accent: primary,
     onAccent: luminance(primary) > 0.179 ? colors.ink : colors.white,
   };
+}
+
+/** True when the header uses dark text (Yellow, White): dark status bar icons. */
+export const lightHeader = (primary: string) =>
+  appColorSet(primary).onHeader !== colors.white;
+
+/**
+ * Accent fills (buttons, selected chips and tabs, switches) for colors whose
+ * own value would vanish: White fills with charcoal on light pages, and
+ * White and Black fill with near-white on dark pages.
+ */
+function themeFills(primary: string, dark: boolean) {
+  const key = primary.toLowerCase();
+  if (key === themeColors.white.toLowerCase())
+    return dark
+      ? { primary: "#F2F2F2", onPrimary: colors.ink, primaryText: "#F2F2F2" }
+      : { primary: "#2B2F3A", onPrimary: colors.white, primaryText: "#2B2F3A" };
+  if (key === themeColors.black.toLowerCase())
+    return dark
+      ? {
+          primary: "#F2F2F2",
+          onPrimary: colors.ink,
+          primaryText: "#F2F2F2",
+          headerStrip: "#3A3A3A",
+        }
+      : {
+          primary: themeColors.black,
+          onPrimary: colors.white,
+          primaryText: themeColors.black,
+        };
+  return {};
 }
 function lightenAccent(hex: string) {
   return `#${[1, 3, 5]

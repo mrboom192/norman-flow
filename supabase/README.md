@@ -35,9 +35,9 @@ row to its owner.
    use it; no password setup is needed.
 2. Left sidebar → **Authentication** → **URL Configuration**:
    - **Site URL**: your Netlify address, for example
-     `https://norman-flow.netlify.app`.
+     `https://normanflow.netlify.app`.
    - **Redirect URLs** → **Add URL**, add each of these and save:
-     - `https://norman-flow.netlify.app/**` (your Netlify address with `/**`)
+     - `https://normanflow.netlify.app/**` (your Netlify address with `/**`)
      - `normanflow://**` (the phone app)
      - `http://localhost:8081/**` (development)
 

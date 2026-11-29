@@ -154,7 +154,8 @@ export default function Layout() {
             alignSelf: "center",
           }}
         >
-          <StatusBar style="light" />
+          {/* Dark icons on light headers (Yellow, White), white elsewhere. */}
+          <StatusBar style={c.onHeader === c.white ? "light" : "dark"} />
           <Stack
             screenLayout={({ children, route }) => (
               <ScreenTransition

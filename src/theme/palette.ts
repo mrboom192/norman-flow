@@ -1,17 +1,37 @@
-/** The LINGGO app color set: navy primary with lavender and orange accents. */
+/** The Navy (LINGGO) app color set: navy primary with lavender and orange accents. */
 export const linggo = {
   navy: "#283371",
   lavender: "#8288CF",
   lightLavender: "#E3E5F6",
   orange: "#F0A040",
 } as const;
+/**
+ * The added app colors. Deep, warm shades that sit well with the navy page
+ * rather than pure web colors. Yellow and White headers use dark text;
+ * the rest use white (see appColorSet in src/theme/index.ts).
+ */
+export const themeColors = {
+  red: "#B3261E",
+  orange: "#C2410C",
+  yellow: "#E9B824",
+  white: "#FFFFFF",
+  black: "#111111",
+  brown: "#6D4C41",
+} as const;
+/** App color swatches, in Menu order: [name, saved value]. */
 export const appColors = [
-  ["LINGGO", linggo.navy],
+  ["Navy", linggo.navy],
   // Darkened from #1a8f26 so white button text passes 4.5:1 (4.75).
   ["Green", "#188523"],
   ["Blue", "#1056c7"],
   ["Plum", "#C96FF2"],
   ["Pink", "#f6b0e8"],
+  ["Red", themeColors.red],
+  ["Orange", themeColors.orange],
+  ["Yellow", themeColors.yellow],
+  ["White", themeColors.white],
+  ["Black", themeColors.black],
+  ["Brown", themeColors.brown],
 ] as const;
 export const defaultPrimary = linggo.navy;
 /** The previous default (light pink); saved installs on it move to LINGGO. */
@@ -41,6 +61,24 @@ export function accentText(hex: string) {
   return color;
 }
 
+/** `color` darkened in 10% steps until it reads at `min`:1 on `background`. */
+export function darkenUntil(color: string, background: string, min = 4.5) {
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  let out = color;
+  for (let i = 0; i < 40 && contrast(out, background) < min; i++)
+    out = `#${[1, 3, 5]
+      .map((offset) =>
+        Math.floor(parseInt(out.slice(offset, offset + 2), 16) * 0.9)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")}`;
+  return out;
+}
+
 /** A hex (#rgb, #rrggbb) or rgb()/rgba() color with its alpha multiplied by `alpha`. */
 export function withAlpha(color: string, alpha: number) {
   const a = Math.max(0, Math.min(1, alpha));
@@ -61,3 +99,9 @@ export function withAlpha(color: string, alpha: number) {
     return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${(rgb[4] ? Number(rgb[4]) : 1) * a})`;
   return color;
 }
+
+/** Switch knob for an "on" track: dark on very light fills (White/Black in dark mode). */
+export const toggleThumb = (track: string) =>
+  /^#[0-9a-f]{6}$/i.test(track) && luminance(track) > 0.6
+    ? "#171717"
+    : "#FFFFFF";

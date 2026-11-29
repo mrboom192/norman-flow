@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme";
 
@@ -24,7 +24,11 @@ export function StatusBarBackdrop() {
         right: 0,
         height: top,
         zIndex: 1000,
-        backgroundColor: c.header,
+        // The installed web app's status bar icons are always white, so light
+        // headers (Yellow, White) get a dark shade behind the clock there.
+        // Native apps switch to dark icons instead (root layout).
+        backgroundColor:
+          Platform.OS === "web" && c.onHeader !== c.white ? c.accent : c.header,
       }}
     />
   );

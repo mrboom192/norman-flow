@@ -12,6 +12,7 @@ import {
   useRestoreOriginal,
 } from "../src/components/ResetActions";
 import { Button } from "../src/components/ui";
+import { buildTheme } from "../src/theme";
 import { dialogs } from "../src/config/dialogs";
 import { type DatasetFile, useFlow } from "../src/store/useFlow";
 import { appColors } from "../src/theme/palette";
@@ -170,7 +171,8 @@ it("D5: themed buttons follow the selected accent color immediately", async () =
         StyleSheet.flatten(
           screen.getByRole("button", { name: label }).props.style,
         ).backgroundColor,
-      ).toBe(color);
+        // White fills buttons with charcoal so they show on white cards.
+      ).toBe(buildTheme(color, false, false).primary);
   }
 });
 

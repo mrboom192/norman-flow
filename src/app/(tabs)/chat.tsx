@@ -166,14 +166,22 @@ export default function Chat() {
                   height: 44,
                   width: 44,
                   borderRadius: 14,
-                  // A white tile on the phone header band, dark on desktop.
-                  backgroundColor: desktop ? colors.ink : colors.white,
+                  // A white tile on dark header bands; dark on desktop and on
+                  // light (Yellow, White) headers.
+                  backgroundColor:
+                    desktop || c.onHeader !== colors.white
+                      ? colors.ink
+                      : colors.white,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
                 <PegasusGlyph
-                  color={desktop ? colors.white : c.header}
+                  color={
+                    desktop || c.onHeader !== colors.white
+                      ? colors.white
+                      : c.header
+                  }
                   size={28}
                 />
               </View>

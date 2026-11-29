@@ -1,11 +1,18 @@
 // LINGGO design update: header, surfaces, chips and accents keep 4.5:1 text.
 import { expect, it } from "@jest/globals";
-import { appColorSet, colorblindColors, colors } from "../src/theme";
+import {
+  appColorSet,
+  buildTheme,
+  colorblindColors,
+  colors,
+} from "../src/theme";
 import {
   appColors,
   defaultPrimary,
   linggo,
   luminance,
+  themeColors,
+  toggleThumb,
 } from "../src/theme/palette";
 
 const ratio = (a: string, b: string) => {
@@ -26,7 +33,7 @@ const over = (color: string, alpha: number, base: string) =>
 
 it("makes LINGGO the default app color, listed with the other swatches", () => {
   expect(defaultPrimary).toBe(linggo.navy);
-  expect(appColors.map(([name]) => name)).toContain("LINGGO");
+  expect(appColors[0]).toEqual(["Navy", linggo.navy]);
   expect(appColorSet(linggo.navy)).toMatchObject({
     header: "#283371",
     headerStrip: "#8288CF",
@@ -79,4 +86,87 @@ it("keeps dark-mode accent fills and text readable", () => {
     expect(ratio(colors.white, surface)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(colors.darkMuted, surface)).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+it("offers the brief's app colors and keeps the earlier ones", () => {
+  expect(appColors.map(([name]) => name)).toEqual([
+    "Navy",
+    "Green",
+    "Blue",
+    "Plum",
+    "Pink",
+    "Red",
+    "Orange",
+    "Yellow",
+    "White",
+    "Black",
+    "Brown",
+  ]);
+});
+
+it("passes WCAG AA for header, buttons, chips and tabs in every color, light and dark", () => {
+  for (const [name, color] of appColors)
+    for (const dark of [false, true]) {
+      const t = buildTheme(color, false, dark);
+      const where = `${name} ${dark ? "dark" : "light"}`;
+      const check = (a: string, b: string, what: string) =>
+        expect([where, what, ratio(a, b) >= 4.5]).toEqual([where, what, true]);
+      check(t.onHeader, t.header, "header text");
+      check(t.onHeaderMuted, t.header, "header secondary text");
+      check(t.onPrimary, t.primary, "button / selected chip text");
+      check(t.onAccent, t.accent, "accent tag text");
+      check(t.primaryText, t.surface, "accent text on cards");
+      check(t.primaryText, t.primaryTint, "selected tab label");
+      // The switch knob shows on its "on" track.
+      expect([where, ratio(toggleThumb(t.primary), t.primary) >= 1.5]).toEqual([
+        where,
+        true,
+      ]);
+    }
+});
+
+it("uses dark text on Yellow and White headers and white text on the deep colors", () => {
+  for (const c of [themeColors.yellow, themeColors.white])
+    expect(appColorSet(c).onHeader).toBe(colors.ink);
+  for (const c of [
+    linggo.navy,
+    themeColors.red,
+    themeColors.brown,
+    themeColors.black,
+  ])
+    expect(appColorSet(c).onHeader).toBe(colors.white);
+  // White: white header with a thin border so it doesn't blend into the page.
+  expect(appColorSet(themeColors.white)).toMatchObject({
+    header: "#FFFFFF",
+    headerStripWidth: 1,
+  });
+  expect(
+    ratio(appColorSet(themeColors.white).headerStrip, colors.white),
+  ).toBeGreaterThan(1.3);
+});
+
+it("never changes data colors when the app color changes", () => {
+  const navy = buildTheme(linggo.navy, false, false);
+  for (const [, color] of appColors)
+    for (const colorblind of [false, true]) {
+      const t = buildTheme(color, colorblind, false);
+      const base = buildTheme(linggo.navy, colorblind, false);
+      for (const key of [
+        "vcScale",
+        "vcChipOver",
+        "vcChipUnder",
+        "collisionScale",
+        "combinedTiers",
+        "wardColors",
+        "crashHeat",
+        "tileColors",
+        "medals",
+      ] as const)
+        if (key in navy)
+          expect([color, key, t[key as keyof typeof t]]).toEqual([
+            color,
+            key,
+            base[key as keyof typeof base],
+          ]);
+    }
 });

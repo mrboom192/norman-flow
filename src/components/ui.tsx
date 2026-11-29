@@ -17,6 +17,7 @@ import { PegasusMark } from "./Pegasus";
 import { desktopContentWidth, useDesktopLayout } from "./desktopLayout";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
+import { toggleThumb } from "../theme/palette";
 /** True inside a navy header band: text there turns white. */
 export const OnHeader = React.createContext(false);
 
@@ -90,7 +91,7 @@ export function HeaderBand({
             paddingHorizontal: bleed,
             paddingTop: top,
             paddingBottom: 14,
-            borderBottomWidth: 4,
+            borderBottomWidth: c.headerStripWidth,
             borderColor: c.headerStrip,
           },
           style,
@@ -466,10 +467,10 @@ export function Toggle(props: SwitchProps) {
   return (
     <Switch
       trackColor={{ false: c.border, true: c.primary }}
-      thumbColor={c.white}
+      thumbColor={props.value ? toggleThumb(c.primary) : c.white}
       ios_backgroundColor={c.border}
       // react-native-web colors the "on" knob separately (teal by default).
-      {...({ activeThumbColor: c.white } as object)}
+      {...({ activeThumbColor: toggleThumb(c.primary) } as object)}
       {...props}
     />
   );

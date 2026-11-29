@@ -22,7 +22,7 @@ export function DesktopNav() {
       <View
         style={{
           backgroundColor: c.header,
-          borderBottomWidth: 4,
+          borderBottomWidth: c.headerStripWidth,
           borderColor: c.headerStrip,
         }}
       >

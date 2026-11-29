@@ -17,6 +17,7 @@ import {
   Map as MapIcon,
   Moon,
   Palette,
+  RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
   Trash2,
@@ -93,7 +94,7 @@ import { glossary } from "../../config/glossary";
 import { matchesQuery, type Searchable } from "../../services/menuSearch";
 import { useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
-import { appColors } from "../../theme/palette";
+import { appColors, defaultPrimary, toggleThumb } from "../../theme/palette";
 import { watchLineLabel } from "../../config/watchLine";
 
 type MenuSheet = "" | "files" | "analysis" | "remove" | "undo" | "capacity";
@@ -254,6 +255,15 @@ export default function Menu() {
       render: () => <SavedVersionsPanel key="versions" />,
     },
     {
+      key: "appearance-preview",
+      section: "Appearance",
+      title: "App color preview",
+      subtitle: "How the header, buttons, chips and switches look",
+      icon: Palette,
+      render: (inResults) =>
+        inResults ? undefined : <AppearancePreview key="appearance-preview" />,
+    },
+    {
       key: "dark",
       section: "Appearance",
       title: "Dark mode",
@@ -287,9 +297,32 @@ export default function Menu() {
       key: "color",
       section: "Appearance",
       title: "App color",
-      keywords: "accent theme pink blue green plum",
+      keywords:
+        "accent theme navy pink blue green plum red orange yellow white black brown header",
       icon: Palette,
       render: () => <AppColorRow key="color" />,
+    },
+    {
+      key: "reset-appearance",
+      section: "Appearance",
+      title: "Reset appearance",
+      subtitle: "Back to the Navy app color",
+      keywords: "default navy color theme",
+      icon: RotateCcw,
+      onPress: () => state.set({ primary: defaultPrimary }),
+      render: (inResults) =>
+        inResults ? undefined : (
+          <View key="reset-appearance" style={{ paddingVertical: 12 }}>
+            <Button
+              outline
+              icon={RotateCcw}
+              label="Reset appearance"
+              disabled={state.primary === defaultPrimary}
+              onPress={() => state.set({ primary: defaultPrimary })}
+              style={{ alignSelf: "flex-start" }}
+            />
+          </View>
+        ),
     },
     {
       key: "score",
@@ -1366,58 +1399,177 @@ function AppColorRow() {
   return (
     <View
       style={{
-        minHeight: 64,
-        flexDirection: "row",
-        flexWrap: "wrap",
-        alignItems: "center",
-        columnGap: 12,
-        paddingVertical: 4,
+        paddingVertical: 12,
+        gap: 10,
         borderTopWidth: 1,
         borderColor: c.divider,
       }}
     >
-      <IconTile icon={Palette} />
-      {/* The swatches wrap under the label on narrow screens. */}
-      <View style={{ flex: 1, minWidth: 110 }}>
-        <T size={14} style={{ fontFamily: fonts.bold }}>
-          App color
-        </T>
-      </View>
-      <Row style={{ gap: 0 }}>
+      <Row style={{ justifyContent: "flex-start", gap: 12 }}>
+        <IconTile icon={Palette} />
+        <View style={{ flex: 1 }}>
+          <T size={14} style={{ fontFamily: fonts.bold }}>
+            App color
+          </T>
+          <T muted size={12}>
+            Header, buttons, selected tabs and chips, and switches. Map and data
+            colors stay the same.
+          </T>
+        </View>
+      </Row>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel="App color"
+        style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 4 }}
+      >
         {appColors.map(([name, color]) => {
-          const active = primary === color;
+          const active = primary.toLowerCase() === color.toLowerCase();
           return (
             <Pressable
               key={color}
               accessibilityLabel={`${name} app color`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: active, checked: active }}
               onPress={() => useFlow.getState().set({ primary: color })}
-              style={{
-                width: 44,
-                height: 44,
-                justifyContent: "center",
-                alignItems: "center",
-              }}
+              style={{ width: 62, minHeight: 64, alignItems: "center", gap: 3 }}
             >
               <View
                 style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 17,
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
                   padding: 3,
                   borderWidth: 2,
                   borderColor: active ? c.ink : "transparent",
                 }}
               >
                 <View
-                  style={{ flex: 1, borderRadius: 14, backgroundColor: color }}
+                  style={{
+                    flex: 1,
+                    borderRadius: 15,
+                    backgroundColor: color,
+                    // White and near-black swatches need an edge to show.
+                    borderWidth: 1,
+                    borderColor: c.border,
+                  }}
                 />
               </View>
+              <T
+                size={11}
+                style={{
+                  fontFamily: active ? fonts.bold : fonts.medium,
+                  color: active ? c.ink : c.muted,
+                }}
+              >
+                {name}
+              </T>
             </Pressable>
           );
         })}
-      </Row>
+      </View>
+    </View>
+  );
+}
+
+/** A small live preview of the chosen app color at the top of Appearance. */
+function AppearancePreview() {
+  const c = useTheme();
+  const primary = useFlow((s) => s.primary);
+  const name =
+    appColors.find(
+      ([, color]) => color.toLowerCase() === primary.toLowerCase(),
+    )?.[0] ?? "Custom";
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Preview of the ${name} app color`}
+      style={{
+        marginVertical: 12,
+        borderRadius: 18,
+        overflow: "hidden",
+        borderWidth: 1,
+        borderColor: c.border,
+        backgroundColor: c.background,
+      }}
+    >
+      <View
+        style={{
+          backgroundColor: c.header,
+          borderBottomWidth: c.headerStripWidth,
+          borderColor: c.headerStrip,
+          paddingHorizontal: 14,
+          paddingVertical: 12,
+        }}
+      >
+        <T heading size={18} style={{ color: c.onHeader }}>
+          Norman Flow
+        </T>
+        <T size={12} style={{ color: c.onHeaderMuted }}>
+          {name} app color
+        </T>
+      </View>
+      <View style={{ padding: 14, gap: 10 }}>
+        <Row style={{ justifyContent: "flex-start", gap: 6 }}>
+          {["Collisions", "V/C", "Combined"].map((label, i) => (
+            <View
+              key={label}
+              style={{
+                paddingHorizontal: 12,
+                minHeight: 30,
+                justifyContent: "center",
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: i === 0 ? c.primary : c.controlsBorder,
+                backgroundColor: i === 0 ? c.primary : c.surface,
+              }}
+            >
+              <T
+                size={12}
+                style={{
+                  fontFamily: fonts.bold,
+                  color: i === 0 ? c.onPrimary : c.muted,
+                }}
+              >
+                {label}
+              </T>
+            </View>
+          ))}
+        </Row>
+        <Row style={{ justifyContent: "space-between" }}>
+          <View
+            style={{
+              paddingHorizontal: 16,
+              minHeight: 36,
+              borderRadius: 999,
+              justifyContent: "center",
+              backgroundColor: c.primary,
+            }}
+          >
+            <T size={13} style={{ fontFamily: fonts.bold, color: c.onPrimary }}>
+              Primary button
+            </T>
+          </View>
+          <View
+            style={{
+              width: 44,
+              height: 26,
+              borderRadius: 13,
+              padding: 3,
+              alignItems: "flex-end",
+              backgroundColor: c.primary,
+            }}
+          >
+            <View
+              style={{
+                width: 20,
+                height: 20,
+                borderRadius: 10,
+                backgroundColor: toggleThumb(c.primary),
+              }}
+            />
+          </View>
+        </Row>
+      </View>
     </View>
   );
 }
