@@ -434,7 +434,7 @@ export function InstallBanner() {
         <T size={14} style={{ fontFamily: fonts.bold }}>
           {inApp ? "Open in your browser to install" : "Install Norman Flow"}
         </T>
-        <T muted size={12} numberOfLines={2}>
+        <T muted size={12}>
           {inApp
             ? "This in-app browser can’t install web apps."
             : "Opens full screen and works offline."}

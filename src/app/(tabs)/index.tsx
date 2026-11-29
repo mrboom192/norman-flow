@@ -18,6 +18,7 @@ import { type ReactNode, useMemo, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { computeStats } from "../../analysis/dataStats";
 import { DataStatCard } from "../../components/DataStatCard";
+import { useVision } from "../../theme/vision";
 import { dataPages, fillStats } from "../../config/dataPages";
 import { DatasetBanner } from "../../components/DatasetBanner";
 import { useDesktopLayout } from "../../components/desktopLayout";
@@ -31,6 +32,7 @@ import { colors, fonts, useTheme } from "../../theme";
 
 export default function Home() {
   const desktop = useDesktopLayout();
+  const perRow = useVision().scale > 1 && !desktop ? 1 : 2;
   const c = useTheme();
   const state = useFlow(),
     data = useMemo(() => combine(state.files), [state.files]);
@@ -74,26 +76,31 @@ export default function Home() {
         }`}
       />
       {/* Each tile opens its detail page (wording in src/config/dataPages.ts). */}
-      {[0, 2, 4].map((start) => (
-        <Row key={start} style={{ alignItems: "stretch", gap: 12 }}>
-          {dataPages.slice(start, start + 2).map((page) => (
-            <DataStatCard
-              key={page.id}
-              icon={tileIcons[page.id] ?? Route}
-              value={stats[page.tile.stat] ?? "N/A"}
-              label={page.tile.label}
-              detail={page.tile.detail && fillStats(page.tile.detail, stats)}
-              backgroundColor={c.tileColors[page.id] ?? c.dataSurface}
-              onPress={() =>
-                router.push({
-                  pathname: "/data/[topic]",
-                  params: { topic: page.id },
-                })
-              }
-            />
-          ))}
-        </Row>
-      ))}
+      {/* Two tiles per row; one per row at Large text and up on phones, so
+          big numbers never break across lines. */}
+      {dataPages
+        .map((_, i) => i)
+        .filter((i) => i % perRow === 0)
+        .map((start) => (
+          <Row key={start} style={{ alignItems: "stretch", gap: 12 }}>
+            {dataPages.slice(start, start + perRow).map((page) => (
+              <DataStatCard
+                key={page.id}
+                icon={tileIcons[page.id] ?? Route}
+                value={stats[page.tile.stat] ?? "N/A"}
+                label={page.tile.label}
+                detail={page.tile.detail && fillStats(page.tile.detail, stats)}
+                backgroundColor={c.tileColors[page.id] ?? c.dataSurface}
+                onPress={() =>
+                  router.push({
+                    pathname: "/data/[topic]",
+                    params: { topic: page.id },
+                  })
+                }
+              />
+            ))}
+          </Row>
+        ))}
       {state.results && (
         <ActionRow
           icon={Stethoscope}

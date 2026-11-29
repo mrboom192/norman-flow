@@ -137,10 +137,10 @@ export function SegmentRow({
       >
         <RankShield rank={rank} tied={isTie} width={40} fill={c.dataSurface} />
         <View style={{ flex: 1 }}>
-          <T size={14} style={{ fontFamily: fonts.bold }} numberOfLines={1}>
+          <T size={14} style={{ fontFamily: fonts.bold }}>
             {road}
           </T>
-          <T muted size={12} numberOfLines={1}>
+          <T muted size={12}>
             {ends || `Segment ${s.index} of ${s.of}`} · {s.lengthMi.toFixed(2)}{" "}
             mi
           </T>
@@ -182,7 +182,7 @@ export function SegmentRow({
               {unit}
             </T>
             {breakdown && (
-              <T muted size={10} numberOfLines={1}>
+              <T muted size={10}>
                 {breakdown}
               </T>
             )}

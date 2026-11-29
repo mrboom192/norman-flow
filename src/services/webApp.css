@@ -56,12 +56,14 @@ body {
   transition: background-color 220ms ease;
 }
 
-/* iOS Safari zooms the page when focusing a field under 16px. */
+/* iOS Safari zooms the page when focusing a field under 16px. The app's own
+   text fields set 16px or more inline (larger with the Text size option), and
+   inline styles win over this floor for fields without a size. */
 @media (pointer: coarse) {
   input,
   textarea,
   select {
-    font-size: max(16px, 1em) !important;
+    font-size: max(16px, 1em);
   }
 }
 

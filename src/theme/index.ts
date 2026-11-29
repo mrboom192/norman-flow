@@ -115,14 +115,7 @@ export const colors = {
   // Lift for controls floating over the map.
   floatShadow: "0px 6px 20px rgba(23, 23, 23, 0.14)",
 };
-export const fonts = {
-  heading: "Fredoka_600SemiBold",
-  /** Rounded geometric face for large numbers only (stat tiles, metrics, chips). */
-  number: "Quicksand_700Bold",
-  body: "Inter_400Regular",
-  medium: "Inter_500Medium",
-  bold: "Inter_600SemiBold",
-};
+export { fonts } from "./fonts";
 export const shape = { card: 22, pill: 999, padding: 20, gap: 18 };
 /**
  * The colorblind-safe palette (Okabe-Ito). Every color the colorblind setting

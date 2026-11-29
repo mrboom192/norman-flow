@@ -146,10 +146,10 @@ function WatchRow({
       })}
     >
       <View style={{ flex: 1, gap: 2 }}>
-        <T size={14} style={{ fontFamily: fonts.bold }} numberOfLines={1}>
+        <T size={14} style={{ fontFamily: fonts.bold }}>
           {road}
         </T>
-        <T muted size={12} numberOfLines={1}>
+        <T muted size={12}>
           {ends} · {wards}
         </T>
         {over && <OverCapacityTag style={{ marginTop: 3 }} />}

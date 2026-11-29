@@ -35,6 +35,7 @@ import Svg, {
   Text as SvgText,
 } from "react-native-svg";
 import { fonts, segmentLengthColor, useTheme } from "../theme";
+import { resolveFontFamily, useVision } from "../theme/vision";
 import { useFlow } from "../store/useFlow";
 import {
   type BasemapView,
@@ -432,6 +433,12 @@ export function RoadMap({
     crashSegmentIds,
   });
   const crashDots = crashHeat && state.crashPointsVisible;
+  // Map labels follow Menu → Appearance text size and font.
+  const vision = useVision();
+  const ls = vision.scale;
+  // Small wards sit close together, so ward names stop growing at 120%.
+  const wardLabelScale = Math.min(ls, 1.2);
+  const labelFont = resolveFontFamily(fonts.bold, vision.font, vision.bold);
   // Segments picked on the map stay put; selections from elsewhere zoom to fit.
   const tapped = useRef<string | null>(null);
   const select = (id: string) => {
@@ -755,8 +762,8 @@ export function RoadMap({
                   x={x}
                   y={y}
                   textAnchor="middle"
-                  fontSize={11}
-                  fontFamily={fonts.bold}
+                  fontSize={11 * wardLabelScale}
+                  fontFamily={labelFont}
                   fill={c.ink}
                   stroke={halo ? c.surface : undefined}
                   strokeWidth={halo ? 3 : undefined}
@@ -778,22 +785,22 @@ export function RoadMap({
               accessibilityLabel={`Over capacity, V/C ${m.vc.toFixed(2)}`}
             >
               <Rect
-                x={x - 44}
-                y={y - 30}
-                width={88}
-                height={16}
-                rx={8}
+                x={x - 44 * ls}
+                y={y - 14 - 16 * ls}
+                width={88 * ls}
+                height={16 * ls}
+                rx={8 * ls}
                 fill={c.ink}
                 stroke={c.surface}
                 strokeWidth={1}
               />
               <SvgText
                 x={x}
-                y={y - 18.5}
+                y={y - 14 - 4.5 * ls}
                 textAnchor="middle"
                 fill={c.surface}
-                fontSize={9.5}
-                fontFamily={fonts.bold}
+                fontSize={9.5 * ls}
+                fontFamily={labelFont}
               >
                 ⚠ Over capacity
               </SvgText>
@@ -821,7 +828,7 @@ export function RoadMap({
               <Circle
                 cx={cx}
                 cy={cy}
-                r={10}
+                r={10 * Math.max(1, ls)}
                 fill={marker.fill}
                 stroke={c.white}
                 strokeWidth={2}
@@ -829,11 +836,11 @@ export function RoadMap({
               <SvgText
                 x={cx}
                 y={cy}
-                dy={3.5}
+                dy={3.5 * ls}
                 textAnchor="middle"
                 fill={c.white}
-                fontSize={10}
-                fontFamily={fonts.bold}
+                fontSize={10 * ls}
+                fontFamily={labelFont}
               >
                 {marker.rank}
               </SvgText>

@@ -1,9 +1,9 @@
 import { LucideIcon, Search } from "lucide-react-native";
 import React from "react";
 import {
-  Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Switch,
   SwitchProps,
   Text,
@@ -18,6 +18,12 @@ import { desktopContentWidth, useDesktopLayout } from "./desktopLayout";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { toggleThumb } from "../theme/palette";
+import {
+  inputFontSize,
+  lineHeightFor,
+  resolveFontFamily,
+  useVision,
+} from "../theme/vision";
 /** True inside a navy header band: text there turns white. */
 export const OnHeader = React.createContext(false);
 
@@ -27,34 +33,51 @@ export function T({
   heading = false,
   size = 15,
   style,
+  fixedFont = false,
   ...props
 }: {
   children: React.ReactNode;
   muted?: boolean;
   heading?: boolean;
   size?: number;
+  /** Keep the given font family (still scaled); for font samples. */
+  fixedFont?: boolean;
   style?: TextStyle;
 } & React.ComponentProps<typeof Text>) {
   const c = useTheme();
   const onHeader = React.useContext(OnHeader);
+  const vision = useVision();
+  const flat: TextStyle =
+    StyleSheet.flatten([
+      {
+        fontFamily: heading ? fonts.heading : fonts.body,
+        fontSize: size,
+        color: onHeader
+          ? muted
+            ? c.onHeaderMuted
+            : c.onHeader
+          : muted
+            ? c.muted
+            : c.ink,
+      } as TextStyle,
+      style,
+    ]) ?? {};
+  // Menu → Appearance: text size scales every size and line height; the
+  // chosen font and Bold text swap the family. The app applies the phone's
+  // text size itself (see VisionProvider), so the OS doesn't scale it again.
+  const fontSize = (flat.fontSize ?? size) * vision.scale;
+  const lineHeight =
+    flat.lineHeight == null ? undefined : flat.lineHeight * vision.scale;
+  const styled: TextStyle = {
+    ...flat,
+    fontSize,
+    lineHeight: lineHeightFor(vision.font, fontSize, lineHeight),
+    fontFamily: fixedFont
+      ? flat.fontFamily
+      : resolveFontFamily(flat.fontFamily, vision.font, vision.bold),
+  };
   return (
-    <Text
-      {...props}
-      style={[
-        {
-          fontFamily: heading ? fonts.heading : fonts.body,
-          fontSize: size,
-          color: onHeader
-            ? muted
-              ? c.onHeaderMuted
-              : c.onHeader
-            : muted
-              ? c.muted
-              : c.ink,
-        },
-        style,
-      ]}
-    >
+    <Text allowFontScaling={false} {...props} style={styled}>
       {children}
     </Text>
   );
@@ -302,6 +325,7 @@ export function Input({
   ...props
 }: TextInputProps & { search?: boolean }) {
   const c = useTheme();
+  const vision = useVision();
   const [focused, setFocused] = React.useState(false);
   return (
     <View
@@ -322,6 +346,7 @@ export function Input({
     >
       {search && <Search size={18} color={c.muted} />}
       <TextInput
+        allowFontScaling={false}
         {...props}
         onFocus={(event) => {
           setFocused(true);
@@ -335,9 +360,10 @@ export function Input({
         placeholderTextColor={c.muted}
         style={
           {
-            fontFamily: fonts.body,
+            fontFamily: resolveFontFamily(fonts.body, vision.font, vision.bold),
             color: c.ink,
-            fontSize: Platform.OS === "web" ? 16 : 14,
+            // 16 or more at every text size, so iPhones don't zoom on focus.
+            fontSize: inputFontSize(vision.scale),
             flex: 1,
             minWidth: 0,
             paddingVertical: 12,

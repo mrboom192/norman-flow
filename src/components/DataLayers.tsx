@@ -340,7 +340,7 @@ function ReorderList({
             </View>
             <T
               size={14}
-              numberOfLines={1}
+
               style={{
                 flex: 1,
                 fontFamily: fonts.bold,
@@ -800,9 +800,7 @@ function ListLine({ text, onPress }: { text: string; onPress: () => void }) {
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <T size={12} numberOfLines={1}>
-        {text}
-      </T>
+      <T size={12}>{text}</T>
     </Pressable>
   );
 }

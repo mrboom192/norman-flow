@@ -16,6 +16,12 @@ import { defaultSettings, runPipeline } from "../analysis/pipeline";
 import { officialPresetId } from "../analysis/capacity";
 import { defaultPrimary, formerDefaultPrimary } from "../theme/palette";
 import {
+  type FontChoice,
+  fontChoices,
+  type TextSizeId,
+  textSizes,
+} from "../theme/vision";
+import {
   cleanVersionName,
   newVersionId,
   type SavedVersion,
@@ -121,6 +127,12 @@ type State = {
   /** Colorblind-friendly colors (Okabe-Ito palette) across the app. Saved. */
   colorblindMode: boolean;
   primary: string;
+  /** Text size preset; null follows the phone's text size. Saved. */
+  textSize: TextSizeId | null;
+  /** Default, Easy-read (Atkinson Hyperlegible) or Dyslexia-friendly. Saved. */
+  font: FontChoice;
+  /** Heavier body text. Saved. */
+  boldText: boolean;
   files: DatasetFile[];
   results: Results | null;
   previous: {
@@ -197,6 +209,9 @@ type SavedState = Pick<
   | "dark"
   | "colorblindMode"
   | "primary"
+  | "textSize"
+  | "font"
+  | "boldText"
   | "files"
   | "results"
   | "previous"
@@ -230,6 +245,9 @@ export const useFlow = create<State>()(
       dark: false,
       colorblindMode: false,
       primary: defaultPrimary,
+      textSize: null,
+      font: "default",
+      boldText: false,
       files: [],
       results: null,
       previous: null,
@@ -484,6 +502,13 @@ export const useFlow = create<State>()(
           // Every visit opens Rankings on Ward 1; the ward isn't saved.
           ward: 1,
           basemap: saved.basemap === "satellite" ? "satellite" : "map",
+          textSize: textSizes.some((t) => t.id === saved.textSize)
+            ? (saved.textSize as TextSizeId)
+            : null,
+          font: fontChoices.some((f) => f.id === saved.font)
+            ? (saved.font as FontChoice)
+            : "default",
+          boldText: saved.boldText === true,
           primary:
             !saved.primary ||
             ["#c2255c", formerDefaultPrimary].includes(
@@ -501,6 +526,9 @@ export const useFlow = create<State>()(
         dark: s.dark,
         colorblindMode: s.colorblindMode,
         primary: s.primary,
+        textSize: s.textSize,
+        font: s.font,
+        boldText: s.boldText,
         files: s.files,
         results: s.results,
         previous: s.previous,

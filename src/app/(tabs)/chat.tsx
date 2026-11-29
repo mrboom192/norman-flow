@@ -326,10 +326,12 @@ export default function Chat() {
                     accessibilityLabel={`Ask: ${q}`}
                     onPress={() => send(q)}
                     style={({ pressed }) => ({
-                      minHeight: 36,
+                      minHeight: 44,
                       maxWidth: 280,
                       paddingHorizontal: 12,
-                      borderRadius: 999,
+                      paddingVertical: 6,
+                      // Long questions wrap at larger text sizes.
+                      borderRadius: 22,
                       justifyContent: "center",
                       borderWidth: 1,
                       borderColor: c.inputBorder,
@@ -339,7 +341,7 @@ export default function Chat() {
                   >
                     <T
                       size={12}
-                      numberOfLines={1}
+
                       style={{ fontFamily: fonts.medium }}
                     >
                       {q}

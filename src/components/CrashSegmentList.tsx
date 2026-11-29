@@ -120,13 +120,13 @@ export function CrashSegmentList({ results }: { results: Results | null }) {
                 <RankShield rank={rank} tied={tied} hash fill={c.primaryTint} />
                 <T
                   size={13}
-                  numberOfLines={1}
+
                   style={{ flex: 1, fontFamily: fonts.medium }}
                 >
                   {road}
                   {ends}
                 </T>
-                <T muted size={12} numberOfLines={1} style={{ flexShrink: 1 }}>
+                <T muted size={12} style={{ flexShrink: 1 }}>
                   {s.wards.length === 1 ? "Ward" : "Wards"} {wardNumbers}
                 </T>
                 <T

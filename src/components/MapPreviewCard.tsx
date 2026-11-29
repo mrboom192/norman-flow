@@ -77,6 +77,7 @@ export function MapPreviewCard() {
             left: 16,
             right: 16,
             flexDirection: "row",
+            flexWrap: "wrap",
             alignItems: "center",
             gap: 8,
             borderRadius: 12,
@@ -85,25 +86,27 @@ export function MapPreviewCard() {
           }}
         >
           <SegmentLengthLegend />
-          <View style={{ flexDirection: "row", marginLeft: 4, gap: 2 }}>
-            {c.wardFills.map((fill, index) => (
-              <View
-                key={fill}
-                style={{
-                  width: 4,
-                  height: 12,
-                  backgroundColor: fill,
-                  borderWidth: 0.5,
-                  borderColor: c.wardStrokes[index],
-                  borderRadius: 2,
-                  opacity: c.wardFillOpacity,
-                }}
-              />
-            ))}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: 2 }}>
+              {c.wardFills.map((fill, index) => (
+                <View
+                  key={fill}
+                  style={{
+                    width: 4,
+                    height: 12,
+                    backgroundColor: fill,
+                    borderWidth: 0.5,
+                    borderColor: c.wardStrokes[index],
+                    borderRadius: 2,
+                    opacity: c.wardFillOpacity,
+                  }}
+                />
+              ))}
+            </View>
+            <T muted size={11}>
+              Wards
+            </T>
           </View>
-          <T muted size={11}>
-            Wards
-          </T>
         </View>
       )}
     </View>

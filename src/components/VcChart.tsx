@@ -119,7 +119,7 @@ export function VcChart({
                         gap: 6,
                       }}
                     >
-                      <T size={12} numberOfLines={1} style={{ flexShrink: 1 }}>
+                      <T size={12} style={{ flexShrink: 1 }}>
                         <T size={12} style={{ fontFamily: fonts.bold }}>
                           {road}
                         </T>{" "}

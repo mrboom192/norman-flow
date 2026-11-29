@@ -154,14 +154,10 @@ export default function YearByYear() {
                 >
                   <RankShield rank={r.rank} tied={tied} hash fill={c.surface} />
                   <View style={{ flex: 1 }}>
-                    <T
-                      size={14}
-                      style={{ fontFamily: fonts.bold }}
-                      numberOfLines={1}
-                    >
+                    <T size={14} style={{ fontFamily: fonts.bold }}>
                       {displayRoad(r.road)}
                     </T>
-                    <T muted size={12} numberOfLines={1}>
+                    <T muted size={12}>
                       {ends(r)}
                     </T>
                     <T muted size={12}>

@@ -9,6 +9,8 @@ import {
   CirclePlay,
   Clapperboard,
   ExternalLink,
+  Bold,
+  CaseSensitive,
   Eye,
   FolderOpen,
   Gauge,
@@ -18,6 +20,7 @@ import {
   Moon,
   Palette,
   RotateCcw,
+  Type,
   ShieldCheck,
   SlidersHorizontal,
   Trash2,
@@ -45,6 +48,13 @@ import { useDesktopLayout } from "../../components/desktopLayout";
 import { OfficialNote } from "../../components/OfficialNote";
 import { openInstall, useInstallAvailable } from "../../components/Install";
 import { CapacityPresets } from "../../components/CapacityPresets";
+import {
+  FontOptions,
+  TextSizeOptions,
+  visionDefaults,
+  visionIsDefault,
+  VisionPreview,
+} from "../../components/VisionOptions";
 import {
   ResetAliasesButton,
   useRestoreOriginal,
@@ -125,6 +135,9 @@ export default function Menu() {
     [status, setStatus] = useState(""),
     [capacityMode, setCapacityMode] = useState<"view" | "edit">("view"),
     [query, setQuery] = useState("");
+  // Reset appearance: Navy, and text size back to following the device.
+  const resetAppearance = () =>
+    state.set({ primary: defaultPrimary, ...visionDefaults });
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const dataTarget = useTourTarget("menu-data", scroll);
   const appearanceTarget = useTourTarget("menu-appearance", scroll);
@@ -303,13 +316,58 @@ export default function Menu() {
       render: () => <AppColorRow key="color" />,
     },
     {
+      key: "text-preview",
+      section: "Appearance",
+      title: "Text preview",
+      subtitle: "How text looks with the options below",
+      keywords: "vision preview sample",
+      icon: Type,
+      render: (inResults) =>
+        inResults ? undefined : <VisionPreview key="text-preview" />,
+    },
+    {
+      key: "text-size",
+      section: "Appearance",
+      title: "Text size",
+      subtitle: "Small, Default, Large or Extra large",
+      keywords:
+        "vision font size bigger larger smaller zoom accessibility read low vision dynamic type",
+      icon: Type,
+      render: () => <TextSizeOptions key="text-size" />,
+    },
+    {
+      key: "font",
+      section: "Appearance",
+      title: "Font",
+      subtitle: "Default, Easy-read or Dyslexia-friendly",
+      keywords:
+        "vision typeface dyslexia dyslexic opendyslexic atkinson hyperlegible easy read legible accessibility",
+      icon: CaseSensitive,
+      render: () => <FontOptions key="font" />,
+    },
+    {
+      key: "bold-text",
+      section: "Appearance",
+      title: "Bold text",
+      subtitle: "Makes body text heavier.",
+      keywords: "vision heavier weight thicker accessibility",
+      icon: Bold,
+      trailing: (
+        <Toggle
+          accessibilityLabel="Bold text"
+          value={state.boldText}
+          onValueChange={(boldText) => state.set({ boldText })}
+        />
+      ),
+    },
+    {
       key: "reset-appearance",
       section: "Appearance",
       title: "Reset appearance",
-      subtitle: "Back to the Navy app color",
-      keywords: "default navy color theme",
+      subtitle: "Back to Navy, default text size, font and weight",
+      keywords: "default navy color theme text size font bold vision",
       icon: RotateCcw,
-      onPress: () => state.set({ primary: defaultPrimary }),
+      onPress: resetAppearance,
       render: (inResults) =>
         inResults ? undefined : (
           <View key="reset-appearance" style={{ paddingVertical: 12 }}>
@@ -317,8 +375,10 @@ export default function Menu() {
               outline
               icon={RotateCcw}
               label="Reset appearance"
-              disabled={state.primary === defaultPrimary}
-              onPress={() => state.set({ primary: defaultPrimary })}
+              disabled={
+                state.primary === defaultPrimary && visionIsDefault(state)
+              }
+              onPress={resetAppearance}
               style={{ alignSelf: "flex-start" }}
             />
           </View>
@@ -1056,7 +1116,7 @@ function SavedVersionsPanel() {
         >
           <IconTile icon={CircleUser} />
           <View style={{ flex: 1 }}>
-            <T size={14} style={{ fontFamily: fonts.bold }} numberOfLines={1}>
+            <T size={14} style={{ fontFamily: fonts.bold }}>
               {user.email}
             </T>
             <T muted size={12}>

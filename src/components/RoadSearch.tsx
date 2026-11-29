@@ -228,7 +228,7 @@ export function RoadSearch({
           ]}
         >
           <Search size={18} color={c.muted} />
-          <T muted={!value} size={14} numberOfLines={1} style={{ flex: 1 }}>
+          <T muted={!value} size={14} style={{ flex: 1 }}>
             {value || "Find a street or ward"}
           </T>
         </Pressable>

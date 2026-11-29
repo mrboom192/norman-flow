@@ -507,7 +507,7 @@ export default function SearchScreen() {
             }}
           />
           <View style={{ flex: 1 }}>
-            <T heading size={16} numberOfLines={1}>
+            <T heading size={16}>
               {displayRoad(selected.road)}
             </T>
             <T muted size={11}>
@@ -750,11 +750,7 @@ export default function SearchScreen() {
                   }}
                 />
                 <View style={{ flex: 1 }}>
-                  <T
-                    size={14}
-                    style={{ fontFamily: fonts.bold }}
-                    numberOfLines={1}
-                  >
+                  <T size={14} style={{ fontFamily: fonts.bold }}>
                     {displayRoad(s.road)}
                   </T>
                   <T muted size={12}>

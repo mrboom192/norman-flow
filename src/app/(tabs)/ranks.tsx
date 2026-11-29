@@ -437,7 +437,10 @@ export default function Rankings() {
                       }}
                       style={{
                         flex: 1,
+                        minWidth: 0,
                         minHeight: 44,
+                        paddingHorizontal: 4,
+                        paddingVertical: 4,
                         borderRadius: 22,
                         alignItems: "center",
                         justifyContent: "center",
@@ -450,6 +453,7 @@ export default function Rankings() {
                         style={{
                           fontFamily: fonts.bold,
                           color: kind === item.key ? c.onPrimary : c.ink,
+                          textAlign: "center",
                         }}
                       >
                         {item.label}
@@ -827,7 +831,7 @@ function Dropdown({
       {Icon && <Icon size={17} color={c.muted} />}
       <T
         size={13}
-        numberOfLines={1}
+
         style={{ flex: 1, fontFamily: fonts.bold }}
       >
         {label}
