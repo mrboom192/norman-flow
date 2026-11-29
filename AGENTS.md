@@ -699,3 +699,14 @@ Supersedes "Optional sign-in" where it says magic links only. Sign-in stays opti
 ### About Norman Flow page (November 29, 2026)
 
 The "Data" row was removed (the dates are on the data pages and the dataset banner). Team members are cards from `team.members` in `src/config/insightPages.ts`, each with an optional email (mailto:) and phone (tel:, digits only via `telLink`); blank values are hidden.
+
+### Restore original rankings: red reset styling and save first (November 29, 2026)
+
+Supersedes the single Restore / Cancel confirmation in "One Reset, one Restore".
+
+- **Styling:** Menu → Data shows the row's icon and title in `dangerText` (`#C62828` light, `#FF8A80` dark; 4.5:1 on every surface with every app color, tested), with a muted subtitle (`MenuRow danger`). The import screen uses `Button outline danger` (red outline and text). Other red text (version Delete, sign-in errors) uses `dangerText` too; `danger` stays the fill behind white text. Reset view on the map is unchanged.
+- **Flow (`useRestoreOriginal`, `src/components/ResetActions.tsx`):** when `differsFromOriginal` (imported files Restore would remove, or lane/capacity/preset settings; the match distance doesn't count), it asks "Save your current rankings first?" with Save and restore (a name sheet prefilled by `beforeRestoreName()`, "Before restore – Nov 29"; saves with `saveVersion`, or `saveToCloud` when signed in, then restores), a red Restore without saving, and Cancel. With nothing changed it only says "You’re already on the original FY26 rankings." with OK. `onDone` receives the saved name. Wording is in `dialogs.restoreOriginal`. `ConfirmDialog` stacks three or more buttons full width and hides an empty body.
+
+### Saves wait for the saved state (November 29, 2026)
+
+Zustand persists on every state change, even before `persist.rehydrate()` in startup has finished reading the saved state. An early change (sign-in becoming available, set by `startCloud` while startup loads) wrote the default state over the saved data, and a reload soon after lost settings, Welcome status and undo. `hydratedStorage` in `useFlow.ts` skips saves until `hydrated` is true; `__tests__/hydration-guard.test.ts` reproduces the race.

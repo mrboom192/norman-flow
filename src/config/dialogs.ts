@@ -1,9 +1,11 @@
 // Wording for confirmation dialogs, kept in one place so the team can edit it.
 export const dialogs = {
   restoreOriginal: {
-    title: "Go back to the FY26 rankings that came with the app?",
-    body: "Imported files will be removed. Saved versions are kept.",
-    confirm: "Restore",
+    title: "Save your current rankings first?",
+    body: "Restoring goes back to the FY26 rankings that came with the app. Imported files will be removed. Saved versions are kept.",
+    save: "Save and restore",
+    confirm: "Restore without saving",
+    alreadyOriginal: "You’re already on the original FY26 rankings.",
   },
   resetAliases: {
     title: "Reset column aliases?",

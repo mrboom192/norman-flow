@@ -59,17 +59,24 @@ export function ConfirmDialog({
         <T heading size={20}>
           {title}
         </T>
-        <T muted size={14}>
-          {body}
-        </T>
+        {!!body && (
+          <T muted size={14}>
+            {body}
+          </T>
+        )}
         <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            justifyContent: "flex-end",
-            gap: 8,
-            marginTop: 8,
-          }}
+          style={
+            // Three choices stack full width so long labels fit on phones.
+            actions.length > 2
+              ? { gap: 8, marginTop: 8 }
+              : {
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  justifyContent: "flex-end",
+                  gap: 8,
+                  marginTop: 8,
+                }
+          }
         >
           {actions.map((a) => {
             const destructive = a.tone === "destructive";
@@ -84,6 +91,7 @@ export function ConfirmDialog({
                   paddingHorizontal: 18,
                   borderRadius: 999,
                   justifyContent: "center",
+                  alignItems: "center",
                   borderWidth: cancel ? 1 : 0,
                   borderColor: c.border,
                   backgroundColor: destructive

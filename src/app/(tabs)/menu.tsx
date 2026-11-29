@@ -183,9 +183,11 @@ export default function Menu() {
     (f) => (f.source ?? "uploaded") === "uploaded",
   ).length;
   const overrideCount = Object.keys(state.settings.laneOverrides).length;
-  const restore = useRestoreOriginal(() =>
+  const restore = useRestoreOriginal((savedName) =>
     setStatus(
-      "Original rankings restored. Undo last analysis run brings back your previous data.",
+      savedName
+        ? `Saved “${savedName}” in Saved versions. Original rankings restored.`
+        : "Original rankings restored. Undo last analysis run brings back your previous data.",
     ),
   );
 
