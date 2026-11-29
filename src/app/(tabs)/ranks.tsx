@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   Download,
+  FileText,
   type LucideIcon,
 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -23,7 +24,8 @@ import { useDesktopLayout } from "../../components/desktopLayout";
 import { Sheet } from "../../components/Sheet";
 import { useTourTarget } from "../../components/tourTargets";
 import { Button, Empty, Input, Row, Screen, T } from "../../components/ui";
-import { download } from "../../services/download";
+import { download, pdfType } from "../../services/download";
+import { rankingsPdf } from "../../services/rankingsPdf";
 import { describeDataset } from "../../services/dataset";
 import { exportWorkbook } from "../../services/export";
 import { useFlow } from "../../store/useFlow";
@@ -189,6 +191,44 @@ export default function Rankings() {
   // A new highlight remounts its row so it opens expanded.
   const rowKey = (id: string) =>
     highlight?.id === id ? `${id}:${highlight.key}` : id;
+  // One-page PDF of the list as it's showing: tab, ward, search, sort and
+  // the rows loaded on screen.
+  async function savePdf() {
+    if (!result) return;
+    const { files, settings } = useFlow.getState();
+    const dataset = describeDataset(result, files, settings);
+    const scope = allWards ? "Citywide" : `Ward ${ward}`;
+    const shown = rows.slice(0, limit);
+    const view = [
+      `Sorted by ${sorts[sort].toLowerCase()}, ${orderLabels[order].toLowerCase()}`,
+      query ? `search “${query}”` : "",
+      shown.length < rows.length
+        ? `first ${shown.length} of ${rows.length} on screen`
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    setBusy(true);
+    try {
+      await download(
+        rankingsPdf({
+          kind,
+          scope,
+          rows: shown,
+          ties: ties[kind],
+          dataset: dataset.viewing.replace(/^Viewing /, ""),
+          view,
+        }),
+        `Norman-Flow-${kindInfo.label.replace(/[^A-Za-z]+/g, "-")}-${scope.replace(" ", "-")}.pdf`,
+        pdfType,
+      );
+      setStatus("PDF downloaded.");
+    } catch (e) {
+      setStatus(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   async function save(all: boolean, city = false) {
     if (!result) return;
     setBusy(true);
@@ -374,6 +414,18 @@ export default function Rankings() {
           </View>
         </View>
 
+        {result && rows.length > 0 && (
+          <View style={{ paddingHorizontal: 20 }}>
+            <Button
+              outline
+              icon={FileText}
+              label="Download as PDF"
+              disabled={busy}
+              onPress={savePdf}
+              style={{ alignSelf: "flex-start" }}
+            />
+          </View>
+        )}
         {kind === "vc" && (
           <View style={{ paddingHorizontal: 20 }}>
             <VcChart

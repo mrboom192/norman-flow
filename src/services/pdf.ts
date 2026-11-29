@@ -1,0 +1,207 @@
+/**
+ * A tiny one-page PDF writer for the Rankings "Download as PDF" button: a
+ * title, a few lines of text, one table and a footer, in the standard
+ * Helvetica fonts every PDF reader has. Pure TypeScript (no React Native or
+ * DOM), so it runs the same on web, iOS, Android and in tests.
+ */
+
+export type PdfColumn = {
+  label: string;
+  width: number;
+  align?: "left" | "right";
+};
+
+export type PdfTable = {
+  title: string;
+  /** Short lines under the title (ward, dataset, sort). */
+  lines: string[];
+  columns: PdfColumn[];
+  rows: string[][];
+  /** Shown under the table, e.g. when rows were left out to fit one page. */
+  note?: string;
+  footerLeft: string;
+  footerRight: string;
+};
+
+const page = { width: 612, height: 792, margin: 40 }; // US Letter, points
+
+// Helvetica and Helvetica-Bold advance widths (1/1000 em) for ASCII 32–126.
+const regular = [
+  278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278,
+  278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584,
+  584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556,
+  833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278,
+  278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222,
+  500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500,
+  500, 334, 260, 334, 584,
+];
+const bold = [
+  278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278,
+  278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584,
+  584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611,
+  833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333,
+  278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278,
+  556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556,
+  500, 389, 280, 389, 584,
+];
+// The few non-ASCII characters the app's text uses, in WinAnsi encoding.
+const winAnsi: Record<string, [code: number, width: number]> = {
+  "–": [0x96, 556],
+  "\u2014": [0x97, 1000],
+  "·": [0xb7, 278],
+  "’": [0x92, 222],
+  "‘": [0x91, 222],
+  "“": [0x93, 333],
+  "”": [0x94, 333],
+  "…": [0x85, 1000],
+  é: [0xe9, 556],
+  É: [0xe9 - 0x20, 667],
+};
+
+/** Text in WinAnsi bytes; arrows become en dashes, anything else unknown "?". */
+function encode(text: string) {
+  let out = "";
+  for (const ch of text.replace(/→/g, "–")) {
+    const code = ch.charCodeAt(0);
+    if (code >= 32 && code <= 126) out += ch;
+    else if (winAnsi[ch]) out += String.fromCharCode(winAnsi[ch][0]);
+    else out += "?";
+  }
+  return out;
+}
+
+export function textWidth(text: string, size: number, isBold = false) {
+  const table = isBold ? bold : regular;
+  let units = 0;
+  for (const ch of text.replace(/→/g, "–")) {
+    const code = ch.charCodeAt(0);
+    units +=
+      code >= 32 && code <= 126 ? table[code - 32] : (winAnsi[ch]?.[1] ?? 556);
+  }
+  return (units / 1000) * size;
+}
+
+/** Shortens text with "…" so it fits the width. */
+export function fit(text: string, width: number, size: number, isBold = false) {
+  if (textWidth(text, size, isBold) <= width) return text;
+  let cut = text;
+  while (cut.length && textWidth(cut + "…", size, isBold) > width)
+    cut = cut.slice(0, -1);
+  return cut.trimEnd() + "…";
+}
+
+const escape = (s: string) => s.replace(/[\\()]/g, (m) => "\\" + m);
+const num = (n: number) => String(Math.round(n * 100) / 100);
+
+/** How many table rows fit on the page with the given number of text lines. */
+export function rowsThatFit(lines: number, hasNote = true) {
+  const top = page.height - page.margin - 26 - lines * 14 - 12;
+  const bottom = page.margin + 24 + (hasNote ? 16 : 0);
+  return Math.floor((top - 18 - bottom) / rowHeight);
+}
+const rowHeight = 13;
+
+export function buildTablePdf(doc: PdfTable): Uint8Array {
+  const ops: string[] = [];
+  const text = (
+    s: string,
+    x: number,
+    y: number,
+    size: number,
+    isBold = false,
+    gray = 0,
+  ) =>
+    ops.push(
+      `${num(gray)} g BT /${isBold ? "F2" : "F1"} ${size} Tf ${num(x)} ${num(y)} Td (${escape(encode(s))}) Tj ET`,
+    );
+  const { margin } = page;
+  const width = page.width - margin * 2;
+  let y = page.height - margin - 18;
+  text(fit(doc.title, width, 18, true), margin, y, 18, true);
+  y -= 8;
+  for (const line of doc.lines) {
+    y -= 14;
+    text(fit(line, width, 10), margin, y, 10, false, 0.3);
+  }
+  y -= 18;
+
+  // Column positions; the widths are scaled to fill the page width.
+  const total = doc.columns.reduce((sum, c) => sum + c.width, 0);
+  let x = margin;
+  const cols = doc.columns.map((c) => {
+    const w = (c.width / total) * width;
+    const col = { ...c, x, w };
+    x += w;
+    return col;
+  });
+  const cell = (
+    value: string,
+    col: (typeof cols)[number],
+    yy: number,
+    size: number,
+    isBold: boolean,
+  ) => {
+    const pad = 5;
+    const s = fit(value, col.w - pad * 2, size, isBold);
+    const tx =
+      col.align === "right"
+        ? col.x + col.w - pad - textWidth(s, size, isBold)
+        : col.x + pad;
+    text(s, tx, yy, size, isBold);
+  };
+
+  // Header row on a light gray band.
+  ops.push(`0.93 g ${num(margin)} ${num(y - 5)} ${num(width)} 18 re f`);
+  for (const col of cols) cell(col.label, col, y, 9, true);
+  y -= 18;
+  doc.rows.forEach((row, i) => {
+    if (i % 2 === 1)
+      ops.push(
+        `0.97 g ${num(margin)} ${num(y - 4)} ${num(width)} ${rowHeight} re f`,
+      );
+    cols.forEach((col, j) => cell(row[j] ?? "", col, y, 8.5, j === 0));
+    y -= rowHeight;
+  });
+  ops.push(
+    `0.8 G 0.5 w ${num(margin)} ${num(y + rowHeight - 4)} m ${num(margin + width)} ${num(y + rowHeight - 4)} l S`,
+  );
+  if (doc.note) text(fit(doc.note, width, 9), margin, y - 6, 9, false, 0.3);
+
+  // Footer.
+  const fy = margin;
+  text(doc.footerLeft, margin, fy, 8.5, true, 0.25);
+  text(
+    doc.footerRight,
+    page.width - margin - textWidth(doc.footerRight, 8.5),
+    fy,
+    8.5,
+    false,
+    0.25,
+  );
+
+  const stream = ops.join("\n");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.width} ${page.height}] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>`,
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+    `<< /Title (${escape(encode(doc.title))}) /Producer (Norman Flow) >>`,
+  ];
+  let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets)
+    out += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 7 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  // Every character above is a single byte (ASCII or WinAnsi).
+  const bytes = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xff;
+  return bytes;
+}

@@ -7,7 +7,7 @@ import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { View, Platform } from "react-native";
+import { Animated, Platform, Pressable, View } from "react-native";
 import { useEffect, useState } from "react";
 import { CoachTour } from "../components/CoachTour";
 import { InstallSheet } from "../components/Install";
@@ -30,7 +30,15 @@ const aboutRoutes = [
   "about/strengths",
   "about/sources",
   "about/timeline",
+  "about/watch",
+  "about/recommendations",
+  "about/glossary",
+  "about/downloads",
+  "about/team",
+  "about/yearly",
 ];
+/** How long the loading screen shows at least, on every open. */
+const splashMinimumMs = 3000;
 export default function Layout() {
   const desktop = useDesktopLayout();
   const [fonts, error] = useFonts({
@@ -61,25 +69,68 @@ export default function Layout() {
       );
   }, []);
   const fontsReady = Boolean(fonts || error);
-  if (!fontsReady || !ready)
+  const appReady = fontsReady && ready;
+  // The loading screen stays up for at least 3 seconds on every open, then
+  // fades into the app. A tap anywhere skips the rest of the wait.
+  const [minimumShown, setMinimumShown] = useState(false);
+  const [skipped, setSkipped] = useState(false);
+  const [splashGone, setSplashGone] = useState(false);
+  const [fade] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    const timer = setTimeout(() => setMinimumShown(true), splashMinimumMs);
+    return () => clearTimeout(timer);
+  }, []);
+  const holdSplash = !appReady || (!minimumShown && !skipped);
+  useEffect(() => {
+    if (holdSplash) return;
+    const reduced =
+      Platform.OS === "web" &&
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const duration = reduced ? 0 : 450;
+    Animated.timing(fade, {
+      toValue: 0,
+      duration,
+      useNativeDriver: Platform.OS !== "web",
+    }).start(() => setSplashGone(true));
+    // Animation frames stop in background tabs; never leave the splash up.
+    const fallback = setTimeout(() => setSplashGone(true), duration + 300);
+    return () => clearTimeout(fallback);
+  }, [holdSplash, fade]);
+  const splash = (
+    <SafeAreaView
+      style={{
+        flex: 1,
+        width: "100%",
+        maxWidth: Platform.OS === "web" ? 480 : undefined,
+        alignSelf: "center",
+      }}
+    >
+      <StatusBar style={dark ? "light" : "dark"} />
+      <StartupScreen
+        progress={progress}
+        fontsReady={fontsReady}
+        issues={issues}
+        onContinue={() => setReady(true)}
+        skipHint={appReady && holdSplash}
+      />
+    </SafeAreaView>
+  );
+  if (!appReady)
     return (
       <SafeAreaProvider>
-        <SafeAreaView
-          style={{
-            flex: 1,
-            width: "100%",
-            maxWidth: Platform.OS === "web" ? 480 : undefined,
-            alignSelf: "center",
-          }}
-        >
-          <StatusBar style={dark ? "light" : "dark"} />
-          <StartupScreen
-            progress={progress}
-            fontsReady={fontsReady}
-            issues={issues}
-            onContinue={() => setReady(true)}
-          />
-        </SafeAreaView>
+        {issues ? (
+          splash
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Loading Norman Flow. Tap to skip the loading screen when it’s ready."
+            onPress={() => setSkipped(true)}
+            style={{ flex: 1, backgroundColor: c.background }}
+          >
+            {splash}
+          </Pressable>
+        )}
       </SafeAreaProvider>
     );
   return (
@@ -142,6 +193,28 @@ export default function Layout() {
           <CoachTour />
           <InstallSheet />
         </View>
+        {!splashGone && (
+          <Animated.View
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
+              opacity: fade,
+              backgroundColor: c.background,
+            }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Skip the loading screen"
+              onPress={() => setSkipped(true)}
+              style={{ flex: 1 }}
+            >
+              {splash}
+            </Pressable>
+          </Animated.View>
+        )}
       </View>
     </SafeAreaProvider>
   );

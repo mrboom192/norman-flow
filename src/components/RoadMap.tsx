@@ -20,6 +20,7 @@ import {
   googleMapsWebKey,
   type BasemapStatus,
 } from "./GoogleBasemap";
+import { segmentGap } from "../analysis/dataGaps";
 import { wardBounds } from "../analysis/mapViews";
 import { View } from "react-native";
 import Svg, {
@@ -661,6 +662,30 @@ export function RoadMap({
             onClick={() => !preview && select(s.id)}
           />
         ))}
+      </G>
+    ),
+    // Unranked segments: no count yet (dashed) and collector roads (gray).
+    gaps: (
+      <G testID="map-layer-gaps">
+        {roads.map((s) => {
+          const gap = segmentGap(s);
+          if (!gap) return null;
+          return (
+            <WebPolyline
+              key={s.id}
+              points={s.geometry.map(project).join(" ")}
+              fill="none"
+              stroke={gap === "collector" ? c.gapCollector : c.gapNoCount}
+              strokeWidth={
+                (preview ? 1 : gap === "collector" ? 2.5 : 3) *
+                layerStyle("gaps").width
+              }
+              strokeDasharray={gap === "no-count" ? "6 4" : undefined}
+              strokeLinejoin="round"
+              onClick={() => !preview && select(s.id)}
+            />
+          );
+        })}
       </G>
     ),
     combined: rankLayer("combined"),

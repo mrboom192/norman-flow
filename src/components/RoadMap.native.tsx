@@ -1,3 +1,4 @@
+import { segmentGap } from "../analysis/dataGaps";
 import { displayRoad } from "../analysis/roads";
 import { useShallow } from "zustand/react/shallow";
 import { defaultLayerStyle, type MapLayer } from "../analysis/mapLayers";
@@ -320,6 +321,35 @@ export function RoadMap({
             onPress={() => select(s.id)}
           />
         ))}
+      </>
+    ),
+    // Unranked segments: no count yet (dashed) and collector roads (gray).
+    gaps: (
+      <>
+        {roads.map((s) => {
+          const gap = segmentGap(s);
+          if (!gap) return null;
+          return (
+            <Polyline
+              key={`gap-${s.id}`}
+              coordinates={s.geometry.map(([latitude, longitude]) => ({
+                latitude,
+                longitude,
+              }))}
+              strokeColor={withAlpha(
+                gap === "collector" ? c.gapCollector : c.gapNoCount,
+                layerStyle("gaps").opacity,
+              )}
+              strokeWidth={
+                (gap === "collector" ? 3 : 4) * layerStyle("gaps").width
+              }
+              lineDashPattern={gap === "no-count" ? [8, 6] : undefined}
+              zIndex={layerZ("gaps")}
+              tappable
+              onPress={() => select(s.id)}
+            />
+          );
+        })}
       </>
     ),
     combined: rankLayer("combined"),

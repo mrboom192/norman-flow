@@ -1,0 +1,5457 @@
+{
+ "source": "yearly_rankings.csv",
+ "years": [
+  {
+   "fiscalYear": "FY19",
+   "year": 2019,
+   "crashWindow": "Jul 2018 - Jun 2019",
+   "segmentsCounted": 66,
+   "rows": [
+    {
+     "id": "12TH AVE NE/SE | 04",
+     "road": "12TH AVE NE/SE",
+     "from": "ALAMEDA ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      4,
+      6
+     ],
+     "volume": 28410,
+     "capacity": 34200,
+     "vc": 0.8307,
+     "collisions": 63,
+     "vcRank": 1,
+     "collisionRank": 1,
+     "score": 2,
+     "rank": 1
+    },
+    {
+     "id": "12TH AVE NE/SE | 03",
+     "road": "12TH AVE NE/SE",
+     "from": "BROOKS ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      1,
+      4
+     ],
+     "volume": 25118,
+     "capacity": 34200,
+     "vc": 0.7344,
+     "collisions": 54,
+     "vcRank": 2,
+     "collisionRank": 2,
+     "score": 4,
+     "rank": 2
+    },
+    {
+     "id": "ROBINSON ST | 02",
+     "road": "ROBINSON ST",
+     "from": "48TH AVE NW/SW",
+     "to": "N INTERSTATE DR",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 21249,
+     "capacity": 36000,
+     "vc": 0.5903,
+     "collisions": 52,
+     "vcRank": 4,
+     "collisionRank": 3,
+     "score": 7,
+     "rank": 3
+    },
+    {
+     "id": "FLOOD AVE | 04",
+     "road": "FLOOD AVE",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      8
+     ],
+     "volume": 24312,
+     "capacity": 36000,
+     "vc": 0.6753,
+     "collisions": 25,
+     "vcRank": 3,
+     "collisionRank": 8,
+     "score": 11,
+     "rank": 4
+    },
+    {
+     "id": "12TH AVE NE/SE | 05",
+     "road": "12TH AVE NE/SE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      6
+     ],
+     "volume": 19408,
+     "capacity": 34200,
+     "vc": 0.5675,
+     "collisions": 28,
+     "vcRank": 7,
+     "collisionRank": 6,
+     "score": 13,
+     "rank": 5
+    },
+    {
+     "id": "ROBINSON ST | 03",
+     "road": "ROBINSON ST",
+     "from": "N INTERSTATE DR",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      2,
+      3,
+      8
+     ],
+     "volume": 29585,
+     "capacity": 52300,
+     "vc": 0.5657,
+     "collisions": 36,
+     "vcRank": 8,
+     "collisionRank": 5,
+     "score": 13,
+     "rank": 5
+    },
+    {
+     "id": "24TH AVE NW/SW | 04",
+     "road": "24TH AVE NW/SW",
+     "from": "MAIN ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      2
+     ],
+     "volume": 18255,
+     "capacity": 34200,
+     "vc": 0.5338,
+     "collisions": 48,
+     "vcRank": 10,
+     "collisionRank": 4,
+     "score": 14,
+     "rank": 7
+    },
+    {
+     "id": "FLOOD AVE | 03",
+     "road": "FLOOD AVE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      8
+     ],
+     "volume": 21086,
+     "capacity": 36000,
+     "vc": 0.5857,
+     "collisions": 22,
+     "vcRank": 5,
+     "collisionRank": 10,
+     "score": 15,
+     "rank": 8
+    },
+    {
+     "id": "TECUMSEH RD | 04",
+     "road": "TECUMSEH RD",
+     "from": "36TH AVE NW/SW",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      8
+     ],
+     "volume": 19241,
+     "capacity": 36000,
+     "vc": 0.5345,
+     "collisions": 21,
+     "vcRank": 9,
+     "collisionRank": 11,
+     "score": 20,
+     "rank": 9
+    },
+    {
+     "id": "BOYD ST | 01",
+     "road": "BOYD ST",
+     "from": "24TH AVE NW/SW",
+     "to": "FLOOD AVE",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 9894,
+     "capacity": 17100,
+     "vc": 0.5786,
+     "collisions": 14,
+     "vcRank": 6,
+     "collisionRank": 17,
+     "score": 23,
+     "rank": 10
+    },
+    {
+     "id": "BERRY RD | 04",
+     "road": "BERRY RD",
+     "from": "MAIN ST",
+     "to": "WESTHEIMER DR",
+     "wards": [
+      2,
+      4,
+      8
+     ],
+     "volume": 8503,
+     "capacity": 17100,
+     "vc": 0.4973,
+     "collisions": 18,
+     "vcRank": 12,
+     "collisionRank": 15,
+     "score": 27,
+     "rank": 11
+    },
+    {
+     "id": "12TH AVE NE/SE | 06",
+     "road": "12TH AVE NE/SE",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      6
+     ],
+     "volume": 15838,
+     "capacity": 34200,
+     "vc": 0.4631,
+     "collisions": 20,
+     "vcRank": 15,
+     "collisionRank": 13,
+     "score": 28,
+     "rank": 12
+    },
+    {
+     "id": "ALAMEDA ST | 01",
+     "road": "ALAMEDA ST",
+     "from": "MILLER AVE",
+     "to": "MOUNT VERNON DR",
+     "wards": [
+      1,
+      4,
+      6
+     ],
+     "volume": 15625,
+     "capacity": 36000,
+     "vc": 0.434,
+     "collisions": 21,
+     "vcRank": 17,
+     "collisionRank": 11,
+     "score": 28,
+     "rank": 12
+    },
+    {
+     "id": "36TH AVE NW/SW | 02",
+     "road": "36TH AVE NW/SW",
+     "from": "MAIN ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      3
+     ],
+     "volume": 15113,
+     "capacity": 34200,
+     "vc": 0.4419,
+     "collisions": 19,
+     "vcRank": 16,
+     "collisionRank": 14,
+     "score": 30,
+     "rank": 14
+    },
+    {
+     "id": "CLASSEN BLVD | 01",
+     "road": "CLASSEN BLVD",
+     "from": "POST OAK RD",
+     "to": "CEDAR LANE RD",
+     "wards": [
+      5,
+      7
+     ],
+     "volume": 18637,
+     "capacity": 36000,
+     "vc": 0.5177,
+     "collisions": 12,
+     "vcRank": 11,
+     "collisionRank": 20,
+     "score": 31,
+     "rank": 15
+    },
+    {
+     "id": "BERRY RD | 03",
+     "road": "BERRY RD",
+     "from": "LINDSEY ST",
+     "to": "MAIN ST",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 8109,
+     "capacity": 17100,
+     "vc": 0.4742,
+     "collisions": 13,
+     "vcRank": 14,
+     "collisionRank": 18,
+     "score": 32,
+     "rank": 16
+    },
+    {
+     "id": "ALAMEDA ST | 02",
+     "road": "ALAMEDA ST",
+     "from": "MOUNT VERNON DR",
+     "to": "RIDGE LAKE BLVD",
+     "wards": [
+      1,
+      6
+     ],
+     "volume": 9538,
+     "capacity": 34200,
+     "vc": 0.2789,
+     "collisions": 13,
+     "vcRank": 23,
+     "collisionRank": 18,
+     "score": 41,
+     "rank": 17
+    },
+    {
+     "id": "36TH AVE NW/SW | 05",
+     "road": "36TH AVE NW/SW",
+     "from": "TECUMSEH RD",
+     "to": "FRANKLIN RD",
+     "wards": [
+      8
+     ],
+     "volume": 8444,
+     "capacity": 17100,
+     "vc": 0.4938,
+     "collisions": 6,
+     "vcRank": 13,
+     "collisionRank": 32,
+     "score": 45,
+     "rank": 18
+    },
+    {
+     "id": "FLOOD AVE | 01",
+     "road": "FLOOD AVE",
+     "from": "HOOVER ST",
+     "to": "MAIN ST",
+     "wards": [
+      4
+     ],
+     "volume": 3505,
+     "capacity": 17100,
+     "vc": 0.205,
+     "collisions": 26,
+     "vcRank": 38,
+     "collisionRank": 7,
+     "score": 45,
+     "rank": 18
+    },
+    {
+     "id": "24TH AVE NE/SE | 04",
+     "road": "24TH AVE NE/SE",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      1
+     ],
+     "volume": 10762,
+     "capacity": 34200,
+     "vc": 0.3147,
+     "collisions": 11,
+     "vcRank": 22,
+     "collisionRank": 24,
+     "score": 46,
+     "rank": 20
+    },
+    {
+     "id": "MAIN ST | 06",
+     "road": "MAIN ST",
+     "from": "UNIVERSITY BLVD",
+     "to": "PORTER AVE",
+     "wards": [
+      4
+     ],
+     "volume": 6765,
+     "capacity": 33000,
+     "vc": 0.205,
+     "collisions": 24,
+     "vcRank": 37,
+     "collisionRank": 9,
+     "score": 46,
+     "rank": 20
+    },
+    {
+     "id": "36TH AVE NW/SW | 04",
+     "road": "36TH AVE NW/SW",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      8
+     ],
+     "volume": 14429,
+     "capacity": 36000,
+     "vc": 0.4008,
+     "collisions": 8,
+     "vcRank": 18,
+     "collisionRank": 29,
+     "score": 47,
+     "rank": 22
+    },
+    {
+     "id": "24TH AVE NE/SE | 03",
+     "road": "24TH AVE NE/SE",
+     "from": "STATE HWY 9 HWY",
+     "to": "LINDSEY ST",
+     "wards": [
+      1,
+      5
+     ],
+     "volume": 8634,
+     "capacity": 34200,
+     "vc": 0.2525,
+     "collisions": 12,
+     "vcRank": 28,
+     "collisionRank": 20,
+     "score": 48,
+     "rank": 23
+    },
+    {
+     "id": "36TH AVE NW/SW | 01",
+     "road": "36TH AVE NW/SW",
+     "from": "LINDSEY ST",
+     "to": "MAIN ST",
+     "wards": [
+      3
+     ],
+     "volume": 9318,
+     "capacity": 34200,
+     "vc": 0.2725,
+     "collisions": 11,
+     "vcRank": 25,
+     "collisionRank": 24,
+     "score": 49,
+     "rank": 24
+    },
+    {
+     "id": "LINDSEY ST | 01",
+     "road": "LINDSEY ST",
+     "from": "36TH AVE NW/SW",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      2,
+      3
+     ],
+     "volume": 8609,
+     "capacity": 36000,
+     "vc": 0.2391,
+     "collisions": 12,
+     "vcRank": 31,
+     "collisionRank": 20,
+     "score": 51,
+     "rank": 25
+    },
+    {
+     "id": "12TH AVE NE/SE | 08",
+     "road": "12TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6
+     ],
+     "volume": 11982,
+     "capacity": 34200,
+     "vc": 0.3504,
+     "collisions": 6,
+     "vcRank": 20,
+     "collisionRank": 32,
+     "score": 52,
+     "rank": 26
+    },
+    {
+     "id": "INDIAN HILLS RD | 03",
+     "road": "INDIAN HILLS RD",
+     "from": "48TH AVE NW/SW",
+     "to": "36TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 5513,
+     "capacity": 17100,
+     "vc": 0.3224,
+     "collisions": 6,
+     "vcRank": 21,
+     "collisionRank": 32,
+     "score": 53,
+     "rank": 27
+    },
+    {
+     "id": "CHAUTAUQUA AVE | 04",
+     "road": "CHAUTAUQUA AVE",
+     "from": "LINDSEY ST",
+     "to": "End of road",
+     "wards": [
+      4
+     ],
+     "volume": 4299,
+     "capacity": 17100,
+     "vc": 0.2514,
+     "collisions": 11,
+     "vcRank": 29,
+     "collisionRank": 24,
+     "score": 53,
+     "rank": 27
+    },
+    {
+     "id": "ALAMEDA ST | 03",
+     "road": "ALAMEDA ST",
+     "from": "RIDGE LAKE BLVD",
+     "to": "48TH AVE NE/SE",
+     "wards": [
+      1,
+      5,
+      6
+     ],
+     "volume": 4706,
+     "capacity": 17100,
+     "vc": 0.2752,
+     "collisions": 7,
+     "vcRank": 24,
+     "collisionRank": 30,
+     "score": 54,
+     "rank": 29
+    },
+    {
+     "id": "24TH AVE NE/SE | 05",
+     "road": "24TH AVE NE/SE",
+     "from": "ALAMEDA ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      6
+     ],
+     "volume": 8824,
+     "capacity": 34200,
+     "vc": 0.258,
+     "collisions": 10,
+     "vcRank": 27,
+     "collisionRank": 27,
+     "score": 54,
+     "rank": 29
+    },
+    {
+     "id": "TECUMSEH RD | 03",
+     "road": "TECUMSEH RD",
+     "from": "48TH AVE NW/SW",
+     "to": "36TH AVE NW/SW",
+     "wards": [
+      8
+     ],
+     "volume": 9116,
+     "capacity": 34200,
+     "vc": 0.2665,
+     "collisions": 6,
+     "vcRank": 26,
+     "collisionRank": 32,
+     "score": 58,
+     "rank": 31
+    },
+    {
+     "id": "MAIN ST | 08",
+     "road": "MAIN ST",
+     "from": "E ACRES ST",
+     "to": "End of road",
+     "wards": [
+      4,
+      6
+     ],
+     "volume": 6907,
+     "capacity": 34200,
+     "vc": 0.202,
+     "collisions": 12,
+     "vcRank": 39,
+     "collisionRank": 20,
+     "score": 59,
+     "rank": 32
+    },
+    {
+     "id": "UNIVERSITY BLVD | 01",
+     "road": "UNIVERSITY BLVD",
+     "from": "BOYD ST",
+     "to": "W HIMES ST",
+     "wards": [
+      4
+     ],
+     "volume": 3969,
+     "capacity": 17100,
+     "vc": 0.2321,
+     "collisions": 9,
+     "vcRank": 33,
+     "collisionRank": 28,
+     "score": 61,
+     "rank": 33
+    },
+    {
+     "id": "MAIN ST | 02",
+     "road": "MAIN ST",
+     "from": "48TH AVE NW/SW",
+     "to": "36TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 5032,
+     "capacity": 34200,
+     "vc": 0.1471,
+     "collisions": 16,
+     "vcRank": 46,
+     "collisionRank": 16,
+     "score": 62,
+     "rank": 34
+    },
+    {
+     "id": "36TH AVE NW/SW | 06",
+     "road": "36TH AVE NW/SW",
+     "from": "FRANKLIN RD",
+     "to": "STERLING ST NW",
+     "wards": [
+      3
+     ],
+     "volume": 6115,
+     "capacity": 17100,
+     "vc": 0.3576,
+     "collisions": 2,
+     "vcRank": 19,
+     "collisionRank": 53,
+     "score": 72,
+     "rank": 35
+    },
+    {
+     "id": "BERRY RD | 02",
+     "road": "BERRY RD",
+     "from": "IMHOFF RD",
+     "to": "LINDSEY ST",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 4267,
+     "capacity": 17100,
+     "vc": 0.2495,
+     "collisions": 4,
+     "vcRank": 30,
+     "collisionRank": 42,
+     "score": 72,
+     "rank": 35
+    },
+    {
+     "id": "ALAMEDA ST | 04",
+     "road": "ALAMEDA ST",
+     "from": "48TH AVE NE/SE",
+     "to": "60TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 3677,
+     "capacity": 17100,
+     "vc": 0.215,
+     "collisions": 4,
+     "vcRank": 34,
+     "collisionRank": 42,
+     "score": 76,
+     "rank": 37
+    },
+    {
+     "id": "ROCK CREEK RD | 05",
+     "road": "ROCK CREEK RD",
+     "from": "36TH AVE NW/SW",
+     "to": "TRAE YOUNG DR",
+     "wards": [
+      8
+     ],
+     "volume": 6177,
+     "capacity": 34200,
+     "vc": 0.1806,
+     "collisions": 5,
+     "vcRank": 40,
+     "collisionRank": 37,
+     "score": 77,
+     "rank": 38
+    },
+    {
+     "id": "CHAUTAUQUA AVE | 02",
+     "road": "CHAUTAUQUA AVE",
+     "from": "STATE HWY 9 HWY",
+     "to": "IMHOFF RD",
+     "wards": [
+      4,
+      7
+     ],
+     "volume": 5948,
+     "capacity": 34200,
+     "vc": 0.1739,
+     "collisions": 5,
+     "vcRank": 41,
+     "collisionRank": 37,
+     "score": 78,
+     "rank": 39
+    },
+    {
+     "id": "60TH AVE NW/SW | 02",
+     "road": "60TH AVE NW/SW",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      3
+     ],
+     "volume": 4056,
+     "capacity": 17100,
+     "vc": 0.2372,
+     "collisions": 3,
+     "vcRank": 32,
+     "collisionRank": 48,
+     "score": 80,
+     "rank": 40
+    },
+    {
+     "id": "24TH AVE NE/SE | 06",
+     "road": "24TH AVE NE/SE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      6
+     ],
+     "volume": 5903,
+     "capacity": 34200,
+     "vc": 0.1726,
+     "collisions": 5,
+     "vcRank": 43,
+     "collisionRank": 37,
+     "score": 80,
+     "rank": 40
+    },
+    {
+     "id": "48TH AVE NE/SE | 04",
+     "road": "48TH AVE NE/SE",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      5
+     ],
+     "volume": 1848,
+     "capacity": 17100,
+     "vc": 0.1081,
+     "collisions": 7,
+     "vcRank": 50,
+     "collisionRank": 30,
+     "score": 80,
+     "rank": 40
+    },
+    {
+     "id": "ROBINSON ST | 01",
+     "road": "ROBINSON ST",
+     "from": "End of road",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 3525,
+     "capacity": 17100,
+     "vc": 0.2061,
+     "collisions": 3,
+     "vcRank": 35,
+     "collisionRank": 48,
+     "score": 83,
+     "rank": 43
+    },
+    {
+     "id": "ALAMEDA ST | 05",
+     "road": "ALAMEDA ST",
+     "from": "60TH AVE NE/SE",
+     "to": "72ND AVE NE/SE / ALAMEDA DR",
+     "wards": [
+      5
+     ],
+     "volume": 2955,
+     "capacity": 17100,
+     "vc": 0.1728,
+     "collisions": 4,
+     "vcRank": 42,
+     "collisionRank": 42,
+     "score": 84,
+     "rank": 44
+    },
+    {
+     "id": "60TH AVE NE/SE | 05",
+     "road": "60TH AVE NE/SE",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      5
+     ],
+     "volume": 1793,
+     "capacity": 17100,
+     "vc": 0.1049,
+     "collisions": 5,
+     "vcRank": 51,
+     "collisionRank": 37,
+     "score": 88,
+     "rank": 45
+    },
+    {
+     "id": "ALAMEDA DR | 01",
+     "road": "ALAMEDA DR",
+     "from": "72ND AVE NE/SE / ALAMEDA ST",
+     "to": "84TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 2427,
+     "capacity": 17100,
+     "vc": 0.1419,
+     "collisions": 4,
+     "vcRank": 47,
+     "collisionRank": 42,
+     "score": 89,
+     "rank": 46
+    },
+    {
+     "id": "36TH AVE NE/SE | 02",
+     "road": "36TH AVE NE/SE",
+     "from": "CEDAR LANE RD",
+     "to": "WOOD VALLEY RD",
+     "wards": [
+      5
+     ],
+     "volume": 977,
+     "capacity": 17100,
+     "vc": 0.0571,
+     "collisions": 6,
+     "vcRank": 62,
+     "collisionRank": 32,
+     "score": 94,
+     "rank": 47
+    },
+    {
+     "id": "24TH AVE NE/SE | 08",
+     "road": "24TH AVE NE/SE",
+     "from": "TECUMSEH RD",
+     "to": "FRANKLIN RD",
+     "wards": [
+      6
+     ],
+     "volume": 1916,
+     "capacity": 17100,
+     "vc": 0.112,
+     "collisions": 3,
+     "vcRank": 48,
+     "collisionRank": 48,
+     "score": 96,
+     "rank": 48
+    },
+    {
+     "id": "FRANKLIN RD | 11",
+     "road": "FRANKLIN RD",
+     "from": "48TH AVE NE/SE",
+     "to": "60TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 1877,
+     "capacity": 17100,
+     "vc": 0.1098,
+     "collisions": 3,
+     "vcRank": 49,
+     "collisionRank": 48,
+     "score": 97,
+     "rank": 49
+    },
+    {
+     "id": "48TH AVE NE/SE | 05",
+     "road": "48TH AVE NE/SE",
+     "from": "ALAMEDA ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      5
+     ],
+     "volume": 1166,
+     "capacity": 17100,
+     "vc": 0.0682,
+     "collisions": 4,
+     "vcRank": 57,
+     "collisionRank": 42,
+     "score": 99,
+     "rank": 50
+    },
+    {
+     "id": "60TH AVE NW/SW | 01",
+     "road": "60TH AVE NW/SW",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      3
+     ],
+     "volume": 3519,
+     "capacity": 17100,
+     "vc": 0.2058,
+     "collisions": 0,
+     "vcRank": 36,
+     "collisionRank": 64,
+     "score": 100,
+     "rank": 51
+    },
+    {
+     "id": "24TH AVE NE/SE | 09",
+     "road": "24TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5,
+      6
+     ],
+     "volume": 535,
+     "capacity": 17100,
+     "vc": 0.0313,
+     "collisions": 5,
+     "vcRank": 64,
+     "collisionRank": 37,
+     "score": 101,
+     "rank": 52
+    },
+    {
+     "id": "INDIAN HILLS RD | 02",
+     "road": "INDIAN HILLS RD",
+     "from": "60TH AVE NW/SW",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 2612,
+     "capacity": 17100,
+     "vc": 0.1527,
+     "collisions": 1,
+     "vcRank": 45,
+     "collisionRank": 57,
+     "score": 102,
+     "rank": 53
+    },
+    {
+     "id": "120TH AVE NE/SE | 05",
+     "road": "120TH AVE NE/SE",
+     "from": "ALAMEDA DR",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      5
+     ],
+     "volume": 1049,
+     "capacity": 17100,
+     "vc": 0.0613,
+     "collisions": 4,
+     "vcRank": 60,
+     "collisionRank": 42,
+     "score": 102,
+     "rank": 53
+    },
+    {
+     "id": "12TH AVE NW/SW | 03",
+     "road": "12TH AVE NW/SW",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6,
+      8
+     ],
+     "volume": 1672,
+     "capacity": 17100,
+     "vc": 0.0978,
+     "collisions": 2,
+     "vcRank": 52,
+     "collisionRank": 53,
+     "score": 105,
+     "rank": 55
+    },
+    {
+     "id": "48TH AVE NE/SE | 03",
+     "road": "48TH AVE NE/SE",
+     "from": "STATE HWY 9 HWY",
+     "to": "LINDSEY ST",
+     "wards": [
+      5
+     ],
+     "volume": 1599,
+     "capacity": 17100,
+     "vc": 0.0935,
+     "collisions": 2,
+     "vcRank": 53,
+     "collisionRank": 53,
+     "score": 106,
+     "rank": 56
+    },
+    {
+     "id": "DAWS ST | 01",
+     "road": "DAWS ST",
+     "from": "NORTH BASE AVE",
+     "to": "PORTER AVE",
+     "wards": [
+      4
+     ],
+     "volume": 1059,
+     "capacity": 17100,
+     "vc": 0.0619,
+     "collisions": 3,
+     "vcRank": 59,
+     "collisionRank": 48,
+     "score": 107,
+     "rank": 57
+    },
+    {
+     "id": "BROADWAY | 01",
+     "road": "BROADWAY",
+     "from": "PORTER AVE",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6
+     ],
+     "volume": 2925,
+     "capacity": 17100,
+     "vc": 0.1711,
+     "collisions": 0,
+     "vcRank": 44,
+     "collisionRank": 64,
+     "score": 108,
+     "rank": 58
+    },
+    {
+     "id": "36TH AVE NE/SE | 03",
+     "road": "36TH AVE NE/SE",
+     "from": "GRAND CANYON DR",
+     "to": "ALAMEDA ST",
+     "wards": [
+      1,
+      5
+     ],
+     "volume": 1357,
+     "capacity": 17100,
+     "vc": 0.0794,
+     "collisions": 1,
+     "vcRank": 54,
+     "collisionRank": 57,
+     "score": 111,
+     "rank": 59
+    },
+    {
+     "id": "120TH AVE NE/SE | 08",
+     "road": "120TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5
+     ],
+     "volume": 1278,
+     "capacity": 17100,
+     "vc": 0.0747,
+     "collisions": 1,
+     "vcRank": 55,
+     "collisionRank": 57,
+     "score": 112,
+     "rank": 60
+    },
+    {
+     "id": "36TH AVE NE/SE | 04",
+     "road": "36TH AVE NE/SE",
+     "from": "ALAMEDA ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      5,
+      6
+     ],
+     "volume": 1188,
+     "capacity": 17100,
+     "vc": 0.0695,
+     "collisions": 1,
+     "vcRank": 56,
+     "collisionRank": 57,
+     "score": 113,
+     "rank": 61
+    },
+    {
+     "id": "36TH AVE NE/SE | 05",
+     "road": "36TH AVE NE/SE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      5,
+      6
+     ],
+     "volume": 1075,
+     "capacity": 17100,
+     "vc": 0.0629,
+     "collisions": 1,
+     "vcRank": 58,
+     "collisionRank": 57,
+     "score": 115,
+     "rank": 62
+    },
+    {
+     "id": "84TH AVE NE/SE | 09",
+     "road": "84TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5
+     ],
+     "volume": 1013,
+     "capacity": 17100,
+     "vc": 0.0592,
+     "collisions": 1,
+     "vcRank": 61,
+     "collisionRank": 57,
+     "score": 118,
+     "rank": 63
+    },
+    {
+     "id": "36TH AVE NE/SE | 08",
+     "road": "36TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5
+     ],
+     "volume": 252,
+     "capacity": 17100,
+     "vc": 0.0147,
+     "collisions": 2,
+     "vcRank": 66,
+     "collisionRank": 53,
+     "score": 119,
+     "rank": 64
+    },
+    {
+     "id": "FRANKLIN RD | 02",
+     "road": "FRANKLIN RD",
+     "from": "60TH AVE NW/SW",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 455,
+     "capacity": 17100,
+     "vc": 0.0266,
+     "collisions": 1,
+     "vcRank": 65,
+     "collisionRank": 57,
+     "score": 122,
+     "rank": 65
+    },
+    {
+     "id": "ROCK CREEK RD | 02",
+     "road": "ROCK CREEK RD",
+     "from": "60TH AVE NW/SW",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 858,
+     "capacity": 17100,
+     "vc": 0.0502,
+     "collisions": 0,
+     "vcRank": 63,
+     "collisionRank": 64,
+     "score": 127,
+     "rank": 66
+    }
+   ]
+  },
+  {
+   "fiscalYear": "FY21",
+   "year": 2021,
+   "crashWindow": "Jul 2020 - Jun 2021",
+   "segmentsCounted": 57,
+   "rows": [
+    {
+     "id": "ROBINSON ST | 05",
+     "road": "ROBINSON ST",
+     "from": "BERRY RD",
+     "to": "PORTER AVE",
+     "wards": [
+      4,
+      8
+     ],
+     "volume": 32967,
+     "capacity": 38000,
+     "vc": 0.8676,
+     "collisions": 42,
+     "vcRank": 1,
+     "collisionRank": 2,
+     "score": 3,
+     "rank": 1
+    },
+    {
+     "id": "12TH AVE NE/SE | 04",
+     "road": "12TH AVE NE/SE",
+     "from": "ALAMEDA ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      4,
+      6
+     ],
+     "volume": 27638,
+     "capacity": 34200,
+     "vc": 0.8081,
+     "collisions": 52,
+     "vcRank": 2,
+     "collisionRank": 1,
+     "score": 3,
+     "rank": 1
+    },
+    {
+     "id": "ROBINSON ST | 04",
+     "road": "ROBINSON ST",
+     "from": "24TH AVE NW/SW",
+     "to": "BERRY RD",
+     "wards": [
+      2,
+      8
+     ],
+     "volume": 26724,
+     "capacity": 34200,
+     "vc": 0.7814,
+     "collisions": 27,
+     "vcRank": 3,
+     "collisionRank": 4,
+     "score": 7,
+     "rank": 3
+    },
+    {
+     "id": "12TH AVE NE/SE | 05",
+     "road": "12TH AVE NE/SE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      6
+     ],
+     "volume": 18333,
+     "capacity": 34200,
+     "vc": 0.5361,
+     "collisions": 34,
+     "vcRank": 7,
+     "collisionRank": 3,
+     "score": 10,
+     "rank": 4
+    },
+    {
+     "id": "FLOOD AVE | 04",
+     "road": "FLOOD AVE",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      8
+     ],
+     "volume": 21010,
+     "capacity": 36000,
+     "vc": 0.5836,
+     "collisions": 19,
+     "vcRank": 4,
+     "collisionRank": 9,
+     "score": 13,
+     "rank": 5
+    },
+    {
+     "id": "TECUMSEH RD | 04",
+     "road": "TECUMSEH RD",
+     "from": "36TH AVE NW/SW",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      8
+     ],
+     "volume": 19091,
+     "capacity": 36000,
+     "vc": 0.5303,
+     "collisions": 24,
+     "vcRank": 8,
+     "collisionRank": 6,
+     "score": 14,
+     "rank": 6
+    },
+    {
+     "id": "24TH AVE NW/SW | 03",
+     "road": "24TH AVE NW/SW",
+     "from": "BROOKS ST",
+     "to": "MAIN ST",
+     "wards": [
+      2
+     ],
+     "volume": 18559,
+     "capacity": 34200,
+     "vc": 0.5427,
+     "collisions": 16,
+     "vcRank": 6,
+     "collisionRank": 12,
+     "score": 18,
+     "rank": 7
+    },
+    {
+     "id": "ALAMEDA ST | 01",
+     "road": "ALAMEDA ST",
+     "from": "MILLER AVE",
+     "to": "MOUNT VERNON DR",
+     "wards": [
+      1,
+      4,
+      6
+     ],
+     "volume": 14106,
+     "capacity": 36000,
+     "vc": 0.3918,
+     "collisions": 25,
+     "vcRank": 14,
+     "collisionRank": 5,
+     "score": 19,
+     "rank": 8
+    },
+    {
+     "id": "ROBINSON ST | 06",
+     "road": "ROBINSON ST",
+     "from": "PORTER AVE",
+     "to": "12TH AVE NE/SE",
+     "wards": [
+      4,
+      6
+     ],
+     "volume": 18886,
+     "capacity": 36000,
+     "vc": 0.5246,
+     "collisions": 16,
+     "vcRank": 9,
+     "collisionRank": 12,
+     "score": 21,
+     "rank": 9
+    },
+    {
+     "id": "FLOOD AVE | 03",
+     "road": "FLOOD AVE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      8
+     ],
+     "volume": 18807,
+     "capacity": 36000,
+     "vc": 0.5224,
+     "collisions": 16,
+     "vcRank": 10,
+     "collisionRank": 12,
+     "score": 22,
+     "rank": 10
+    },
+    {
+     "id": "24TH AVE NW/SW | 05",
+     "road": "24TH AVE NW/SW",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      8
+     ],
+     "volume": 18743,
+     "capacity": 38000,
+     "vc": 0.4932,
+     "collisions": 18,
+     "vcRank": 12,
+     "collisionRank": 10,
+     "score": 22,
+     "rank": 10
+    },
+    {
+     "id": "MAIN ST | 06",
+     "road": "MAIN ST",
+     "from": "UNIVERSITY BLVD",
+     "to": "PORTER AVE",
+     "wards": [
+      4
+     ],
+     "volume": 9469,
+     "capacity": 33000,
+     "vc": 0.2869,
+     "collisions": 24,
+     "vcRank": 16,
+     "collisionRank": 6,
+     "score": 22,
+     "rank": 10
+    },
+    {
+     "id": "12TH AVE NE/SE | 06",
+     "road": "12TH AVE NE/SE",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      6
+     ],
+     "volume": 14238,
+     "capacity": 34200,
+     "vc": 0.4163,
+     "collisions": 17,
+     "vcRank": 13,
+     "collisionRank": 11,
+     "score": 24,
+     "rank": 13
+    },
+    {
+     "id": "24TH AVE NW/SW | 02",
+     "road": "24TH AVE NW/SW",
+     "from": "STATE HWY 9 HWY",
+     "to": "BROOKS ST",
+     "wards": [
+      2
+     ],
+     "volume": 9501,
+     "capacity": 34200,
+     "vc": 0.2778,
+     "collisions": 21,
+     "vcRank": 19,
+     "collisionRank": 8,
+     "score": 27,
+     "rank": 14
+    },
+    {
+     "id": "CLASSEN BLVD | 01",
+     "road": "CLASSEN BLVD",
+     "from": "POST OAK RD",
+     "to": "CEDAR LANE RD",
+     "wards": [
+      5,
+      7
+     ],
+     "volume": 20092,
+     "capacity": 36000,
+     "vc": 0.5581,
+     "collisions": 7,
+     "vcRank": 5,
+     "collisionRank": 24,
+     "score": 29,
+     "rank": 15
+    },
+    {
+     "id": "ROBINSON ST | 07",
+     "road": "ROBINSON ST",
+     "from": "12TH AVE NE/SE",
+     "to": "24TH AVE NE/SE",
+     "wards": [
+      6
+     ],
+     "volume": 9998,
+     "capacity": 34200,
+     "vc": 0.2923,
+     "collisions": 13,
+     "vcRank": 15,
+     "collisionRank": 15,
+     "score": 30,
+     "rank": 16
+    },
+    {
+     "id": "BOYD ST | 01",
+     "road": "BOYD ST",
+     "from": "24TH AVE NW/SW",
+     "to": "FLOOD AVE",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 8497,
+     "capacity": 17100,
+     "vc": 0.4969,
+     "collisions": 7,
+     "vcRank": 11,
+     "collisionRank": 24,
+     "score": 35,
+     "rank": 17
+    },
+    {
+     "id": "24TH AVE NE/SE | 03",
+     "road": "24TH AVE NE/SE",
+     "from": "STATE HWY 9 HWY",
+     "to": "LINDSEY ST",
+     "wards": [
+      1,
+      5
+     ],
+     "volume": 9667,
+     "capacity": 34200,
+     "vc": 0.2827,
+     "collisions": 8,
+     "vcRank": 18,
+     "collisionRank": 20,
+     "score": 38,
+     "rank": 18
+    },
+    {
+     "id": "24TH AVE NW/SW | 06",
+     "road": "24TH AVE NW/SW",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      8
+     ],
+     "volume": 9441,
+     "capacity": 34200,
+     "vc": 0.2761,
+     "collisions": 8,
+     "vcRank": 20,
+     "collisionRank": 20,
+     "score": 40,
+     "rank": 19
+    },
+    {
+     "id": "ALAMEDA ST | 03",
+     "road": "ALAMEDA ST",
+     "from": "RIDGE LAKE BLVD",
+     "to": "48TH AVE NE/SE",
+     "wards": [
+      1,
+      5,
+      6
+     ],
+     "volume": 4000,
+     "capacity": 17100,
+     "vc": 0.2339,
+     "collisions": 10,
+     "vcRank": 22,
+     "collisionRank": 18,
+     "score": 40,
+     "rank": 19
+    },
+    {
+     "id": "ALAMEDA ST | 02",
+     "road": "ALAMEDA ST",
+     "from": "MOUNT VERNON DR",
+     "to": "RIDGE LAKE BLVD",
+     "wards": [
+      1,
+      6
+     ],
+     "volume": 7881,
+     "capacity": 34200,
+     "vc": 0.2304,
+     "collisions": 11,
+     "vcRank": 23,
+     "collisionRank": 17,
+     "score": 40,
+     "rank": 19
+    },
+    {
+     "id": "24TH AVE NE/SE | 05",
+     "road": "24TH AVE NE/SE",
+     "from": "ALAMEDA ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      6
+     ],
+     "volume": 7823,
+     "capacity": 34200,
+     "vc": 0.2287,
+     "collisions": 12,
+     "vcRank": 24,
+     "collisionRank": 16,
+     "score": 40,
+     "rank": 19
+    },
+    {
+     "id": "12TH AVE NE/SE | 08",
+     "road": "12TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6
+     ],
+     "volume": 9789,
+     "capacity": 34200,
+     "vc": 0.2862,
+     "collisions": 5,
+     "vcRank": 17,
+     "collisionRank": 33,
+     "score": 50,
+     "rank": 23
+    },
+    {
+     "id": "MAIN ST | 08",
+     "road": "MAIN ST",
+     "from": "E ACRES ST",
+     "to": "End of road",
+     "wards": [
+      4,
+      6
+     ],
+     "volume": 5712,
+     "capacity": 34200,
+     "vc": 0.167,
+     "collisions": 8,
+     "vcRank": 32,
+     "collisionRank": 20,
+     "score": 52,
+     "rank": 24
+    },
+    {
+     "id": "UNIVERSITY BLVD | 01",
+     "road": "UNIVERSITY BLVD",
+     "from": "BOYD ST",
+     "to": "W HIMES ST",
+     "wards": [
+      4
+     ],
+     "volume": 2776,
+     "capacity": 17100,
+     "vc": 0.1623,
+     "collisions": 10,
+     "vcRank": 34,
+     "collisionRank": 18,
+     "score": 52,
+     "rank": 24
+    },
+    {
+     "id": "ALAMEDA ST | 04",
+     "road": "ALAMEDA ST",
+     "from": "48TH AVE NE/SE",
+     "to": "60TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 3094,
+     "capacity": 17100,
+     "vc": 0.1809,
+     "collisions": 7,
+     "vcRank": 30,
+     "collisionRank": 24,
+     "score": 54,
+     "rank": 26
+    },
+    {
+     "id": "ROBINSON ST | 01",
+     "road": "ROBINSON ST",
+     "from": "End of road",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 3273,
+     "capacity": 17100,
+     "vc": 0.1914,
+     "collisions": 6,
+     "vcRank": 28,
+     "collisionRank": 29,
+     "score": 57,
+     "rank": 27
+    },
+    {
+     "id": "TECUMSEH RD | 03",
+     "road": "TECUMSEH RD",
+     "from": "48TH AVE NW/SW",
+     "to": "36TH AVE NW/SW",
+     "wards": [
+      8
+     ],
+     "volume": 8296,
+     "capacity": 34200,
+     "vc": 0.2426,
+     "collisions": 4,
+     "vcRank": 21,
+     "collisionRank": 37,
+     "score": 58,
+     "rank": 28
+    },
+    {
+     "id": "FLOOD AVE | 01",
+     "road": "FLOOD AVE",
+     "from": "HOOVER ST",
+     "to": "MAIN ST",
+     "wards": [
+      4
+     ],
+     "volume": 2296,
+     "capacity": 17100,
+     "vc": 0.1343,
+     "collisions": 8,
+     "vcRank": 38,
+     "collisionRank": 20,
+     "score": 58,
+     "rank": 28
+    },
+    {
+     "id": "ROCK CREEK RD | 05",
+     "road": "ROCK CREEK RD",
+     "from": "36TH AVE NW/SW",
+     "to": "TRAE YOUNG DR",
+     "wards": [
+      8
+     ],
+     "volume": 7137,
+     "capacity": 34200,
+     "vc": 0.2087,
+     "collisions": 5,
+     "vcRank": 26,
+     "collisionRank": 33,
+     "score": 59,
+     "rank": 30
+    },
+    {
+     "id": "60TH AVE NW/SW | 02",
+     "road": "60TH AVE NW/SW",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      3
+     ],
+     "volume": 3698,
+     "capacity": 17100,
+     "vc": 0.2163,
+     "collisions": 4,
+     "vcRank": 25,
+     "collisionRank": 37,
+     "score": 62,
+     "rank": 31
+    },
+    {
+     "id": "CHAUTAUQUA AVE | 02",
+     "road": "CHAUTAUQUA AVE",
+     "from": "STATE HWY 9 HWY",
+     "to": "IMHOFF RD",
+     "wards": [
+      4,
+      7
+     ],
+     "volume": 5630,
+     "capacity": 34200,
+     "vc": 0.1646,
+     "collisions": 6,
+     "vcRank": 33,
+     "collisionRank": 29,
+     "score": 62,
+     "rank": 31
+    },
+    {
+     "id": "60TH AVE NW/SW | 01",
+     "road": "60TH AVE NW/SW",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      3
+     ],
+     "volume": 3126,
+     "capacity": 17100,
+     "vc": 0.1828,
+     "collisions": 3,
+     "vcRank": 29,
+     "collisionRank": 40,
+     "score": 69,
+     "rank": 33
+    },
+    {
+     "id": "ALAMEDA DR | 01",
+     "road": "ALAMEDA DR",
+     "from": "72ND AVE NE/SE / ALAMEDA ST",
+     "to": "84TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 2043,
+     "capacity": 17100,
+     "vc": 0.1195,
+     "collisions": 6,
+     "vcRank": 40,
+     "collisionRank": 29,
+     "score": 69,
+     "rank": 33
+    },
+    {
+     "id": "120TH AVE NE/SE | 08",
+     "road": "120TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5
+     ],
+     "volume": 1645,
+     "capacity": 17100,
+     "vc": 0.0962,
+     "collisions": 7,
+     "vcRank": 46,
+     "collisionRank": 24,
+     "score": 70,
+     "rank": 35
+    },
+    {
+     "id": "48TH AVE NE/SE | 05",
+     "road": "48TH AVE NE/SE",
+     "from": "ALAMEDA ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      5
+     ],
+     "volume": 1364,
+     "capacity": 17100,
+     "vc": 0.0798,
+     "collisions": 7,
+     "vcRank": 47,
+     "collisionRank": 24,
+     "score": 71,
+     "rank": 36
+    },
+    {
+     "id": "24TH AVE NE/SE | 06",
+     "road": "24TH AVE NE/SE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      6
+     ],
+     "volume": 5297,
+     "capacity": 34200,
+     "vc": 0.1549,
+     "collisions": 4,
+     "vcRank": 35,
+     "collisionRank": 37,
+     "score": 72,
+     "rank": 37
+    },
+    {
+     "id": "24TH AVE NE/SE | 07",
+     "road": "24TH AVE NE/SE",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      6
+     ],
+     "volume": 3017,
+     "capacity": 17100,
+     "vc": 0.1764,
+     "collisions": 2,
+     "vcRank": 31,
+     "collisionRank": 46,
+     "score": 77,
+     "rank": 38
+    },
+    {
+     "id": "48TH AVE NE/SE | 04",
+     "road": "48TH AVE NE/SE",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      5
+     ],
+     "volume": 1670,
+     "capacity": 17100,
+     "vc": 0.0977,
+     "collisions": 5,
+     "vcRank": 44,
+     "collisionRank": 33,
+     "score": 77,
+     "rank": 38
+    },
+    {
+     "id": "INDIAN HILLS RD | 08",
+     "road": "INDIAN HILLS RD",
+     "from": "12TH AVE NE/SE",
+     "to": "24TH AVE NE/SE",
+     "wards": [
+      6
+     ],
+     "volume": 2046,
+     "capacity": 17100,
+     "vc": 0.1196,
+     "collisions": 3,
+     "vcRank": 39,
+     "collisionRank": 40,
+     "score": 79,
+     "rank": 40
+    },
+    {
+     "id": "STELLA RD | 04",
+     "road": "STELLA RD",
+     "from": "132ND AVE NE/SE",
+     "to": "144TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 3322,
+     "capacity": 17100,
+     "vc": 0.1943,
+     "collisions": 0,
+     "vcRank": 27,
+     "collisionRank": 54,
+     "score": 81,
+     "rank": 41
+    },
+    {
+     "id": "24TH AVE NE/SE | 08",
+     "road": "24TH AVE NE/SE",
+     "from": "TECUMSEH RD",
+     "to": "FRANKLIN RD",
+     "wards": [
+      6
+     ],
+     "volume": 1757,
+     "capacity": 17100,
+     "vc": 0.1027,
+     "collisions": 3,
+     "vcRank": 41,
+     "collisionRank": 40,
+     "score": 81,
+     "rank": 41
+    },
+    {
+     "id": "ALAMEDA ST | 05",
+     "road": "ALAMEDA ST",
+     "from": "60TH AVE NE/SE",
+     "to": "72ND AVE NE/SE / ALAMEDA DR",
+     "wards": [
+      5
+     ],
+     "volume": 2565,
+     "capacity": 17100,
+     "vc": 0.15,
+     "collisions": 2,
+     "vcRank": 37,
+     "collisionRank": 46,
+     "score": 83,
+     "rank": 43
+    },
+    {
+     "id": "ROCK CREEK RD | 02",
+     "road": "ROCK CREEK RD",
+     "from": "60TH AVE NW/SW",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 847,
+     "capacity": 17100,
+     "vc": 0.0495,
+     "collisions": 6,
+     "vcRank": 55,
+     "collisionRank": 29,
+     "score": 84,
+     "rank": 44
+    },
+    {
+     "id": "FRANKLIN RD | 11",
+     "road": "FRANKLIN RD",
+     "from": "48TH AVE NE/SE",
+     "to": "60TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 1648,
+     "capacity": 17100,
+     "vc": 0.0964,
+     "collisions": 3,
+     "vcRank": 45,
+     "collisionRank": 40,
+     "score": 85,
+     "rank": 45
+    },
+    {
+     "id": "120TH AVE NE/SE | 05",
+     "road": "120TH AVE NE/SE",
+     "from": "ALAMEDA DR",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      5
+     ],
+     "volume": 1348,
+     "capacity": 17100,
+     "vc": 0.0788,
+     "collisions": 3,
+     "vcRank": 48,
+     "collisionRank": 40,
+     "score": 88,
+     "rank": 46
+    },
+    {
+     "id": "60TH AVE NE/SE | 05",
+     "road": "60TH AVE NE/SE",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      5
+     ],
+     "volume": 1737,
+     "capacity": 17100,
+     "vc": 0.1016,
+     "collisions": 2,
+     "vcRank": 43,
+     "collisionRank": 46,
+     "score": 89,
+     "rank": 47
+    },
+    {
+     "id": "36TH AVE NE/SE | 04",
+     "road": "36TH AVE NE/SE",
+     "from": "ALAMEDA ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      5,
+      6
+     ],
+     "volume": 1131,
+     "capacity": 17100,
+     "vc": 0.0661,
+     "collisions": 3,
+     "vcRank": 49,
+     "collisionRank": 40,
+     "score": 89,
+     "rank": 47
+    },
+    {
+     "id": "24TH AVE NE/SE | 09",
+     "road": "24TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5,
+      6
+     ],
+     "volume": 546,
+     "capacity": 17100,
+     "vc": 0.0319,
+     "collisions": 5,
+     "vcRank": 56,
+     "collisionRank": 33,
+     "score": 89,
+     "rank": 47
+    },
+    {
+     "id": "BROADWAY | 01",
+     "road": "BROADWAY",
+     "from": "PORTER AVE",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6
+     ],
+     "volume": 2620,
+     "capacity": 17100,
+     "vc": 0.1532,
+     "collisions": 0,
+     "vcRank": 36,
+     "collisionRank": 54,
+     "score": 90,
+     "rank": 50
+    },
+    {
+     "id": "48TH AVE NE/SE | 03",
+     "road": "48TH AVE NE/SE",
+     "from": "STATE HWY 9 HWY",
+     "to": "LINDSEY ST",
+     "wards": [
+      5
+     ],
+     "volume": 1748,
+     "capacity": 17100,
+     "vc": 0.1022,
+     "collisions": 0,
+     "vcRank": 42,
+     "collisionRank": 54,
+     "score": 96,
+     "rank": 51
+    },
+    {
+     "id": "36TH AVE NE/SE | 05",
+     "road": "36TH AVE NE/SE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      5,
+      6
+     ],
+     "volume": 1114,
+     "capacity": 17100,
+     "vc": 0.0651,
+     "collisions": 2,
+     "vcRank": 51,
+     "collisionRank": 46,
+     "score": 97,
+     "rank": 52
+    },
+    {
+     "id": "36TH AVE NE/SE | 02",
+     "road": "36TH AVE NE/SE",
+     "from": "CEDAR LANE RD",
+     "to": "WOOD VALLEY RD",
+     "wards": [
+      5
+     ],
+     "volume": 939,
+     "capacity": 17100,
+     "vc": 0.0549,
+     "collisions": 2,
+     "vcRank": 53,
+     "collisionRank": 46,
+     "score": 99,
+     "rank": 53
+    },
+    {
+     "id": "BROOKS ST | 02",
+     "road": "BROOKS ST",
+     "from": "WYLIE RD",
+     "to": "CHAUTAUQUA AVE",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 851,
+     "capacity": 17100,
+     "vc": 0.0498,
+     "collisions": 2,
+     "vcRank": 54,
+     "collisionRank": 46,
+     "score": 100,
+     "rank": 54
+    },
+    {
+     "id": "36TH AVE NE/SE | 03",
+     "road": "36TH AVE NE/SE",
+     "from": "GRAND CANYON DR",
+     "to": "ALAMEDA ST",
+     "wards": [
+      1,
+      5
+     ],
+     "volume": 1126,
+     "capacity": 17100,
+     "vc": 0.0658,
+     "collisions": 1,
+     "vcRank": 50,
+     "collisionRank": 52,
+     "score": 102,
+     "rank": 55
+    },
+    {
+     "id": "84TH AVE NE/SE | 09",
+     "road": "84TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5
+     ],
+     "volume": 1014,
+     "capacity": 17100,
+     "vc": 0.0593,
+     "collisions": 0,
+     "vcRank": 52,
+     "collisionRank": 54,
+     "score": 106,
+     "rank": 56
+    },
+    {
+     "id": "36TH AVE NE/SE | 08",
+     "road": "36TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5
+     ],
+     "volume": 254,
+     "capacity": 17100,
+     "vc": 0.0149,
+     "collisions": 1,
+     "vcRank": 57,
+     "collisionRank": 52,
+     "score": 109,
+     "rank": 57
+    }
+   ]
+  },
+  {
+   "fiscalYear": "FY23",
+   "year": 2023,
+   "crashWindow": "Jul 2022 - Jun 2023",
+   "segmentsCounted": 62,
+   "rows": [
+    {
+     "id": "12TH AVE NE/SE | 03",
+     "road": "12TH AVE NE/SE",
+     "from": "BROOKS ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      1,
+      4
+     ],
+     "volume": 25432,
+     "capacity": 34200,
+     "vc": 0.7436,
+     "collisions": 50,
+     "vcRank": 2,
+     "collisionRank": 3,
+     "score": 5,
+     "rank": 1
+    },
+    {
+     "id": "LINDSEY ST | 03",
+     "road": "LINDSEY ST",
+     "from": "BERRY RD",
+     "to": "JENKINS AVE",
+     "wards": [
+      4,
+      7
+     ],
+     "volume": 18075,
+     "capacity": 17100,
+     "vc": 1.057,
+     "collisions": 46,
+     "vcRank": 1,
+     "collisionRank": 5,
+     "score": 6,
+     "rank": 2
+    },
+    {
+     "id": "MAIN ST | 03",
+     "road": "MAIN ST",
+     "from": "36TH AVE NW/SW",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      2,
+      3
+     ],
+     "volume": 34556,
+     "capacity": 58000,
+     "vc": 0.5958,
+     "collisions": 57,
+     "vcRank": 6,
+     "collisionRank": 1,
+     "score": 7,
+     "rank": 3
+    },
+    {
+     "id": "MAIN ST | 04",
+     "road": "MAIN ST",
+     "from": "24TH AVE NW/SW",
+     "to": "BERRY RD",
+     "wards": [
+      2
+     ],
+     "volume": 25696,
+     "capacity": 38000,
+     "vc": 0.6762,
+     "collisions": 42,
+     "vcRank": 3,
+     "collisionRank": 7,
+     "score": 10,
+     "rank": 4
+    },
+    {
+     "id": "24TH AVE NW/SW | 04",
+     "road": "24TH AVE NW/SW",
+     "from": "MAIN ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      2
+     ],
+     "volume": 18011,
+     "capacity": 34200,
+     "vc": 0.5266,
+     "collisions": 46,
+     "vcRank": 12,
+     "collisionRank": 5,
+     "score": 17,
+     "rank": 5
+    },
+    {
+     "id": "LINDSEY ST | 02",
+     "road": "LINDSEY ST",
+     "from": "24TH AVE NW/SW",
+     "to": "BERRY RD",
+     "wards": [
+      2
+     ],
+     "volume": 22313,
+     "capacity": 38000,
+     "vc": 0.5872,
+     "collisions": 33,
+     "vcRank": 7,
+     "collisionRank": 11,
+     "score": 18,
+     "rank": 6
+    },
+    {
+     "id": "PORTER AVE | 01",
+     "road": "PORTER AVE",
+     "from": "ALAMEDA ST / CLASSEN BLVD",
+     "to": "ROBINSON ST",
+     "wards": [
+      4
+     ],
+     "volume": 15408,
+     "capacity": 34200,
+     "vc": 0.4505,
+     "collisions": 49,
+     "vcRank": 14,
+     "collisionRank": 4,
+     "score": 18,
+     "rank": 6
+    },
+    {
+     "id": "ROBINSON ST | 03",
+     "road": "ROBINSON ST",
+     "from": "N INTERSTATE DR",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      2,
+      3,
+      8
+     ],
+     "volume": 28317,
+     "capacity": 52300,
+     "vc": 0.5414,
+     "collisions": 38,
+     "vcRank": 11,
+     "collisionRank": 8,
+     "score": 19,
+     "rank": 8
+    },
+    {
+     "id": "FLOOD AVE | 03",
+     "road": "FLOOD AVE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      8
+     ],
+     "volume": 20765,
+     "capacity": 36000,
+     "vc": 0.5768,
+     "collisions": 29,
+     "vcRank": 8,
+     "collisionRank": 13,
+     "score": 21,
+     "rank": 9
+    },
+    {
+     "id": "ROBINSON ST | 02",
+     "road": "ROBINSON ST",
+     "from": "48TH AVE NW/SW",
+     "to": "N INTERSTATE DR",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 19622,
+     "capacity": 36000,
+     "vc": 0.5451,
+     "collisions": 30,
+     "vcRank": 9,
+     "collisionRank": 12,
+     "score": 21,
+     "rank": 9
+    },
+    {
+     "id": "MAIN ST | 05",
+     "road": "MAIN ST",
+     "from": "BERRY RD",
+     "to": "UNIVERSITY BLVD",
+     "wards": [
+      4
+     ],
+     "volume": 21912,
+     "capacity": 34200,
+     "vc": 0.6407,
+     "collisions": 18,
+     "vcRank": 5,
+     "collisionRank": 18,
+     "score": 23,
+     "rank": 11
+    },
+    {
+     "id": "LINDSEY ST | 01",
+     "road": "LINDSEY ST",
+     "from": "36TH AVE NW/SW",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      2,
+      3
+     ],
+     "volume": 23615,
+     "capacity": 36000,
+     "vc": 0.656,
+     "collisions": 13,
+     "vcRank": 4,
+     "collisionRank": 20,
+     "score": 24,
+     "rank": 12
+    },
+    {
+     "id": "BOYD ST | 02",
+     "road": "BOYD ST",
+     "from": "FLOOD AVE",
+     "to": "CLASSEN BLVD",
+     "wards": [
+      4
+     ],
+     "volume": 13638,
+     "capacity": 34200,
+     "vc": 0.3988,
+     "collisions": 56,
+     "vcRank": 22,
+     "collisionRank": 2,
+     "score": 24,
+     "rank": 12
+    },
+    {
+     "id": "BERRY RD | 04",
+     "road": "BERRY RD",
+     "from": "MAIN ST",
+     "to": "WESTHEIMER DR",
+     "wards": [
+      2,
+      4,
+      8
+     ],
+     "volume": 9286,
+     "capacity": 17100,
+     "vc": 0.543,
+     "collisions": 13,
+     "vcRank": 10,
+     "collisionRank": 20,
+     "score": 30,
+     "rank": 14
+    },
+    {
+     "id": "GRAY ST | 01",
+     "road": "GRAY ST",
+     "from": "N PICKARD AVE",
+     "to": "E ACRES ST",
+     "wards": [
+      4
+     ],
+     "volume": 7647,
+     "capacity": 18900,
+     "vc": 0.4046,
+     "collisions": 37,
+     "vcRank": 21,
+     "collisionRank": 9,
+     "score": 30,
+     "rank": 14
+    },
+    {
+     "id": "BERRY RD | 03",
+     "road": "BERRY RD",
+     "from": "LINDSEY ST",
+     "to": "MAIN ST",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 8555,
+     "capacity": 17100,
+     "vc": 0.5003,
+     "collisions": 13,
+     "vcRank": 13,
+     "collisionRank": 20,
+     "score": 33,
+     "rank": 16
+    },
+    {
+     "id": "36TH AVE NW/SW | 04",
+     "road": "36TH AVE NW/SW",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      8
+     ],
+     "volume": 15604,
+     "capacity": 36000,
+     "vc": 0.4334,
+     "collisions": 13,
+     "vcRank": 15,
+     "collisionRank": 20,
+     "score": 35,
+     "rank": 17
+    },
+    {
+     "id": "CLASSEN BLVD | 05",
+     "road": "CLASSEN BLVD",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST / PORTER AVE",
+     "wards": [
+      4
+     ],
+     "volume": 12072,
+     "capacity": 34200,
+     "vc": 0.353,
+     "collisions": 37,
+     "vcRank": 26,
+     "collisionRank": 9,
+     "score": 35,
+     "rank": 17
+    },
+    {
+     "id": "36TH AVE NW/SW | 02",
+     "road": "36TH AVE NW/SW",
+     "from": "MAIN ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      3
+     ],
+     "volume": 14095,
+     "capacity": 34200,
+     "vc": 0.4121,
+     "collisions": 20,
+     "vcRank": 19,
+     "collisionRank": 17,
+     "score": 36,
+     "rank": 19
+    },
+    {
+     "id": "36TH AVE NW/SW | 03",
+     "road": "36TH AVE NW/SW",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 13990,
+     "capacity": 34200,
+     "vc": 0.4091,
+     "collisions": 14,
+     "vcRank": 20,
+     "collisionRank": 19,
+     "score": 39,
+     "rank": 20
+    },
+    {
+     "id": "INDIAN HILLS RD | 04",
+     "road": "INDIAN HILLS RD",
+     "from": "36TH AVE NW/SW",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 7233,
+     "capacity": 17100,
+     "vc": 0.423,
+     "collisions": 12,
+     "vcRank": 16,
+     "collisionRank": 25,
+     "score": 41,
+     "rank": 21
+    },
+    {
+     "id": "ROBINSON ST | 07",
+     "road": "ROBINSON ST",
+     "from": "12TH AVE NE/SE",
+     "to": "24TH AVE NE/SE",
+     "wards": [
+      6
+     ],
+     "volume": 11214,
+     "capacity": 34200,
+     "vc": 0.3279,
+     "collisions": 27,
+     "vcRank": 29,
+     "collisionRank": 14,
+     "score": 43,
+     "rank": 22
+    },
+    {
+     "id": "LINDSEY ST | 05",
+     "road": "LINDSEY ST",
+     "from": "12TH AVE NE/SE",
+     "to": "24TH AVE NE/SE",
+     "wards": [
+      1
+     ],
+     "volume": 11301,
+     "capacity": 36000,
+     "vc": 0.3139,
+     "collisions": 26,
+     "vcRank": 31,
+     "collisionRank": 15,
+     "score": 46,
+     "rank": 23
+    },
+    {
+     "id": "36TH AVE NW/SW | 05",
+     "road": "36TH AVE NW/SW",
+     "from": "TECUMSEH RD",
+     "to": "FRANKLIN RD",
+     "wards": [
+      8
+     ],
+     "volume": 7141,
+     "capacity": 17100,
+     "vc": 0.4176,
+     "collisions": 9,
+     "vcRank": 17,
+     "collisionRank": 31,
+     "score": 48,
+     "rank": 24
+    },
+    {
+     "id": "PORTER AVE | 02",
+     "road": "PORTER AVE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      6,
+      8
+     ],
+     "volume": 13859,
+     "capacity": 36000,
+     "vc": 0.385,
+     "collisions": 11,
+     "vcRank": 24,
+     "collisionRank": 27,
+     "score": 51,
+     "rank": 25
+    },
+    {
+     "id": "MAIN ST | 06",
+     "road": "MAIN ST",
+     "from": "UNIVERSITY BLVD",
+     "to": "PORTER AVE",
+     "wards": [
+      4
+     ],
+     "volume": 9437,
+     "capacity": 33000,
+     "vc": 0.286,
+     "collisions": 24,
+     "vcRank": 36,
+     "collisionRank": 16,
+     "score": 52,
+     "rank": 26
+    },
+    {
+     "id": "MAIN ST | 02",
+     "road": "MAIN ST",
+     "from": "48TH AVE NW/SW",
+     "to": "36TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 12033,
+     "capacity": 34200,
+     "vc": 0.3518,
+     "collisions": 11,
+     "vcRank": 27,
+     "collisionRank": 27,
+     "score": 54,
+     "rank": 27
+    },
+    {
+     "id": "PORTER AVE | 04",
+     "road": "PORTER AVE",
+     "from": "TECUMSEH RD",
+     "to": "FRANKLIN RD",
+     "wards": [
+      6
+     ],
+     "volume": 6398,
+     "capacity": 17100,
+     "vc": 0.3742,
+     "collisions": 10,
+     "vcRank": 25,
+     "collisionRank": 30,
+     "score": 55,
+     "rank": 28
+    },
+    {
+     "id": "PORTER AVE | 05",
+     "road": "PORTER AVE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6
+     ],
+     "volume": 7124,
+     "capacity": 17100,
+     "vc": 0.4166,
+     "collisions": 6,
+     "vcRank": 18,
+     "collisionRank": 39,
+     "score": 57,
+     "rank": 29
+    },
+    {
+     "id": "ROBINSON ST | 08",
+     "road": "ROBINSON ST",
+     "from": "24TH AVE NE/SE",
+     "to": "36TH AVE NE/SE",
+     "wards": [
+      6
+     ],
+     "volume": 4753,
+     "capacity": 17100,
+     "vc": 0.278,
+     "collisions": 13,
+     "vcRank": 38,
+     "collisionRank": 20,
+     "score": 58,
+     "rank": 30
+    },
+    {
+     "id": "36TH AVE NW/SW | 06",
+     "road": "36TH AVE NW/SW",
+     "from": "FRANKLIN RD",
+     "to": "STERLING ST NW",
+     "wards": [
+      3
+     ],
+     "volume": 6601,
+     "capacity": 17100,
+     "vc": 0.386,
+     "collisions": 7,
+     "vcRank": 23,
+     "collisionRank": 37,
+     "score": 60,
+     "rank": 31
+    },
+    {
+     "id": "24TH AVE NE/SE | 04",
+     "road": "24TH AVE NE/SE",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      1
+     ],
+     "volume": 11672,
+     "capacity": 34200,
+     "vc": 0.3413,
+     "collisions": 8,
+     "vcRank": 28,
+     "collisionRank": 34,
+     "score": 62,
+     "rank": 32
+    },
+    {
+     "id": "IMHOFF RD | 01",
+     "road": "IMHOFF RD",
+     "from": "MARIGOLD TRL",
+     "to": "CHAUTAUQUA AVE",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 5057,
+     "capacity": 17100,
+     "vc": 0.2957,
+     "collisions": 9,
+     "vcRank": 33,
+     "collisionRank": 31,
+     "score": 64,
+     "rank": 33
+    },
+    {
+     "id": "CHAUTAUQUA AVE | 04",
+     "road": "CHAUTAUQUA AVE",
+     "from": "LINDSEY ST",
+     "to": "End of road",
+     "wards": [
+      4
+     ],
+     "volume": 4416,
+     "capacity": 17100,
+     "vc": 0.2582,
+     "collisions": 12,
+     "vcRank": 40,
+     "collisionRank": 25,
+     "score": 65,
+     "rank": 34
+    },
+    {
+     "id": "36TH AVE NW/SW | 01",
+     "road": "36TH AVE NW/SW",
+     "from": "LINDSEY ST",
+     "to": "MAIN ST",
+     "wards": [
+      3
+     ],
+     "volume": 10545,
+     "capacity": 34200,
+     "vc": 0.3083,
+     "collisions": 8,
+     "vcRank": 32,
+     "collisionRank": 34,
+     "score": 66,
+     "rank": 35
+    },
+    {
+     "id": "PORTER AVE | 03",
+     "road": "PORTER AVE",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      6,
+      8
+     ],
+     "volume": 10905,
+     "capacity": 34200,
+     "vc": 0.3189,
+     "collisions": 7,
+     "vcRank": 30,
+     "collisionRank": 37,
+     "score": 67,
+     "rank": 36
+    },
+    {
+     "id": "TECUMSEH RD | 07",
+     "road": "TECUMSEH RD",
+     "from": "PORTER AVE",
+     "to": "12TH AVE NE/SE",
+     "wards": [
+      6
+     ],
+     "volume": 9345,
+     "capacity": 34200,
+     "vc": 0.2732,
+     "collisions": 9,
+     "vcRank": 39,
+     "collisionRank": 31,
+     "score": 70,
+     "rank": 37
+    },
+    {
+     "id": "FRANKLIN RD | 07",
+     "road": "FRANKLIN RD",
+     "from": "PORTER AVE",
+     "to": "12TH AVE NE/SE",
+     "wards": [
+      6
+     ],
+     "volume": 4968,
+     "capacity": 17100,
+     "vc": 0.2905,
+     "collisions": 6,
+     "vcRank": 34,
+     "collisionRank": 39,
+     "score": 73,
+     "rank": 38
+    },
+    {
+     "id": "LINDSEY ST | 06",
+     "road": "LINDSEY ST",
+     "from": "24TH AVE NE/SE",
+     "to": "36TH AVE NE/SE",
+     "wards": [
+      1,
+      5
+     ],
+     "volume": 4930,
+     "capacity": 17100,
+     "vc": 0.2883,
+     "collisions": 6,
+     "vcRank": 35,
+     "collisionRank": 39,
+     "score": 74,
+     "rank": 39
+    },
+    {
+     "id": "FRANKLIN RD | 06",
+     "road": "FRANKLIN RD",
+     "from": "12TH AVE NW/SW",
+     "to": "PORTER AVE",
+     "wards": [
+      6
+     ],
+     "volume": 4381,
+     "capacity": 17100,
+     "vc": 0.2562,
+     "collisions": 8,
+     "vcRank": 41,
+     "collisionRank": 34,
+     "score": 75,
+     "rank": 40
+    },
+    {
+     "id": "INDIAN HILLS RD | 03",
+     "road": "INDIAN HILLS RD",
+     "from": "48TH AVE NW/SW",
+     "to": "36TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 4868,
+     "capacity": 17100,
+     "vc": 0.2847,
+     "collisions": 6,
+     "vcRank": 37,
+     "collisionRank": 39,
+     "score": 76,
+     "rank": 41
+    },
+    {
+     "id": "ED NOBLE PKWY | 01",
+     "road": "ED NOBLE PKWY",
+     "from": "STATE HWY 9 HWY",
+     "to": "MAIN ST",
+     "wards": [
+      3
+     ],
+     "volume": 5830,
+     "capacity": 34200,
+     "vc": 0.1705,
+     "collisions": 11,
+     "vcRank": 51,
+     "collisionRank": 27,
+     "score": 78,
+     "rank": 42
+    },
+    {
+     "id": "48TH AVE NW/SW | 06",
+     "road": "48TH AVE NW/SW",
+     "from": "FRANKLIN RD",
+     "to": "End of road",
+     "wards": [
+      3
+     ],
+     "volume": 3095,
+     "capacity": 17100,
+     "vc": 0.181,
+     "collisions": 6,
+     "vcRank": 50,
+     "collisionRank": 39,
+     "score": 89,
+     "rank": 43
+    },
+    {
+     "id": "48TH AVE NW/SW | 03",
+     "road": "48TH AVE NW/SW",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      3
+     ],
+     "volume": 3903,
+     "capacity": 17100,
+     "vc": 0.2282,
+     "collisions": 4,
+     "vcRank": 44,
+     "collisionRank": 47,
+     "score": 91,
+     "rank": 44
+    },
+    {
+     "id": "IMHOFF RD | 03",
+     "road": "IMHOFF RD",
+     "from": "CLASSEN BLVD",
+     "to": "24TH AVE NE/SE",
+     "wards": [
+      1,
+      5
+     ],
+     "volume": 3409,
+     "capacity": 17100,
+     "vc": 0.1994,
+     "collisions": 5,
+     "vcRank": 46,
+     "collisionRank": 45,
+     "score": 91,
+     "rank": 44
+    },
+    {
+     "id": "48TH AVE NW/SW | 05",
+     "road": "48TH AVE NW/SW",
+     "from": "TECUMSEH RD",
+     "to": "FRANKLIN RD",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 3390,
+     "capacity": 17100,
+     "vc": 0.1982,
+     "collisions": 4,
+     "vcRank": 47,
+     "collisionRank": 47,
+     "score": 94,
+     "rank": 46
+    },
+    {
+     "id": "INDIAN HILLS RD | 05",
+     "road": "INDIAN HILLS RD",
+     "from": "24TH AVE NW/SW",
+     "to": "12TH AVE NW/SW",
+     "wards": [
+      8
+     ],
+     "volume": 4364,
+     "capacity": 17100,
+     "vc": 0.2552,
+     "collisions": 3,
+     "vcRank": 42,
+     "collisionRank": 53,
+     "score": 95,
+     "rank": 47
+    },
+    {
+     "id": "BERRY RD | 02",
+     "road": "BERRY RD",
+     "from": "IMHOFF RD",
+     "to": "LINDSEY ST",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 4208,
+     "capacity": 17100,
+     "vc": 0.2461,
+     "collisions": 3,
+     "vcRank": 43,
+     "collisionRank": 53,
+     "score": 96,
+     "rank": 48
+    },
+    {
+     "id": "LINDSEY ST | 07",
+     "road": "LINDSEY ST",
+     "from": "36TH AVE NE/SE",
+     "to": "48TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 3283,
+     "capacity": 17100,
+     "vc": 0.192,
+     "collisions": 4,
+     "vcRank": 49,
+     "collisionRank": 47,
+     "score": 96,
+     "rank": 48
+    },
+    {
+     "id": "60TH AVE NE/SE | 04",
+     "road": "60TH AVE NE/SE",
+     "from": "STATE HWY 9 HWY",
+     "to": "LINDSEY ST",
+     "wards": [
+      5
+     ],
+     "volume": 1273,
+     "capacity": 17100,
+     "vc": 0.0744,
+     "collisions": 6,
+     "vcRank": 58,
+     "collisionRank": 39,
+     "score": 97,
+     "rank": 50
+    },
+    {
+     "id": "48TH AVE NW/SW | 04",
+     "road": "48TH AVE NW/SW",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 3898,
+     "capacity": 17100,
+     "vc": 0.228,
+     "collisions": 3,
+     "vcRank": 45,
+     "collisionRank": 53,
+     "score": 98,
+     "rank": 51
+    },
+    {
+     "id": "48TH AVE NW/SW | 02",
+     "road": "48TH AVE NW/SW",
+     "from": "MAIN ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      3
+     ],
+     "volume": 5759,
+     "capacity": 34200,
+     "vc": 0.1684,
+     "collisions": 4,
+     "vcRank": 52,
+     "collisionRank": 47,
+     "score": 99,
+     "rank": 52
+    },
+    {
+     "id": "INDIAN HILLS RD | 06",
+     "road": "INDIAN HILLS RD",
+     "from": "12TH AVE NW/SW",
+     "to": "PORTER AVE",
+     "wards": [
+      6
+     ],
+     "volume": 3315,
+     "capacity": 17100,
+     "vc": 0.1939,
+     "collisions": 3,
+     "vcRank": 48,
+     "collisionRank": 53,
+     "score": 101,
+     "rank": 53
+    },
+    {
+     "id": "ROBINSON ST | 10",
+     "road": "ROBINSON ST",
+     "from": "48TH AVE NE/SE",
+     "to": "60TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 2581,
+     "capacity": 17100,
+     "vc": 0.1509,
+     "collisions": 4,
+     "vcRank": 54,
+     "collisionRank": 47,
+     "score": 101,
+     "rank": 53
+    },
+    {
+     "id": "ROBINSON ST | 11",
+     "road": "ROBINSON ST",
+     "from": "60TH AVE NE/SE",
+     "to": "72ND AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 1618,
+     "capacity": 17100,
+     "vc": 0.0946,
+     "collisions": 4,
+     "vcRank": 57,
+     "collisionRank": 47,
+     "score": 104,
+     "rank": 55
+    },
+    {
+     "id": "FRANKLIN RD | 02",
+     "road": "FRANKLIN RD",
+     "from": "60TH AVE NW/SW",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 484,
+     "capacity": 17100,
+     "vc": 0.0283,
+     "collisions": 5,
+     "vcRank": 61,
+     "collisionRank": 45,
+     "score": 106,
+     "rank": 56
+    },
+    {
+     "id": "FRANKLIN RD | 12",
+     "road": "FRANKLIN RD",
+     "from": "60TH AVE NE/SE",
+     "to": "72ND AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 2185,
+     "capacity": 17100,
+     "vc": 0.1278,
+     "collisions": 3,
+     "vcRank": 55,
+     "collisionRank": 53,
+     "score": 108,
+     "rank": 57
+    },
+    {
+     "id": "INDIAN HILLS RD | 02",
+     "road": "INDIAN HILLS RD",
+     "from": "60TH AVE NW/SW",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 2745,
+     "capacity": 17100,
+     "vc": 0.1605,
+     "collisions": 2,
+     "vcRank": 53,
+     "collisionRank": 59,
+     "score": 112,
+     "rank": 58
+    },
+    {
+     "id": "12TH AVE NW/SW | 03",
+     "road": "12TH AVE NW/SW",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6,
+      8
+     ],
+     "volume": 1958,
+     "capacity": 17100,
+     "vc": 0.1145,
+     "collisions": 2,
+     "vcRank": 56,
+     "collisionRank": 59,
+     "score": 115,
+     "rank": 59
+    },
+    {
+     "id": "60TH AVE NE/SE | 10",
+     "road": "60TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5
+     ],
+     "volume": 337,
+     "capacity": 17100,
+     "vc": 0.0197,
+     "collisions": 3,
+     "vcRank": 62,
+     "collisionRank": 53,
+     "score": 115,
+     "rank": 59
+    },
+    {
+     "id": "DAWS ST | 01",
+     "road": "DAWS ST",
+     "from": "NORTH BASE AVE",
+     "to": "PORTER AVE",
+     "wards": [
+      4
+     ],
+     "volume": 785,
+     "capacity": 17100,
+     "vc": 0.0459,
+     "collisions": 2,
+     "vcRank": 59,
+     "collisionRank": 59,
+     "score": 118,
+     "rank": 61
+    },
+    {
+     "id": "60TH AVE NE/SE | 02",
+     "road": "60TH AVE NE/SE",
+     "from": "POST OAK RD",
+     "to": "CEDAR LANE RD",
+     "wards": [
+      5
+     ],
+     "volume": 717,
+     "capacity": 17100,
+     "vc": 0.0419,
+     "collisions": 2,
+     "vcRank": 60,
+     "collisionRank": 59,
+     "score": 119,
+     "rank": 62
+    }
+   ]
+  },
+  {
+   "fiscalYear": "FY25",
+   "year": 2025,
+   "crashWindow": "Jul 2024 - Jun 2025",
+   "segmentsCounted": 63,
+   "rows": [
+    {
+     "id": "LINDSEY ST | 03",
+     "road": "LINDSEY ST",
+     "from": "BERRY RD",
+     "to": "JENKINS AVE",
+     "wards": [
+      4,
+      7
+     ],
+     "volume": 17556,
+     "capacity": 17100,
+     "vc": 1.0267,
+     "collisions": 56,
+     "vcRank": 1,
+     "collisionRank": 2,
+     "score": 3,
+     "rank": 1
+    },
+    {
+     "id": "12TH AVE NE/SE | 03",
+     "road": "12TH AVE NE/SE",
+     "from": "BROOKS ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      1,
+      4
+     ],
+     "volume": 25563,
+     "capacity": 34200,
+     "vc": 0.7475,
+     "collisions": 47,
+     "vcRank": 2,
+     "collisionRank": 3,
+     "score": 5,
+     "rank": 2
+    },
+    {
+     "id": "MAIN ST | 03",
+     "road": "MAIN ST",
+     "from": "36TH AVE NW/SW",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      2,
+      3
+     ],
+     "volume": 33443,
+     "capacity": 58000,
+     "vc": 0.5766,
+     "collisions": 63,
+     "vcRank": 7,
+     "collisionRank": 1,
+     "score": 8,
+     "rank": 3
+    },
+    {
+     "id": "MAIN ST | 04",
+     "road": "MAIN ST",
+     "from": "24TH AVE NW/SW",
+     "to": "BERRY RD",
+     "wards": [
+      2
+     ],
+     "volume": 25937,
+     "capacity": 38000,
+     "vc": 0.6826,
+     "collisions": 43,
+     "vcRank": 4,
+     "collisionRank": 5,
+     "score": 9,
+     "rank": 4
+    },
+    {
+     "id": "FLOOD AVE | 03",
+     "road": "FLOOD AVE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      8
+     ],
+     "volume": 20191,
+     "capacity": 36000,
+     "vc": 0.5609,
+     "collisions": 43,
+     "vcRank": 8,
+     "collisionRank": 5,
+     "score": 13,
+     "rank": 5
+    },
+    {
+     "id": "LINDSEY ST | 02",
+     "road": "LINDSEY ST",
+     "from": "24TH AVE NW/SW",
+     "to": "BERRY RD",
+     "wards": [
+      2
+     ],
+     "volume": 22970,
+     "capacity": 38000,
+     "vc": 0.6045,
+     "collisions": 37,
+     "vcRank": 6,
+     "collisionRank": 9,
+     "score": 15,
+     "rank": 6
+    },
+    {
+     "id": "PORTER AVE | 01",
+     "road": "PORTER AVE",
+     "from": "ALAMEDA ST / CLASSEN BLVD",
+     "to": "ROBINSON ST",
+     "wards": [
+      4
+     ],
+     "volume": 16494,
+     "capacity": 34200,
+     "vc": 0.4823,
+     "collisions": 47,
+     "vcRank": 15,
+     "collisionRank": 3,
+     "score": 18,
+     "rank": 7
+    },
+    {
+     "id": "MAIN ST | 05",
+     "road": "MAIN ST",
+     "from": "BERRY RD",
+     "to": "UNIVERSITY BLVD",
+     "wards": [
+      4
+     ],
+     "volume": 22859,
+     "capacity": 34200,
+     "vc": 0.6684,
+     "collisions": 22,
+     "vcRank": 5,
+     "collisionRank": 15,
+     "score": 20,
+     "rank": 8
+    },
+    {
+     "id": "ROBINSON ST | 03",
+     "road": "ROBINSON ST",
+     "from": "N INTERSTATE DR",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      2,
+      3,
+      8
+     ],
+     "volume": 28006,
+     "capacity": 52300,
+     "vc": 0.5355,
+     "collisions": 36,
+     "vcRank": 10,
+     "collisionRank": 10,
+     "score": 20,
+     "rank": 8
+    },
+    {
+     "id": "24TH AVE NW/SW | 04",
+     "road": "24TH AVE NW/SW",
+     "from": "MAIN ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      2
+     ],
+     "volume": 16166,
+     "capacity": 34200,
+     "vc": 0.4727,
+     "collisions": 41,
+     "vcRank": 16,
+     "collisionRank": 7,
+     "score": 23,
+     "rank": 10
+    },
+    {
+     "id": "ROBINSON ST | 02",
+     "road": "ROBINSON ST",
+     "from": "48TH AVE NW/SW",
+     "to": "N INTERSTATE DR",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 19092,
+     "capacity": 36000,
+     "vc": 0.5303,
+     "collisions": 29,
+     "vcRank": 11,
+     "collisionRank": 13,
+     "score": 24,
+     "rank": 11
+    },
+    {
+     "id": "BOYD ST | 02",
+     "road": "BOYD ST",
+     "from": "FLOOD AVE",
+     "to": "CLASSEN BLVD",
+     "wards": [
+      4
+     ],
+     "volume": 13334,
+     "capacity": 34200,
+     "vc": 0.3899,
+     "collisions": 38,
+     "vcRank": 19,
+     "collisionRank": 8,
+     "score": 27,
+     "rank": 12
+    },
+    {
+     "id": "BERRY RD | 03",
+     "road": "BERRY RD",
+     "from": "LINDSEY ST",
+     "to": "MAIN ST",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 8862,
+     "capacity": 17100,
+     "vc": 0.5182,
+     "collisions": 17,
+     "vcRank": 12,
+     "collisionRank": 19,
+     "score": 31,
+     "rank": 13
+    },
+    {
+     "id": "BERRY RD | 04",
+     "road": "BERRY RD",
+     "from": "MAIN ST",
+     "to": "WESTHEIMER DR",
+     "wards": [
+      2,
+      4,
+      8
+     ],
+     "volume": 9500,
+     "capacity": 17100,
+     "vc": 0.5556,
+     "collisions": 14,
+     "vcRank": 9,
+     "collisionRank": 24,
+     "score": 33,
+     "rank": 14
+    },
+    {
+     "id": "36TH AVE NW/SW | 04",
+     "road": "36TH AVE NW/SW",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      8
+     ],
+     "volume": 16927,
+     "capacity": 36000,
+     "vc": 0.4702,
+     "collisions": 20,
+     "vcRank": 18,
+     "collisionRank": 16,
+     "score": 34,
+     "rank": 15
+    },
+    {
+     "id": "LINDSEY ST | 01",
+     "road": "LINDSEY ST",
+     "from": "36TH AVE NW/SW",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      2,
+      3
+     ],
+     "volume": 25354,
+     "capacity": 36000,
+     "vc": 0.7043,
+     "collisions": 9,
+     "vcRank": 3,
+     "collisionRank": 32,
+     "score": 35,
+     "rank": 16
+    },
+    {
+     "id": "CLASSEN BLVD | 05",
+     "road": "CLASSEN BLVD",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST / PORTER AVE",
+     "wards": [
+      4
+     ],
+     "volume": 12468,
+     "capacity": 34200,
+     "vc": 0.3646,
+     "collisions": 23,
+     "vcRank": 22,
+     "collisionRank": 14,
+     "score": 36,
+     "rank": 17
+    },
+    {
+     "id": "36TH AVE NW/SW | 02",
+     "road": "36TH AVE NW/SW",
+     "from": "MAIN ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      3
+     ],
+     "volume": 16101,
+     "capacity": 34200,
+     "vc": 0.4708,
+     "collisions": 16,
+     "vcRank": 17,
+     "collisionRank": 21,
+     "score": 38,
+     "rank": 18
+    },
+    {
+     "id": "36TH AVE NW/SW | 05",
+     "road": "36TH AVE NW/SW",
+     "from": "TECUMSEH RD",
+     "to": "FRANKLIN RD",
+     "wards": [
+      8
+     ],
+     "volume": 8485,
+     "capacity": 17100,
+     "vc": 0.4962,
+     "collisions": 11,
+     "vcRank": 14,
+     "collisionRank": 26,
+     "score": 40,
+     "rank": 19
+    },
+    {
+     "id": "PORTER AVE | 02",
+     "road": "PORTER AVE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      6,
+      8
+     ],
+     "volume": 13254,
+     "capacity": 36000,
+     "vc": 0.3682,
+     "collisions": 16,
+     "vcRank": 20,
+     "collisionRank": 21,
+     "score": 41,
+     "rank": 20
+    },
+    {
+     "id": "MAIN ST | 06",
+     "road": "MAIN ST",
+     "from": "UNIVERSITY BLVD",
+     "to": "PORTER AVE",
+     "wards": [
+      4
+     ],
+     "volume": 10084,
+     "capacity": 33000,
+     "vc": 0.3056,
+     "collisions": 33,
+     "vcRank": 32,
+     "collisionRank": 12,
+     "score": 44,
+     "rank": 21
+    },
+    {
+     "id": "GRAY ST | 01",
+     "road": "GRAY ST",
+     "from": "N PICKARD AVE",
+     "to": "E ACRES ST",
+     "wards": [
+      4
+     ],
+     "volume": 5745,
+     "capacity": 18900,
+     "vc": 0.304,
+     "collisions": 35,
+     "vcRank": 33,
+     "collisionRank": 11,
+     "score": 44,
+     "rank": 21
+    },
+    {
+     "id": "IMHOFF RD | 01",
+     "road": "IMHOFF RD",
+     "from": "MARIGOLD TRL",
+     "to": "CHAUTAUQUA AVE",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 5930,
+     "capacity": 17100,
+     "vc": 0.3468,
+     "collisions": 16,
+     "vcRank": 25,
+     "collisionRank": 21,
+     "score": 46,
+     "rank": 23
+    },
+    {
+     "id": "LINDSEY ST | 05",
+     "road": "LINDSEY ST",
+     "from": "12TH AVE NE/SE",
+     "to": "24TH AVE NE/SE",
+     "wards": [
+      1
+     ],
+     "volume": 11189,
+     "capacity": 36000,
+     "vc": 0.3108,
+     "collisions": 20,
+     "vcRank": 30,
+     "collisionRank": 16,
+     "score": 46,
+     "rank": 23
+    },
+    {
+     "id": "MAIN ST | 02",
+     "road": "MAIN ST",
+     "from": "48TH AVE NW/SW",
+     "to": "36TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 12294,
+     "capacity": 34200,
+     "vc": 0.3595,
+     "collisions": 12,
+     "vcRank": 23,
+     "collisionRank": 25,
+     "score": 48,
+     "rank": 25
+    },
+    {
+     "id": "36TH AVE NW/SW | 03",
+     "road": "36TH AVE NW/SW",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 10292,
+     "capacity": 34200,
+     "vc": 0.3009,
+     "collisions": 17,
+     "vcRank": 34,
+     "collisionRank": 19,
+     "score": 53,
+     "rank": 26
+    },
+    {
+     "id": "PORTER AVE | 03",
+     "road": "PORTER AVE",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      6,
+      8
+     ],
+     "volume": 9656,
+     "capacity": 34200,
+     "vc": 0.2823,
+     "collisions": 18,
+     "vcRank": 38,
+     "collisionRank": 18,
+     "score": 56,
+     "rank": 27
+    },
+    {
+     "id": "TECUMSEH RD | 07",
+     "road": "TECUMSEH RD",
+     "from": "PORTER AVE",
+     "to": "12TH AVE NE/SE",
+     "wards": [
+      6
+     ],
+     "volume": 10599,
+     "capacity": 34200,
+     "vc": 0.3099,
+     "collisions": 11,
+     "vcRank": 31,
+     "collisionRank": 26,
+     "score": 57,
+     "rank": 28
+    },
+    {
+     "id": "INDIAN HILLS RD | 04",
+     "road": "INDIAN HILLS RD",
+     "from": "36TH AVE NW/SW",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 8818,
+     "capacity": 17100,
+     "vc": 0.5157,
+     "collisions": 4,
+     "vcRank": 13,
+     "collisionRank": 45,
+     "score": 58,
+     "rank": 29
+    },
+    {
+     "id": "24TH AVE NE/SE | 04",
+     "road": "24TH AVE NE/SE",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      1
+     ],
+     "volume": 11410,
+     "capacity": 34200,
+     "vc": 0.3336,
+     "collisions": 9,
+     "vcRank": 28,
+     "collisionRank": 32,
+     "score": 60,
+     "rank": 30
+    },
+    {
+     "id": "PORTER AVE | 04",
+     "road": "PORTER AVE",
+     "from": "TECUMSEH RD",
+     "to": "FRANKLIN RD",
+     "wards": [
+      6
+     ],
+     "volume": 5708,
+     "capacity": 17100,
+     "vc": 0.3338,
+     "collisions": 8,
+     "vcRank": 27,
+     "collisionRank": 34,
+     "score": 61,
+     "rank": 31
+    },
+    {
+     "id": "INDIAN HILLS RD | 03",
+     "road": "INDIAN HILLS RD",
+     "from": "48TH AVE NW/SW",
+     "to": "36TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 5823,
+     "capacity": 17100,
+     "vc": 0.3405,
+     "collisions": 6,
+     "vcRank": 26,
+     "collisionRank": 37,
+     "score": 63,
+     "rank": 32
+    },
+    {
+     "id": "ROBINSON ST | 07",
+     "road": "ROBINSON ST",
+     "from": "12TH AVE NE/SE",
+     "to": "24TH AVE NE/SE",
+     "wards": [
+      6
+     ],
+     "volume": 9642,
+     "capacity": 34200,
+     "vc": 0.2819,
+     "collisions": 11,
+     "vcRank": 39,
+     "collisionRank": 26,
+     "score": 65,
+     "rank": 33
+    },
+    {
+     "id": "36TH AVE NW/SW | 01",
+     "road": "36TH AVE NW/SW",
+     "from": "LINDSEY ST",
+     "to": "MAIN ST",
+     "wards": [
+      3
+     ],
+     "volume": 10292,
+     "capacity": 34200,
+     "vc": 0.3009,
+     "collisions": 8,
+     "vcRank": 34,
+     "collisionRank": 34,
+     "score": 68,
+     "rank": 34
+    },
+    {
+     "id": "CHAUTAUQUA AVE | 04",
+     "road": "CHAUTAUQUA AVE",
+     "from": "LINDSEY ST",
+     "to": "End of road",
+     "wards": [
+      4
+     ],
+     "volume": 4496,
+     "capacity": 17100,
+     "vc": 0.2629,
+     "collisions": 10,
+     "vcRank": 41,
+     "collisionRank": 31,
+     "score": 72,
+     "rank": 35
+    },
+    {
+     "id": "IMHOFF RD | 03",
+     "road": "IMHOFF RD",
+     "from": "CLASSEN BLVD",
+     "to": "24TH AVE NE/SE",
+     "wards": [
+      1,
+      5
+     ],
+     "volume": 3612,
+     "capacity": 17100,
+     "vc": 0.2112,
+     "collisions": 11,
+     "vcRank": 46,
+     "collisionRank": 26,
+     "score": 72,
+     "rank": 35
+    },
+    {
+     "id": "36TH AVE NW/SW | 06",
+     "road": "36TH AVE NW/SW",
+     "from": "FRANKLIN RD",
+     "to": "STERLING ST NW",
+     "wards": [
+      3
+     ],
+     "volume": 6086,
+     "capacity": 17100,
+     "vc": 0.3559,
+     "collisions": 3,
+     "vcRank": 24,
+     "collisionRank": 50,
+     "score": 74,
+     "rank": 37
+    },
+    {
+     "id": "BERRY RD | 02",
+     "road": "BERRY RD",
+     "from": "IMHOFF RD",
+     "to": "LINDSEY ST",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 4929,
+     "capacity": 17100,
+     "vc": 0.2882,
+     "collisions": 6,
+     "vcRank": 37,
+     "collisionRank": 37,
+     "score": 74,
+     "rank": 37
+    },
+    {
+     "id": "PORTER AVE | 05",
+     "road": "PORTER AVE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6
+     ],
+     "volume": 6239,
+     "capacity": 17100,
+     "vc": 0.3649,
+     "collisions": 1,
+     "vcRank": 21,
+     "collisionRank": 55,
+     "score": 76,
+     "rank": 39
+    },
+    {
+     "id": "ED NOBLE PKWY | 01",
+     "road": "ED NOBLE PKWY",
+     "from": "STATE HWY 9 HWY",
+     "to": "MAIN ST",
+     "wards": [
+      3
+     ],
+     "volume": 5234,
+     "capacity": 34200,
+     "vc": 0.153,
+     "collisions": 11,
+     "vcRank": 52,
+     "collisionRank": 26,
+     "score": 78,
+     "rank": 40
+    },
+    {
+     "id": "FRANKLIN RD | 06",
+     "road": "FRANKLIN RD",
+     "from": "12TH AVE NW/SW",
+     "to": "PORTER AVE",
+     "wards": [
+      6
+     ],
+     "volume": 4472,
+     "capacity": 17100,
+     "vc": 0.2615,
+     "collisions": 6,
+     "vcRank": 42,
+     "collisionRank": 37,
+     "score": 79,
+     "rank": 41
+    },
+    {
+     "id": "LINDSEY ST | 06",
+     "road": "LINDSEY ST",
+     "from": "24TH AVE NE/SE",
+     "to": "36TH AVE NE/SE",
+     "wards": [
+      1,
+      5
+     ],
+     "volume": 4590,
+     "capacity": 17100,
+     "vc": 0.2684,
+     "collisions": 5,
+     "vcRank": 40,
+     "collisionRank": 42,
+     "score": 82,
+     "rank": 42
+    },
+    {
+     "id": "FRANKLIN RD | 07",
+     "road": "FRANKLIN RD",
+     "from": "PORTER AVE",
+     "to": "12TH AVE NE/SE",
+     "wards": [
+      6
+     ],
+     "volume": 5466,
+     "capacity": 17100,
+     "vc": 0.3196,
+     "collisions": 1,
+     "vcRank": 29,
+     "collisionRank": 55,
+     "score": 84,
+     "rank": 43
+    },
+    {
+     "id": "ROBINSON ST | 08",
+     "road": "ROBINSON ST",
+     "from": "24TH AVE NE/SE",
+     "to": "36TH AVE NE/SE",
+     "wards": [
+      6
+     ],
+     "volume": 3133,
+     "capacity": 17100,
+     "vc": 0.1832,
+     "collisions": 7,
+     "vcRank": 49,
+     "collisionRank": 36,
+     "score": 85,
+     "rank": 44
+    },
+    {
+     "id": "48TH AVE NW/SW | 03",
+     "road": "48TH AVE NW/SW",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      3
+     ],
+     "volume": 4139,
+     "capacity": 17100,
+     "vc": 0.242,
+     "collisions": 4,
+     "vcRank": 43,
+     "collisionRank": 45,
+     "score": 88,
+     "rank": 45
+    },
+    {
+     "id": "INDIAN HILLS RD | 05",
+     "road": "INDIAN HILLS RD",
+     "from": "24TH AVE NW/SW",
+     "to": "12TH AVE NW/SW",
+     "wards": [
+      8
+     ],
+     "volume": 5134,
+     "capacity": 17100,
+     "vc": 0.3002,
+     "collisions": 1,
+     "vcRank": 36,
+     "collisionRank": 55,
+     "score": 91,
+     "rank": 46
+    },
+    {
+     "id": "12TH AVE NW/SW | 03",
+     "road": "12TH AVE NW/SW",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6,
+      8
+     ],
+     "volume": 2128,
+     "capacity": 17100,
+     "vc": 0.1244,
+     "collisions": 6,
+     "vcRank": 54,
+     "collisionRank": 37,
+     "score": 91,
+     "rank": 46
+    },
+    {
+     "id": "48TH AVE NW/SW | 06",
+     "road": "48TH AVE NW/SW",
+     "from": "FRANKLIN RD",
+     "to": "End of road",
+     "wards": [
+      3
+     ],
+     "volume": 3145,
+     "capacity": 17100,
+     "vc": 0.1839,
+     "collisions": 4,
+     "vcRank": 48,
+     "collisionRank": 45,
+     "score": 93,
+     "rank": 48
+    },
+    {
+     "id": "ROBINSON ST | 10",
+     "road": "ROBINSON ST",
+     "from": "48TH AVE NE/SE",
+     "to": "60TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 1435,
+     "capacity": 17100,
+     "vc": 0.0839,
+     "collisions": 6,
+     "vcRank": 56,
+     "collisionRank": 37,
+     "score": 93,
+     "rank": 48
+    },
+    {
+     "id": "48TH AVE NW/SW | 02",
+     "road": "48TH AVE NW/SW",
+     "from": "MAIN ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      3
+     ],
+     "volume": 6060,
+     "capacity": 34200,
+     "vc": 0.1772,
+     "collisions": 4,
+     "vcRank": 50,
+     "collisionRank": 45,
+     "score": 95,
+     "rank": 50
+    },
+    {
+     "id": "FRANKLIN RD | 12",
+     "road": "FRANKLIN RD",
+     "from": "60TH AVE NE/SE",
+     "to": "72ND AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 2450,
+     "capacity": 17100,
+     "vc": 0.1433,
+     "collisions": 5,
+     "vcRank": 53,
+     "collisionRank": 42,
+     "score": 95,
+     "rank": 50
+    },
+    {
+     "id": "INDIAN HILLS RD | 02",
+     "road": "INDIAN HILLS RD",
+     "from": "60TH AVE NW/SW",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 3014,
+     "capacity": 17100,
+     "vc": 0.1763,
+     "collisions": 4,
+     "vcRank": 51,
+     "collisionRank": 45,
+     "score": 96,
+     "rank": 52
+    },
+    {
+     "id": "48TH AVE NW/SW | 05",
+     "road": "48TH AVE NW/SW",
+     "from": "TECUMSEH RD",
+     "to": "FRANKLIN RD",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 3354,
+     "capacity": 17100,
+     "vc": 0.1961,
+     "collisions": 3,
+     "vcRank": 47,
+     "collisionRank": 50,
+     "score": 97,
+     "rank": 53
+    },
+    {
+     "id": "INDIAN HILLS RD | 06",
+     "road": "INDIAN HILLS RD",
+     "from": "12TH AVE NW/SW",
+     "to": "PORTER AVE",
+     "wards": [
+      6
+     ],
+     "volume": 4058,
+     "capacity": 17100,
+     "vc": 0.2373,
+     "collisions": 2,
+     "vcRank": 45,
+     "collisionRank": 53,
+     "score": 98,
+     "rank": 54
+    },
+    {
+     "id": "48TH AVE NW/SW | 04",
+     "road": "48TH AVE NW/SW",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 4076,
+     "capacity": 17100,
+     "vc": 0.2384,
+     "collisions": 1,
+     "vcRank": 44,
+     "collisionRank": 55,
+     "score": 99,
+     "rank": 55
+    },
+    {
+     "id": "60TH AVE NE/SE | 04",
+     "road": "60TH AVE NE/SE",
+     "from": "STATE HWY 9 HWY",
+     "to": "LINDSEY ST",
+     "wards": [
+      5
+     ],
+     "volume": 1296,
+     "capacity": 17100,
+     "vc": 0.0758,
+     "collisions": 5,
+     "vcRank": 57,
+     "collisionRank": 42,
+     "score": 99,
+     "rank": 55
+    },
+    {
+     "id": "60TH AVE NE/SE | 02",
+     "road": "60TH AVE NE/SE",
+     "from": "POST OAK RD",
+     "to": "CEDAR LANE RD",
+     "wards": [
+      5
+     ],
+     "volume": 979,
+     "capacity": 17100,
+     "vc": 0.0573,
+     "collisions": 3,
+     "vcRank": 58,
+     "collisionRank": 50,
+     "score": 108,
+     "rank": 57
+    },
+    {
+     "id": "ROBINSON ST | 11",
+     "road": "ROBINSON ST",
+     "from": "60TH AVE NE/SE",
+     "to": "72ND AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 899,
+     "capacity": 17100,
+     "vc": 0.0526,
+     "collisions": 1,
+     "vcRank": 59,
+     "collisionRank": 55,
+     "score": 114,
+     "rank": 58
+    },
+    {
+     "id": "DAWS ST | 01",
+     "road": "DAWS ST",
+     "from": "NORTH BASE AVE",
+     "to": "PORTER AVE",
+     "wards": [
+      4
+     ],
+     "volume": 843,
+     "capacity": 17100,
+     "vc": 0.0493,
+     "collisions": 1,
+     "vcRank": 60,
+     "collisionRank": 55,
+     "score": 115,
+     "rank": 59
+    },
+    {
+     "id": "FRANKLIN RD | 02",
+     "road": "FRANKLIN RD",
+     "from": "60TH AVE NW/SW",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 544,
+     "capacity": 17100,
+     "vc": 0.0318,
+     "collisions": 1,
+     "vcRank": 61,
+     "collisionRank": 55,
+     "score": 116,
+     "rank": 60
+    },
+    {
+     "id": "60TH AVE NE/SE | 10",
+     "road": "60TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5
+     ],
+     "volume": 284,
+     "capacity": 17100,
+     "vc": 0.0166,
+     "collisions": 2,
+     "vcRank": 63,
+     "collisionRank": 53,
+     "score": 116,
+     "rank": 60
+    },
+    {
+     "id": "LINDSEY ST | 07",
+     "road": "LINDSEY ST",
+     "from": "36TH AVE NE/SE",
+     "to": "48TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 1784,
+     "capacity": 17100,
+     "vc": 0.1043,
+     "collisions": 0,
+     "vcRank": 55,
+     "collisionRank": 62,
+     "score": 117,
+     "rank": 62
+    },
+    {
+     "id": "LINDSEY ST | 09",
+     "road": "LINDSEY ST",
+     "from": "60TH AVE NE/SE",
+     "to": "72ND AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 504,
+     "capacity": 17100,
+     "vc": 0.0295,
+     "collisions": 0,
+     "vcRank": 62,
+     "collisionRank": 62,
+     "score": 124,
+     "rank": 63
+    }
+   ]
+  },
+  {
+   "fiscalYear": "FY26",
+   "year": 2026,
+   "crashWindow": "Jul 2025 - Jun 2026",
+   "segmentsCounted": 64,
+   "rows": [
+    {
+     "id": "12TH AVE NE/SE | 04",
+     "road": "12TH AVE NE/SE",
+     "from": "ALAMEDA ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      4,
+      6
+     ],
+     "volume": 29131,
+     "capacity": 34200,
+     "vc": 0.8518,
+     "collisions": 60,
+     "vcRank": 2,
+     "collisionRank": 1,
+     "score": 3,
+     "rank": 1
+    },
+    {
+     "id": "12TH AVE NE/SE | 03",
+     "road": "12TH AVE NE/SE",
+     "from": "BROOKS ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      1,
+      4
+     ],
+     "volume": 25648,
+     "capacity": 34200,
+     "vc": 0.7499,
+     "collisions": 47,
+     "vcRank": 3,
+     "collisionRank": 3,
+     "score": 6,
+     "rank": 2
+    },
+    {
+     "id": "CLASSEN BLVD | 03",
+     "road": "CLASSEN BLVD",
+     "from": "STATE HWY 9 HWY",
+     "to": "12TH AVE NE/SE",
+     "wards": [
+      1,
+      7
+     ],
+     "volume": 29872,
+     "capacity": 34200,
+     "vc": 0.8735,
+     "collisions": 30,
+     "vcRank": 1,
+     "collisionRank": 7,
+     "score": 8,
+     "rank": 3
+    },
+    {
+     "id": "FLOOD AVE | 03",
+     "road": "FLOOD AVE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      8
+     ],
+     "volume": 20589,
+     "capacity": 36000,
+     "vc": 0.5719,
+     "collisions": 52,
+     "vcRank": 9,
+     "collisionRank": 2,
+     "score": 11,
+     "rank": 4
+    },
+    {
+     "id": "TECUMSEH RD | 04",
+     "road": "TECUMSEH RD",
+     "from": "36TH AVE NW/SW",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      8
+     ],
+     "volume": 20979,
+     "capacity": 36000,
+     "vc": 0.5828,
+     "collisions": 37,
+     "vcRank": 8,
+     "collisionRank": 6,
+     "score": 14,
+     "rank": 5
+    },
+    {
+     "id": "FLOOD AVE | 04",
+     "road": "FLOOD AVE",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      8
+     ],
+     "volume": 24837,
+     "capacity": 36000,
+     "vc": 0.6899,
+     "collisions": 24,
+     "vcRank": 5,
+     "collisionRank": 11,
+     "score": 16,
+     "rank": 6
+    },
+    {
+     "id": "CLASSEN BLVD | 04",
+     "road": "CLASSEN BLVD",
+     "from": "12TH AVE NE/SE",
+     "to": "LINDSEY ST",
+     "wards": [
+      1,
+      7
+     ],
+     "volume": 13949,
+     "capacity": 18900,
+     "vc": 0.738,
+     "collisions": 20,
+     "vcRank": 4,
+     "collisionRank": 14,
+     "score": 18,
+     "rank": 7
+    },
+    {
+     "id": "CLASSEN BLVD | 01",
+     "road": "CLASSEN BLVD",
+     "from": "POST OAK RD",
+     "to": "CEDAR LANE RD",
+     "wards": [
+      5,
+      7
+     ],
+     "volume": 22012,
+     "capacity": 36000,
+     "vc": 0.6114,
+     "collisions": 23,
+     "vcRank": 6,
+     "collisionRank": 12,
+     "score": 18,
+     "rank": 7
+    },
+    {
+     "id": "12TH AVE NE/SE | 05",
+     "road": "12TH AVE NE/SE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      6
+     ],
+     "volume": 20361,
+     "capacity": 34200,
+     "vc": 0.5954,
+     "collisions": 23,
+     "vcRank": 7,
+     "collisionRank": 12,
+     "score": 19,
+     "rank": 9
+    },
+    {
+     "id": "24TH AVE NW/SW | 04",
+     "road": "24TH AVE NW/SW",
+     "from": "MAIN ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      2
+     ],
+     "volume": 17055,
+     "capacity": 34200,
+     "vc": 0.4987,
+     "collisions": 43,
+     "vcRank": 15,
+     "collisionRank": 4,
+     "score": 19,
+     "rank": 9
+    },
+    {
+     "id": "CLASSEN BLVD | 05",
+     "road": "CLASSEN BLVD",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST / PORTER AVE",
+     "wards": [
+      4
+     ],
+     "volume": 17148,
+     "capacity": 34200,
+     "vc": 0.5014,
+     "collisions": 26,
+     "vcRank": 14,
+     "collisionRank": 9,
+     "score": 23,
+     "rank": 11
+    },
+    {
+     "id": "ALAMEDA ST | 01",
+     "road": "ALAMEDA ST",
+     "from": "MILLER AVE",
+     "to": "MOUNT VERNON DR",
+     "wards": [
+      1,
+      4,
+      6
+     ],
+     "volume": 15424,
+     "capacity": 36000,
+     "vc": 0.4284,
+     "collisions": 29,
+     "vcRank": 20,
+     "collisionRank": 8,
+     "score": 28,
+     "rank": 12
+    },
+    {
+     "id": "24TH AVE NW/SW | 02",
+     "road": "24TH AVE NW/SW",
+     "from": "STATE HWY 9 HWY",
+     "to": "BROOKS ST",
+     "wards": [
+      2
+     ],
+     "volume": 15135,
+     "capacity": 34200,
+     "vc": 0.4425,
+     "collisions": 25,
+     "vcRank": 19,
+     "collisionRank": 10,
+     "score": 29,
+     "rank": 13
+    },
+    {
+     "id": "24TH AVE NW/SW | 03",
+     "road": "24TH AVE NW/SW",
+     "from": "BROOKS ST",
+     "to": "MAIN ST",
+     "wards": [
+      2
+     ],
+     "volume": 17841,
+     "capacity": 34200,
+     "vc": 0.5217,
+     "collisions": 16,
+     "vcRank": 13,
+     "collisionRank": 17,
+     "score": 30,
+     "rank": 14
+    },
+    {
+     "id": "BOYD ST | 02",
+     "road": "BOYD ST",
+     "from": "FLOOD AVE",
+     "to": "CLASSEN BLVD",
+     "wards": [
+      4
+     ],
+     "volume": 11610,
+     "capacity": 34200,
+     "vc": 0.3395,
+     "collisions": 38,
+     "vcRank": 25,
+     "collisionRank": 5,
+     "score": 30,
+     "rank": 14
+    },
+    {
+     "id": "BERRY RD | 03",
+     "road": "BERRY RD",
+     "from": "LINDSEY ST",
+     "to": "MAIN ST",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 8395,
+     "capacity": 17100,
+     "vc": 0.4909,
+     "collisions": 16,
+     "vcRank": 16,
+     "collisionRank": 17,
+     "score": 33,
+     "rank": 16
+    },
+    {
+     "id": "BERRY RD | 04",
+     "road": "BERRY RD",
+     "from": "MAIN ST",
+     "to": "WESTHEIMER DR",
+     "wards": [
+      2,
+      4,
+      8
+     ],
+     "volume": 9475,
+     "capacity": 17100,
+     "vc": 0.5541,
+     "collisions": 12,
+     "vcRank": 10,
+     "collisionRank": 24,
+     "score": 34,
+     "rank": 17
+    },
+    {
+     "id": "36TH AVE NW/SW | 04",
+     "road": "36TH AVE NW/SW",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      8
+     ],
+     "volume": 16430,
+     "capacity": 36000,
+     "vc": 0.4564,
+     "collisions": 16,
+     "vcRank": 18,
+     "collisionRank": 17,
+     "score": 35,
+     "rank": 18
+    },
+    {
+     "id": "BOYD ST | 01",
+     "road": "BOYD ST",
+     "from": "24TH AVE NW/SW",
+     "to": "FLOOD AVE",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 9193,
+     "capacity": 17100,
+     "vc": 0.5376,
+     "collisions": 11,
+     "vcRank": 12,
+     "collisionRank": 27,
+     "score": 39,
+     "rank": 19
+    },
+    {
+     "id": "12TH AVE NE/SE | 06",
+     "road": "12TH AVE NE/SE",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      6
+     ],
+     "volume": 16483,
+     "capacity": 34200,
+     "vc": 0.482,
+     "collisions": 13,
+     "vcRank": 17,
+     "collisionRank": 23,
+     "score": 40,
+     "rank": 20
+    },
+    {
+     "id": "36TH AVE NW/SW | 02",
+     "road": "36TH AVE NW/SW",
+     "from": "MAIN ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      3
+     ],
+     "volume": 14427,
+     "capacity": 34200,
+     "vc": 0.4218,
+     "collisions": 14,
+     "vcRank": 21,
+     "collisionRank": 21,
+     "score": 42,
+     "rank": 21
+    },
+    {
+     "id": "36TH AVE NW/SW | 05",
+     "road": "36TH AVE NW/SW",
+     "from": "TECUMSEH RD",
+     "to": "FRANKLIN RD",
+     "wards": [
+      8
+     ],
+     "volume": 9229,
+     "capacity": 17100,
+     "vc": 0.5397,
+     "collisions": 7,
+     "vcRank": 11,
+     "collisionRank": 34,
+     "score": 45,
+     "rank": 22
+    },
+    {
+     "id": "24TH AVE NE/SE | 03",
+     "road": "24TH AVE NE/SE",
+     "from": "STATE HWY 9 HWY",
+     "to": "LINDSEY ST",
+     "wards": [
+      1,
+      5
+     ],
+     "volume": 11505,
+     "capacity": 34200,
+     "vc": 0.3364,
+     "collisions": 14,
+     "vcRank": 26,
+     "collisionRank": 21,
+     "score": 47,
+     "rank": 23
+    },
+    {
+     "id": "24TH AVE NE/SE | 04",
+     "road": "24TH AVE NE/SE",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      1
+     ],
+     "volume": 11795,
+     "capacity": 34200,
+     "vc": 0.3449,
+     "collisions": 12,
+     "vcRank": 24,
+     "collisionRank": 24,
+     "score": 48,
+     "rank": 24
+    },
+    {
+     "id": "TECUMSEH RD | 03",
+     "road": "TECUMSEH RD",
+     "from": "48TH AVE NW/SW",
+     "to": "36TH AVE NW/SW",
+     "wards": [
+      8
+     ],
+     "volume": 9358,
+     "capacity": 34200,
+     "vc": 0.2736,
+     "collisions": 17,
+     "vcRank": 33,
+     "collisionRank": 16,
+     "score": 49,
+     "rank": 25
+    },
+    {
+     "id": "LINDSEY ST | 01",
+     "road": "LINDSEY ST",
+     "from": "36TH AVE NW/SW",
+     "to": "24TH AVE NW/SW",
+     "wards": [
+      2,
+      3
+     ],
+     "volume": 9891,
+     "capacity": 36000,
+     "vc": 0.2748,
+     "collisions": 15,
+     "vcRank": 32,
+     "collisionRank": 20,
+     "score": 52,
+     "rank": 26
+    },
+    {
+     "id": "UNIVERSITY BLVD | 01",
+     "road": "UNIVERSITY BLVD",
+     "from": "BOYD ST",
+     "to": "W HIMES ST",
+     "wards": [
+      4
+     ],
+     "volume": 4067,
+     "capacity": 17100,
+     "vc": 0.2378,
+     "collisions": 19,
+     "vcRank": 40,
+     "collisionRank": 15,
+     "score": 55,
+     "rank": 27
+    },
+    {
+     "id": "36TH AVE NW/SW | 01",
+     "road": "36TH AVE NW/SW",
+     "from": "LINDSEY ST",
+     "to": "MAIN ST",
+     "wards": [
+      3
+     ],
+     "volume": 10651,
+     "capacity": 34200,
+     "vc": 0.3114,
+     "collisions": 9,
+     "vcRank": 28,
+     "collisionRank": 32,
+     "score": 60,
+     "rank": 28
+    },
+    {
+     "id": "ALAMEDA ST | 02",
+     "road": "ALAMEDA ST",
+     "from": "MOUNT VERNON DR",
+     "to": "RIDGE LAKE BLVD",
+     "wards": [
+      1,
+      6
+     ],
+     "volume": 8950,
+     "capacity": 34200,
+     "vc": 0.2617,
+     "collisions": 11,
+     "vcRank": 35,
+     "collisionRank": 27,
+     "score": 62,
+     "rank": 29
+    },
+    {
+     "id": "24TH AVE NE/SE | 05",
+     "road": "24TH AVE NE/SE",
+     "from": "ALAMEDA ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      6
+     ],
+     "volume": 10567,
+     "capacity": 34200,
+     "vc": 0.309,
+     "collisions": 7,
+     "vcRank": 29,
+     "collisionRank": 34,
+     "score": 63,
+     "rank": 30
+    },
+    {
+     "id": "12TH AVE NE/SE | 08",
+     "road": "12TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6
+     ],
+     "volume": 12954,
+     "capacity": 34200,
+     "vc": 0.3788,
+     "collisions": 4,
+     "vcRank": 23,
+     "collisionRank": 45,
+     "score": 68,
+     "rank": 31
+    },
+    {
+     "id": "CHAUTAUQUA AVE | 04",
+     "road": "CHAUTAUQUA AVE",
+     "from": "LINDSEY ST",
+     "to": "End of road",
+     "wards": [
+      4
+     ],
+     "volume": 4884,
+     "capacity": 17100,
+     "vc": 0.2856,
+     "collisions": 6,
+     "vcRank": 30,
+     "collisionRank": 38,
+     "score": 68,
+     "rank": 31
+    },
+    {
+     "id": "ALAMEDA ST | 03",
+     "road": "ALAMEDA ST",
+     "from": "RIDGE LAKE BLVD",
+     "to": "48TH AVE NE/SE",
+     "wards": [
+      1,
+      5,
+      6
+     ],
+     "volume": 4548,
+     "capacity": 17100,
+     "vc": 0.266,
+     "collisions": 7,
+     "vcRank": 34,
+     "collisionRank": 34,
+     "score": 68,
+     "rank": 31
+    },
+    {
+     "id": "24TH AVE NE/SE | 08",
+     "road": "24TH AVE NE/SE",
+     "from": "TECUMSEH RD",
+     "to": "FRANKLIN RD",
+     "wards": [
+      6
+     ],
+     "volume": 2903,
+     "capacity": 17100,
+     "vc": 0.1698,
+     "collisions": 12,
+     "vcRank": 46,
+     "collisionRank": 24,
+     "score": 70,
+     "rank": 34
+    },
+    {
+     "id": "ALAMEDA ST | 04",
+     "road": "ALAMEDA ST",
+     "from": "48TH AVE NE/SE",
+     "to": "60TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 3737,
+     "capacity": 17100,
+     "vc": 0.2185,
+     "collisions": 10,
+     "vcRank": 42,
+     "collisionRank": 30,
+     "score": 72,
+     "rank": 35
+    },
+    {
+     "id": "60TH AVE NW/SW | 02",
+     "road": "60TH AVE NW/SW",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      3
+     ],
+     "volume": 4089,
+     "capacity": 17100,
+     "vc": 0.2391,
+     "collisions": 7,
+     "vcRank": 39,
+     "collisionRank": 34,
+     "score": 73,
+     "rank": 36
+    },
+    {
+     "id": "BERRY RD | 02",
+     "road": "BERRY RD",
+     "from": "IMHOFF RD",
+     "to": "LINDSEY ST",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 4767,
+     "capacity": 17100,
+     "vc": 0.2788,
+     "collisions": 5,
+     "vcRank": 31,
+     "collisionRank": 43,
+     "score": 74,
+     "rank": 37
+    },
+    {
+     "id": "INDIAN HILLS RD | 03",
+     "road": "INDIAN HILLS RD",
+     "from": "48TH AVE NW/SW",
+     "to": "36TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 5627,
+     "capacity": 17100,
+     "vc": 0.3291,
+     "collisions": 3,
+     "vcRank": 27,
+     "collisionRank": 48,
+     "score": 75,
+     "rank": 38
+    },
+    {
+     "id": "ED NOBLE PKWY | 01",
+     "road": "ED NOBLE PKWY",
+     "from": "STATE HWY 9 HWY",
+     "to": "MAIN ST",
+     "wards": [
+      3
+     ],
+     "volume": 5410,
+     "capacity": 34200,
+     "vc": 0.1582,
+     "collisions": 10,
+     "vcRank": 47,
+     "collisionRank": 30,
+     "score": 77,
+     "rank": 39
+    },
+    {
+     "id": "36TH AVE NW/SW | 06",
+     "road": "36TH AVE NW/SW",
+     "from": "FRANKLIN RD",
+     "to": "STERLING ST NW",
+     "wards": [
+      3
+     ],
+     "volume": 6884,
+     "capacity": 17100,
+     "vc": 0.4026,
+     "collisions": 1,
+     "vcRank": 22,
+     "collisionRank": 56,
+     "score": 78,
+     "rank": 40
+    },
+    {
+     "id": "24TH AVE NE/SE | 07",
+     "road": "24TH AVE NE/SE",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      6
+     ],
+     "volume": 4417,
+     "capacity": 17100,
+     "vc": 0.2583,
+     "collisions": 4,
+     "vcRank": 36,
+     "collisionRank": 45,
+     "score": 81,
+     "rank": 41
+    },
+    {
+     "id": "24TH AVE NE/SE | 06",
+     "road": "24TH AVE NE/SE",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      6
+     ],
+     "volume": 7392,
+     "capacity": 34200,
+     "vc": 0.2161,
+     "collisions": 6,
+     "vcRank": 43,
+     "collisionRank": 38,
+     "score": 81,
+     "rank": 41
+    },
+    {
+     "id": "FLOOD AVE | 01",
+     "road": "FLOOD AVE",
+     "from": "HOOVER ST",
+     "to": "MAIN ST",
+     "wards": [
+      4
+     ],
+     "volume": 2563,
+     "capacity": 17100,
+     "vc": 0.1499,
+     "collisions": 8,
+     "vcRank": 49,
+     "collisionRank": 33,
+     "score": 82,
+     "rank": 43
+    },
+    {
+     "id": "48TH AVE NW/SW | 04",
+     "road": "48TH AVE NW/SW",
+     "from": "ROCK CREEK RD",
+     "to": "TECUMSEH RD",
+     "wards": [
+      3,
+      8
+     ],
+     "volume": 4409,
+     "capacity": 17100,
+     "vc": 0.2578,
+     "collisions": 3,
+     "vcRank": 37,
+     "collisionRank": 48,
+     "score": 85,
+     "rank": 44
+    },
+    {
+     "id": "48TH AVE NE/SE | 04",
+     "road": "48TH AVE NE/SE",
+     "from": "LINDSEY ST",
+     "to": "ALAMEDA ST",
+     "wards": [
+      5
+     ],
+     "volume": 2646,
+     "capacity": 17100,
+     "vc": 0.1547,
+     "collisions": 6,
+     "vcRank": 48,
+     "collisionRank": 38,
+     "score": 86,
+     "rank": 45
+    },
+    {
+     "id": "ALAMEDA ST | 05",
+     "road": "ALAMEDA ST",
+     "from": "60TH AVE NE/SE",
+     "to": "72ND AVE NE/SE / ALAMEDA DR",
+     "wards": [
+      5
+     ],
+     "volume": 3123,
+     "capacity": 17100,
+     "vc": 0.1826,
+     "collisions": 5,
+     "vcRank": 45,
+     "collisionRank": 43,
+     "score": 88,
+     "rank": 46
+    },
+    {
+     "id": "ALAMEDA DR | 01",
+     "road": "ALAMEDA DR",
+     "from": "72ND AVE NE/SE / ALAMEDA ST",
+     "to": "84TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 2550,
+     "capacity": 17100,
+     "vc": 0.1491,
+     "collisions": 6,
+     "vcRank": 50,
+     "collisionRank": 38,
+     "score": 88,
+     "rank": 46
+    },
+    {
+     "id": "24TH AVE NE/SE | 09",
+     "road": "24TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5,
+      6
+     ],
+     "volume": 776,
+     "capacity": 17100,
+     "vc": 0.0454,
+     "collisions": 11,
+     "vcRank": 61,
+     "collisionRank": 27,
+     "score": 88,
+     "rank": 46
+    },
+    {
+     "id": "ROCK CREEK RD | 05",
+     "road": "ROCK CREEK RD",
+     "from": "36TH AVE NW/SW",
+     "to": "TRAE YOUNG DR",
+     "wards": [
+      8
+     ],
+     "volume": 8627,
+     "capacity": 34200,
+     "vc": 0.2523,
+     "collisions": 1,
+     "vcRank": 38,
+     "collisionRank": 56,
+     "score": 94,
+     "rank": 49
+    },
+    {
+     "id": "BROADWAY | 01",
+     "road": "BROADWAY",
+     "from": "PORTER AVE",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6
+     ],
+     "volume": 3768,
+     "capacity": 17100,
+     "vc": 0.2204,
+     "collisions": 2,
+     "vcRank": 41,
+     "collisionRank": 53,
+     "score": 94,
+     "rank": 49
+    },
+    {
+     "id": "36TH AVE NE/SE | 04",
+     "road": "36TH AVE NE/SE",
+     "from": "ALAMEDA ST",
+     "to": "ROBINSON ST",
+     "wards": [
+      5,
+      6
+     ],
+     "volume": 1577,
+     "capacity": 17100,
+     "vc": 0.0922,
+     "collisions": 6,
+     "vcRank": 58,
+     "collisionRank": 38,
+     "score": 96,
+     "rank": 51
+    },
+    {
+     "id": "60TH AVE NW/SW | 01",
+     "road": "60TH AVE NW/SW",
+     "from": "ROBINSON ST",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      3
+     ],
+     "volume": 3419,
+     "capacity": 17100,
+     "vc": 0.1999,
+     "collisions": 1,
+     "vcRank": 44,
+     "collisionRank": 56,
+     "score": 100,
+     "rank": 52
+    },
+    {
+     "id": "12TH AVE NW/SW | 03",
+     "road": "12TH AVE NW/SW",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      6,
+      8
+     ],
+     "volume": 2357,
+     "capacity": 17100,
+     "vc": 0.1378,
+     "collisions": 3,
+     "vcRank": 52,
+     "collisionRank": 48,
+     "score": 100,
+     "rank": 52
+    },
+    {
+     "id": "BROOKS ST | 02",
+     "road": "BROOKS ST",
+     "from": "WYLIE RD",
+     "to": "CHAUTAUQUA AVE",
+     "wards": [
+      2,
+      4
+     ],
+     "volume": 1633,
+     "capacity": 17100,
+     "vc": 0.0955,
+     "collisions": 4,
+     "vcRank": 57,
+     "collisionRank": 45,
+     "score": 102,
+     "rank": 54
+    },
+    {
+     "id": "LINDSEY ST | 07",
+     "road": "LINDSEY ST",
+     "from": "36TH AVE NE/SE",
+     "to": "48TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 1836,
+     "capacity": 17100,
+     "vc": 0.1074,
+     "collisions": 3,
+     "vcRank": 55,
+     "collisionRank": 48,
+     "score": 103,
+     "rank": 55
+    },
+    {
+     "id": "36TH AVE NE/SE | 02",
+     "road": "36TH AVE NE/SE",
+     "from": "CEDAR LANE RD",
+     "to": "WOOD VALLEY RD",
+     "wards": [
+      5
+     ],
+     "volume": 1828,
+     "capacity": 17100,
+     "vc": 0.1069,
+     "collisions": 3,
+     "vcRank": 56,
+     "collisionRank": 48,
+     "score": 104,
+     "rank": 56
+    },
+    {
+     "id": "FRANKLIN RD | 11",
+     "road": "FRANKLIN RD",
+     "from": "48TH AVE NE/SE",
+     "to": "60TH AVE NE/SE",
+     "wards": [
+      5
+     ],
+     "volume": 2171,
+     "capacity": 17100,
+     "vc": 0.127,
+     "collisions": 2,
+     "vcRank": 53,
+     "collisionRank": 53,
+     "score": 106,
+     "rank": 57
+    },
+    {
+     "id": "120TH AVE NE/SE | 08",
+     "road": "120TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5
+     ],
+     "volume": 2052,
+     "capacity": 17100,
+     "vc": 0.12,
+     "collisions": 2,
+     "vcRank": 54,
+     "collisionRank": 53,
+     "score": 107,
+     "rank": 58
+    },
+    {
+     "id": "INDIAN HILLS RD | 02",
+     "road": "INDIAN HILLS RD",
+     "from": "60TH AVE NW/SW",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 2473,
+     "capacity": 17100,
+     "vc": 0.1446,
+     "collisions": 0,
+     "vcRank": 51,
+     "collisionRank": 62,
+     "score": 113,
+     "rank": 59
+    },
+    {
+     "id": "120TH AVE NE/SE | 05",
+     "road": "120TH AVE NE/SE",
+     "from": "ALAMEDA DR",
+     "to": "ROCK CREEK RD",
+     "wards": [
+      5
+     ],
+     "volume": 1508,
+     "capacity": 17100,
+     "vc": 0.0882,
+     "collisions": 1,
+     "vcRank": 59,
+     "collisionRank": 56,
+     "score": 115,
+     "rank": 60
+    },
+    {
+     "id": "84TH AVE NE/SE | 09",
+     "road": "84TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5
+     ],
+     "volume": 878,
+     "capacity": 17100,
+     "vc": 0.0513,
+     "collisions": 1,
+     "vcRank": 60,
+     "collisionRank": 56,
+     "score": 116,
+     "rank": 61
+    },
+    {
+     "id": "FRANKLIN RD | 02",
+     "road": "FRANKLIN RD",
+     "from": "60TH AVE NW/SW",
+     "to": "48TH AVE NW/SW",
+     "wards": [
+      3
+     ],
+     "volume": 665,
+     "capacity": 17100,
+     "vc": 0.0389,
+     "collisions": 1,
+     "vcRank": 63,
+     "collisionRank": 56,
+     "score": 119,
+     "rank": 62
+    },
+    {
+     "id": "DAWS ST | 01",
+     "road": "DAWS ST",
+     "from": "NORTH BASE AVE",
+     "to": "PORTER AVE",
+     "wards": [
+      4
+     ],
+     "volume": 687,
+     "capacity": 17100,
+     "vc": 0.0402,
+     "collisions": 0,
+     "vcRank": 62,
+     "collisionRank": 62,
+     "score": 124,
+     "rank": 63
+    },
+    {
+     "id": "36TH AVE NE/SE | 08",
+     "road": "36TH AVE NE/SE",
+     "from": "FRANKLIN RD",
+     "to": "INDIAN HILLS RD",
+     "wards": [
+      5
+     ],
+     "volume": 256,
+     "capacity": 17100,
+     "vc": 0.015,
+     "collisions": 0,
+     "vcRank": 64,
+     "collisionRank": 62,
+     "score": 126,
+     "rank": 64
+    }
+   ]
+  }
+ ]
+}

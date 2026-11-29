@@ -10,6 +10,8 @@ import type { SegmentResult } from "../analysis/types";
 import { useFlow } from "../store/useFlow";
 import { format, useTheme } from "../theme";
 import { SegmentLengthLegend } from "./SegmentLengthLegend";
+import Svg, { Line } from "react-native-svg";
+import { gapCounts, gapLabels } from "../analysis/dataGaps";
 import { T } from "./ui";
 
 /** One compact legend line per visible data layer, front to back. */
@@ -52,6 +54,7 @@ export function MapLegend({
               : ""}
           </T>
           {layer === "segments" && <SegmentLengthLegend />}
+          {layer === "gaps" && <GapLegend segments={segments} />}
           {layer === "wards" && <WardSwatches focus={scopeWard} />}
           {layer === "combined" && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
@@ -178,6 +181,37 @@ function Swatch({
       <T muted size={11}>
         {label}
       </T>
+    </View>
+  );
+}
+
+/** Unranked segments: what the dashed and gray lines mean, with counts. */
+function GapLegend({ segments }: { segments: SegmentResult[] }) {
+  const c = useTheme();
+  const counts = gapCounts(segments);
+  return (
+    <View style={{ gap: 4 }}>
+      {(["no-count", "collector"] as const).map((gap) => (
+        <View
+          key={gap}
+          style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+        >
+          <Svg width={22} height={6}>
+            <Line
+              x1={1}
+              x2={21}
+              y1={3}
+              y2={3}
+              stroke={gap === "collector" ? c.gapCollector : c.gapNoCount}
+              strokeWidth={3}
+              strokeDasharray={gap === "no-count" ? "5 3" : undefined}
+            />
+          </Svg>
+          <T muted size={11} style={{ flexShrink: 1 }}>
+            {gapLabels[gap]} ({format(counts[gap])})
+          </T>
+        </View>
+      ))}
     </View>
   );
 }

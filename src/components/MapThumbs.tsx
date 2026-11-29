@@ -67,6 +67,17 @@ export function LayerThumb({
             fill="none"
           />
         ))}
+      {layer === "gaps" &&
+        roads.map((d, i) => (
+          <Path
+            key={d}
+            d={d}
+            stroke={i === 2 ? c.gapCollector : c.gapNoCount}
+            strokeWidth={3}
+            strokeDasharray={i === 2 ? undefined : "5 3.5"}
+            fill="none"
+          />
+        ))}
       {layer === "combined" && rank([...c.combinedTiers].reverse())}
       {layer === "vc" && rank(c.vcScale)}
       {layer === "collisions" && rank(c.collisionScale)}

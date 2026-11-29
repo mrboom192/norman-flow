@@ -60,8 +60,45 @@ export const cityCountFiles: BundledFile[] = [
   countFile("25", 101, require("../../assets/data/downloads/ACOG FY25.xlsx")),
   countFile("26", 101, require("../../assets/data/downloads/ACOG FY26.xlsx")),
 ];
+/**
+ * Our tools: the macro-enabled Excel workbook that reruns the rankings, and
+ * the step-by-step guide for remaking every file (Google Colab and manual
+ * steps). Download only.
+ */
+export const excelTool: BundledFile = {
+  name: "Norman_Flow_Macro_Enabled.xlsm",
+  label: "Norman_Flow_Macro_Enabled.xlsm",
+  module: require("../../assets/data/downloads/Norman_Flow_Macro_Enabled.xlsm"),
+  mimeType: "application/vnd.ms-excel.sheet.macroEnabled.12",
+  buttonLabel: "Download the Excel tool (.xlsm)",
+  howTo:
+    "Open it in Excel on a computer and choose Enable Content so its buttons work. Excel on phones and the web can view it but can’t run the macros.",
+};
+export const colabGuide: BundledFile = {
+  name: "Norman Flow Scripted Method (Google Colab).docx",
+  label: "Norman Flow Scripted Method (Google Colab).docx",
+  module: require("../../assets/data/downloads/Norman Flow Scripted Method (Google Colab).docx"),
+  mimeType:
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  buttonLabel: "Download the step-by-step guide (.docx)",
+  howTo: "Opens in Word, Pages or Google Docs.",
+};
+/** Each count year ranked on its own (from our Power BI export). */
+export const yearlyRankingsCsv: BundledFile = {
+  name: "yearly_rankings.csv",
+  label: "yearly_rankings.csv",
+  module: require("../../assets/data/downloads/yearly_rankings.csv"),
+  mimeType: "text/csv",
+  buttonLabel: "Download yearly_rankings.csv",
+};
 /* eslint-enable @typescript-eslint/no-require-imports */
-const downloadOnly = [finalSegmentsKmz, ...cityCountFiles];
+const downloadOnly = [
+  finalSegmentsKmz,
+  ...cityCountFiles,
+  excelTool,
+  colabGuide,
+  yearlyRankingsCsv,
+];
 
 const mimeTypes: Record<string, string> = {
   csv: "text/csv",
@@ -92,6 +129,9 @@ const utis: Record<string, string> = {
   geojson: "public.json",
   kmz: "com.google.earth.kmz",
   pdf: "com.adobe.pdf",
+  xlsx: "org.openxmlformats.spreadsheetml.sheet",
+  xlsm: "org.openxmlformats.spreadsheetml.sheet.macroenabled",
+  docx: "org.openxmlformats.wordprocessingml.document",
 };
 const extension = (file: BundledFile) =>
   file.name.split(".").pop()!.toLowerCase();
@@ -102,6 +142,10 @@ export function suggestedApps(file: BundledFile) {
     case "csv":
     case "xlsx":
       return "Excel, Numbers or Google Sheets";
+    case "xlsm":
+      return "Excel (on a computer, to run its buttons)";
+    case "docx":
+      return "Word, Pages or Google Docs";
     case "geojson":
       return "a text editor (Notepad, TextEdit) or a map app (Google Earth, QGIS)";
     case "pdf":

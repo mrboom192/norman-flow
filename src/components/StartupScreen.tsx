@@ -11,11 +11,14 @@ export function StartupScreen({
   fontsReady,
   issues,
   onContinue,
+  skipHint = false,
 }: {
   progress: StartupProgress;
   fontsReady: boolean;
   issues: string[] | null;
   onContinue: () => void;
+  /** Data is ready: say a tap opens the app now. */
+  skipHint?: boolean;
 }) {
   const c = useTheme();
   const body = {
@@ -141,7 +144,9 @@ export function StartupScreen({
         <Text
           style={{ ...body, color: c.muted, fontSize: 12, textAlign: "center" }}
         >
-          Large datasets can take a moment. Keep the app open.
+          {skipHint
+            ? "Ready. Tap anywhere to continue."
+            : "Large datasets can take a moment. Keep the app open."}
         </Text>
       )}
     </ScrollView>

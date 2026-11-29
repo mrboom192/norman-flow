@@ -1,0 +1,66 @@
+import { useMemo } from "react";
+import { View } from "react-native";
+import { gapCounts } from "../../analysis/dataGaps";
+import { rankSegments } from "../../analysis/rankings";
+import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
+import { T } from "../../components/ui";
+import { cityRulesNote } from "../../config/aboutPages";
+import { crashCleaning } from "../../config/crashCleaning";
+import { recommendationDetails } from "../../config/insightPages";
+import { combine, useFlow } from "../../store/useFlow";
+import { fonts, useTheme } from "../../theme";
+
+/** Our four recommendations, each with what it's based on and what to do. */
+export default function Recommendations() {
+  const c = useTheme();
+  const files = useFlow((s) => s.files),
+    results = useFlow((s) => s.results);
+  const numbers = useMemo(() => {
+    const inputs = combine(files);
+    return {
+      overCapacity: results
+        ? rankSegments(results.segments).vc.filter((s) => s.vc! >= 1).length
+        : 0,
+      noCount: gapCounts(inputs.segments)["no-count"],
+      noLocation: crashCleaning.noUsableLocation,
+    };
+  }, [files, results]);
+
+  return (
+    <InfoPage
+      title="Recommendations"
+      intro="What our rankings suggest the City do next. Numbers are counted from the loaded data."
+    >
+      <Paragraph>{cityRulesNote}</Paragraph>
+      {recommendationDetails.map((r, i) => (
+        <InfoSection key={r.title} title={`${i + 1}. ${r.title}`}>
+          <View
+            style={{
+              gap: 12,
+              padding: 16,
+              borderRadius: 20,
+              backgroundColor: c.dataSurface,
+            }}
+          >
+            <Part label="Based on" text={r.basedOn(numbers)} />
+            <View style={{ height: 1, backgroundColor: c.divider }} />
+            <Part label="What to do" text={r.whatToDo} />
+          </View>
+        </InfoSection>
+      ))}
+    </InfoPage>
+  );
+}
+
+function Part({ label, text }: { label: string; text: string }) {
+  return (
+    <View style={{ gap: 3 }}>
+      <T muted size={11} style={{ fontFamily: fonts.bold, letterSpacing: 0.4 }}>
+        {label.toUpperCase()}
+      </T>
+      <T size={14} style={{ lineHeight: 21 }}>
+        {text}
+      </T>
+    </View>
+  );
+}

@@ -65,6 +65,7 @@ it("defaults to hotspots and rankings above the roads and can move a layer anywh
     "combined",
     "vc",
     "collisions",
+    "gaps",
     "segments",
     "wards",
   ]);
@@ -72,15 +73,16 @@ it("defaults to hotspots and rankings above the roads and can move a layer anywh
     "segments",
     "wards",
   ]);
-  expect(moveMapLayer(order, 0, 5)).toEqual([
+  expect(moveMapLayer(order, 0, 6)).toEqual([
     "combined",
     "vc",
     "collisions",
+    "gaps",
     "segments",
     "wards",
     "hotspots",
   ]);
-  expect(moveMapLayer(order, 5, -1)[0]).toBe("wards");
+  expect(moveMapLayer(order, 6, -1)[0]).toBe("wards");
   expect(moveMapLayer(order, 0, -1)).toBe(order);
   expect(order).toEqual(defaultMapLayerOrder);
 });
@@ -91,6 +93,7 @@ it("upgrades a saved three-layer order and drops unknown layers", () => {
     "combined",
     "vc",
     "collisions",
+    "gaps",
     "segments",
     "hotspots",
   ]);
@@ -99,6 +102,7 @@ it("upgrades a saved three-layer order and drops unknown layers", () => {
     "combined",
     "vc",
     "collisions",
+    "gaps",
     "segments",
     "wards",
   ]);

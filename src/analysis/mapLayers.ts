@@ -19,6 +19,11 @@ export const mapLayerInfo = {
     label: "Collisions",
     description: "Ranked roads by crash count.",
   },
+  gaps: {
+    label: "Data gaps",
+    description:
+      "Segments that can’t be ranked: no traffic count yet, or a collector road (City rule).",
+  },
   segments: {
     label: "Road segments",
     description: "Every study road, colored by length.",
@@ -43,6 +48,7 @@ export const defaultMapLayerOrder: readonly MapLayer[] = [
   "combined",
   "vc",
   "collisions",
+  "gaps",
   "segments",
   "wards",
 ];
@@ -52,6 +58,7 @@ export const defaultMapLayersVisible: Readonly<Record<MapLayer, boolean>> = {
   combined: false,
   vc: false,
   collisions: false,
+  gaps: false,
   segments: true,
   wards: true,
 };

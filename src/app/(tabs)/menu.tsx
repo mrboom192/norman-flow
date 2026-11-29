@@ -23,6 +23,11 @@ import {
   Undo2,
   Upload,
   Download,
+  TriangleAlert,
+  Lightbulb,
+  CalendarRange,
+  BookA,
+  Info,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -324,6 +329,42 @@ export default function Menu() {
                 title="Timeline & lessons learned"
                 subtitle="How the project went and what we learned"
                 onPress={() => router.push("/about/timeline")}
+              />
+              <MenuRow
+                icon={TriangleAlert}
+                title="Watch list"
+                subtitle="Segments at or near capacity (V/C 0.75 and up)"
+                onPress={() => router.push("/about/watch")}
+              />
+              <MenuRow
+                icon={CalendarRange}
+                title="Year by year"
+                subtitle="#1 segment each count year, and each year’s top 10"
+                onPress={() => router.push("/about/yearly")}
+              />
+              <MenuRow
+                icon={Lightbulb}
+                title="Recommendations"
+                subtitle="Our 4 recommendations: based on, and what to do"
+                onPress={() => router.push("/about/recommendations")}
+              />
+              <MenuRow
+                icon={BookA}
+                title="Glossary"
+                subtitle="V/C, capacity, LOS E and other terms in plain English"
+                onPress={() => router.push("/about/glossary")}
+              />
+              <MenuRow
+                icon={Download}
+                title="Downloads"
+                subtitle="City count files, our results and tools"
+                onPress={() => router.push("/about/downloads")}
+              />
+              <MenuRow
+                icon={Info}
+                title="About Norman Flow"
+                subtitle="Team, course, data dates and app version"
+                onPress={() => router.push("/about/team")}
               />
             </Section>
 

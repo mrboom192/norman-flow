@@ -74,6 +74,9 @@ export const colors = {
   // Rank badges for 1st, 2nd and 3rd. Dark ink text passes 4.5:1 on all three.
   medals: ["#F2C230", "#C9CED6", "#D08A4E"],
   medalBorders: ["#B8890F", "#8E96A3", "#9A5A26"],
+  // Data gaps layer: no traffic count (dashed) and collector roads (gray).
+  gapNoCount: "#C2410C",
+  gapCollector: "#8A8A8A",
   // V/C bar chart: under capacity (V/C below 1.0) and over capacity.
   vcUnder: "#3B5BA9",
   vcOver: "#AD5900",
@@ -165,6 +168,8 @@ export const colorblindColors = {
   // Rank badges 1–3: yellow, sky blue, orange, all with dark ink text.
   medals: [cb.yellow, cb.skyBlue, cb.orange],
   medalBorders: ["#8C8400", cb.blue, cb.vermillion],
+  gapNoCount: cb.vermillion,
+  gapCollector: cb.gray,
   vcUnder: cb.blue,
   vcOver: cb.vermillion,
   splitColors: [cb.blue, cb.orange],
