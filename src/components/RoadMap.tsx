@@ -33,7 +33,7 @@ import Svg, {
   G,
   Text as SvgText,
 } from "react-native-svg";
-import { segmentLengthColor, useTheme } from "../theme";
+import { fonts, segmentLengthColor, useTheme } from "../theme";
 import { useFlow } from "../store/useFlow";
 import {
   type BasemapView,
@@ -420,6 +420,8 @@ export function RoadMap({
     rankStyles,
     badgeKind,
     badges,
+    overCapacity,
+    wardLabels,
   } = useRoadMapData({
     segments,
     preview,
@@ -712,6 +714,67 @@ export function RoadMap({
               pointerEvents="none"
             />
           ))}
+        {/* Ward names, so wards never have to be matched by color. */}
+        {wardLabels.map((w) => {
+          const [x, y] = project(w.point).split(",").map(Number);
+          const faded = wardScope !== undefined && w.id !== wardScope;
+          return (
+            <G
+              key={`ward-label-${w.id}`}
+              pointerEvents="none"
+              opacity={layerStyle("wards").opacity * (faded ? 0.5 : 1)}
+            >
+              {[true, false].map((halo) => (
+                <SvgText
+                  key={String(halo)}
+                  x={x}
+                  y={y}
+                  textAnchor="middle"
+                  fontSize={11}
+                  fontFamily={fonts.bold}
+                  fill={c.ink}
+                  stroke={halo ? c.surface : undefined}
+                  strokeWidth={halo ? 3 : undefined}
+                  strokeLinejoin="round"
+                >
+                  {`Ward ${w.id}`}
+                </SvgText>
+              ))}
+            </G>
+          );
+        })}
+        {/* Over capacity is labeled in words, not only outlined. */}
+        {overCapacity.map((m) => {
+          const [x, y] = project(m.point).split(",").map(Number);
+          return (
+            <G
+              key={`over-${m.id}`}
+              onClick={() => select(m.id)}
+              accessibilityLabel={`Over capacity, V/C ${m.vc.toFixed(2)}`}
+            >
+              <Rect
+                x={x - 44}
+                y={y - 30}
+                width={88}
+                height={16}
+                rx={8}
+                fill={c.ink}
+                stroke={c.surface}
+                strokeWidth={1}
+              />
+              <SvgText
+                x={x}
+                y={y - 18.5}
+                textAnchor="middle"
+                fill={c.surface}
+                fontSize={9.5}
+                fontFamily={fonts.bold}
+              >
+                ⚠ Over capacity
+              </SvgText>
+            </G>
+          );
+        })}
         {[
           ...(crashHeat
             ? markers.map((m) => ({ ...m, fill: c.crashMarker, kind: "crash" }))
@@ -726,7 +789,7 @@ export function RoadMap({
               accessibilityLabel={
                 marker.kind === "crash"
                   ? `Citywide crash rank ${marker.rank}`
-                  : `Ward ${scopeWard} ${rankKindLabel[badgeKind ?? "combined"]} rank ${marker.rank}`
+                  : `${scopeWard === undefined ? "Citywide" : `Ward ${scopeWard}`} ${rankKindLabel[badgeKind ?? "combined"]} rank ${marker.rank}`
               }
             >
               <Circle cx={cx} cy={cy} r={22} fill="transparent" />
@@ -745,7 +808,7 @@ export function RoadMap({
                 textAnchor="middle"
                 fill={c.white}
                 fontSize={10}
-                fontWeight="bold"
+                fontFamily={fonts.bold}
               >
                 {marker.rank}
               </SvgText>

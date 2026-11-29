@@ -22,11 +22,13 @@ import {
   Trash2,
   Undo2,
   Upload,
+  Download,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import { useDesktopLayout } from "../../components/desktopLayout";
 import { OfficialNote, ourResultsTitle } from "../../components/OfficialNote";
+import { openInstall, useInstallAvailable } from "../../components/Install";
 import { CapacityPresets } from "../../components/CapacityPresets";
 import {
   ResetAliasesButton,
@@ -55,6 +57,7 @@ type MenuSheet = "" | "files" | "analysis" | "remove" | "undo" | "capacity";
 
 export default function Menu() {
   const desktop = useDesktopLayout();
+  const installAvailable = useInstallAvailable();
   const c = useTheme(),
     state = useFlow(),
     [distance, setDistance] = useState(String(state.settings.matchDistance)),
@@ -214,7 +217,7 @@ export default function Menu() {
                 <MenuRow
                   icon={Eye}
                   title="Colorblind-friendly colors"
-                  subtitle="Map and chart colors use orange and blue"
+                  subtitle="Uses colors that people with red-green color blindness can tell apart."
                   trailing={
                     <Toggle
                       accessibilityLabel="Colorblind-friendly colors"
@@ -325,6 +328,14 @@ export default function Menu() {
             </Section>
 
             <Section title="Help" desktop={desktop} icon={CirclePlay}>
+              {installAvailable && (
+                <MenuRow
+                  icon={Download}
+                  title="Install app"
+                  subtitle="Add Norman Flow to your home screen or desktop"
+                  onPress={openInstall}
+                />
+              )}
               <MenuRow
                 icon={Clapperboard}
                 title="Reusable tools videos"

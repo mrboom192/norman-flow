@@ -602,7 +602,14 @@ export default function SearchScreen() {
             </Pressable>
           </Row>
           <Row style={{ gap: 10, alignItems: "stretch" }}>
-            <Metric value={format(selected.vc, 2)} label="V/C ratio" />
+            <Metric
+              value={format(selected.vc, 2)}
+              label={
+                (selected.vc ?? 0) >= 1
+                  ? "V/C ratio · ⚠ Over capacity"
+                  : "V/C ratio"
+              }
+            />
             <Metric value={format(selected.maxVolume)} label="Max traffic" />
             <Metric value={format(selected.collisions)} label="Collisions" />
           </Row>

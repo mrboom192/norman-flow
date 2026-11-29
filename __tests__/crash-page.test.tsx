@@ -60,8 +60,11 @@ beforeAll(async () => {
 
 it("separates the police overview, charts and factor reference into tabs", async () => {
   await render(<CrashData />);
-  expect(screen.getByText("7,108")).toBeTruthy();
-  expect(screen.getByText("10,873")).toBeTruthy();
+  expect(screen.getAllByText("7,108")).toHaveLength(2);
+  expect(screen.getAllByText("10,873")).toHaveLength(2);
+  expect(
+    screen.getByLabelText("At an intersection: 7,108, Along the road: 10,873"),
+  ).toBeTruthy();
   expect(screen.getByText("Total")).toBeTruthy();
   expect(screen.queryByText("Unknown")).toBeNull();
 

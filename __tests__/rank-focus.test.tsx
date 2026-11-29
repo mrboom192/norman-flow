@@ -73,13 +73,13 @@ it("a highlighted row starts expanded and outlined; a normal row starts collapse
   await render(<SegmentRow segment={segment} highlighted />);
   expect(screen.getByText("Show on map")).toBeTruthy();
   const outlined = StyleSheet.flatten(
-    screen.getByLabelText("Selected on the map").props.style,
+    screen.getByLabelText("Selected segment").props.style,
   );
   expect(outlined.borderWidth).toBe(2);
 
   await screen.rerender(<SegmentRow key="plain" segment={segment} />);
   expect(screen.queryByText("Show on map")).toBeNull();
-  expect(screen.queryByLabelText("Selected on the map")).toBeNull();
+  expect(screen.queryByLabelText("Selected segment")).toBeNull();
 });
 
 it("sorts ranking metrics in both directions for a ward and citywide", async () => {

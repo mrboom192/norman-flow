@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEffect } from "react";
 import { useTheme } from "../../theme";
 import { DesktopNav } from "../../components/DesktopNav";
+import { InstallBanner } from "../../components/Install";
 import { useDesktopLayout } from "../../components/desktopLayout";
 import { T } from "../../components/ui";
 import { useFlow } from "../../store/useFlow";
@@ -99,6 +100,7 @@ export default function TabLayout() {
           <Tabs.Screen key={item.name} name={item.name} />
         ))}
       </Tabs>
+      <InstallBanner />
     </View>
   );
 }

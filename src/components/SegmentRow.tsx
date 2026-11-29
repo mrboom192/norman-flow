@@ -59,7 +59,7 @@ export function SegmentRow({
   /** Ranks shared by two or more segments in each list of the current scope. */
   ties?: Record<RankKind, Set<number>>;
   divider?: boolean;
-  /** Opened from the map's "See its rank": outlined and expanded. */
+  /** Opened from the map's "See its rank" or the V/C chart: outlined and expanded. */
   highlighted?: boolean;
   desktop?: boolean;
 }) {
@@ -78,6 +78,8 @@ export function SegmentRow({
     tied(k, r) ? `#${r} (tie)` : format(r);
   const isTie = tied(kind, rank);
   const road = displayRoad(s.road);
+  // Over capacity is always said in words, never shown by color alone.
+  const over = (s.vc ?? 0) >= 1;
   const ends =
     s.from && s.to ? `${displayRoad(s.from)} → ${displayRoad(s.to)}` : "";
   // Combined: show how the score was made, e.g. "V/C #2 + crashes #3".
@@ -110,7 +112,7 @@ export function SegmentRow({
     : `${value} ${unit}`;
   return (
     <View
-      accessibilityLabel={highlighted ? "Selected on the map" : undefined}
+      accessibilityLabel={highlighted ? "Selected segment" : undefined}
       style={{
         borderTopWidth: divider ? 1 : 0,
         borderColor: c.divider,
@@ -130,7 +132,7 @@ export function SegmentRow({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Rank ${format(rank)}${isTie ? ", tied" : ""}: ${road}, segment ${s.index}. ${metricSummary}${breakdown ? ` (${breakdown})` : ""}. ${expanded ? "Collapse" : "Expand"} details`}
+        accessibilityLabel={`Rank ${format(rank)}${isTie ? ", tied" : ""}: ${road}, segment ${s.index}. ${metricSummary}${breakdown ? ` (${breakdown})` : ""}${over ? ". Over capacity" : ""}. ${expanded ? "Collapse" : "Expand"} details`}
         accessibilityState={{ expanded }}
         onPress={() => setExpanded(!expanded)}
         style={({ pressed }) => ({
@@ -187,6 +189,11 @@ export function SegmentRow({
             {ends || `Segment ${s.index} of ${s.of}`} · {s.lengthMi.toFixed(2)}{" "}
             mi
           </T>
+          {over && (
+            <T size={11} style={{ fontFamily: fonts.bold, color: c.ink }}>
+              ⚠ Over capacity
+            </T>
+          )}
         </View>
         {desktop ? (
           desktopValues.map((metric, i) => (

@@ -2,11 +2,13 @@ import { useMemo } from "react";
 import { topSegmentMarkers, visibleCrashPoints } from "../analysis/crashMap";
 import { isRankLayer, type MapLayer } from "../analysis/mapLayers";
 import {
+  overCapacityMarkers,
   rankBadges,
   rankedRows,
   segmentStyle,
   type SegmentStyle,
   valueRange,
+  wardLabelPoint,
 } from "../analysis/mapViews";
 import type { RankKind, SegmentResult } from "../analysis/types";
 import { useFlow, visibleGeometry } from "../store/useFlow";
@@ -98,11 +100,36 @@ export function useRoadMapData({
       >,
     [ranked],
   );
-  // Numbered badges follow the frontmost ranking layer in a ward focus.
+  // Numbered badges on the top 5 of the frontmost ranking layer (citywide or
+  // in the focused ward), so rank never depends on color alone.
   const front = ranked[0];
-  const badges = useMemo(
-    () => (front && scopeWard !== undefined ? rankBadges(front.rows) : []),
-    [front, scopeWard],
+  const badges = useMemo(() => (front ? rankBadges(front.rows) : []), [front]);
+  // Over-capacity roads get a text label as well as an outline.
+  const vcRows = ranked.find((r) => r.kind === "vc")?.rows;
+  const overCapacity = useMemo(
+    () => (vcRows ? overCapacityMarkers(vcRows) : []),
+    [vcRows],
+  );
+  // Ward names printed on the map, so nobody has to match colors.
+  const wardLabels = useMemo(
+    () =>
+      preview || !shown.includes("wards")
+        ? []
+        : [
+            // One label per ward, on its largest part.
+            ...data.wards
+              .reduce((largest, w) => {
+                const best = largest.get(w.id);
+                if (!best || w.rings[0].length > best.rings[0].length)
+                  largest.set(w.id, w);
+                return largest;
+              }, new Map<number, (typeof data)["wards"][number]>())
+              .values(),
+          ].flatMap((w) => {
+            const point = wardLabelPoint(w);
+            return point ? [{ id: w.id, point }] : [];
+          }),
+    [preview, shown, data.wards],
   );
   return {
     c,
@@ -115,5 +142,7 @@ export function useRoadMapData({
     rankStyles,
     badgeKind: front?.kind,
     badges,
+    overCapacity,
+    wardLabels,
   };
 }

@@ -18,6 +18,7 @@ import {
 import { RankKind } from "../../analysis/types";
 import { DatasetBanner } from "../../components/DatasetBanner";
 import { SegmentColumns, SegmentRow } from "../../components/SegmentRow";
+import { VcChart } from "../../components/VcChart";
 import { useDesktopLayout } from "../../components/desktopLayout";
 import { Sheet } from "../../components/Sheet";
 import { useTourTarget } from "../../components/tourTargets";
@@ -173,6 +174,18 @@ export default function Rankings() {
     () => tiedRanks(allWards ? citywide : result?.wards[ward]),
     [allWards, citywide, result, ward],
   );
+  // A bar in the V/C chart opens its row: clear the search, load enough rows
+  // for it, then highlight, expand and scroll to it (as "See its rank" does).
+  const scopeLists = allWards ? citywide : result?.wards[ward];
+  function showSegment(id: string) {
+    setQuery("");
+    setNotice("");
+    const all = sortRankingRows(scopeLists?.[kind] ?? [], kind, sort, order);
+    const index = all.findIndex((s) => s.id === id);
+    if (index < 0) return;
+    setLimit((n) => Math.max(n, Math.ceil((index + 1) / 20) * 20));
+    setHighlight({ id, key: Date.now() });
+  }
   // A new highlight remounts its row so it opens expanded.
   const rowKey = (id: string) =>
     highlight?.id === id ? `${id}:${highlight.key}` : id;
@@ -360,6 +373,16 @@ export default function Rankings() {
             />
           </View>
         </View>
+
+        {kind === "vc" && (
+          <View style={{ paddingHorizontal: 20 }}>
+            <VcChart
+              rows={scopeLists?.vc ?? []}
+              ties={ties.vc}
+              onSelect={showSegment}
+            />
+          </View>
+        )}
 
         <View
           {...firstTarget}

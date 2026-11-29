@@ -29,6 +29,7 @@ import { colors, fonts, useTheme } from "../../theme";
 
 export default function Home() {
   const desktop = useDesktopLayout();
+  const c = useTheme();
   const state = useFlow(),
     data = useMemo(() => combine(state.files), [state.files]);
   const dataset = useDatasetLabel();
@@ -70,7 +71,7 @@ export default function Home() {
               icon={tileIcons[page.id] ?? Route}
               value={stats[page.tile.stat] ?? "N/A"}
               label={page.tile.label}
-              backgroundColor={tileColors[page.id] ?? colors.dataSurface}
+              backgroundColor={c.tileColors[page.id] ?? c.dataSurface}
               onPress={() =>
                 router.push({
                   pathname: "/data/[topic]",
@@ -294,8 +295,7 @@ function ActionRow({
   );
 }
 
-// Home tile icons and colors per data page (the four original tile colors,
-// plus two for lane counts and capacity).
+// Home tile icons per data page (colors are theme tokens).
 const tileIcons: Record<string, LucideIcon> = {
   segments: Route,
   wards: Map,
@@ -303,12 +303,4 @@ const tileIcons: Record<string, LucideIcon> = {
   traffic: TrafficCone,
   collisions: TriangleAlert,
   capacity: Gauge,
-};
-const tileColors: Record<string, string> = {
-  segments: "#dd5f5f",
-  wards: "#F5AF5B",
-  lanes: "#8EC5E8",
-  traffic: "#f1e17b",
-  collisions: "#64d87d",
-  capacity: "#C9A7EB",
 };

@@ -3,17 +3,20 @@
   "name": "Norman Flow",
   "short_name": "Norman Flow",
   "description": "See which Norman road segments rank highest for traffic load and collisions, ward by ward.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#FFF5F8",
-  "theme_color": "#FFF5F8",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "categories": ["government", "utilities", "productivity"],
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+  ],
+  "prefer_related_applications": false
 }

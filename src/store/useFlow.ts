@@ -113,7 +113,7 @@ type State = {
   welcomeSeen: boolean;
   ward: number;
   dark: boolean;
-  /** Colorblind-friendly map and chart colors (orange and blue). */
+  /** Colorblind-friendly colors (Okabe-Ito palette) across the app. Saved. */
   colorblindMode: boolean;
   primary: string;
   files: DatasetFile[];
@@ -148,6 +148,10 @@ type State = {
    * highlights this segment in this ward. `key` changes on every request.
    */
   rankFocus: { id: string; ward: number; key: number } | null;
+  /** Install banner snoozes (web only): when last dismissed and how often. */
+  installBanner: { dismissedAt?: string; dismissals: number };
+  /** The install instructions sheet is open. Not saved. */
+  installOpen: boolean;
   set: (value: Partial<State>) => void;
   commit: (files: DatasetFile[]) => void;
   rerun: (settings: Settings) => void;
@@ -185,6 +189,7 @@ type SavedState = Pick<
   | "mapLayerStyles"
   | "basemap"
   | "basemapLabels"
+  | "installBanner"
 >;
 export const flowStorage = createFlowStorage<SavedState>(Storage, (error) => {
   useFlow.setState({
@@ -219,6 +224,8 @@ export const useFlow = create<State>()(
       basemapLabels: true,
       tour: null,
       rankFocus: null,
+      installBanner: { dismissals: 0 },
+      installOpen: false,
       set,
       commit: (files) => {
         const state = get();
@@ -410,6 +417,7 @@ export const useFlow = create<State>()(
         mapLayerStyles: s.mapLayerStyles,
         basemap: s.basemap,
         basemapLabels: s.basemapLabels,
+        installBanner: s.installBanner,
       }),
       onRehydrateStorage: () => (_state, error) => {
         useFlow.setState({

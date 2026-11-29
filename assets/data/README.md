@@ -15,9 +15,9 @@ and only checks it: keys must join, every `vc` must equal `volume ÷ capacity`
 
 Don't edit the base data. To update the rankings, run the Excel tool (or Colab)
 with the new traffic and crash data, then use **Add new data & re-rank** to
-import the results file it creates. **Restore official 2026 results** brings the
+import the results file it creates. **Restore our 2026 results** brings the
 bundled files back. Recalculating from raw spreadsheets is only available under
-**Advanced (unofficial)**, because its rules differ from the official tool.
+**Advanced (calculate in app)**, because its rules differ from our Excel tool.
 
 On upgrade to the corrected export, the app clears the previous saved analysis
 and its undo history. Previously imported standalone FY traffic files remain

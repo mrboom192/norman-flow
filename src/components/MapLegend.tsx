@@ -65,6 +65,15 @@ export function MapLegend({
               ))}
             </View>
           )}
+          {(layer === "combined" ||
+            layer === "vc" ||
+            layer === "collisions") && (
+            <T muted size={11}>
+              {layer === "combined"
+                ? "Thicker line = higher priority. Top 5 show their rank number."
+                : "Thicker line = higher value. Top 5 show their rank number."}
+            </T>
+          )}
           {(layer === "vc" || layer === "collisions") && (
             <Scale
               colors={layer === "vc" ? c.vcScale : c.collisionScale}
@@ -82,7 +91,11 @@ export function MapLegend({
                     : format(ranges[layer].max)
                   : "N/A"
               }
-              note={layer === "vc" ? "Outlined: over capacity" : undefined}
+              note={
+                layer === "vc"
+                  ? "⚠ Over capacity: outlined and labeled (V/C 1.0+)"
+                  : undefined
+              }
             />
           )}
           {layer === "hotspots" && (
@@ -111,30 +124,32 @@ function Scale({
   note?: string;
 }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <T muted size={11}>
-        {min}
-      </T>
-      <View
-        style={{
-          flex: 1,
-          maxWidth: 140,
-          flexDirection: "row",
-          height: 8,
-          borderRadius: 4,
-          overflow: "hidden",
-        }}
-      >
-        {colors.map((color) => (
-          <View key={color} style={{ flex: 1, backgroundColor: color }} />
-        ))}
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <T muted size={11}>
+          {min}
+        </T>
+        <View
+          style={{
+            flex: 1,
+            maxWidth: 140,
+            flexDirection: "row",
+            height: 8,
+            borderRadius: 4,
+            overflow: "hidden",
+          }}
+        >
+          {colors.map((color) => (
+            <View key={color} style={{ flex: 1, backgroundColor: color }} />
+          ))}
+        </View>
+        <T muted size={11}>
+          {max}
+        </T>
       </View>
-      <T muted size={11}>
-        {max}
-      </T>
       {note && (
-        <T muted size={11} numberOfLines={1} style={{ flexShrink: 1 }}>
-          · {note}
+        <T muted size={11}>
+          {note}
         </T>
       )}
     </View>
@@ -170,28 +185,43 @@ function Swatch({
 function WardSwatches({ focus }: { focus?: number }) {
   const c = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <View style={{ flexDirection: "row", gap: 2 }}>
-        {c.wardFills.map((fill, index) => (
-          <View
-            key={fill}
-            style={{
-              width: 6,
-              height: 12,
-              backgroundColor: fill,
-              borderWidth: 0.5,
-              borderColor: c.wardStrokes[index],
-              borderRadius: 2,
-              opacity:
-                focus === undefined || focus === index + 1
-                  ? c.wardFillOpacity
-                  : c.wardFillOpacity * 0.3,
-            }}
-          />
-        ))}
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+        {c.wardFills.map((fill, index) => {
+          const faded = focus !== undefined && focus !== index + 1;
+          return (
+            <View
+              key={index}
+              accessible
+              accessibilityLabel={`Ward ${index + 1}`}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 3,
+                opacity: faded ? 0.4 : 1,
+              }}
+            >
+              <View
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: 2,
+                  borderWidth: 1.5,
+                  borderColor: c.wardStrokes[index],
+                  backgroundColor: fill,
+                }}
+              />
+              <T muted size={11}>
+                {index + 1}
+              </T>
+            </View>
+          );
+        })}
       </View>
       <T muted size={11}>
-        {focus === undefined ? "Wards 1–8" : `Ward ${focus} in focus`}
+        {focus === undefined
+          ? "Wards 1–8, named on the map"
+          : `Ward ${focus} in focus`}
       </T>
     </View>
   );

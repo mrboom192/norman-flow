@@ -11,6 +11,7 @@ import { useFlow } from "../src/store/useFlow";
 import {
   colorblindColors,
   colors,
+  okabeIto,
   segmentLengthColor,
   useTheme,
 } from "../src/theme";
@@ -55,19 +56,66 @@ it("colorblind mode switches map and chart colors and back", async () => {
   );
 });
 
-it("colorblind scales keep the light-to-dark order of the default palette", () => {
-  for (const scale of [
-    colorblindColors.vcScale,
-    colorblindColors.collisionScale,
-    colorblindColors.crashHeatColors,
-  ]) {
-    const l = scale.map(luminance);
-    for (let i = 1; i < l.length; i++) expect(l[i]).toBeLessThan(l[i - 1]);
-  }
-  // Combined tiers run dark (best) to light.
+it("colorblind palette follows the brief", () => {
+  const cb = okabeIto;
+  const palette = new Set<string>(Object.values(cb));
+  // Low/high split: blue for low (under capacity), orange/vermillion for high.
+  expect(colorblindColors.vcScale.slice(0, 2)).toEqual([cb.blue, cb.skyBlue]);
+  expect(colorblindColors.vcScale.slice(-2)).toEqual([
+    cb.orange,
+    cb.vermillion,
+  ]);
+  // Rankings: one blue scale, light sky blue to dark blue.
+  const l = colorblindColors.collisionScale.map(luminance);
+  for (let i = 1; i < l.length; i++) expect(l[i]).toBeLessThan(l[i - 1]);
   const tiers = colorblindColors.combinedTiers.map(luminance);
   for (let i = 1; i < tiers.length; i++)
     expect(tiers[i]).toBeGreaterThan(tiers[i - 1]);
+  const heat = colorblindColors.crashHeatColors.map(luminance);
+  for (let i = 1; i < heat.length; i++)
+    expect(heat[i]).toBeLessThan(heat[i - 1]);
+  // Eight wards, eight distinct palette colors.
+  expect(new Set(colorblindColors.wardFills).size).toBe(8);
+  for (const color of [
+    ...colorblindColors.wardFills,
+    ...colorblindColors.medals,
+    ...colorblindColors.splitColors,
+    ...Object.values(colorblindColors.tileColors),
+    colorblindColors.crashMarker,
+    colorblindColors.segmentShort,
+    colorblindColors.segmentOneMile,
+    colorblindColors.segmentLong,
+  ])
+    expect(palette.has(color)).toBe(true);
+});
+
+it("text on colorblind fills passes 4.5:1", () => {
+  const ratio = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  for (const medal of colorblindColors.medals)
+    expect(ratio(medal, colors.ink)).toBeGreaterThanOrEqual(4.5);
+  for (const tile of Object.values(colorblindColors.tileColors))
+    expect(ratio(tile, colors.dataInk)).toBeGreaterThanOrEqual(4.5);
+  colorblindColors.splitColors.forEach((fill, i) =>
+    expect(
+      ratio(fill, colorblindColors.onSplitColors[i]),
+    ).toBeGreaterThanOrEqual(4.5),
+  );
+  colors.splitColors.forEach((fill, i) =>
+    expect(ratio(fill, colors.onSplitColors[i])).toBeGreaterThanOrEqual(4.5),
+  );
+  expect(
+    ratio(colorblindColors.crashMarker, colors.white),
+  ).toBeGreaterThanOrEqual(4.5);
+});
+
+it("colorblind mode works with dark mode and is saved", () => {
+  useFlow.setState({ colorblindMode: true, dark: true });
+  const saved = useFlow.persist.getOptions().partialize!(useFlow.getState());
+  expect(saved).toMatchObject({ colorblindMode: true, dark: true });
+  useFlow.setState({ colorblindMode: false, dark: false });
 });
 
 it("app source has no em dashes", () => {

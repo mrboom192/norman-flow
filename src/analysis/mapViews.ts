@@ -1,5 +1,11 @@
 // Live map views of the loaded results (no static images), so every import
 // recolors the map. Pure TypeScript: no React Native imports.
+import {
+  booleanPointInPolygon,
+  centerOfMass,
+  pointOnFeature,
+  polygon,
+} from "@turf/turf";
 import { segmentMidpoint } from "./crashMap";
 import { heatColor, type HeatRange } from "./heatmap";
 import { rankSegments } from "./rankings";
@@ -73,6 +79,8 @@ export function segmentStyle(
     vcScale: readonly string[];
     collisionScale: readonly string[];
     combinedTiers: readonly string[];
+    /** Use the V/C stops as-is instead of blending (blue to orange blends turn muddy). */
+    vcStepped?: boolean;
   },
 ): SegmentStyle {
   if (metric === "combined") {
@@ -84,8 +92,20 @@ export function segmentStyle(
     range && range.max > range.min
       ? (row.value - range.min) / (range.max - range.min)
       : 0.5;
+  const stepped = metric === "vc" && palette.vcStepped;
   return {
-    color: heatColor(row.value, range, scale, scale[0]),
+    color: stepped
+      ? scale[
+          Math.min(
+            scale.length - 1,
+            Math.floor(
+              (range && range.max > range.min
+                ? (row.value - range.min) / (range.max - range.min)
+                : 0.5) * scale.length,
+            ),
+          )
+        ]
+      : heatColor(row.value, range, scale, scale[0]),
     tier: fraction >= 0.75 ? 0 : fraction >= 0.5 ? 1 : fraction >= 0.25 ? 2 : 3,
     overCapacity: metric === "vc" && row.value >= 1,
   };
@@ -127,4 +147,30 @@ export function wardBounds(
     [Math.min(...lats), Math.min(...lons)],
     [Math.max(...lats), Math.max(...lons)],
   ];
+}
+
+/**
+ * Where to print a ward's name on the map: its center of mass, or a point
+ * inside the ward when the center falls outside an irregular shape.
+ */
+export function wardLabelPoint(ward: {
+  rings: Coordinate[][];
+}): Coordinate | undefined {
+  const outer = ward.rings[0];
+  if (!outer || outer.length < 3) return undefined;
+  const ring = outer.map(([lat, lon]) => [lon, lat]);
+  if (ring[0][0] !== ring.at(-1)![0] || ring[0][1] !== ring.at(-1)![1])
+    ring.push(ring[0]);
+  const shape = polygon([ring]);
+  let [lon, lat] = centerOfMass(shape).geometry.coordinates;
+  if (!booleanPointInPolygon([lon, lat], shape))
+    [lon, lat] = pointOnFeature(shape).geometry.coordinates;
+  return [lat, lon];
+}
+
+/** Midpoints of over-capacity segments (V/C ≥ 1.0), for an "Over capacity" label. */
+export function overCapacityMarkers(rows: RankedRow[]) {
+  return rows
+    .filter((r) => (r.vc ?? 0) >= 1)
+    .map((r) => ({ id: r.id, point: segmentMidpoint(r), vc: r.vc! }));
 }

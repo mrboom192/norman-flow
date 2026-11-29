@@ -156,6 +156,51 @@ export default function CrashData() {
   );
 }
 
+/** One bar split in two, with each part's label and count written on it. */
+function SplitBar({ parts }: { parts: { label: string; value: number }[] }) {
+  const c = useTheme();
+  const total = parts.reduce((sum, p) => sum + p.value, 0);
+  return (
+    <View
+      accessible
+      accessibilityLabel={parts
+        .map((p) => `${p.label}: ${n(p.value)}`)
+        .join(", ")}
+      style={{
+        flexDirection: "row",
+        minHeight: 44,
+        borderRadius: 12,
+        overflow: "hidden",
+        gap: 2,
+      }}
+    >
+      {parts.map((p, i) => (
+        <View
+          key={p.label}
+          style={{
+            flex: total ? p.value / total : 1,
+            backgroundColor: c.splitColors[i],
+            paddingHorizontal: 8,
+            paddingVertical: 4,
+            justifyContent: "center",
+          }}
+        >
+          <T
+            size={12}
+            numberOfLines={1}
+            style={{ color: c.onSplitColors[i], fontFamily: fonts.bold }}
+          >
+            {n(p.value)}
+          </T>
+          <T size={11} numberOfLines={1} style={{ color: c.onSplitColors[i] }}>
+            {p.label}
+          </T>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function CrashOverview({ stats }: { stats: CrashStats }) {
   const { location } = stats;
   const documented =
@@ -211,20 +256,28 @@ function CrashOverview({ stats }: { stats: CrashStats }) {
         }
       >
         {location ? (
-          <NumberList
-            rows={[
-              {
-                label: "At an intersection",
-                value: n(location.atIntersection),
-              },
-              {
-                label:
-                  "Along the road (reported as a distance from an intersection)",
-                value: n(location.alongRoad),
-              },
-              { label: "Total", value: n(location.total), strong: true },
-            ]}
-          />
+          <>
+            <SplitBar
+              parts={[
+                { label: "At an intersection", value: location.atIntersection },
+                { label: "Along the road", value: location.alongRoad },
+              ]}
+            />
+            <NumberList
+              rows={[
+                {
+                  label: "At an intersection",
+                  value: n(location.atIntersection),
+                },
+                {
+                  label:
+                    "Along the road (reported as a distance from an intersection)",
+                  value: n(location.alongRoad),
+                },
+                { label: "Total", value: n(location.total), strong: true },
+              ]}
+            />
+          </>
         ) : (
           <Paragraph>
             The police-reported split is available for the bundled 2026 crash

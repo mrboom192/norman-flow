@@ -58,6 +58,8 @@ export function RoadMap({
     rankStyles,
     badgeKind,
     badges,
+    overCapacity,
+    wardLabels,
   } = useRoadMapData({
     segments,
     preview,
@@ -411,6 +413,58 @@ export function RoadMap({
             </View>
           </Marker>
         ))}
+        {/* Ward names, so wards never have to be matched by color. */}
+        {wardLabels.map((w) => (
+          <Marker
+            key={`ward-label-${w.id}`}
+            coordinate={{ latitude: w.point[0], longitude: w.point[1] }}
+            anchor={{ x: 0.5, y: 0.5 }}
+            tracksViewChanges={false}
+            tappable={false}
+            zIndex={4}
+            opacity={wardScope !== undefined && w.id !== wardScope ? 0.5 : 1}
+          >
+            <View
+              style={{
+                paddingHorizontal: 6,
+                paddingVertical: 2,
+                borderRadius: 8,
+                backgroundColor: withAlpha(c.surface, 0.85),
+              }}
+            >
+              <T size={11} style={{ color: c.ink, fontWeight: "700" }}>
+                Ward {w.id}
+              </T>
+            </View>
+          </Marker>
+        ))}
+        {/* Over capacity is labeled in words, not only outlined. */}
+        {overCapacity.map((m) => (
+          <Marker
+            key={`over-${m.id}`}
+            coordinate={{ latitude: m.point[0], longitude: m.point[1] }}
+            anchor={{ x: 0.5, y: 1.4 }}
+            title={`Over capacity, V/C ${m.vc.toFixed(2)}`}
+            tracksViewChanges={false}
+            zIndex={9}
+            onPress={() => select(m.id)}
+          >
+            <View
+              style={{
+                paddingHorizontal: 8,
+                paddingVertical: 3,
+                borderRadius: 10,
+                backgroundColor: c.ink,
+                borderWidth: 1,
+                borderColor: c.surface,
+              }}
+            >
+              <T size={11} style={{ color: c.surface, fontWeight: "700" }}>
+                ⚠ Over capacity
+              </T>
+            </View>
+          </Marker>
+        ))}
         {[
           ...(crashHeat
             ? markers.map((m) => ({
@@ -423,7 +477,7 @@ export function RoadMap({
             ...b,
             road: roads.find((s) => s.id === b.id)?.road ?? "",
             fill: c.ink,
-            title: `Ward ${scopeWard} ${badgeKind === "vc" ? "V/C" : badgeKind === "collisions" ? "collision" : "combined"} rank ${b.rank}`,
+            title: `${scopeWard === undefined ? "Citywide" : `Ward ${scopeWard}`} ${badgeKind === "vc" ? "V/C" : badgeKind === "collisions" ? "collision" : "combined"} rank ${b.rank}`,
           })),
         ].map((marker) => (
           <Marker

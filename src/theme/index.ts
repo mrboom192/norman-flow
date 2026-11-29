@@ -74,6 +74,21 @@ export const colors = {
   // Rank badges for 1st, 2nd and 3rd. Dark ink text passes 4.5:1 on all three.
   medals: ["#F2C230", "#C9CED6", "#D08A4E"],
   medalBorders: ["#B8890F", "#8E96A3", "#9A5A26"],
+  // V/C bar chart: under capacity (V/C below 1.0) and over capacity.
+  vcUnder: "#3B5BA9",
+  vcOver: "#AD5900",
+  // Two-part bars (at an intersection / along the road) and their text colors.
+  splitColors: ["#3B5BA9", "#AD5900"],
+  onSplitColors: ["#FFFFFF", "#FFFFFF"],
+  // Home data tiles, one per data page (dark ink text on each).
+  tileColors: {
+    segments: "#dd5f5f",
+    wards: "#F5AF5B",
+    lanes: "#8EC5E8",
+    traffic: "#f1e17b",
+    collisions: "#64d87d",
+    capacity: "#C9A7EB",
+  } as Record<string, string>,
   // Lift for controls floating over the map.
   floatShadow: "0px 6px 20px rgba(23, 23, 23, 0.14)",
 };
@@ -85,20 +100,84 @@ export const fonts = {
 };
 export const shape = { card: 22, pill: 999, padding: 20, gap: 18 };
 /**
- * Colorblind-friendly map and chart colors (Okabe-Ito and ColorBrewer, built on
- * orange and blue so nothing relies on red versus green). Each scale keeps the
- * same light-to-dark order as the default palette.
+ * The colorblind-safe palette (Okabe-Ito). Every color the colorblind setting
+ * uses comes from these eight.
+ */
+export const okabeIto = {
+  blue: "#0072B2",
+  orange: "#E69F00",
+  skyBlue: "#56B4E9",
+  vermillion: "#D55E00",
+  yellow: "#F0E442",
+  bluishGreen: "#009E73",
+  reddishPurple: "#CC79A7",
+  gray: "#999999",
+} as const;
+const cb = okabeIto;
+/**
+ * Colorblind-friendly map and chart colors, built only from `okabeIto`, so
+ * nothing relies on red versus green:
+ * - low/high splits (V/C, crash density): blue for low or under capacity,
+ *   orange and vermillion for high or over capacity;
+ * - rankings (collisions, combined tiers): one blue scale, light sky blue
+ *   (low priority) to dark blue (top priority), using lighter and darker
+ *   shades of the palette blues.
+ * Text on yellow, orange and sky blue fills is dark ink (4.5:1 or more).
  */
 export const colorblindColors = {
-  segmentShort: "#E69F00",
-  segmentOneMile: "#0072B2",
-  segmentLong: "#CC79A7",
-  vcScale: ["#FEE6CE", "#FDAE6B", "#F16913", "#B84303", "#6B2600"],
-  collisionScale: ["#DEEBF7", "#9ECAE1", "#4292C6", "#1561A8", "#08306B"],
-  combinedTiers: ["#6B2600", "#B84303", "#F16913", "#FDAE6B"],
-  crashHeatColors: ["#FFF5E6", "#FDD0A2", "#FD8D3C", "#D94801", "#7F2704"],
-  heatColors: ["#FEE6CE", "#FDAE6B", "#F16913", "#B84303", "#6B2600"],
-  crashMarker: "#08306B",
+  segmentShort: cb.orange,
+  segmentOneMile: cb.blue,
+  segmentLong: cb.reddishPurple,
+  mapBlue: cb.blue,
+  vcScale: [cb.blue, cb.skyBlue, cb.orange, cb.vermillion],
+  // Map lines use these four V/C colors in steps, not blends.
+  vcStepped: true,
+  // Light sky blue to dark blue (the two outer stops are a tint of sky blue
+  // and a shade of blue, so the scale stays one hue).
+  collisionScale: ["#CCE7F8", cb.skyBlue, cb.blue, "#004C78"],
+  // Best tier first: top 3 darkest.
+  combinedTiers: ["#004C78", cb.blue, cb.skyBlue, "#CCE7F8"],
+  crashHeatColors: ["#FBF6C2", cb.yellow, cb.orange, cb.vermillion],
+  heatColors: [cb.blue, cb.skyBlue, cb.orange, cb.vermillion],
+  crashMarker: cb.blue,
+  wardFills: [
+    cb.blue,
+    cb.orange,
+    cb.skyBlue,
+    cb.vermillion,
+    cb.yellow,
+    cb.bluishGreen,
+    cb.reddishPurple,
+    cb.gray,
+  ],
+  wardStrokes: [
+    cb.blue,
+    cb.orange,
+    cb.skyBlue,
+    cb.vermillion,
+    cb.yellow,
+    cb.bluishGreen,
+    cb.reddishPurple,
+    cb.gray,
+  ],
+  // Saturated palette colors need a lighter fill to keep roads readable.
+  wardFillOpacity: 0.32,
+  // Rank badges 1–3: yellow, sky blue, orange, all with dark ink text.
+  medals: [cb.yellow, cb.skyBlue, cb.orange],
+  medalBorders: ["#8C8400", cb.blue, cb.vermillion],
+  vcUnder: cb.blue,
+  vcOver: cb.vermillion,
+  splitColors: [cb.blue, cb.orange],
+  onSplitColors: ["#FFFFFF", "#171717"],
+  // Home data tiles (dark ink text on each).
+  tileColors: {
+    segments: cb.reddishPurple,
+    wards: cb.orange,
+    lanes: cb.skyBlue,
+    traffic: cb.yellow,
+    collisions: cb.vermillion,
+    capacity: cb.gray,
+  } as Record<string, string>,
 };
 export function segmentLengthColor(
   lengthMi: number,

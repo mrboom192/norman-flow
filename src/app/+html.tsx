@@ -24,12 +24,12 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <link rel="manifest" href="/manifest.webmanifest" />
         <meta
           name="theme-color"
-          content="#FFF5F8"
+          content="#FFFFFF"
           media="(prefers-color-scheme: light)"
         />
         <meta
           name="theme-color"
-          content="#2A1A21"
+          content="#171717"
           media="(prefers-color-scheme: dark)"
         />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />

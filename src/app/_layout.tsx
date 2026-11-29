@@ -10,10 +10,13 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { View, Platform } from "react-native";
 import { useEffect, useState } from "react";
 import { CoachTour } from "../components/CoachTour";
+import { InstallSheet } from "../components/Install";
 import { StartupScreen } from "../components/StartupScreen";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { initializeData, StartupProgress } from "../services/startup";
 import { setupWebApp } from "../services/webApp";
+// Loaded early so the browser's install event is caught during startup.
+import "../services/installPrompt";
 import { ScreenTransition } from "../components/ScreenTransition";
 import { useFlow } from "../store/useFlow";
 import { useTheme } from "../theme";
@@ -135,6 +138,7 @@ export default function Layout() {
             ))}
           </Stack>
           <CoachTour />
+          <InstallSheet />
         </View>
       </View>
     </SafeAreaProvider>
