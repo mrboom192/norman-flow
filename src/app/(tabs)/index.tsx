@@ -23,7 +23,7 @@ import { MapPreviewCard } from "../../components/MapPreviewCard";
 import { useDatasetLabel } from "../../components/OfficialNote";
 import { useTourTarget } from "../../components/tourTargets";
 import { PegasusGlyph } from "../../components/Pegasus";
-import { Logo, Row, Screen, T } from "../../components/ui";
+import { HeaderBand, Logo, Row, Screen, T } from "../../components/ui";
 import { combine, useFlow } from "../../store/useFlow";
 import { colors, fonts, useTheme } from "../../theme";
 
@@ -95,25 +95,27 @@ export default function Home() {
 
   return (
     <Screen wide scrollRef={scroll} style={{ gap: 26 }}>
-      <Row>
-        {desktop ? (
-          <T heading size={34}>
-            Overview
-          </T>
-        ) : (
-          <Row style={{ justifyContent: "flex-start", gap: 10 }}>
-            <Logo />
-            <T heading size={23}>
-              Norman Flow
+      <HeaderBand>
+        <Row>
+          {desktop ? (
+            <T heading size={34}>
+              Overview
             </T>
-          </Row>
-        )}
-        <RoundButton
-          icon={CircleHelp}
-          label="How to use the app"
-          onPress={() => router.push("/welcome")}
-        />
-      </Row>
+          ) : (
+            <Row style={{ justifyContent: "flex-start", gap: 10 }}>
+              <Logo />
+              <T heading size={23}>
+                Norman Flow
+              </T>
+            </Row>
+          )}
+          <RoundButton
+            icon={CircleHelp}
+            label="How to use the app"
+            onPress={() => router.push("/welcome")}
+          />
+        </Row>
+      </HeaderBand>
       <DatasetBanner style={{ marginTop: -12 }} />
       {desktop ? (
         <View

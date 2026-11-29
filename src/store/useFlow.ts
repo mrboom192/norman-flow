@@ -14,7 +14,7 @@ import {
 } from "../analysis/types";
 import { defaultSettings, runPipeline } from "../analysis/pipeline";
 import { officialPresetId } from "../analysis/capacity";
-import { defaultPrimary } from "../theme/palette";
+import { defaultPrimary, formerDefaultPrimary } from "../theme/palette";
 import {
   type BasemapType,
   type LayerStyle,
@@ -392,7 +392,10 @@ export const useFlow = create<State>()(
           ward: 1,
           basemap: saved.basemap === "satellite" ? "satellite" : "map",
           primary:
-            !saved.primary || saved.primary.toLowerCase() === "#c2255c"
+            !saved.primary ||
+            ["#c2255c", formerDefaultPrimary].includes(
+              saved.primary.toLowerCase(),
+            )
               ? defaultPrimary
               : // The old green failed text contrast; use its darker replacement.
                 saved.primary.toLowerCase() === "#1a8f26"

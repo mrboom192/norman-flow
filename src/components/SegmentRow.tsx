@@ -5,7 +5,9 @@ import { Pressable, View } from "react-native";
 import { displayRoad } from "../analysis/roads";
 import { RankKind, SegmentResult } from "../analysis/types";
 import { useFlow } from "../store/useFlow";
-import { colors, fonts, format, useTheme } from "../theme";
+import { fonts, format, useTheme } from "../theme";
+import { DashedDivider, OverCapacityTag, VcChip } from "./decor";
+import { RankShield } from "./RankShield";
 import { Button, Row, T } from "./ui";
 
 const metricWidth = 96;
@@ -89,8 +91,6 @@ export function SegmentRow({
     s.collisionRank !== undefined
       ? `V/C #${s.vcRank} + crashes #${s.collisionRank}`
       : undefined;
-  const medal = rank && rank <= 3 ? c.medals[rank - 1] : undefined;
-  const medalBorder = rank && rank <= 3 ? c.medalBorders[rank - 1] : undefined;
   const [value, unit] =
     kind === "combined"
       ? [format(s.combinedScore), "score"]
@@ -114,8 +114,6 @@ export function SegmentRow({
     <View
       accessibilityLabel={highlighted ? "Selected segment" : undefined}
       style={{
-        borderTopWidth: divider ? 1 : 0,
-        borderColor: c.divider,
         paddingBottom: expanded ? 14 : 0,
         gap: 12,
         ...(highlighted && {
@@ -130,6 +128,8 @@ export function SegmentRow({
         }),
       }}
     >
+      {/* Thin dashed separator between rows. */}
+      {divider && !highlighted && <DashedDivider />}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Rank ${format(rank)}${isTie ? ", tied" : ""}: ${road}, segment ${s.index}. ${metricSummary}${breakdown ? ` (${breakdown})` : ""}${over ? ". Over capacity" : ""}. ${expanded ? "Collapse" : "Expand"} details`}
@@ -143,44 +143,7 @@ export function SegmentRow({
           opacity: pressed ? 0.6 : 1,
         })}
       >
-        <View
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: 12,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: medal ?? c.dataSurface,
-            borderWidth: 1.5,
-            borderColor: medalBorder ?? c.border,
-          }}
-        >
-          {isTie ? (
-            <>
-              <T
-                heading
-                size={15}
-                style={{ color: medal ? colors.ink : c.ink, lineHeight: 17 }}
-              >
-                #{format(rank)}
-              </T>
-              <T
-                size={9}
-                style={{
-                  color: medal ? colors.ink : c.muted,
-                  fontFamily: fonts.bold,
-                  lineHeight: 11,
-                }}
-              >
-                (tie)
-              </T>
-            </>
-          ) : (
-            <T heading size={17} style={{ color: medal ? colors.ink : c.ink }}>
-              {format(rank)}
-            </T>
-          )}
-        </View>
+        <RankShield rank={rank} tied={isTie} width={40} fill={c.dataSurface} />
         <View style={{ flex: 1 }}>
           <T size={14} style={{ fontFamily: fonts.bold }} numberOfLines={1}>
             {road}
@@ -189,21 +152,24 @@ export function SegmentRow({
             {ends || `Segment ${s.index} of ${s.of}`} · {s.lengthMi.toFixed(2)}{" "}
             mi
           </T>
-          {over && (
-            <T size={11} style={{ fontFamily: fonts.bold, color: c.ink }}>
-              ⚠ Over capacity
-            </T>
-          )}
+          {over && <OverCapacityTag style={{ marginTop: 3 }} />}
         </View>
         {desktop ? (
           desktopValues.map((metric, i) => (
-            <View key={desktopColumns[i]} style={{ width: metricWidth }}>
-              <T
-                size={14}
-                style={{ textAlign: "right", fontFamily: fonts.bold }}
-              >
-                {metric}
-              </T>
+            <View
+              key={desktopColumns[i]}
+              style={{ width: metricWidth, alignItems: "flex-end" }}
+            >
+              {desktopColumns[i] === "V/C ratio" ? (
+                <VcChip value={s.vc} />
+              ) : (
+                <T
+                  size={14}
+                  style={{ textAlign: "right", fontFamily: fonts.number }}
+                >
+                  {metric}
+                </T>
+              )}
               {desktopColumns[i] === "Score" && breakdown && (
                 <T muted size={10} style={{ textAlign: "right" }}>
                   {breakdown}
@@ -213,9 +179,13 @@ export function SegmentRow({
           ))
         ) : (
           <View style={{ alignItems: "flex-end", minWidth: 44 }}>
-            <T heading size={18}>
-              {value}
-            </T>
+            {kind === "vc" ? (
+              <VcChip value={s.vc} size={15} />
+            ) : (
+              <T size={19} style={{ fontFamily: fonts.number }}>
+                {value}
+              </T>
+            )}
             <T muted size={10}>
               {unit}
             </T>
@@ -274,12 +244,28 @@ export function SegmentRow({
                 <T muted size={11}>
                   {label}
                 </T>
-                <T heading size={18}>
+                <T size={19} style={{ fontFamily: fonts.number }}>
                   {main}
                 </T>
-                <T muted size={11}>
-                  {sub}
-                </T>
+                {label === "V/C rank" ? (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 4,
+                      marginTop: 2,
+                    }}
+                  >
+                    <T muted size={11}>
+                      ratio
+                    </T>
+                    <VcChip value={s.vc} size={11} />
+                  </View>
+                ) : (
+                  <T muted size={11}>
+                    {sub}
+                  </T>
+                )}
               </View>
             ))}
           </View>

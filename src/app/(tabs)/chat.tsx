@@ -35,7 +35,8 @@ import { askChat } from "../../services/aiChat";
 import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
 import { PegasusGlyph } from "../../components/Pegasus";
-import { Input, Row, T } from "../../components/ui";
+import { LowPolyBackground } from "../../components/LowPolyBackground";
+import { HeaderBand, Input, Row, T } from "../../components/ui";
 import { faqs, faqTopics, type FaqTopic } from "../../config/faq";
 import { combine, useFlow } from "../../store/useFlow";
 import { colors, fonts, useTheme } from "../../theme";
@@ -74,12 +75,7 @@ export default function Chat() {
   // Questions answered from the loaded analysis, so they always have real results.
   const inputs = useMemo(() => combine(files), [files]);
   const crashes = useMemo(
-    () =>
-      computeCrashStats(
-        inputs,
-        results,
-        policeLocationSplit(files),
-      ),
+    () => computeCrashStats(inputs, results, policeLocationSplit(files)),
     [files, inputs, results],
   );
   const dataQuestions = useMemo(() => {
@@ -233,6 +229,7 @@ export default function Chat() {
       }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      <LowPolyBackground />
       <View
         style={{
           flex: 1,
@@ -244,70 +241,76 @@ export default function Chat() {
           }),
         }}
       >
-        <Row
-          style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 }}
-        >
-          <Row style={{ flex: 1, justifyContent: "flex-start", gap: 12 }}>
-            <View
-              style={{
-                height: 44,
-                width: 44,
-                borderRadius: 14,
-                backgroundColor: colors.ink,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <PegasusGlyph color={colors.white} size={28} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Row style={{ justifyContent: "flex-start", gap: 8 }}>
-                <T heading size={28}>
-                  Chatbot
-                </T>
-                <View
-                  style={{
-                    paddingHorizontal: 8,
-                    paddingVertical: 2,
-                    borderRadius: 999,
-                    backgroundColor: c.primary,
-                  }}
-                >
-                  <T
-                    size={11}
-                    style={{ fontFamily: fonts.bold, color: c.onPrimary }}
-                  >
-                    Beta
+        <HeaderBand bleed={0} top={0} style={{ paddingBottom: 0 }}>
+          <Row
+            style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 }}
+          >
+            <Row style={{ flex: 1, justifyContent: "flex-start", gap: 12 }}>
+              <View
+                style={{
+                  height: 44,
+                  width: 44,
+                  borderRadius: 14,
+                  // A white tile on the phone header band, dark on desktop.
+                  backgroundColor: desktop ? colors.ink : colors.white,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <PegasusGlyph
+                  color={desktop ? colors.white : c.header}
+                  size={28}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Row style={{ justifyContent: "flex-start", gap: 8 }}>
+                  <T heading size={28}>
+                    Chatbot
                   </T>
-                </View>
-              </Row>
-              <T muted size={12}>
-                AI answers from the data in this analysis
-              </T>
-            </View>
+                  <View
+                    style={{
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                      borderRadius: 999,
+                      backgroundColor: c.accent,
+                    }}
+                  >
+                    <T
+                      size={11}
+                      style={{ fontFamily: fonts.bold, color: c.onAccent }}
+                    >
+                      Beta
+                    </T>
+                  </View>
+                </Row>
+                <T muted size={12}>
+                  AI answers from the data in this analysis
+                </T>
+              </View>
+            </Row>
+            {started && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Start a new chat"
+                onPress={() => {
+                  setMessages([greeting]);
+                  setAiUnavailable(false);
+                }}
+                style={({ pressed }) => ({
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: c.dataSurface,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <RotateCcw size={19} color={c.ink} />
+              </Pressable>
+            )}
           </Row>
-          {started && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Start a new chat"
-              onPress={() => {
-                setMessages([greeting]);
-                setAiUnavailable(false);
-              }}
-              style={({ pressed }) => ({
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: c.dataSurface,
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <RotateCcw size={19} color={c.ink} />
-            </Pressable>
-          )}
-        </Row>
+        </HeaderBand>
 
         <ScrollView
           ref={scroll}

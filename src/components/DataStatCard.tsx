@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { colors, fonts } from "../theme";
+import { useCountUp } from "./motion";
 import { T } from "./ui";
 
 export function DataStatCard({
@@ -20,6 +21,7 @@ export function DataStatCard({
   /** Opens this item's detail page. */
   onPress?: () => void;
 }) {
+  const counted = useCountUp(value);
   return (
     <Pressable
       disabled={!onPress}
@@ -53,8 +55,11 @@ export function DataStatCard({
         >
           {label}
         </T>
-        <T heading size={30} style={{ color: colors.dataInk }}>
-          {value}
+        <T
+          size={30}
+          style={{ color: colors.dataInk, fontFamily: fonts.number }}
+        >
+          {counted}
         </T>
         {detail ? (
           <T

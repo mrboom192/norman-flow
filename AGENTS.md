@@ -599,3 +599,16 @@ Every "Open …" file button (data pages, Sources, ACOG presets) is `OpenFileBut
 
 - Menu has a "Search the menu" field. Every Menu item is one `MenuEntry` in the `entries` list in `src/app/(tabs)/menu.tsx` (section, title, subtitle, extra `keywords`, icon, action or trailing control); the sections and the search results are both drawn from it, so add new items there to make them searchable. `render` draws special items (the Add data and Replay tutorial buttons, the App color swatches, Reset map); returning nothing in results falls back to a standard row. `inSection: false` items show only in search.
 - Matching is `matchesQuery` in `src/services/menuSearch.ts`: every typed word must appear in the title, subtitle, section or keywords, ignoring case, accents and apostrophes. Results are grouped by section; toggles work right in the results.
+
+### LINGGO visual design (November 29, 2026)
+
+Styling only; layout, page order and features are unchanged.
+
+- **LINGGO app color** (`linggo` in `src/theme/palette.ts`: navy `#283371`, lavender `#8288CF`, light lavender `#E3E5F6`, orange `#F0A040`) is the first swatch and the default; installs on the former default (light pink) move to it. `appColorSet` (`src/theme/index.ts`) gives each app color `header`, `headerStrip`, `onHeader`, `onHeaderMuted`, `accent`, `onAccent` (LINGGO also sets `primaryTint`). Other colors get a header darkened until white and `#E6E6E6` text pass 4.5:1.
+- **Header:** desktop's `DesktopNav` and, on phones, each screen's existing title row (`HeaderBand` in `ui.tsx`: Home, Rankings, Chatbot, Menu, `InfoPage`) use the header color with a 4px strip. Text inside a band turns white through the `OnHeader` context that `T` reads. The tab layout's status-bar area and the browser theme color (`syncWebChrome(themeColor, background, dark)`) use the header color.
+- **Page:** `background` is `#F4F5FA`; `dataSurface` is `#ECEEF7` so grouped lists stand out on it and on white sheets. `LowPolyBackground` (fixed triangles at `patternOpacity`, 5% light / 4% dark) sits behind `Screen` and the chat screen.
+- **Components:** `RankShield` (highway-shield rank badge, medal colors kept) in Rankings rows, crash list and Year by year; `DashedDivider`, `VcChip` (border and tint in `vcChipUnder` `#118DFF` / `vcChipOver` `#D64550`, colorblind blue/vermillion, dark number text) and `OverCapacityTag` (yellow/navy caution-stripe border) in `src/components/decor.tsx`; ward-color dots on Rankings ward chips; `Empty` and the import progress show the pegasus.
+- **Motion (`src/components/motion.tsx`, RN Animated, not Reanimated):** `FadeUp` replays a 150 ms fade-up on Rankings rows when the tab or ward changes (`listKey`); `useCountUp` counts Home stat numbers up once. Both are off under Reduce motion (`useReducedMotion`).
+- **Section icons:** `InfoSection` picks an outline icon from its title (`sectionIcon`: pin for crashes/collisions, car for traffic/counts/V/C/capacity, road for segments); pass `icon={null}` to hide or an icon to override.
+- **Numbers:** `fonts.number` is Quicksand 700 (`@expo-google-fonts/quicksand/700Bold`, loaded in the root layout) for large numbers only: stat tiles, metric tiles, ranking values and V/C chips. Body text stays Inter, headings Fredoka.
+- `__tests__/design-tokens.test.ts` checks header, accent, surface and chip text contrast.

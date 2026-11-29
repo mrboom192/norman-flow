@@ -21,6 +21,7 @@ import {
   Screen,
   T,
   Toggle,
+  Logo,
 } from "../components/ui";
 import { useTourTarget } from "../components/tourTargets";
 import { OfficialNote } from "../components/OfficialNote";
@@ -249,9 +250,9 @@ export default function Import() {
           >
             <TriangleAlert size={18} color={c.primaryDeep} />
             <T size={12} style={{ flex: 1, color: c.primaryDeep }}>
-              Results calculated in the app use different rules from the
-              team’s Excel tool (for example, crash crediting at intersections
-              and the team’s lane checks), so they can differ from our baseline
+              Results calculated in the app use different rules from the team’s
+              Excel tool (for example, crash crediting at intersections and the
+              team’s lane checks), so they can differ from our baseline
               rankings.
             </T>
           </Row>
@@ -500,6 +501,7 @@ export default function Import() {
           accessibilityLiveRegion="polite"
           accessibilityLabel="Import in progress"
         >
+          <Logo size={72} />
           <ActivityIndicator size="large" color={c.primary} />
           <T heading size={26}>
             Preparing your data

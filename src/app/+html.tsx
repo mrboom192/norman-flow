@@ -24,7 +24,7 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <link rel="manifest" href="/manifest.webmanifest?v=2" />
         <meta
           name="theme-color"
-          content="#FFFFFF"
+          content="#283371"
           media="(prefers-color-scheme: light)"
         />
         <meta

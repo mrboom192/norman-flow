@@ -53,6 +53,7 @@ import {
   Screen,
   T,
   Toggle,
+  HeaderBand,
 } from "../../components/ui";
 import { fileDisplayName } from "../../services/displayNames";
 import { matchesQuery, type Searchable } from "../../services/menuSearch";
@@ -486,9 +487,11 @@ export default function Menu() {
             />
           </Row>
         ) : (
-          <T heading size={30}>
-            Menu
-          </T>
+          <HeaderBand>
+            <T heading size={30}>
+              Menu
+            </T>
+          </HeaderBand>
         )}
 
         <Input

@@ -26,8 +26,8 @@
       "name": "Norman Flow",
       "shortName": "Norman Flow",
       "description": "Ranked road segments for traffic load and collisions, ward by ward.",
-      "themeColor": "#FFFFFF",
-      "backgroundColor": "#FFFFFF"
+      "themeColor": "#283371",
+      "backgroundColor": "#F4F5FA"
     },
     "plugins": [
       "expo-router",

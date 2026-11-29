@@ -29,7 +29,12 @@ export default function TabLayout() {
   }, [hydrated, seen]);
   return (
     <View
-      style={{ flex: 1, backgroundColor: c.background, paddingTop: insets.top }}
+      style={{
+        flex: 1,
+        // The status bar area matches the header band on phones.
+        backgroundColor: desktop ? c.background : c.header,
+        paddingTop: insets.top,
+      }}
     >
       <Tabs
         screenLayout={({ children }) =>

@@ -5,6 +5,7 @@ import { Fredoka_600SemiBold } from "@expo-google-fonts/fredoka/600SemiBold";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
+import { Quicksand_700Bold } from "@expo-google-fonts/quicksand/700Bold";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Animated, Platform, Pressable, View } from "react-native";
@@ -47,6 +48,7 @@ export default function Layout() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
+    Quicksand_700Bold,
   });
   const c = useTheme(),
     dark = useFlow((s) => s.dark);
@@ -57,8 +59,12 @@ export default function Layout() {
   const [ready, setReady] = useState(false);
   const [issues, setIssues] = useState<string[] | null>(null);
   useEffect(setupWebApp, []);
-  // Browser top bar and page background follow the app's theme.
-  useEffect(() => syncWebChrome(c.background, dark), [c.background, dark]);
+  // The browser's top bar continues the app header; the page behind the app
+  // follows the theme background.
+  useEffect(
+    () => syncWebChrome(c.header, c.background, dark),
+    [c.header, c.background, dark],
+  );
   useEffect(() => {
     initializeData(setProgress)
       .then((warnings) => {

@@ -1,10 +1,11 @@
 import { router } from "expo-router";
-import { X } from "lucide-react-native";
+import { Car, type LucideIcon, MapPin, Route, X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { fonts, useTheme } from "../theme";
-import { IconButton, Row, Screen, T } from "./ui";
+import { useDesktopLayout } from "./desktopLayout";
+import { HeaderBand, IconButton, Row, Screen, T } from "./ui";
 
 /** Layout for the "About this analysis" pages: title, close button, scrolling content. */
 export function InfoPage({
@@ -17,44 +18,74 @@ export function InfoPage({
   children: ReactNode;
 }) {
   const c = useTheme();
+  const desktop = useDesktopLayout();
   const close = () =>
     router.canGoBack() ? router.back() : router.replace("/");
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+    <SafeAreaView
+      edges={["top", "left", "right"]}
+      // The status bar area matches the header band on phones.
+      style={{ flex: 1, backgroundColor: desktop ? c.background : c.header }}
+    >
       <Screen style={{ gap: 22 }}>
-        <Row style={{ alignItems: "flex-start" }}>
-          <View style={{ flex: 1, gap: 6 }}>
-            <T heading size={27}>
-              {title}
-            </T>
-            {intro && (
-              <T muted size={14} style={{ lineHeight: 21 }}>
-                {intro}
+        <HeaderBand>
+          <Row style={{ alignItems: "flex-start" }}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <T heading size={27}>
+                {title}
               </T>
-            )}
-          </View>
-          <IconButton icon={X} label="Close" onPress={close} />
-        </Row>
+              {intro && (
+                <T muted size={14} style={{ lineHeight: 21 }}>
+                  {intro}
+                </T>
+              )}
+            </View>
+            <IconButton icon={X} label="Close" onPress={close} />
+          </Row>
+        </HeaderBand>
         {children}
       </Screen>
     </SafeAreaView>
   );
 }
 
+/**
+ * The outline icon shown beside a section title, picked from its words:
+ * a car for traffic, a road for segments, a pin for crashes.
+ */
+export function sectionIcon(title: string): LucideIcon | undefined {
+  if (/crash|collision/i.test(title)) return MapPin;
+  if (/traffic|count|volume|v\/c|capacity/i.test(title)) return Car;
+  if (/segment|road|corridor/i.test(title)) return Route;
+  return undefined;
+}
+
+function TitleIcon({ icon: Icon }: { icon: LucideIcon }) {
+  const c = useTheme();
+  return <Icon size={18} strokeWidth={2} color={c.primaryText} />;
+}
+
 export function InfoSection({
   title,
   children,
   note,
+  icon,
 }: {
   title: string;
   children: ReactNode;
   note?: string;
+  /** Overrides the icon picked from the title; `null` shows none. */
+  icon?: LucideIcon | null;
 }) {
+  const picked = icon === null ? undefined : (icon ?? sectionIcon(title));
   return (
     <View style={{ gap: 10 }}>
-      <T heading size={19}>
-        {title}
-      </T>
+      <Row style={{ justifyContent: "flex-start", gap: 8 }}>
+        {picked && <TitleIcon icon={picked} />}
+        <T heading size={19} style={{ flexShrink: 1 }}>
+          {title}
+        </T>
+      </Row>
       {children}
       {note && (
         <T muted size={12} style={{ lineHeight: 18 }}>

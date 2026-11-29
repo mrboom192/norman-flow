@@ -1,4 +1,4 @@
-import { ArrowUpRight, LucideIcon, Search } from "lucide-react-native";
+import { LucideIcon, Search } from "lucide-react-native";
 import React from "react";
 import {
   Platform,
@@ -13,10 +13,14 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { LowPolyBackground } from "./LowPolyBackground";
 import { PegasusMark } from "./Pegasus";
 import { desktopContentWidth, useDesktopLayout } from "./desktopLayout";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
+/** True inside a navy header band: text there turns white. */
+export const OnHeader = React.createContext(false);
+
 export function T({
   children,
   muted = false,
@@ -32,6 +36,7 @@ export function T({
   style?: TextStyle;
 } & React.ComponentProps<typeof Text>) {
   const c = useTheme();
+  const onHeader = React.useContext(OnHeader);
   return (
     <Text
       {...props}
@@ -39,7 +44,13 @@ export function T({
         {
           fontFamily: heading ? fonts.heading : fonts.body,
           fontSize: size,
-          color: muted ? c.muted : c.ink,
+          color: onHeader
+            ? muted
+              ? c.onHeaderMuted
+              : c.onHeader
+            : muted
+              ? c.muted
+              : c.ink,
         },
         style,
       ]}
@@ -48,6 +59,50 @@ export function T({
     </Text>
   );
 }
+/**
+ * Phones: a screen's title row drawn as the app header, in the header color
+ * with a 4px strip under it, bleeding to the screen edges. Desktop keeps the
+ * row plain (the top navigation bar is the header there). Layout is unchanged.
+ */
+export function HeaderBand({
+  children,
+  bleed = 20,
+  top = bleed,
+  style,
+}: {
+  children: React.ReactNode;
+  /** Side padding to extend over (0 when the row is already full width). */
+  bleed?: number;
+  /** Top padding to extend over. */
+  top?: number;
+  style?: ViewStyle;
+}) {
+  const c = useTheme();
+  const desktop = useDesktopLayout();
+  if (desktop) return <>{children}</>;
+  return (
+    <OnHeader.Provider value>
+      <View
+        style={[
+          {
+            backgroundColor: c.header,
+            marginHorizontal: -bleed,
+            marginTop: -top,
+            paddingHorizontal: bleed,
+            paddingTop: top,
+            paddingBottom: 14,
+            borderBottomWidth: 4,
+            borderColor: c.headerStrip,
+          },
+          style,
+        ]}
+      >
+        {children}
+      </View>
+    </OnHeader.Provider>
+  );
+}
+
 export function Screen({
   children,
   style,
@@ -64,24 +119,27 @@ export function Screen({
   const c = useTheme();
   const desktop = useDesktopLayout();
   return (
-    <ScrollView
-      ref={scrollRef}
-      keyboardShouldPersistTaps="handled"
-      style={{ flex: 1, backgroundColor: backgroundColor ?? c.background }}
-      contentContainerStyle={[
-        { padding: 20, gap: 16, paddingBottom: 32 },
-        desktop && {
-          width: "100%",
-          maxWidth: wide ? desktopContentWidth : 760,
-          alignSelf: "center",
-          padding: 28,
-          paddingBottom: 36,
-        },
-        style,
-      ]}
-    >
-      {children}
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: backgroundColor ?? c.background }}>
+      <LowPolyBackground />
+      <ScrollView
+        ref={scrollRef}
+        keyboardShouldPersistTaps="handled"
+        style={{ flex: 1 }}
+        contentContainerStyle={[
+          { padding: 20, gap: 16, paddingBottom: 32 },
+          desktop && {
+            width: "100%",
+            maxWidth: wide ? desktopContentWidth : 760,
+            alignSelf: "center",
+            padding: 28,
+            paddingBottom: 36,
+          },
+          style,
+        ]}
+      >
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 export function Card({
@@ -379,21 +437,9 @@ export function Empty({
   body?: string;
   action?: () => void;
 }) {
-  const c = useTheme();
   return (
     <View style={{ paddingVertical: 26, alignItems: "center", gap: 10 }}>
-      <View
-        style={{
-          width: 48,
-          height: 48,
-          borderRadius: 16,
-          backgroundColor: c.primaryTint,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <ArrowUpRight color={c.primaryText} size={23} />
-      </View>
+      <PegasusMark size={72} />
       <T heading size={19} style={{ textAlign: "center" }}>
         {title}
       </T>

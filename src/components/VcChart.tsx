@@ -4,6 +4,7 @@ import Svg, { Line } from "react-native-svg";
 import { displayRoad } from "../analysis/roads";
 import type { SegmentResult } from "../analysis/types";
 import { fonts, useTheme } from "../theme";
+import { OverCapacityTag } from "./decor";
 import { Button, T } from "./ui";
 
 const defaultCount = 10;
@@ -113,14 +114,7 @@ export function VcChart({
                       ({ends})
                     </T>
                   </T>
-                  {over && (
-                    <T
-                      size={11}
-                      style={{ fontFamily: fonts.bold, color: c.ink }}
-                    >
-                      ⚠ Over capacity
-                    </T>
-                  )}
+                  {over && <OverCapacityTag />}
                 </View>
                 <View
                   style={{ flexDirection: "row", alignItems: "center", gap: 6 }}

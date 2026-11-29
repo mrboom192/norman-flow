@@ -1,11 +1,21 @@
+/** The LINGGO app color set: navy primary with lavender and orange accents. */
+export const linggo = {
+  navy: "#283371",
+  lavender: "#8288CF",
+  lightLavender: "#E3E5F6",
+  orange: "#F0A040",
+} as const;
 export const appColors = [
+  ["LINGGO", linggo.navy],
   // Darkened from #1a8f26 so white button text passes 4.5:1 (4.75).
   ["Green", "#188523"],
   ["Blue", "#1056c7"],
   ["Plum", "#C96FF2"],
   ["Pink", "#f6b0e8"],
 ] as const;
-export const defaultPrimary = appColors[3][1];
+export const defaultPrimary = linggo.navy;
+/** The previous default (light pink); saved installs on it move to LINGGO. */
+export const formerDefaultPrimary = "#f6b0e8";
 
 // Use a readable foreground for both pale and saturated accent colors.
 export function luminance(hex: string) {

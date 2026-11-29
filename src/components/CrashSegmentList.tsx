@@ -5,8 +5,9 @@ import { rankScope } from "../analysis/explain";
 import { sortRankingRows, tiedRanks } from "../analysis/rankings";
 import { displayRoad, normalizeRoad } from "../analysis/roads";
 import type { Results } from "../analysis/types";
-import { colors, fonts, useTheme } from "../theme";
+import { fonts, useTheme } from "../theme";
 import { InfoSection } from "./InfoPage";
+import { RankShield } from "./RankShield";
 import { Sheet } from "./Sheet";
 import { Button, Input, T } from "./ui";
 
@@ -89,7 +90,6 @@ export function CrashSegmentList({ results }: { results: Results | null }) {
               ? ` (${displayRoad(s.from)} → ${displayRoad(s.to)})`
               : "";
           const wardNumbers = s.wards.join(", ");
-          const medal = c.medals[rank - 1];
           const open = expanded === s.id;
           const rankLabel = (
             value: number | undefined,
@@ -117,34 +117,7 @@ export function CrashSegmentList({ results }: { results: Results | null }) {
                   paddingVertical: 6,
                 }}
               >
-                <View
-                  style={{
-                    width: 40,
-                    minHeight: 36,
-                    borderRadius: 11,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: medal ?? c.primaryTint,
-                    borderWidth: 1,
-                    borderColor: c.medalBorders[rank - 1] ?? c.border,
-                  }}
-                >
-                  <T
-                    heading
-                    size={14}
-                    style={{ color: medal ? colors.ink : c.primaryDeep }}
-                  >
-                    #{rank}
-                  </T>
-                  {tied && (
-                    <T
-                      size={9}
-                      style={{ color: medal ? colors.ink : c.primaryDeep }}
-                    >
-                      (tie)
-                    </T>
-                  )}
-                </View>
+                <RankShield rank={rank} tied={tied} hash fill={c.primaryTint} />
                 <T
                   size={13}
                   numberOfLines={1}

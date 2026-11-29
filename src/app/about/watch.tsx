@@ -6,6 +6,7 @@ import { rankSegments } from "../../analysis/rankings";
 import { displayRoad } from "../../analysis/roads";
 import type { SegmentResult } from "../../analysis/types";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
+import { OverCapacityTag, VcChip } from "../../components/decor";
 import { T } from "../../components/ui";
 import { watchLevels, watchNote } from "../../config/insightPages";
 import { useFlow } from "../../store/useFlow";
@@ -143,15 +144,9 @@ function WatchRow({
         <T muted size={12} numberOfLines={1}>
           {ends} · {wards}
         </T>
-        {over && (
-          <T size={11} style={{ fontFamily: fonts.bold, color: c.ink }}>
-            ⚠ Over capacity
-          </T>
-        )}
+        {over && <OverCapacityTag style={{ marginTop: 3 }} />}
       </View>
-      <T heading size={18}>
-        {s.vc!.toFixed(2)}
-      </T>
+      <VcChip value={s.vc} size={15} />
       <ChevronRight size={18} color={c.muted} />
     </Pressable>
   );

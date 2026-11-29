@@ -10,9 +10,10 @@ import {
 } from "../../analysis/yearly";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { OpenFileButton } from "../../components/OpenFileButton";
+import { RankShield } from "../../components/RankShield";
 import { T } from "../../components/ui";
 import { yearlyRankingsCsv } from "../../services/bundledFiles";
-import { colors, fonts, useTheme } from "../../theme";
+import { fonts, useTheme } from "../../theme";
 
 const crashWindow = (text: string) => text.replace(/\s-\s/, "–");
 const ends = (r: YearRow) => `${displayRoad(r.from)} → ${displayRoad(r.to)}`;
@@ -136,7 +137,6 @@ export default function YearByYear() {
           >
             {yearTopTen(year).map((r, i) => {
               const tied = ties.has(r.rank);
-              const medal = c.medals[r.rank - 1];
               return (
                 <View
                   key={r.id}
@@ -152,34 +152,7 @@ export default function YearByYear() {
                     borderColor: c.divider,
                   }}
                 >
-                  <View
-                    style={{
-                      width: 40,
-                      minHeight: 36,
-                      borderRadius: 11,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: medal ?? c.surface,
-                      borderWidth: 1,
-                      borderColor: c.medalBorders[r.rank - 1] ?? c.border,
-                    }}
-                  >
-                    <T
-                      heading
-                      size={14}
-                      style={{ color: medal ? colors.ink : c.ink }}
-                    >
-                      #{r.rank}
-                    </T>
-                    {tied && (
-                      <T
-                        size={9}
-                        style={{ color: medal ? colors.ink : c.muted }}
-                      >
-                        (tie)
-                      </T>
-                    )}
-                  </View>
+                  <RankShield rank={r.rank} tied={tied} hash fill={c.surface} />
                   <View style={{ flex: 1 }}>
                     <T
                       size={14}

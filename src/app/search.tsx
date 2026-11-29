@@ -38,6 +38,7 @@ import { DataLayers } from "../components/DataLayers";
 import { MapLegend } from "../components/MapLegend";
 import { BasemapThumb } from "../components/MapThumbs";
 import { RoadSearch } from "../components/RoadSearch";
+import { OverCapacityTag, VcChip } from "../components/decor";
 import { RoadMap } from "../components/RoadMap";
 import type { BasemapStatus } from "../components/GoogleBasemap";
 import { Sheet } from "../components/Sheet";
@@ -604,11 +605,9 @@ export default function SearchScreen() {
           <Row style={{ gap: 10, alignItems: "stretch" }}>
             <Metric
               value={format(selected.vc, 2)}
-              label={
-                (selected.vc ?? 0) >= 1
-                  ? "V/C ratio · ⚠ Over capacity"
-                  : "V/C ratio"
-              }
+              label="V/C ratio"
+              chip={selected.vc}
+              tag={(selected.vc ?? 0) >= 1}
             />
             <Metric value={format(selected.maxVolume)} label="Max traffic" />
             <Metric value={format(selected.collisions)} label="Collisions" />
@@ -1154,7 +1153,19 @@ function FilterPill({
   );
 }
 
-function Metric({ value, label }: { value: string; label: string }) {
+function Metric({
+  value,
+  label,
+  chip,
+  tag = false,
+}: {
+  value: string;
+  label: string;
+  /** Show the value as a V/C chip. */
+  chip?: number;
+  /** Add the "Over capacity" tag. */
+  tag?: boolean;
+}) {
   const c = useTheme();
   return (
     <View
@@ -1163,15 +1174,25 @@ function Metric({ value, label }: { value: string; label: string }) {
         backgroundColor: c.dataSurface,
         borderRadius: 18,
         padding: 12,
-        gap: 2,
+        gap: 4,
       }}
     >
-      <T heading size={22} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </T>
+      {chip !== undefined ? (
+        <VcChip value={chip} size={18} />
+      ) : (
+        <T
+          size={22}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ fontFamily: fonts.number }}
+        >
+          {value}
+        </T>
+      )}
       <T muted size={11}>
         {label}
       </T>
+      {tag && <OverCapacityTag />}
     </View>
   );
 }

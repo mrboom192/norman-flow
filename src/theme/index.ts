@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useFlow } from "../store/useFlow";
-import { accentText, defaultPrimary, luminance } from "./palette";
+import { accentText, defaultPrimary, linggo, luminance } from "./palette";
 export const colors = {
-  background: "#FFFFFF",
+  background: "#F4F5FA",
   surface: "#FFFFFF",
   primary: defaultPrimary,
   primaryText: accentText(defaultPrimary),
@@ -58,7 +58,9 @@ export const colors = {
   darkMuted: "#B3B3B3",
   darkTint: "#2A2A2A",
   white: "#FFFFFF",
-  dataSurface: "#F5F5F5",
+  // Grouped lists and tiles: a faint lavender-gray that stands out on both
+  // the page background and white sheets (muted text still passes 4.5:1).
+  dataSurface: "#ECEEF7",
   dataInk: "#171717",
   dataMuted: "#1C1C1C",
   // Destructive actions (reset, delete). White text passes 4.5:1 on it.
@@ -92,11 +94,22 @@ export const colors = {
     collisions: "#64d87d",
     capacity: "#C9A7EB",
   } as Record<string, string>,
+  // V/C chips: blue under 1.0, red at 1.0 or above (dark text on a tint).
+  vcChipUnder: "#118DFF",
+  vcChipOver: "#D64550",
+  // "Over capacity" caution stripes.
+  cautionYellow: "#F2C230",
+  cautionNavy: linggo.navy,
+  // Faint low-poly page pattern.
+  patternInk: linggo.navy,
+  patternOpacity: 0.05,
   // Lift for controls floating over the map.
   floatShadow: "0px 6px 20px rgba(23, 23, 23, 0.14)",
 };
 export const fonts = {
   heading: "Fredoka_600SemiBold",
+  /** Rounded geometric face for large numbers only (stat tiles, metrics, chips). */
+  number: "Quicksand_700Bold",
   body: "Inter_400Regular",
   medium: "Inter_500Medium",
   bold: "Inter_600SemiBold",
@@ -172,6 +185,8 @@ export const colorblindColors = {
   gapCollector: cb.gray,
   vcUnder: cb.blue,
   vcOver: cb.vermillion,
+  vcChipUnder: cb.blue,
+  vcChipOver: cb.vermillion,
   splitColors: [cb.blue, cb.orange],
   onSplitColors: ["#FFFFFF", "#171717"],
   // Home data tiles (dark ink text on each).
@@ -207,6 +222,7 @@ export function useTheme() {
       primary,
       primaryText: accentText(primary),
       onPrimary: luminance(primary) > 0.179 ? colors.ink : colors.white,
+      ...appColorSet(primary),
       ...(dark
         ? {
             background: colors.ink,
@@ -224,11 +240,50 @@ export function useTheme() {
             mapBackground: "#1D1D1D",
             dataSurface: "#242424",
             floatShadow: "0px 6px 20px rgba(0, 0, 0, 0.45)",
+            patternInk: colors.white,
+            patternOpacity: 0.04,
           }
         : {}),
     }),
     [primary, colorblind, dark],
   );
+}
+/**
+ * Header and accent colors for the chosen app color. LINGGO uses its own set
+ * (navy header, lavender strip, light-lavender tints, orange accent); other
+ * colors derive a header dark enough for white text and a strip from the
+ * color itself.
+ */
+export function appColorSet(primary: string) {
+  if (primary.toLowerCase() === linggo.navy.toLowerCase())
+    return {
+      header: linggo.navy,
+      headerStrip: linggo.lavender,
+      onHeader: colors.white,
+      onHeaderMuted: linggo.lightLavender,
+      primaryTint: linggo.lightLavender,
+      accent: linggo.orange,
+      onAccent: colors.ink,
+    };
+  // Dark enough that both white and the light-gray secondary text read at
+  // 4.5:1 or better.
+  let header = accentText(primary);
+  while ((luminance("#E6E6E6") + 0.05) / (luminance(header) + 0.05) < 4.5)
+    header = `#${[1, 3, 5]
+      .map((i) =>
+        Math.floor(parseInt(header.slice(i, i + 2), 16) * 0.9)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")}`;
+  return {
+    header,
+    headerStrip: luminance(primary) > 0.18 ? primary : lightenAccent(primary),
+    onHeader: colors.white,
+    onHeaderMuted: "#E6E6E6",
+    accent: primary,
+    onAccent: luminance(primary) > 0.179 ? colors.ink : colors.white,
+  };
 }
 function lightenAccent(hex: string) {
   return `#${[1, 3, 5]

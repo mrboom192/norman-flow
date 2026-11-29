@@ -20,10 +20,19 @@ import { RankKind } from "../../analysis/types";
 import { DatasetBanner } from "../../components/DatasetBanner";
 import { SegmentColumns, SegmentRow } from "../../components/SegmentRow";
 import { VcChart } from "../../components/VcChart";
+import { FadeUp } from "../../components/motion";
 import { useDesktopLayout } from "../../components/desktopLayout";
 import { Sheet } from "../../components/Sheet";
 import { useTourTarget } from "../../components/tourTargets";
-import { Button, Empty, Input, Row, Screen, T } from "../../components/ui";
+import {
+  Button,
+  Empty,
+  HeaderBand,
+  Input,
+  Row,
+  Screen,
+  T,
+} from "../../components/ui";
 import { download, pdfType } from "../../services/download";
 import { rankingsPdf } from "../../services/rankingsPdf";
 import { describeDataset } from "../../services/dataset";
@@ -188,6 +197,8 @@ export default function Rankings() {
     setLimit((n) => Math.max(n, Math.ceil((index + 1) / 20) * 20));
     setHighlight({ id, key: Date.now() });
   }
+  // Rows fade up when the tab or ward changes.
+  const listKey = `${kind}-${allWards ? "city" : ward}`;
   // A new highlight remounts its row so it opens expanded.
   const rowKey = (id: string) =>
     highlight?.id === id ? `${id}:${highlight.key}` : id;
@@ -258,30 +269,32 @@ export default function Rankings() {
         scrollRef={scroll}
         style={{ paddingHorizontal: desktop ? 8 : 0 }}
       >
-        <Row style={{ paddingHorizontal: 20 }}>
-          <T heading size={30}>
-            Rankings
-          </T>
-          <View {...exportTarget}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Export rankings"
-              accessibilityHint="Opens workbook export options"
-              onPress={() => setSheet("export")}
-              style={({ pressed }) => ({
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: c.dataSurface,
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <Download size={20} color={c.ink} />
-            </Pressable>
-          </View>
-        </Row>
+        <HeaderBand bleed={0} top={20}>
+          <Row style={{ paddingHorizontal: 20 }}>
+            <T heading size={30}>
+              Rankings
+            </T>
+            <View {...exportTarget}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Export rankings"
+                accessibilityHint="Opens workbook export options"
+                onPress={() => setSheet("export")}
+                style={({ pressed }) => ({
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: c.dataSurface,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <Download size={20} color={c.ink} />
+              </Pressable>
+            </View>
+          </Row>
+        </HeaderBand>
         <DatasetBanner style={{ paddingHorizontal: 20 }} />
 
         <View {...wardsTarget} style={{ gap: 16 }}>
@@ -363,8 +376,23 @@ export default function Rankings() {
                     borderRadius: 999,
                     backgroundColor: active ? c.primary : c.dataSurface,
                     opacity: pressed ? 0.75 : 1,
+                    flexDirection: "row",
+                    gap: 7,
                   })}
                 >
+                  {value !== "all" && (
+                    // The ward's color on the map.
+                    <View
+                      style={{
+                        width: 9,
+                        height: 9,
+                        borderRadius: 5,
+                        backgroundColor: c.wardStrokes[value - 1],
+                        borderWidth: 1,
+                        borderColor: active ? c.onPrimary : c.border,
+                      }}
+                    />
+                  )}
                   <T
                     size={14}
                     style={{
@@ -480,14 +508,16 @@ export default function Rankings() {
                 };
               }}
             >
-              <SegmentRow
-                key={rowKey(rows[0].id)}
-                segment={rows[0]}
-                kind={kind}
-                ties={ties}
-                desktop={desktop}
-                highlighted={highlight?.id === rows[0].id}
-              />
+              <FadeUp key={listKey}>
+                <SegmentRow
+                  key={rowKey(rows[0].id)}
+                  segment={rows[0]}
+                  kind={kind}
+                  ties={ties}
+                  desktop={desktop}
+                  highlighted={highlight?.id === rows[0].id}
+                />
+              </FadeUp>
             </View>
           ) : (
             <Empty
@@ -515,27 +545,29 @@ export default function Rankings() {
           }}
           style={{ paddingHorizontal: 20, marginTop: -16 }}
         >
-          {rows.slice(1, limit).map((segment) => (
-            <View
-              key={segment.id}
-              onLayout={(e) => {
-                rowY.current[segment.id] = {
-                  container: "rest",
-                  y: e.nativeEvent.layout.y,
-                };
-              }}
-            >
-              <SegmentRow
-                key={rowKey(segment.id)}
-                segment={segment}
-                kind={kind}
-                ties={ties}
-                desktop={desktop}
-                divider
-                highlighted={highlight?.id === segment.id}
-              />
-            </View>
-          ))}
+          <FadeUp key={listKey}>
+            {rows.slice(1, limit).map((segment) => (
+              <View
+                key={segment.id}
+                onLayout={(e) => {
+                  rowY.current[segment.id] = {
+                    container: "rest",
+                    y: e.nativeEvent.layout.y,
+                  };
+                }}
+              >
+                <SegmentRow
+                  key={rowKey(segment.id)}
+                  segment={segment}
+                  kind={kind}
+                  ties={ties}
+                  desktop={desktop}
+                  divider
+                  highlighted={highlight?.id === segment.id}
+                />
+              </View>
+            ))}
+          </FadeUp>
           {rows.length > limit && (
             <Button
               outline
