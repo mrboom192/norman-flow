@@ -15,7 +15,7 @@ import { Button } from "../src/components/ui";
 import { buildTheme } from "../src/theme";
 import { dialogs } from "../src/config/dialogs";
 import { type DatasetFile, useFlow } from "../src/store/useFlow";
-import { appColors } from "../src/theme/palette";
+import { appColors, defaultPrimary } from "../src/theme/palette";
 
 jest.mock("../src/store/storage", () => ({
   __esModule: true,
@@ -97,6 +97,14 @@ it("Restore original rankings asks first; Cancel changes nothing; Restore restor
   });
   expect(screen.getByText(dialogs.restoreOriginal.title)).toBeTruthy();
   expect(screen.getByText(dialogs.restoreOriginal.body)).toBeTruthy();
+  // Restore is the red button; Cancel is a normal one.
+  const fill = (name: string) =>
+    StyleSheet.flatten(screen.getByRole("button", { name }).props.style)
+      .backgroundColor;
+  expect(fill("Restore")).toBe(buildTheme(defaultPrimary, false, false).danger);
+  expect(fill("Cancel")).not.toBe(
+    buildTheme(defaultPrimary, false, false).danger,
+  );
 
   await fireEvent.press(screen.getByText("Cancel"));
   expect(screen.queryByText(dialogs.restoreOriginal.title)).toBeNull();
@@ -106,6 +114,29 @@ it("Restore original rankings asks first; Cancel changes nothing; Restore restor
   await fireEvent.press(screen.getByText("Restore original rankings"));
   await fireEvent.press(screen.getByText("Restore"));
   expect(restoreOfficial).toHaveBeenCalledTimes(1);
+});
+
+it("Restore original rankings is a red outline button with red text", async () => {
+  await render(
+    <Button
+      outline
+      danger
+      label="Restore original rankings"
+      onPress={() => {}}
+    />,
+  );
+  const t = buildTheme(defaultPrimary, false, false);
+  const button = screen.getByRole("button", {
+    name: "Restore original rankings",
+  });
+  const style = StyleSheet.flatten(button.props.style);
+  expect(style.borderColor).toBe(t.dangerText);
+  expect(style.backgroundColor).toBe("transparent");
+  expect(
+    StyleSheet.flatten(
+      screen.getByText("Restore original rankings").props.style,
+    ).color,
+  ).toBe(t.dangerText);
 });
 
 it("D2: Reset column aliases asks first; Cancel keeps them; Reset clears them", async () => {

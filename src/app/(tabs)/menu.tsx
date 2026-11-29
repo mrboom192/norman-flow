@@ -120,6 +120,8 @@ type MenuEntry = Searchable & {
   onPress?: () => void;
   trailing?: ReactNode;
   external?: boolean;
+  /** Reset/warning action: red icon and title, muted subtitle. */
+  danger?: boolean;
   /** Return nothing to fall back to the standard row (e.g. in search results). */
   render?: (inResults: boolean) => ReactNode | undefined;
   /** false: only reachable from search (shown elsewhere in the layout). */
@@ -235,7 +237,8 @@ export default function Menu() {
       keywords:
         "reset map official base data our 2026 results clear uploads start over",
       icon: ShieldCheck,
-      // Asks Restore / Cancel first.
+      // A reset: red icon and title. Asks Restore / Cancel first.
+      danger: true,
       onPress: restore.ask,
     },
     ...(state.previous
@@ -621,6 +624,7 @@ export default function Menu() {
         subtitle={entry.subtitle}
         trailing={entry.trailing}
         external={entry.external}
+        danger={entry.danger}
         onPress={entry.onPress}
       />
     );
@@ -1144,7 +1148,7 @@ function SavedVersionsPanel() {
               subtitle="Optional: sync saved versions across devices"
               onPress={() => setSigningIn(true)}
             />
-            <T muted size={12} style={{ marginTop: -6, marginBottom: 10 }}>
+            <T muted size={12} style={{ marginBottom: 10 }}>
               The app works fully without an account. Saved versions are private
               to your account.
             </T>
@@ -1393,7 +1397,7 @@ function VersionAction({
   danger?: boolean;
 }) {
   const c = useTheme();
-  const color = danger ? c.danger : c.ink;
+  const color = danger ? c.dangerText : c.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -1407,7 +1411,7 @@ function VersionAction({
         gap: 6,
         borderRadius: 999,
         borderWidth: 1,
-        borderColor: danger ? c.danger : c.border,
+        borderColor: danger ? c.dangerText : c.border,
         backgroundColor: c.surface,
         opacity: pressed ? 0.7 : 1,
       })}
@@ -1657,6 +1661,7 @@ function MenuRow({
   onPress,
   trailing,
   external = false,
+  danger = false,
 }: {
   icon: LucideIcon;
   title: string;
@@ -1664,6 +1669,8 @@ function MenuRow({
   onPress?: () => void;
   trailing?: ReactNode;
   external?: boolean;
+  /** Reset/warning action: red icon and title; the subtitle stays muted. */
+  danger?: boolean;
 }) {
   const c = useTheme();
   return (
@@ -1682,9 +1689,15 @@ function MenuRow({
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <IconTile icon={Icon} />
+      <IconTile icon={Icon} color={danger ? c.dangerText : undefined} />
       <View style={{ flex: 1 }}>
-        <T size={14} style={{ fontFamily: fonts.bold }}>
+        <T
+          size={14}
+          style={{
+            fontFamily: fonts.bold,
+            ...(danger ? { color: c.dangerText } : {}),
+          }}
+        >
           {title}
         </T>
         {!!subtitle && (
@@ -1717,7 +1730,7 @@ function SheetLabel({ title, body }: { title: string; body: string }) {
   );
 }
 
-function IconTile({ icon: Icon }: { icon: LucideIcon }) {
+function IconTile({ icon: Icon, color }: { icon: LucideIcon; color?: string }) {
   const c = useTheme();
   return (
     <View
@@ -1730,7 +1743,7 @@ function IconTile({ icon: Icon }: { icon: LucideIcon }) {
         backgroundColor: c.dataSurface,
       }}
     >
-      <Icon size={19} color={c.ink} />
+      <Icon size={19} color={color ?? c.ink} />
     </View>
   );
 }

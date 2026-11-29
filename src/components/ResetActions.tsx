@@ -24,7 +24,8 @@ export function useRestoreOriginal(onDone?: () => void) {
         { label: "Cancel", tone: "cancel", onPress: () => setOpen(false) },
         {
           label: dialogs.restoreOriginal.confirm,
-          tone: "default",
+          // Red: it removes imported files.
+          tone: "destructive",
           onPress: () => {
             setOpen(false);
             restoreOfficial();

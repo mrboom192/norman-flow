@@ -533,6 +533,7 @@ export default function Import() {
             />
             <Button
               outline
+              danger
               icon={RotateCcw}
               label="Restore original rankings"
               disabled={busy}

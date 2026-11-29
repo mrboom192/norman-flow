@@ -170,3 +170,20 @@ it("never changes data colors when the app color changes", () => {
           ]);
     }
 });
+
+it("keeps the reset/warning red readable in every app color, light and dark", () => {
+  for (const [name, color] of appColors)
+    for (const dark of [false, true]) {
+      const t = buildTheme(color, false, dark);
+      for (const bg of [t.surface, t.dataSurface, t.background, t.controlsCard])
+        expect([name, dark, ratio(t.dangerText, bg) >= 4.5]).toEqual([
+          name,
+          dark,
+          true,
+        ]);
+      // The red Restore button in the confirm dialog: white on red.
+      expect(ratio(t.onDanger, t.danger)).toBeGreaterThanOrEqual(4.5);
+      // The app's error red, never the over-capacity color.
+      expect(t.dangerText).not.toBe(t.vcChipOver);
+    }
+});

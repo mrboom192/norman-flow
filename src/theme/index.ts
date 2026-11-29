@@ -73,6 +73,8 @@ export const colors = {
   // Destructive actions (reset, delete). White text passes 4.5:1 on it.
   danger: "#C62828",
   onDanger: "#FFFFFF",
+  /** Red text, icons and outlines for reset/warning actions (4.5:1 or more). */
+  dangerText: "#C62828",
   // Heat-mode map views. V/C runs light to dark red; collisions light to
   // dark purple so the two never read as the same metric; combined uses four
   // rank tiers (top 3, 4–5, 6–10, 11+), darkest for the best ranks.
@@ -253,6 +255,8 @@ export function buildTheme(
           controlsBorder: "#39427A",
           inputBorder: "#39427A",
           inputBorderFocused: "#8288CF",
+          // The light-mode red is too dark on navy surfaces.
+          dangerText: "#FF8A80",
         }
       : {}),
     ...themeFills(primary, dark),

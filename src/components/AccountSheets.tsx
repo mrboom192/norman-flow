@@ -154,7 +154,7 @@ function Note({ children, tone }: { children: string; tone?: "error" }) {
       accessibilityLiveRegion="polite"
       style={{
         lineHeight: 19,
-        color: tone === "error" ? c.danger : c.ink,
+        color: tone === "error" ? c.dangerText : c.ink,
         fontFamily: tone === "error" ? fonts.medium : fonts.body,
       }}
     >
@@ -400,7 +400,7 @@ export function AccountSheet({
             onSubmitEditing={create}
           />
           {!!confirm && confirm !== password && (
-            <T size={12} style={{ color: c.danger, marginTop: -4 }}>
+            <T size={12} style={{ color: c.dangerText, marginTop: -4 }}>
               The passwords don’t match.
             </T>
           )}
@@ -501,7 +501,7 @@ function NewPasswordForm({
         onSubmitEditing={save}
       />
       {!!confirm && confirm !== password && (
-        <T size={12} style={{ color: c.danger, marginTop: -4 }}>
+        <T size={12} style={{ color: c.dangerText, marginTop: -4 }}>
           The passwords don’t match.
         </T>
       )}
@@ -669,7 +669,7 @@ function UsernamePrompt({ visible }: { visible: boolean }) {
       {!!error && (
         <T
           size={13}
-          style={{ color: c.danger }}
+          style={{ color: c.dangerText }}
           accessibilityLiveRegion="polite"
         >
           {error}

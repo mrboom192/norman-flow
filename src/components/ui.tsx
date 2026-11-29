@@ -231,13 +231,20 @@ export function Button({
   label: string;
   onPress: () => void;
   outline?: boolean;
-  /** Red, for actions that delete or reset data. */
+  /** Red, for actions that delete or reset data (with outline: red outline and text). */
   danger?: boolean;
   icon?: LucideIcon;
   style?: ViewStyle;
   disabled?: boolean;
 }) {
   const c = useTheme();
+  const textColor = outline
+    ? danger
+      ? c.dangerText
+      : c.ink
+    : danger
+      ? c.onDanger
+      : c.onPrimary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -259,23 +266,22 @@ export function Button({
               ? c.danger
               : c.primary,
           borderWidth: 1,
-          borderColor: outline ? c.border : "transparent",
+          borderColor: outline
+            ? danger
+              ? c.dangerText
+              : c.border
+            : "transparent",
           opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
         },
         style,
       ]}
     >
-      {Icon && (
-        <Icon
-          size={17}
-          color={outline ? c.ink : danger ? c.onDanger : c.onPrimary}
-        />
-      )}
+      {Icon && <Icon size={17} color={textColor} />}
       <T
         size={14}
         style={{
           fontFamily: fonts.bold,
-          color: outline ? c.ink : danger ? c.onDanger : c.onPrimary,
+          color: textColor,
           textAlign: "center",
         }}
       >
