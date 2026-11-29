@@ -61,6 +61,7 @@ import {
   SectionToggle,
   useSectionOpen,
 } from "../../components/Collapsible";
+import { askInChat, QuestionList } from "../../components/ChatQuestions";
 import { FocusFade } from "../../components/motion";
 import { matchesQuery, type Searchable } from "../../services/menuSearch";
 import { useFlow } from "../../store/useFlow";
@@ -427,6 +428,23 @@ export default function Menu() {
       ),
     },
     {
+      key: "questions",
+      section: "Common questions",
+      title: "Common questions",
+      subtitle:
+        "Questions about the data and the app; tap one to ask the Chatbot",
+      keywords: "faq chatbot ask help rankings data map using the app",
+      icon: Lightbulb,
+      onPress: () => router.navigate("/chat"),
+      // In the Menu it's the full list; in search results, a row that opens the Chatbot.
+      render: (inResults) =>
+        inResults ? undefined : (
+          <View key="questions" style={{ paddingTop: 15, paddingBottom: 14 }}>
+            <QuestionList onAsk={askInChat} />
+          </View>
+        ),
+    },
+    {
       key: "capacity",
       section: "Resources",
       title: "ACOG network capacities",
@@ -598,6 +616,15 @@ export default function Menu() {
                 </Section>
                 <Section title="Help" desktop={desktop} icon={CirclePlay}>
                   {sectionEntries("Help").map((e) => renderEntry(e))}
+                </Section>
+                <Section
+                  title="Common questions"
+                  desktop={desktop}
+                  icon={Lightbulb}
+                >
+                  {sectionEntries("Common questions").map((e) =>
+                    renderEntry(e),
+                  )}
                 </Section>
                 <Section title="Resources" desktop={desktop} icon={Globe}>
                   {sectionEntries("Resources").map((e) => renderEntry(e))}

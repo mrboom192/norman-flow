@@ -3,13 +3,7 @@ import {
   useDesktopLayout,
 } from "../../components/desktopLayout";
 import { useLocalSearchParams } from "expo-router";
-import {
-  ArrowUp,
-  ArrowUpRight,
-  FileText,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react-native";
+import { ArrowUp, FileText, Lightbulb, RotateCcw } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
@@ -25,19 +19,16 @@ import {
   computeCrashStats,
   policeLocationSplit,
 } from "../../analysis/crashStats";
-import { collisionHeavySegments } from "../../analysis/explain";
-import {
-  displayRoad,
-  prettifyRoadNames,
-  segmentNames,
-} from "../../analysis/roads";
+import { prettifyRoadNames, segmentNames } from "../../analysis/roads";
 import { askChat } from "../../services/aiChat";
 import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
+import { QuestionList, useDataQuestions } from "../../components/ChatQuestions";
+import { Sheet } from "../../components/Sheet";
 import { PegasusGlyph } from "../../components/Pegasus";
 import { FocusFade } from "../../components/motion";
 import { HeaderBand, Input, Row, T } from "../../components/ui";
-import { faqs, faqTopics, type FaqTopic } from "../../config/faq";
+import { faqs } from "../../config/faq";
 import { combine, useFlow } from "../../store/useFlow";
 import { colors, fonts, useTheme } from "../../theme";
 
@@ -48,7 +39,6 @@ type Message = {
   /** "How I got this": files, fields or pages the AI answer used. */
   sources?: string[];
 };
-const titleRoad = displayRoad;
 
 const greeting: Message = {
   role: "bot",
@@ -61,16 +51,17 @@ export default function Chat() {
     results = useFlow((s) => s.results),
     files = useFlow((s) => s.files),
     settings = useFlow((s) => s.settings),
-    ward = useFlow((s) => s.ward),
     [thinking, setThinking] = useState(false),
     [aiUnavailable, setAiUnavailable] = useState(false),
-    params = useLocalSearchParams<{ question?: string }>(),
+    params = useLocalSearchParams<{ question?: string; ask?: string }>(),
     [draft, setDraft] = useState(""),
-    [topic, setTopic] = useState<FaqTopic>("Rankings"),
     [messages, setMessages] = useState<Message[]>([greeting]),
+    [questionsOpen, setQuestionsOpen] = useState(false),
     scroll = useRef<React.ComponentRef<typeof ScrollView>>(null),
     last = useRef("");
   const followReplies = useRef(true);
+  // Changes on "Start a new chat", so a reply still on its way is dropped.
+  const chatId = useRef(0);
   const inputTarget = useTourTarget("chat-input");
   // Questions answered from the loaded analysis, so they always have real results.
   const inputs = useMemo(() => combine(files), [files]);
@@ -78,30 +69,14 @@ export default function Chat() {
     () => computeCrashStats(inputs, results, policeLocationSplit(files)),
     [files, inputs, results],
   );
-  const dataQuestions = useMemo(() => {
-    const list = results?.wards[ward]?.combined ?? [];
-    const [top, second] = list;
-    const heavy = results ? collisionHeavySegments(results, 1)[0] : undefined;
-    const name = (s: { road: string; index: number }) =>
-      `${titleRoad(s.road)} segment ${s.index}`;
-    return [
-      `What’s #1 in Ward ${ward}?`,
-      ...(top && second
-        ? [`Why does ${name(top)} rank above ${name(second)} in Ward ${ward}?`]
-        : []),
-      ...(heavy
-        ? [`Why is ${name(heavy)} high on collisions but lower on V/C?`]
-        : []),
-      ...(top ? [`How many collisions on ${name(top)}?`] : []),
-    ];
-  }, [results, ward]);
-  const asked = new Set(
-    messages.filter((m) => m.role === "user").map((m) => m.text),
-  );
-  const nextQuestions = [
-    ...dataQuestions,
-    ...faqs.map((f) => f.question),
-  ].filter((q) => !asked.has(q));
+  const dataQuestions = useDataQuestions();
+  // Three short starters while the chat is empty: one about the data, two
+  // common questions.
+  const starters = [
+    dataQuestions[0],
+    faqs[0]?.question,
+    faqs[1]?.question,
+  ].filter((q): q is string => Boolean(q));
   const started = messages.length > 1;
 
   async function send(text: string) {
@@ -109,6 +84,7 @@ export default function Chat() {
     if (!question || thinking) return;
     followReplies.current = true;
     const history = messages.slice(1).map(({ role, text }) => ({ role, text }));
+    const chat = chatId.current;
     setMessages((m) => [...m, { role: "user", text: question }]);
     setDraft("");
     setThinking(true);
@@ -124,6 +100,8 @@ export default function Chat() {
         dataset: describeDataset(results, files, settings).header,
       }),
     });
+    // "Start a new chat" while waiting: drop the old chat's reply.
+    if (chat !== chatId.current) return;
     setAiUnavailable(answer.mode === "basic");
     setMessages((m) => [
       ...m,
@@ -141,77 +119,15 @@ export default function Chat() {
   useEffect(() => {
     sendRef.current = send;
   });
+  // Questions asked from Home or Menu arrive as route params; `ask` changes
+  // each time so the same question can be asked again.
   useEffect(() => {
-    if (params.question && params.question !== last.current) {
-      last.current = params.question;
+    const key = `${params.ask ?? ""}|${params.question ?? ""}`;
+    if (params.question && key !== last.current) {
+      last.current = key;
       void sendRef.current(params.question);
     }
-  }, [params.question]);
-
-  const questions = (
-    <View style={{ gap: 12, marginTop: 8 }}>
-      <Row style={{ justifyContent: "flex-start", gap: 6 }}>
-        <Sparkles size={16} color={c.ink} />
-        <T heading size={17}>
-          From your data
-        </T>
-      </Row>
-      {dataQuestions.map((q) => (
-        <QuestionRow key={q} question={q} onPress={() => send(q)} />
-      ))}
-      <T heading size={17} style={{ marginTop: 8 }}>
-        Common questions
-      </T>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 6 }}
-      >
-        {faqTopics.map((t) => {
-          const active = t === topic;
-          return (
-            <Pressable
-              key={t}
-              accessibilityRole="button"
-              accessibilityLabel={`${t} questions`}
-              accessibilityState={{ selected: active }}
-              onPress={() => setTopic(t)}
-              style={{
-                minHeight: 40,
-                paddingHorizontal: 14,
-                borderRadius: 999,
-                justifyContent: "center",
-                backgroundColor: active ? c.primary : c.dataSurface,
-              }}
-            >
-              <T
-                size={13}
-                style={{
-                  fontFamily: fonts.bold,
-                  color: active ? c.onPrimary : c.muted,
-                }}
-              >
-                {t}
-              </T>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      <View>
-        {faqs
-          .filter((f) => f.topic === topic)
-          .map((f, i) => (
-            <QuestionRow
-              key={f.question}
-              question={f.question}
-              divider={i > 0}
-              flat
-              onPress={() => send(f.question)}
-            />
-          ))}
-      </View>
-    </View>
-  );
+  }, [params.question, params.ask]);
 
   return (
     <KeyboardAvoidingView
@@ -287,14 +203,12 @@ export default function Chat() {
                 </T>
               </View>
             </Row>
-            {started && (
+            <Row style={{ gap: 8 }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Start a new chat"
-                onPress={() => {
-                  setMessages([greeting]);
-                  setAiUnavailable(false);
-                }}
+                accessibilityLabel="Questions"
+                accessibilityHint="Opens suggested and common questions"
+                onPress={() => setQuestionsOpen(true)}
                 style={({ pressed }) => ({
                   width: 44,
                   height: 44,
@@ -305,9 +219,32 @@ export default function Chat() {
                   opacity: pressed ? 0.7 : 1,
                 })}
               >
-                <RotateCcw size={19} color={c.ink} />
+                <Lightbulb size={20} color={c.ink} />
               </Pressable>
-            )}
+              {started && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Start a new chat"
+                  onPress={() => {
+                    chatId.current += 1;
+                    setMessages([greeting]);
+                    setThinking(false);
+                    setAiUnavailable(false);
+                  }}
+                  style={({ pressed }) => ({
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: c.dataSurface,
+                    opacity: pressed ? 0.7 : 1,
+                  })}
+                >
+                  <RotateCcw size={19} color={c.ink} />
+                </Pressable>
+              )}
+            </Row>
           </Row>
         </HeaderBand>
         <FocusFade style={{ flex: 1 }}>
@@ -341,8 +278,6 @@ export default function Chat() {
               <Bubble key={i} message={m} />
             ))}
             {thinking && <Thinking />}
-
-            {!desktop && !started && questions}
           </ScrollView>
 
           {aiUnavailable && (
@@ -355,62 +290,69 @@ export default function Chat() {
               AI unavailable, showing basic answers.
             </T>
           )}
-          {!desktop && started && nextQuestions.length > 0 && (
-            <ScrollView
-              horizontal
-              keyboardShouldPersistTaps="handled"
-              showsHorizontalScrollIndicator={false}
-              style={{ flexGrow: 0 }}
-              contentContainerStyle={{
-                gap: 8,
-                paddingHorizontal: 20,
-                paddingBottom: 10,
-              }}
-            >
-              {nextQuestions.slice(0, 8).map((q) => (
-                <Pressable
-                  key={q}
-                  accessibilityRole="button"
-                  onPress={() => send(q)}
-                  style={({ pressed }) => ({
-                    minHeight: 40,
-                    paddingHorizontal: 14,
-                    borderRadius: 999,
-                    justifyContent: "center",
-                    borderWidth: 1,
-                    borderColor: c.border,
-                    backgroundColor: c.surface,
-                    opacity: pressed ? 0.7 : 1,
-                  })}
-                >
-                  <T size={12} style={{ fontFamily: fonts.medium }}>
-                    {q}
-                  </T>
-                </Pressable>
-              ))}
-            </ScrollView>
-          )}
-
-          <View {...inputTarget}>
+          {/* The text box: pinned under the messages, set apart by a border. */}
+          <View
+            {...inputTarget}
+            style={{
+              borderTopWidth: 1,
+              borderColor: c.border,
+              backgroundColor: c.surface,
+            }}
+          >
+            {!started && starters.length > 0 && (
+              <ScrollView
+                horizontal
+                keyboardShouldPersistTaps="handled"
+                showsHorizontalScrollIndicator={false}
+                style={{ flexGrow: 0 }}
+                contentContainerStyle={{
+                  gap: 8,
+                  paddingHorizontal: 16,
+                  paddingTop: 10,
+                }}
+              >
+                {starters.map((q) => (
+                  <Pressable
+                    key={q}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Ask: ${q}`}
+                    onPress={() => send(q)}
+                    style={({ pressed }) => ({
+                      minHeight: 36,
+                      maxWidth: 280,
+                      paddingHorizontal: 12,
+                      borderRadius: 999,
+                      justifyContent: "center",
+                      borderWidth: 1,
+                      borderColor: c.inputBorder,
+                      backgroundColor: c.dataSurface,
+                      opacity: pressed ? 0.7 : 1,
+                    })}
+                  >
+                    <T
+                      size={12}
+                      numberOfLines={1}
+                      style={{ fontFamily: fonts.medium }}
+                    >
+                      {q}
+                    </T>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
             <Row
               style={{
                 paddingHorizontal: 16,
                 paddingTop: 10,
                 paddingBottom: 12,
                 gap: 10,
-                borderTopWidth: 1,
-                borderColor: c.divider,
               }}
             >
               <Input
                 value={draft}
                 onChangeText={setDraft}
                 placeholder="Ask about the data…"
-                style={{
-                  flex: 1,
-                  borderWidth: 0,
-                  backgroundColor: c.dataSurface,
-                }}
+                style={{ flex: 1 }}
                 onSubmitEditing={() => send(draft)}
                 returnKeyType="send"
               />
@@ -439,21 +381,18 @@ export default function Chat() {
           </View>
         </FocusFade>
       </View>
-      {desktop && (
-        <ScrollView
-          style={{
-            width: 320,
-            flexGrow: 0,
-            flexShrink: 0,
-            backgroundColor: c.surface,
-            borderRadius: 24,
+      <Sheet
+        title="Questions"
+        visible={questionsOpen}
+        onClose={() => setQuestionsOpen(false)}
+      >
+        <QuestionList
+          onAsk={(q) => {
+            setQuestionsOpen(false);
+            void send(q);
           }}
-          contentContainerStyle={{ padding: 16 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {questions}
-        </ScrollView>
-      )}
+        />
+      </Sheet>
     </KeyboardAvoidingView>
   );
 }
@@ -600,43 +539,5 @@ function Thinking() {
         Thinking…
       </T>
     </View>
-  );
-}
-
-function QuestionRow({
-  question,
-  onPress,
-  divider = false,
-  flat = false,
-}: {
-  question: string;
-  onPress: () => void;
-  divider?: boolean;
-  flat?: boolean;
-}) {
-  const c = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Ask: ${question}`}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: flat ? 52 : 54,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingHorizontal: flat ? 0 : 16,
-        borderRadius: flat ? 0 : 18,
-        borderTopWidth: divider ? 1 : 0,
-        borderColor: c.divider,
-        backgroundColor: flat ? "transparent" : c.dataSurface,
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      <T size={14} style={{ flex: 1, fontFamily: fonts.medium }}>
-        {question}
-      </T>
-      <ArrowUpRight size={18} color={c.muted} />
-    </Pressable>
   );
 }

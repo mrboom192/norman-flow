@@ -1,3 +1,4 @@
+import { askInChat } from "../../components/ChatQuestions";
 import { FocusFade } from "../../components/motion";
 import { router } from "expo-router";
 import {
@@ -185,9 +186,7 @@ export default function Home() {
               key={q}
               accessibilityRole="button"
               accessibilityLabel={`Ask: ${q}`}
-              onPress={() =>
-                router.push({ pathname: "/chat", params: { question: q } })
-              }
+              onPress={() => askInChat(q)}
               style={({ pressed }) => ({
                 minHeight: 48,
                 flexDirection: "row",
