@@ -3,6 +3,7 @@
 // data are filled in live by each page; everything here follows the City's
 // rules: no project or construction recommendations, no crash cause or
 // severity analysis.
+import { displayRoad } from "../analysis/roads";
 
 /** V/C levels for the watch list. 0.90 is our suggested early-warning line. */
 export const watchLevels = {
@@ -14,48 +15,57 @@ export const watchLevels = {
 export const watchNote =
   "The 0.90 line is our suggested early-warning level. The City can set its own.";
 
+export type OverCapacitySegment = {
+  road: string;
+  from?: string;
+  to?: string;
+  vc: number;
+};
+export type RecommendationNumbers = {
+  /** Ranked segments at V/C 1.0 or more, highest first. */
+  overCapacity: OverCapacitySegment[];
+  /** Ranked segments from 0.80 up to (not including) 1.0. */
+  nearCapacity: number;
+  noCount: number;
+  noLocation: number;
+};
+
 export type Recommendation = {
   title: string;
   /** Takes live numbers from the loaded data. */
-  basedOn: (n: {
-    overCapacity: number;
-    noCount: number;
-    noLocation: number;
-  }) => string;
+  basedOn: (n: RecommendationNumbers) => string;
   whatToDo: string;
 };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
-const over = (n: number, noun = "segment") =>
-  n === 0
-    ? `no ${noun} is`
-    : n === 1
-      ? `one ${noun} is`
-      : `${fmt(n)} ${noun}s are`;
-const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+const segmentName = (s: OverCapacitySegment) =>
+  `${displayRoad(s.road)}${s.from && s.to ? ` (${displayRoad(s.from)} → ${displayRoad(s.to)})` : ""}`;
+function overCapacityText(list: OverCapacitySegment[]) {
+  if (!list.length) return "No ranked segment is over capacity";
+  if (list.length === 1)
+    return `${segmentName(list[0])} is the only segment over capacity (${list[0].vc.toFixed(2)})`;
+  return `${fmt(list.length)} segments are over capacity, led by ${segmentName(list[0])} (${list[0].vc.toFixed(2)})`;
+}
 
 export const recommendationDetails: Recommendation[] = [
   {
     title: "Review the top of each ward list first",
     basedOn: () =>
-      "The same few corridors lead on both congestion and crashes, and every ward has a clear #1.",
+      "The same corridors lead on congestion and crashes, and every ward has a clear #1.",
     whatToDo:
       "Start each ward’s review with its top combined segments. The V/C rank and collision rank on each row show which measure puts a segment near the top.",
   },
   {
     title: "Re-count where it matters",
     basedOn: (n) =>
-      `${capital(over(n.overCapacity))} over capacity, and ${fmt(n.noCount)} segments have no traffic count at all.`,
+      `${overCapacityText(n.overCapacity)}, and ${fmt(n.noCount)} segments have no count.`,
     whatToDo:
       "Confirm the over-capacity reading with a fresh count, and schedule counts on uncounted segments so they can join the rankings.",
   },
   {
     title: "Track a yearly watch line at V/C 0.90",
     basedOn: (n) =>
-      `${n.overCapacity ? "Only " : ""}${over(n.overCapacity, "road")} over capacity, but others are close.`.replace(
-        /^./,
-        (c) => c.toUpperCase(),
-      ),
+      `${fmt(n.nearCapacity)} more segment${n.nearCapacity === 1 ? " is" : "s are"} between 0.80 and 0.99.`,
     whatToDo:
       "After each year’s counts, rerun the rankings and check the Watch list: segments at or above 0.90, and the early-warning group from 0.75 to 0.90.",
   },
@@ -111,12 +121,23 @@ export const glossary: { term: string; definition: string }[] = [
   },
 ];
 
-/** Links to tools that live online rather than in the app. */
-export const colabLink = {
-  name: "Google Colab",
-  about:
-    "The same analysis as the Excel tool, run in a browser. Open Colab, start a new notebook and paste the code from the step-by-step guide. Both give identical results.",
-  url: "https://colab.research.google.com",
+/**
+ * The Google Colab tool. The notebook link opens the copy in this public
+ * GitHub repository as a read-only Colab notebook; swap in a Drive share link
+ * here if the team prefers.
+ */
+export const colab = {
+  notebookUrl:
+    "https://colab.research.google.com/github/mrboom192/norman-flow/blob/main/assets/data/downloads/Norman_Flow_Rankings_Tool_clean.ipynb",
+  openNote:
+    "Opens a read-only copy. In Colab, choose File → Save a copy in Drive, then run the cells from top to bottom.",
+  downloadNote:
+    "Upload it at colab.research.google.com → File → Upload notebook.",
+  video: {
+    title: "Watch: running the Norman Flow notebook",
+    length: "2:43",
+    spokenLength: "2 minutes 43 seconds",
+  },
 };
 
 export const team = {

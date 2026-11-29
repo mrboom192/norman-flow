@@ -140,7 +140,7 @@ function OpenFileChoices({
       )}
       {touch ? [shareChoice, downloadChoice] : [downloadChoice, shareChoice]}
       {/* Zipped files (KMZ, XLSX) can't be read in a browser tab. */}
-      {!/\.(kmz|xlsx|xlsm|docx)$/i.test(file.name) && (
+      {!/\.(kmz|xlsx|xlsm|docx|ipynb)$/i.test(file.name) && (
         <Choice
           icon={ExternalLink}
           label="View in the browser"

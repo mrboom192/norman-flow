@@ -2,7 +2,7 @@
 // Edit this list to add videos: paste a share link (YouTube, Google Drive,
 // etc.) into `url`. Videos without a url show as "Video coming soon".
 
-export type ToolId = "excel" | "colab" | "powerbi" | "sheets";
+export type ToolId = "excel" | "colab" | "powerbi";
 
 export type Tool = {
   id: ToolId;
@@ -43,12 +43,6 @@ export const tools: Tool[] = [
     about: "Dashboards for exploring the rankings.",
     inDevelopment: true,
   },
-  {
-    id: "sheets",
-    name: "Google Sheets",
-    about: "A shared-spreadsheet version of the tool.",
-    inDevelopment: true,
-  },
 ];
 
 export const toolVideos: ToolVideo[] = [
@@ -78,11 +72,5 @@ export const toolVideos: ToolVideo[] = [
     tool: "powerbi",
     title: "Explore the rankings in Power BI",
     description: "A tour of the dashboards once the Power BI tool is ready.",
-  },
-  {
-    id: "sheets-overview",
-    tool: "sheets",
-    title: "Update the rankings in Google Sheets",
-    description: "How the Google Sheets version works once it is ready.",
   },
 ];

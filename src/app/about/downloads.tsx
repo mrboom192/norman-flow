@@ -1,15 +1,12 @@
-import * as WebBrowser from "expo-web-browser";
-import { ExternalLink } from "lucide-react-native";
 import { View } from "react-native";
 import { rankingsName } from "../../analysis/prepared";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
+import { ColabSection } from "../../components/ColabSection";
 import { OpenFileButton } from "../../components/OpenFileButton";
-import { Button, T } from "../../components/ui";
-import { colabLink } from "../../config/insightPages";
+import { T } from "../../components/ui";
 import {
   bundledDataFile,
   cityCountFiles,
-  colabGuide,
   excelTool,
   finalSegmentsKmz,
   yearlyRankingsCsv,
@@ -62,20 +59,10 @@ export default function Downloads() {
         >
           <OpenFileButton file={excelTool} />
         </Item>
-        <Item name={colabLink.name} about={colabLink.about}>
-          <Button
-            outline
-            icon={ExternalLink}
-            label="Open Google Colab"
-            onPress={() => WebBrowser.openBrowserAsync(colabLink.url)}
-          />
-        </Item>
-        <Item
-          name="Step-by-step guide"
-          about="How to remake every file from the City’s originals: the Colab code to paste and the few manual steps (Street View, My Maps, Excel buttons, Power BI)."
-        >
-          <OpenFileButton file={colabGuide} />
-        </Item>
+      </InfoSection>
+
+      <InfoSection title="Google Colab tool">
+        <ColabSection />
       </InfoSection>
     </InfoPage>
   );

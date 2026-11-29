@@ -83,6 +83,15 @@ export const colabGuide: BundledFile = {
   buttonLabel: "Download the step-by-step guide (.docx)",
   howTo: "Opens in Word, Pages or Google Docs.",
 };
+/** The Colab notebook that rebuilds the rankings from the City's raw files. */
+export const colabNotebook: BundledFile = {
+  name: "Norman_Flow_Rankings_Tool_clean.ipynb",
+  label: "Norman_Flow_Rankings_Tool_clean.ipynb",
+  module: require("../../assets/data/downloads/Norman_Flow_Rankings_Tool_clean.ipynb"),
+  mimeType: "application/x-ipynb+json",
+  buttonLabel: "Download notebook (.ipynb)",
+  howTo: "Upload it at colab.research.google.com → File → Upload notebook.",
+};
 /** Each count year ranked on its own (from our Power BI export). */
 export const yearlyRankingsCsv: BundledFile = {
   name: "yearly_rankings.csv",
@@ -97,6 +106,7 @@ const downloadOnly = [
   ...cityCountFiles,
   excelTool,
   colabGuide,
+  colabNotebook,
   yearlyRankingsCsv,
 ];
 
@@ -132,6 +142,7 @@ const utis: Record<string, string> = {
   xlsx: "org.openxmlformats.spreadsheetml.sheet",
   xlsm: "org.openxmlformats.spreadsheetml.sheet.macroenabled",
   docx: "org.openxmlformats.wordprocessingml.document",
+  ipynb: "public.json",
 };
 const extension = (file: BundledFile) =>
   file.name.split(".").pop()!.toLowerCase();
@@ -146,6 +157,8 @@ export function suggestedApps(file: BundledFile) {
       return "Excel (on a computer, to run its buttons)";
     case "docx":
       return "Word, Pages or Google Docs";
+    case "ipynb":
+      return "Google Colab or Jupyter";
     case "geojson":
       return "a text editor (Notepad, TextEdit) or a map app (Google Earth, QGIS)";
     case "pdf":

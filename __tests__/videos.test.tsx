@@ -40,7 +40,6 @@ it("lists videos for known tools, with unique ids and https links", () => {
     "Norman Flow Excel tool",
     "Google Colab notebook",
     "Power BI",
-    "Google Sheets",
   ]);
 });
 
@@ -51,7 +50,7 @@ it("shows unpublished videos as coming soon and opens published ones", async () 
   expect(screen.getAllByText("Video coming soon").length).toBe(
     toolVideos.filter((v) => !v.url).length,
   );
-  expect(screen.getAllByText("In development")).toHaveLength(2);
+  expect(screen.getAllByText("In development")).toHaveLength(1);
 
   video.url = "https://example.com/excel-rerank";
   try {

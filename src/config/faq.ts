@@ -201,9 +201,9 @@ export const faqs: Faq[] = [
   {
     question: "Where are the tool tutorial videos?",
     topic: "Using the app",
-    keywords: /video|tutorial|power ?bi|google sheets|watch/i,
+    keywords: /video|tutorial|power ?bi|watch/i,
     answer:
-      "Open Menu → Reusable tools videos (or Watch the tool tutorials on the import screen). There are videos for the Norman Flow Excel tool and the Google Colab notebook, with Power BI and Google Sheets versions in development. Videos that aren’t published yet show “Video coming soon”.",
+      "Open Menu → Reusable tools videos (or Watch the tool tutorials on the import screen). There are videos for the Norman Flow Excel tool and the Google Colab notebook, with a Power BI version in development. Videos that aren’t published yet show “Video coming soon”.",
   },
   {
     question: "Does the app recommend projects?",

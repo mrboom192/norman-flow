@@ -26,6 +26,7 @@ import {
   TriangleAlert,
   Lightbulb,
   CalendarRange,
+  SquareTerminal,
   BookA,
   Info,
 } from "lucide-react-native";
@@ -355,6 +356,12 @@ export default function Menu() {
                 onPress={() => router.push("/about/glossary")}
               />
               <MenuRow
+                icon={SquareTerminal}
+                title="Google Colab tool"
+                subtitle="Walkthrough video, open the notebook, files you’ll need"
+                onPress={() => router.push("/about/colab")}
+              />
+              <MenuRow
                 icon={Download}
                 title="Downloads"
                 subtitle="City count files, our results and tools"
@@ -380,7 +387,7 @@ export default function Menu() {
               <MenuRow
                 icon={Clapperboard}
                 title="Reusable tools videos"
-                subtitle="Excel, Colab, Power BI and Google Sheets tutorials"
+                subtitle="Excel, Colab and Power BI tutorials"
                 onPress={() => router.push("/videos")}
               />
               <View style={{ gap: 10, paddingTop: 12 }}>

@@ -12,6 +12,7 @@ config.resolver.assetExts = [
     "xlsm",
     "xls",
     "docx",
+    "ipynb",
     "kml",
     "kmz",
   ]),

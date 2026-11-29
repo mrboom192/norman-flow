@@ -17,10 +17,13 @@ export default function Recommendations() {
     results = useFlow((s) => s.results);
   const numbers = useMemo(() => {
     const inputs = combine(files);
+    // Full-precision V/C, as in the rankings.
+    const vc = results ? rankSegments(results.segments).vc : [];
     return {
-      overCapacity: results
-        ? rankSegments(results.segments).vc.filter((s) => s.vc! >= 1).length
-        : 0,
+      overCapacity: vc
+        .filter((s) => s.vc! >= 1)
+        .map((s) => ({ ...s, vc: s.vc! })),
+      nearCapacity: vc.filter((s) => s.vc! >= 0.8 && s.vc! < 1).length,
       noCount: gapCounts(inputs.segments)["no-count"],
       noLocation: crashCleaning.noUsableLocation,
     };

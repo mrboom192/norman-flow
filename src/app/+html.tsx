@@ -21,7 +21,7 @@ export default function RootHtml({ children }: PropsWithChildren) {
           content="See which Norman road segments rank highest for traffic load and collisions, ward by ward."
         />
         {/* Progressive Web App: install metadata and home-screen icons. */}
-        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="manifest" href="/manifest.webmanifest?v=2" />
         <meta
           name="theme-color"
           content="#FFFFFF"
@@ -32,19 +32,21 @@ export default function RootHtml({ children }: PropsWithChildren) {
           content="#171717"
           media="(prefers-color-scheme: dark)"
         />
+        {/* ?v=2 makes browsers fetch the new pegasus icons instead of cached ones. */}
+        <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
         <link
           rel="icon"
           type="image/png"
           sizes="32x32"
-          href="/icons/favicon-32.png"
+          href="/icons/favicon-32.png?v=2"
         />
         <link
           rel="icon"
           type="image/png"
           sizes="192x192"
-          href="/icons/icon-192.png"
+          href="/icons/icon-192.png?v=2"
         />
-        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Norman Flow" />

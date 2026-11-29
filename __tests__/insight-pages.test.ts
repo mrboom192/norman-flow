@@ -71,14 +71,23 @@ it("groups the watch list at 1.0, 0.90 and 0.75 without changing V/C", () => {
 });
 
 it("fills the recommendations' numbers from the data", () => {
-  const numbers = { overCapacity: 1, noCount: 242, noLocation: 532 };
+  const vc = rankSegments(results.segments).vc;
+  const numbers = {
+    overCapacity: vc
+      .filter((s) => s.vc! >= 1)
+      .map((s) => ({ ...s, vc: s.vc! })),
+    nearCapacity: vc.filter((s) => s.vc! >= 0.8 && s.vc! < 1).length,
+    noCount: gapCounts(inputs.segments)["no-count"],
+    noLocation: 532,
+  };
   const based = recommendationDetails.map((r) => r.basedOn(numbers));
+  expect(based[0]).toBe(
+    "The same corridors lead on congestion and crashes, and every ward has a clear #1.",
+  );
   expect(based[1]).toBe(
-    "One segment is over capacity, and 242 segments have no traffic count at all.",
+    "Lindsey St (Berry Rd → Jenkins Ave) is the only segment over capacity (1.06), and 242 segments have no count.",
   );
-  expect(based[2]).toBe(
-    "Only one road is over capacity, but others are close.",
-  );
+  expect(based[2]).toBe("4 more segments are between 0.80 and 0.99.");
   expect(based[3]).toBe(
     "1 count typo, 2 blank counts and 532 crashes with no usable location.",
   );

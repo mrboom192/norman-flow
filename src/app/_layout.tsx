@@ -36,6 +36,7 @@ const aboutRoutes = [
   "about/downloads",
   "about/team",
   "about/yearly",
+  "about/colab",
 ];
 /** How long the loading screen shows at least, on every open. */
 const splashMinimumMs = 3000;
