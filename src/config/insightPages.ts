@@ -78,49 +78,6 @@ export const recommendationDetails: Recommendation[] = [
   },
 ];
 
-export const glossary: { term: string; definition: string }[] = [
-  {
-    term: "V/C ratio",
-    definition:
-      "Volume over capacity: the highest daily traffic count on a segment divided by how many vehicles a day the road is built to carry. 0.50 means half full; 1.0 means at capacity; above 1.0 means more traffic than the road is built for.",
-  },
-  {
-    term: "Capacity",
-    definition:
-      "How many vehicles a day a road can carry, based on its number of lanes and type (for example, a 2-lane arterial). We take it from the ACOG table.",
-  },
-  {
-    term: "ACOG",
-    definition:
-      "The Association of Central Oklahoma Governments, the regional planning agency. Its guidelines list the daily capacity of each kind of road.",
-  },
-  {
-    term: "LOS E",
-    definition:
-      "Level of Service E: the busiest a road can be while traffic still moves, on a scale from A (free flowing) to F (stop and go). We use the LOS E capacity, as the City asked.",
-  },
-  {
-    term: "Segment",
-    definition:
-      "A piece of a road about one mile long, usually from one major intersection to the next. Each road is split into numbered segments so they can be compared fairly.",
-  },
-  {
-    term: "Collector road",
-    definition:
-      "A smaller road that gathers traffic from neighborhoods and feeds it to the main roads (arterials). The City asked us to leave collector roads out of the rankings.",
-  },
-  {
-    term: "Combined score",
-    definition:
-      "A segment’s V/C rank plus its collision rank in the same ward. The lowest score ranks first: 2nd in collisions and 4th in V/C makes a score of 6.",
-  },
-  {
-    term: "Tie",
-    definition:
-      "When two segments have exactly the same value, they share a rank, and the next rank is skipped (1, 1, 3). In a combined-score tie, the segment with the higher V/C is listed first.",
-  },
-];
-
 /**
  * The Google Colab tool. The notebook link opens the copy in this public
  * GitHub repository as a read-only Colab notebook; swap in a Drive share link
@@ -134,7 +91,7 @@ export const colab = {
   downloadNote:
     "Upload it at colab.research.google.com → File → Upload notebook.",
   video: {
-    title: "Watch: running the Norman Flow notebook",
+    title: "Google Colab walkthrough",
     length: "2:43",
     spokenLength: "2 minutes 43 seconds",
   },

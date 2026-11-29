@@ -11,7 +11,7 @@ import {
 import { fonts, useTheme } from "../theme";
 import { OpenFileButton } from "./OpenFileButton";
 import { Button, T } from "./ui";
-import { WalkthroughVideo } from "./WalkthroughVideo";
+import { ColabWalkthrough } from "./WalkthroughVideo";
 
 /** Opens the Colab notebook: a new browser tab on the web, the in-app browser on phones. */
 function openNotebook() {
@@ -29,14 +29,7 @@ export function ColabSection() {
   const c = useTheme();
   return (
     <View style={{ gap: 18 }}>
-      <WalkthroughVideo
-        source={require("../../assets/videos/colab-walkthrough.mp4")}
-        poster={require("../../assets/images/colab-walkthrough-poster.jpg")}
-        title={colab.video.title}
-        length={colab.video.length}
-        spokenLength={colab.video.spokenLength}
-        aspectRatio={1281 / 604}
-      />
+      <ColabWalkthrough />
 
       <View
         style={{

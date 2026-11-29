@@ -1,0 +1,275 @@
+// Glossary (Menu → About this analysis → Glossary, and Menu search).
+// Plain-language definitions for readers with no data background. Numbers
+// here match the bundled FY26 results; edit the wording here.
+
+export const glossaryCategories = [
+  "Traffic & capacity",
+  "Crashes",
+  "Roads & wards",
+  "Rankings",
+  "Tools & files",
+] as const;
+export type GlossaryCategory = (typeof glossaryCategories)[number];
+
+export type GlossaryEntry = {
+  term: string;
+  category: GlossaryCategory;
+  definition: string;
+};
+
+export const glossary: GlossaryEntry[] = [
+  // Traffic & capacity
+  {
+    term: "Volume (vpd)",
+    category: "Traffic & capacity",
+    definition:
+      "Vehicles per day on a road, from the City’s ACOG traffic counts.",
+  },
+  {
+    term: "Two-way count / NB, SB, EB, WB",
+    category: "Traffic & capacity",
+    definition:
+      "Counts are taken in each direction (northbound, southbound, eastbound, westbound). We add both directions into one daily total.",
+  },
+  {
+    term: "Highest count",
+    category: "Traffic & capacity",
+    definition:
+      "When a segment has counts from several years, we use the highest one (the City’s rule).",
+  },
+  {
+    term: "Capacity (LOS E)",
+    category: "Traffic & capacity",
+    definition:
+      "How many vehicles per day a road is built to carry, from ACOG’s table by lane type: 2 lanes 17,100 · 2 lanes + center turn lane 18,900 · 4 lanes 34,200 · 4 lanes divided 38,000 · one-way 11,000 per lane.",
+  },
+  {
+    term: "LOS E",
+    category: "Traffic & capacity",
+    definition:
+      "“Level of Service E,” the point where a road is at its practical limit. ACOG uses it to set capacity.",
+  },
+  {
+    term: "V/C ratio",
+    category: "Traffic & capacity",
+    definition:
+      "Volume ÷ capacity. Under 1.0 = room to spare. 1.0 = at capacity. Over 1.0 = over capacity.",
+  },
+  {
+    term: "Over capacity",
+    category: "Traffic & capacity",
+    definition:
+      "A V/C of 1.0 or more. Only Lindsey St (Berry Rd → Jenkins Ave, 1.06) is over capacity.",
+  },
+  {
+    term: "Watch line (0.80)",
+    category: "Traffic & capacity",
+    definition:
+      "Roads at 0.80 V/C or higher are close to full and worth tracking each year.",
+  },
+  {
+    term: "Lane check",
+    category: "Traffic & capacity",
+    definition:
+      "Our team checked lanes in Street View or aerial photos where City data was unclear (36 ranked segments).",
+  },
+  {
+    term: "Center turn lane / divided road / one-way",
+    category: "Traffic & capacity",
+    definition: "Lane types that change a road’s capacity.",
+  },
+  {
+    term: "ACOG",
+    category: "Traffic & capacity",
+    definition:
+      "Association of Central Oklahoma Governments. It runs the traffic count program and sets the capacity table.",
+  },
+  {
+    term: "Fiscal year (FY)",
+    category: "Traffic & capacity",
+    definition:
+      "July to June. FY26 = July 2025 – June 2026. Count years: FY19, FY21, FY23, FY25, FY26.",
+  },
+
+  // Crashes
+  {
+    term: "Collision / crash",
+    category: "Crashes",
+    definition: "A police crash report, 2016–2026.",
+  },
+  {
+    term: "From / At",
+    category: "Crashes",
+    definition:
+      "How police describe a crash location. “At” = at an intersection. “From” = a distance and direction from an intersection.",
+  },
+  {
+    term: "Crash placement",
+    category: "Crashes",
+    definition:
+      "Putting each crash on its road segment using the police location. It must be within 150 m of the road.",
+  },
+  {
+    term: "Intersection crash",
+    category: "Crashes",
+    definition: "Counts for both roads that meet there.",
+  },
+  {
+    term: "Removed records",
+    category: "Crashes",
+    definition:
+      "272 duplicates, 1,638 parking-lot crashes, and 532 with no usable location. 17,981 crashes (76%) were placed on a segment.",
+  },
+
+  // Roads & wards
+  {
+    term: "Segment",
+    category: "Roads & wards",
+    definition:
+      "A piece of road about 1 mile long, cut at major intersections. 383 segments on 54 roads.",
+  },
+  {
+    term: "Ranked segment",
+    category: "Roads & wards",
+    definition: "Has a traffic count, so it gets a V/C. 119 are ranked.",
+  },
+  {
+    term: "Unranked segment",
+    category: "Roads & wards",
+    definition: "No traffic count yet (242), or a collector road (22).",
+  },
+  {
+    term: "Arterial road",
+    category: "Roads & wards",
+    definition:
+      "A main road that carries through traffic. These are what we rank.",
+  },
+  {
+    term: "Collector road",
+    category: "Roads & wards",
+    definition: "A smaller road that feeds arterials. Not ranked.",
+  },
+  {
+    term: "Ward",
+    category: "Roads & wards",
+    definition:
+      "One of Norman’s 8 City Council districts. A segment on a ward border counts in both wards.",
+  },
+  {
+    term: "Citywide",
+    category: "Roads & wards",
+    definition: "All wards together.",
+  },
+
+  // Rankings
+  {
+    term: "V/C rank",
+    category: "Rankings",
+    definition: "Highest V/C = rank 1.",
+  },
+  {
+    term: "Collision rank",
+    category: "Rankings",
+    definition: "Most crashes = rank 1.",
+  },
+  {
+    term: "Combined score",
+    category: "Rankings",
+    definition: "V/C rank + collision rank. Lowest score ranks first.",
+  },
+  {
+    term: "Combined rank",
+    category: "Rankings",
+    definition: "The order by combined score.",
+  },
+  {
+    term: "Tie",
+    category: "Rankings",
+    definition: "Equal scores share the same rank.",
+  },
+  {
+    term: "24 ranked lists",
+    category: "Rankings",
+    definition: "8 wards × 3 rankings (V/C, collisions, combined).",
+  },
+  {
+    term: "Yearly Top 20",
+    category: "Rankings",
+    definition:
+      "The top 20 combined ranks for each count year, using that year’s counts and crashes.",
+  },
+
+  // Tools & files
+  {
+    term: "Excel tool",
+    category: "Tools & files",
+    definition:
+      "The City’s yearly tool. Import data files, then Update Rankings re-ranks every road.",
+  },
+  {
+    term: "Import data files / Update Rankings",
+    category: "Tools & files",
+    definition: "The two buttons in the Excel tool.",
+  },
+  {
+    term: "Raw_FY## / Raw_Collisions",
+    category: "Tools & files",
+    definition:
+      "Sheets in the Excel tool that hold each year’s counts and the crash records.",
+  },
+  {
+    term: "Google Colab notebook",
+    category: "Tools & files",
+    definition: "The Python code that built everything. Team proof and backup.",
+  },
+  {
+    term: "Power BI dashboard",
+    category: "Tools & files",
+    definition: "Charts and maps to explore the rankings by ward.",
+  },
+  {
+    term: "Norman Flow",
+    category: "Tools & files",
+    definition: "This app, for reading the results anywhere.",
+  },
+  {
+    term: "Saved versions / Restore original rankings",
+    category: "Tools & files",
+    definition:
+      "Save your own versions, or go back to the FY26 rankings that came with the app.",
+  },
+  {
+    term: "Heat map / hotspot",
+    category: "Tools & files",
+    definition: "Map views showing where crashes cluster.",
+  },
+  {
+    term: "KMZ / Google My Maps",
+    category: "Tools & files",
+    definition: "The segment map file for Google Earth.",
+  },
+  {
+    term: "CSV / GeoJSON",
+    category: "Tools & files",
+    definition: "Data files the app can import.",
+  },
+];
+
+/**
+ * Glossary search: every word typed must appear in the term or its
+ * definition, ignoring case and accents. Pure.
+ */
+export function searchGlossary(
+  query: string,
+  category?: GlossaryCategory,
+  entries = glossary,
+) {
+  const fold = (s: string) =>
+    s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  return entries.filter(
+    (e) =>
+      (!category || e.category === category) &&
+      words.every((w) => fold(`${e.term} ${e.definition}`).includes(w)),
+  );
+}

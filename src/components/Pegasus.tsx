@@ -1,14 +1,7 @@
 import { useId } from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
-import Svg, {
-  Circle,
-  Defs,
-  G,
-  Mask,
-  Path,
-  Rect,
-} from "react-native-svg";
+import Svg, { Circle, Defs, G, Mask, Path, Rect } from "react-native-svg";
 
 const pegasus = require("../../assets/images/pegasus.png");
 

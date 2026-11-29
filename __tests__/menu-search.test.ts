@@ -25,3 +25,14 @@ it("matches every typed word in any field, ignoring case and accents", () => {
     true,
   );
 });
+
+it("finds the Glossary entry by any term name", () => {
+  const { glossary } = require("../src/config/glossary");
+  const entry = {
+    title: "Glossary",
+    section: "About this analysis",
+    keywords: `definitions terms words meaning ${glossary.map((g: { term: string }) => g.term).join(" ")}`,
+  };
+  for (const q of ["V/C", "los e", "watch line", "Raw_FY", "collector"])
+    expect(matchesQuery(entry, q)).toBe(true);
+});

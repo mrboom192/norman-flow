@@ -2,6 +2,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { Play } from "lucide-react-native";
 import { useState } from "react";
 import { Image, Pressable, View } from "react-native";
+import { colab } from "../config/insightPages";
 import { colors, fonts, useTheme } from "../theme";
 import { T } from "./ui";
 
@@ -110,5 +111,19 @@ export function WalkthroughVideo({
         )}
       </View>
     </View>
+  );
+}
+
+/** The bundled Google Colab walkthrough (Google Colab tool page and Videos). */
+export function ColabWalkthrough() {
+  return (
+    <WalkthroughVideo
+      source={require("../../assets/videos/colab-walkthrough.mp4")}
+      poster={require("../../assets/images/colab-walkthrough-poster.jpg")}
+      title={colab.video.title}
+      length={colab.video.length}
+      spokenLength={colab.video.spokenLength}
+      aspectRatio={1281 / 604}
+    />
   );
 }

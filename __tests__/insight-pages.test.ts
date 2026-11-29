@@ -12,11 +12,8 @@ import {
 } from "../src/analysis/prepared";
 import { rankSegments } from "../src/analysis/rankings";
 import type { Inputs, Results } from "../src/analysis/types";
-import {
-  glossary,
-  recommendationDetails,
-  watchLevels,
-} from "../src/config/insightPages";
+import { glossary, searchGlossary } from "../src/config/glossary";
+import { recommendationDetails, watchLevels } from "../src/config/insightPages";
 import { parseFile } from "../src/services/files";
 import { combine } from "../src/store/useFlow";
 
@@ -100,15 +97,16 @@ it("fills the recommendations' numbers from the data", () => {
   );
 });
 
-it("defines every glossary term the brief asks for", () => {
-  expect(glossary.map((g) => g.term)).toEqual([
-    "V/C ratio",
-    "Capacity",
-    "ACOG",
-    "LOS E",
-    "Segment",
-    "Collector road",
-    "Combined score",
-    "Tie",
+it("defines every glossary term the brief asks for, with search", () => {
+  expect(glossary).toHaveLength(41);
+  expect(new Set(glossary.map((g) => g.term)).size).toBe(glossary.length);
+  expect(searchGlossary("v/c").map((g) => g.term)).toContain("V/C ratio");
+  // Matches the definition text too, not case-sensitive.
+  expect(searchGlossary("JENKINS").map((g) => g.term)).toEqual([
+    "Over capacity",
   ]);
+  expect(searchGlossary("ward", "Rankings").map((g) => g.term)).toEqual([
+    "24 ranked lists",
+  ]);
+  expect(searchGlossary("zzzz")).toEqual([]);
 });

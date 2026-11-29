@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { IconButton, Row, Screen, T } from "../components/ui";
+import { ColabWalkthrough } from "../components/WalkthroughVideo";
 import { tools, toolVideos, type ToolVideo } from "../config/toolVideos";
 import { fonts, useTheme } from "../theme";
 
@@ -42,8 +43,10 @@ export default function Videos() {
           </T>
         )}
         {tools.map((tool) => {
-          const videos = toolVideos.filter((v) => v.tool === tool.id);
-          if (!videos.length) return null;
+          const all = toolVideos.filter((v) => v.tool === tool.id);
+          if (!all.length) return null;
+          const bundled = all.filter((v) => v.bundled);
+          const videos = all.filter((v) => !v.bundled);
           return (
             <View key={tool.id} style={{ gap: 8 }}>
               <Row style={{ justifyContent: "flex-start", gap: 8 }}>
@@ -71,22 +74,32 @@ export default function Videos() {
               <T muted size={13}>
                 {tool.about}
               </T>
-              <View
-                style={{
-                  backgroundColor: c.dataSurface,
-                  borderRadius: 20,
-                  paddingHorizontal: 14,
-                }}
-              >
-                {videos.map((video, i) => (
-                  <VideoRow
-                    key={video.id}
-                    video={video}
-                    divider={i > 0}
-                    onPress={() => watch(video)}
-                  />
-                ))}
-              </View>
+              {bundled.map((video) => (
+                <View key={video.id} style={{ gap: 6 }}>
+                  <ColabWalkthrough />
+                  <T muted size={13}>
+                    {video.description}
+                  </T>
+                </View>
+              ))}
+              {!!videos.length && (
+                <View
+                  style={{
+                    backgroundColor: c.dataSurface,
+                    borderRadius: 20,
+                    paddingHorizontal: 14,
+                  }}
+                >
+                  {videos.map((video, i) => (
+                    <VideoRow
+                      key={video.id}
+                      video={video}
+                      divider={i > 0}
+                      onPress={() => watch(video)}
+                    />
+                  ))}
+                </View>
+              )}
             </View>
           );
         })}

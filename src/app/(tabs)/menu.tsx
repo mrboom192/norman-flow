@@ -88,6 +88,7 @@ import {
 } from "../../components/Collapsible";
 import { askInChat, QuestionList } from "../../components/ChatQuestions";
 import { FocusFade } from "../../components/motion";
+import { glossary } from "../../config/glossary";
 import { matchesQuery, type Searchable } from "../../services/menuSearch";
 import { useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
@@ -365,9 +366,15 @@ export default function Menu() {
       section: "About this analysis",
       title: "Glossary",
       subtitle: "V/C, capacity, LOS E and other terms in plain English",
-      keywords: "definitions terms words meaning acog segment collector tie",
+      // Every term name, so searching "V/C" or "LOS E" finds the Glossary.
+      keywords: `definitions terms words meaning ${glossary.map((g) => g.term).join(" ")}`,
       icon: BookA,
-      onPress: () => router.push("/about/glossary"),
+      // From search results, the Glossary opens filtered to the same words.
+      onPress: () =>
+        router.push({
+          pathname: "/about/glossary",
+          params: query.trim() ? { q: query.trim() } : {},
+        }),
     },
     {
       key: "colab",
