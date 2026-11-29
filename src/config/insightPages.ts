@@ -102,13 +102,34 @@ export const colab = {
  */
 export const team = {
   members: [
-    { name: "Chloé Li", email: "", phone: "" },
-    { name: "Nicole Nguyen", email: "", phone: "" },
-    { name: "Mariazucena Gonzalez", email: "", phone: "" },
+    {
+      name: "Chloé Li",
+      email: "Halazxia@ou.edu",
+      phone: "(405) 967-3059",
+      study: ["Majors: Accounting, Finance, MIS", "Minor: Economics"],
+    },
+    {
+      name: "Nicole Nguyen",
+      email: "Nicole.n.nguyen-2@ou.edu",
+      phone: "(405) 924-2483",
+      study: ["Major: Accounting", "Minor: MIS"],
+    },
+    {
+      name: "Mariazucena Gonzalez",
+      email: "Mariazucena.Gonzalez-1@ou.edu",
+      phone: "(405) 968-5399",
+      study: ["Major: MIS"],
+    },
   ] as TeamMember[],
   course: "MIS 3213-002 Group #5",
 };
-export type TeamMember = { name: string; email: string; phone: string };
+export type TeamMember = {
+  name: string;
+  email: string;
+  phone: string;
+  /** Majors and minors, one line each. */
+  study?: string[];
+};
 
 /** A tel: link with only the digits (and a leading +). */
 export function telLink(phone: string) {

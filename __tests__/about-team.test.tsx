@@ -32,21 +32,23 @@ it("makes phone numbers dialable", () => {
   expect(telLink("+1 405 555 0100")).toBe("tel:+14055550100");
 });
 
-it("lists the team with tappable contacts and no Data row", async () => {
+it("lists the team with majors, tappable contacts and no Data row", async () => {
   const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-  const first = team.members[0];
-  const saved = { ...first };
-  Object.assign(first, { email: "test@example.test", phone: "(405) 555-0100" });
-  try {
+  {
     await render(<About />);
     for (const m of team.members) expect(screen.getByText(m.name)).toBeTruthy();
     expect(screen.queryByText("Data")).toBeNull();
     expect(screen.getByText("Course")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText(/^Email Chloé Li/));
     await fireEvent.press(screen.getByLabelText(/^Call Chloé Li/));
-    expect(open).toHaveBeenCalledWith("mailto:test@example.test");
-    expect(open).toHaveBeenCalledWith("tel:4055550100");
-  } finally {
-    Object.assign(first, saved);
+    expect(open).toHaveBeenCalledWith("mailto:Halazxia@ou.edu");
+    expect(open).toHaveBeenCalledWith("tel:4059673059");
+    for (const m of team.members) {
+      expect(screen.getByText(m.email)).toBeTruthy();
+      expect(screen.getByText(m.phone)).toBeTruthy();
+    }
+    expect(screen.getByText("Majors: Accounting, Finance, MIS")).toBeTruthy();
+    expect(screen.getByText("Minor: Economics")).toBeTruthy();
+    expect(screen.getByText("Major: MIS")).toBeTruthy();
   }
 });

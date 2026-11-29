@@ -49,6 +49,11 @@ export default function About() {
             <T size={15} style={{ fontFamily: fonts.bold }}>
               {m.name}
             </T>
+            {m.study?.map((line) => (
+              <T key={line} muted size={13}>
+                {line}
+              </T>
+            ))}
             {!!m.email && (
               <ContactLink
                 icon={Mail}
