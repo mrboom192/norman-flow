@@ -95,8 +95,23 @@ export const colab = {
   },
 };
 
+/**
+ * About Norman Flow (Menu → About this analysis). Each member's email opens
+ * mail (mailto:) and phone opens the dialer (tel:); leave one blank ("") to
+ * hide it.
+ */
 export const team = {
-  names: ["Chloé Li", "Nicole Nguyen", "Mariazucena Gonzalez"],
+  members: [
+    { name: "Chloé Li", email: "", phone: "" },
+    { name: "Nicole Nguyen", email: "", phone: "" },
+    { name: "Mariazucena Gonzalez", email: "", phone: "" },
+  ] as TeamMember[],
   course: "MIS 3213-002 Group #5",
-  dataThrough: "City data through FY26; crashes through Aug 11, 2026",
 };
+export type TeamMember = { name: string; email: string; phone: string };
+
+/** A tel: link with only the digits (and a leading +). */
+export function telLink(phone: string) {
+  const digits = phone.replace(/[^\d+]/g, "");
+  return `tel:${digits}`;
+}
