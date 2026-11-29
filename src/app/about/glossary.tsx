@@ -1,10 +1,11 @@
 import { useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Collapsible, SectionChevron } from "../../components/Collapsible";
 import { InfoPage } from "../../components/InfoPage";
 import { Input, T } from "../../components/ui";
 import {
+  glossaryByLetter,
   glossaryCategories,
   type GlossaryCategory,
   type GlossaryEntry,
@@ -13,9 +14,10 @@ import {
 import { fonts, useTheme } from "../../theme";
 
 /**
- * Plain-English definitions, searchable by term or definition and filtered
- * by category. Each term is a card that opens to show its definition; while
- * searching, matching cards open so the matching words show.
+ * Plain-English definitions in A–Z order under letter headings, with an A–Z
+ * jump bar that pins to the top while scrolling. Searchable by term or
+ * definition and filtered by category (still A–Z). Each term is a card that
+ * opens to show its definition; while searching, matching cards open.
  */
 export default function Glossary() {
   const c = useTheme();
@@ -25,17 +27,54 @@ export default function Glossary() {
   const [category, setCategory] = useState<GlossaryCategory>();
   const results = searchGlossary(query, category);
   const searching = query.trim().length > 0;
-  const groups = glossaryCategories
-    .map((name) => ({
-      name,
-      entries: results.filter((e) => e.category === name),
-    }))
-    .filter((g) => g.entries.length);
+  const groups = glossaryByLetter(results);
+  const letters = groups.map((g) => g.letter);
+
+  // A–Z jump bar: inline under the filters, and pinned over the top of the
+  // page once it has scrolled past.
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const letterViews = useRef(new Map<string, React.ComponentRef<typeof View> | null>());
+  const barView = useRef<React.ComponentRef<typeof View> | null>(null);
+  const [barY, setBarY] = useState<number | null>(null);
+  const [pinned, setPinned] = useState(false);
+  const measureBar = () => {
+    const content = scroll.current?.getInnerViewRef?.();
+    if (barView.current && content)
+      barView.current.measureLayout(content, (_x, y) => setBarY(y));
+  };
+  const jump = (letter: string) => {
+    const view = letterViews.current.get(letter);
+    const content = scroll.current?.getInnerViewRef?.();
+    if (!view || !content) return;
+    view.measureLayout(content, (_x, y) =>
+      scroll.current?.scrollTo({ y: Math.max(0, y - barHeight - 8) }),
+    );
+  };
 
   return (
     <InfoPage
       title="Glossary"
-      intro="The words used in Norman Flow, in plain English. Tap a term to see what it means."
+      intro="The words used in Norman Flow, in plain English, A to Z. Tap a term to see what it means."
+      scrollRef={scroll}
+      onScroll={(y) => setPinned(barY !== null && y > barY)}
+      overlay={
+        pinned && letters.length > 1 ? (
+          <View
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              backgroundColor: c.background,
+              borderBottomWidth: 1,
+              borderColor: c.border,
+              paddingHorizontal: 12,
+            }}
+          >
+            <JumpBar letters={letters} onJump={jump} />
+          </View>
+        ) : null
+      }
     >
       <View style={{ gap: 10 }}>
         <Input
@@ -63,7 +102,7 @@ export default function Glossary() {
                 accessibilityState={{ selected: active }}
                 onPress={() => setCategory(name)}
                 style={({ pressed }) => ({
-                  minHeight: 40,
+                  minHeight: 44,
                   paddingHorizontal: 14,
                   borderRadius: 999,
                   justifyContent: "center",
@@ -88,10 +127,16 @@ export default function Glossary() {
         </ScrollView>
         {results.length > 0 && (
           <T muted size={12}>
-            {results.length} term{results.length === 1 ? "" : "s"}
+            {results.length} term{results.length === 1 ? "" : "s"}, A to Z
           </T>
         )}
       </View>
+
+      {letters.length > 1 && (
+        <View ref={barView} onLayout={measureBar} collapsable={false}>
+          <JumpBar letters={letters} onJump={jump} />
+        </View>
+      )}
 
       {results.length === 0 ? (
         <T muted size={14} accessibilityLiveRegion="polite">
@@ -99,12 +144,25 @@ export default function Glossary() {
         </T>
       ) : (
         groups.map((group) => (
-          <View key={group.name} style={{ gap: 8 }}>
-            {!category && (
-              <T heading size={18}>
-                {group.name}
-              </T>
-            )}
+          <View
+            key={group.letter}
+            ref={(view) => {
+              letterViews.current.set(group.letter, view);
+            }}
+            collapsable={false}
+            style={{ gap: 8 }}
+          >
+            <T
+              heading
+              size={20}
+              accessibilityRole="header"
+              accessibilityLabel={
+                group.letter === "#" ? "Numbers" : `Letter ${group.letter}`
+              }
+              style={{ color: c.primaryText }}
+            >
+              {group.letter}
+            </T>
             {group.entries.map((entry) => (
               <TermCard
                 key={entry.term}
@@ -117,6 +175,51 @@ export default function Glossary() {
         ))
       )}
     </InfoPage>
+  );
+}
+
+const barHeight = 52;
+
+/** Tap a letter to jump to its terms. Only letters that have terms. */
+function JumpBar({
+  letters,
+  onJump,
+}: {
+  letters: string[];
+  onJump: (letter: string) => void;
+}) {
+  const c = useTheme();
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityLabel="Jump to a letter"
+      contentContainerStyle={{ gap: 2, alignItems: "center" }}
+      style={{ height: barHeight }}
+    >
+      {letters.map((letter) => (
+        <Pressable
+          key={letter}
+          accessibilityRole="button"
+          accessibilityLabel={
+            letter === "#" ? "Jump to numbers" : `Jump to ${letter}`
+          }
+          onPress={() => onJump(letter)}
+          style={({ pressed }) => ({
+            minWidth: 44,
+            height: 44,
+            borderRadius: 22,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: pressed ? c.primaryTint : "transparent",
+          })}
+        >
+          <T size={15} style={{ fontFamily: fonts.bold, color: c.primaryText }}>
+            {letter}
+          </T>
+        </Pressable>
+      ))}
+    </ScrollView>
   );
 }
 

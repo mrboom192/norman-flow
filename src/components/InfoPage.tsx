@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Car, type LucideIcon, MapPin, Route, X } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { type ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { fonts, useTheme } from "../theme";
 import { useDesktopLayout } from "./desktopLayout";
@@ -13,10 +13,18 @@ export function InfoPage({
   title,
   intro,
   children,
+  scrollRef,
+  onScroll,
+  overlay,
 }: {
   title: string;
   intro?: string;
   children: ReactNode;
+  /** For pages that scroll to a spot (the Glossary's A–Z bar). */
+  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
+  onScroll?: (y: number) => void;
+  /** Drawn over the top of the scroll area (a pinned bar). */
+  overlay?: ReactNode;
 }) {
   const c = useTheme();
   const desktop = useDesktopLayout();
@@ -28,7 +36,12 @@ export function InfoPage({
       // The status bar area matches the header band on phones.
       style={{ flex: 1, backgroundColor: desktop ? c.background : c.header }}
     >
-      <Screen style={{ gap: 22 }}>
+      <Screen
+        style={{ gap: 22 }}
+        scrollRef={scrollRef}
+        onScroll={onScroll}
+        overlay={overlay}
+      >
         <HeaderBand>
           <Row style={{ alignItems: "flex-start" }}>
             <View style={{ flex: 1, gap: 6 }}>

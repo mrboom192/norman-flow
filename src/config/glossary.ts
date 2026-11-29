@@ -256,8 +256,53 @@ export const glossary: GlossaryEntry[] = [
 ];
 
 /**
+ * The key a term sorts by: lowercase, no accents, letters and digits only,
+ * so "V/C ratio" sorts under V and "24 ranked lists" before A.
+ */
+export function glossarySortKey(term: string) {
+  return term
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+/** The letter heading a term goes under: A–Z, or "#" for numbers. */
+export function glossaryLetter(term: string) {
+  const first = glossarySortKey(term).charAt(0);
+  return /[a-z]/.test(first) ? first.toUpperCase() : "#";
+}
+
+/** Terms in A–Z order (numbers first). Pure; new terms sort themselves. */
+export function sortGlossary(entries: GlossaryEntry[]) {
+  return [...entries].sort((a, b) => {
+    const ka = glossarySortKey(a.term),
+      kb = glossarySortKey(b.term);
+    const da = /^[0-9]/.test(ka),
+      db = /^[0-9]/.test(kb);
+    if (da !== db) return da ? -1 : 1;
+    return (
+      ka.localeCompare(kb, "en", { numeric: true }) ||
+      a.term.localeCompare(b.term)
+    );
+  });
+}
+
+/** Sorted terms grouped under their letter headings, in order. */
+export function glossaryByLetter(entries: GlossaryEntry[]) {
+  const groups: { letter: string; entries: GlossaryEntry[] }[] = [];
+  for (const entry of sortGlossary(entries)) {
+    const letter = glossaryLetter(entry.term);
+    const last = groups[groups.length - 1];
+    if (last?.letter === letter) last.entries.push(entry);
+    else groups.push({ letter, entries: [entry] });
+  }
+  return groups;
+}
+
+/**
  * Glossary search: every word typed must appear in the term or its
- * definition, ignoring case and accents. Pure.
+ * definition, ignoring case and accents. Results are in A–Z order. Pure.
  */
 export function searchGlossary(
   query: string,
@@ -265,11 +310,16 @@ export function searchGlossary(
   entries = glossary,
 ) {
   const fold = (s: string) =>
-    s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
   const words = fold(query).split(/\s+/).filter(Boolean);
-  return entries.filter(
-    (e) =>
-      (!category || e.category === category) &&
-      words.every((w) => fold(`${e.term} ${e.definition}`).includes(w)),
+  return sortGlossary(
+    entries.filter(
+      (e) =>
+        (!category || e.category === category) &&
+        words.every((w) => fold(`${e.term} ${e.definition}`).includes(w)),
+    ),
   );
 }

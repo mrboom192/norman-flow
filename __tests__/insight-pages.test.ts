@@ -12,7 +12,14 @@ import {
 } from "../src/analysis/prepared";
 import { rankSegments } from "../src/analysis/rankings";
 import type { Inputs, Results } from "../src/analysis/types";
-import { glossary, searchGlossary } from "../src/config/glossary";
+import {
+  glossary,
+  glossaryByLetter,
+  glossaryLetter,
+  glossarySortKey,
+  searchGlossary,
+  sortGlossary,
+} from "../src/config/glossary";
 import { recommendationDetails } from "../src/config/insightPages";
 import {
   isCloseToCapacity,
@@ -127,4 +134,42 @@ it("defines every glossary term the brief asks for, with search", () => {
     "24 ranked lists",
   ]);
   expect(searchGlossary("zzzz")).toEqual([]);
+});
+
+it("lists the glossary A–Z, ignoring capitals and symbols, numbers first", () => {
+  const terms = sortGlossary(glossary).map((g) => g.term);
+  expect(terms[0]).toBe("24 ranked lists");
+  expect(terms[1]).toBe("ACOG");
+  // Every term is after the one before it by its letters and digits only.
+  const keys = terms.map(glossarySortKey);
+  for (let i = 2; i < keys.length; i++)
+    expect(keys[i - 1].localeCompare(keys[i])).toBeLessThanOrEqual(0);
+  expect(glossaryLetter("V/C ratio")).toBe("V");
+  expect(glossaryLetter("“Level of Service”")).toBe("L");
+  expect(glossaryLetter("24 ranked lists")).toBe("#");
+  // Letter groups: "#" first, then only letters that have terms, in order.
+  const letters = glossaryByLetter(glossary).map((g) => g.letter);
+  expect(letters[0]).toBe("#");
+  expect(letters.slice(1)).toEqual([...letters.slice(1)].sort());
+  expect(new Set(letters).size).toBe(letters.length);
+  expect(letters).not.toContain("Q");
+  // Search results and category filters come back A–Z too.
+  const traffic = searchGlossary("", "Traffic & capacity").map((g) => g.term);
+  expect(traffic).toEqual(
+    sortGlossary(
+      glossary.filter((g) => g.category === "Traffic & capacity"),
+    ).map((g) => g.term),
+  );
+  expect(traffic[0]).toBe("ACOG");
+  // A term added later sorts itself.
+  const added = sortGlossary([
+    ...glossary,
+    { term: "Bike lane", category: "Roads & wards", definition: "x" },
+  ]).map((g) => g.term);
+  const at = added.indexOf("Bike lane");
+  expect(added.slice(at - 1, at + 2)).toEqual([
+    "Arterial road",
+    "Bike lane",
+    "Capacity (LOS E)",
+  ]);
 });
