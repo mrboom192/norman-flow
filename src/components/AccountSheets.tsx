@@ -2,7 +2,14 @@
 // one-time link), Create account, Forgot password, Change password, the
 // username prompt for older link-only accounts, the new-password screen
 // after a reset link, and the "signed in here, not in the app" message.
-import { Eye, EyeOff } from "lucide-react-native";
+import {
+  Bookmark,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LogOut,
+  UserX,
+} from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import {
@@ -18,6 +25,7 @@ import {
   checkUsername,
   claimUsername,
   createAccount,
+  deleteAccount,
   sendPasswordReset,
   sendSignInLink,
   setPassword,
@@ -27,6 +35,7 @@ import {
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { PegasusMark } from "./Pegasus";
 import { Sheet } from "./Sheet";
 import { Button, Input, T } from "./ui";
 
@@ -676,5 +685,195 @@ function UsernamePrompt({ visible }: { visible: boolean }) {
         </T>
       )}
     </Sheet>
+  );
+}
+
+/** Green "signed in" dot on the Menu header's account button. */
+export const signedInDot = "#1E9E4A";
+
+/**
+ * The account button at the top right of the Menu header: the Pegasus app
+ * icon in a round 44×44 button. Signed out it opens Sign in; signed in it
+ * shows a green dot and opens the account sheet. Hidden when sign-in isn't
+ * available (no Supabase settings, or the service is down).
+ */
+export function AccountMenuButton({
+  onShowSavedVersions,
+  onMessage,
+}: {
+  onShowSavedVersions: () => void;
+  onMessage: (message: string) => void;
+}) {
+  const c = useTheme();
+  const available = useFlow((s) => s.cloudAvailable);
+  const user = useFlow((s) => s.cloudUser);
+  const [open, setOpen] = useState(false);
+  if (!available) return null;
+  const name = user?.username ?? user?.email ?? "";
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={user ? `Account, signed in as ${name}` : "Sign in"}
+        onPress={() => setOpen(true)}
+        hitSlop={4}
+        style={({ pressed }) => ({
+          width: 46,
+          height: 46,
+          borderRadius: 23,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: c.surface,
+          borderWidth: 2,
+          borderColor: c.headerStrip,
+          opacity: pressed ? 0.75 : 1,
+        })}
+      >
+        <PegasusMark size={32} />
+        {user && (
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              right: -1,
+              bottom: -1,
+              width: 14,
+              height: 14,
+              borderRadius: 7,
+              backgroundColor: signedInDot,
+              borderWidth: 2,
+              borderColor: c.header,
+            }}
+          />
+        )}
+      </Pressable>
+      {user ? (
+        <SignedInSheet
+          visible={open}
+          onClose={() => setOpen(false)}
+          onShowSavedVersions={() => {
+            setOpen(false);
+            onShowSavedVersions();
+          }}
+          onMessage={onMessage}
+        />
+      ) : (
+        <AccountSheet
+          visible={open}
+          onClose={() => setOpen(false)}
+          onDone={onMessage}
+        />
+      )}
+    </>
+  );
+}
+
+/** Signed in: who, Saved versions, Change password, Sign out, Delete my account. */
+function SignedInSheet({
+  visible,
+  onClose,
+  onShowSavedVersions,
+  onMessage,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onShowSavedVersions: () => void;
+  onMessage: (message: string) => void;
+}) {
+  const c = useTheme();
+  const user = useFlow((s) => s.cloudUser);
+  const [changing, setChanging] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState("");
+  const name = user?.username ?? user?.email ?? "";
+  const run = async (task: () => Promise<void>, done: string) => {
+    setError("");
+    try {
+      await task();
+      onClose();
+      onMessage(done);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <>
+      <Sheet title="Account" visible={visible} onClose={onClose}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <PegasusMark size={40} />
+          <View style={{ flex: 1 }}>
+            <T size={15} style={{ fontFamily: fonts.bold }}>
+              Signed in as {name}
+            </T>
+            {!!user?.username && (
+              <T muted size={12}>
+                {user.email}
+              </T>
+            )}
+          </View>
+        </View>
+        <Button
+          outline
+          icon={Bookmark}
+          label="Saved versions"
+          onPress={onShowSavedVersions}
+        />
+        <Button
+          outline
+          icon={KeyRound}
+          label="Change password"
+          onPress={() => setChanging(true)}
+        />
+        <Button
+          outline
+          icon={LogOut}
+          label="Sign out"
+          onPress={() =>
+            run(signOut, "Signed out. Versions on this device are shown.")
+          }
+        />
+        <Button
+          outline
+          danger
+          icon={UserX}
+          label="Delete my account"
+          onPress={() => setDeleting(true)}
+        />
+        {!!error && (
+          <T size={13} style={{ color: c.dangerText }}>
+            {error}
+          </T>
+        )}
+      </Sheet>
+      <ChangePasswordSheet
+        visible={changing}
+        onClose={() => setChanging(false)}
+        onDone={onMessage}
+      />
+      <ConfirmDialog
+        visible={deleting}
+        title="Delete your account?"
+        body="This permanently deletes your sign-in and every saved version in your account. Versions saved on this device stay on this device. This can’t be undone."
+        onDismiss={() => setDeleting(false)}
+        actions={[
+          {
+            label: "Cancel",
+            tone: "cancel",
+            onPress: () => setDeleting(false),
+          },
+          {
+            label: "Delete account",
+            tone: "destructive",
+            onPress: () => {
+              setDeleting(false);
+              void run(
+                deleteAccount,
+                "Your account and its saved versions were deleted.",
+              );
+            },
+          },
+        ]}
+      />
+    </>
   );
 }

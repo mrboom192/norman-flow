@@ -18,6 +18,7 @@ export type TourTargetId =
   | "chat-input"
   | "menu-data"
   | "menu-appearance"
+  | "menu-saved"
   | "map-search"
   | "map-modes"
   | "map-summary"
@@ -55,4 +56,21 @@ export function useTourTarget(id: TourTargetId, scroll?: ScrollRef) {
 
 export function getTourTarget(id: TourTargetId) {
   return targets.get(id);
+}
+
+/** Scrolls a registered view's screen so the view sits near the top. */
+export function scrollToTarget(id: TourTargetId) {
+  const target = targets.get(id);
+  const scroll = target?.scroll?.current;
+  if (!target || !scroll) return;
+  const to = (y: number) =>
+    scroll.scrollTo({ y: Math.max(0, y - 16), animated: true });
+  const content = scroll.getInnerViewRef?.();
+  if (target.view && content)
+    target.view.measureLayout(
+      content,
+      (_x, y) => to(y),
+      () => to(target.y),
+    );
+  else to(target.y);
 }

@@ -50,6 +50,7 @@ import { OfficialNote } from "../../components/OfficialNote";
 import { openInstall, useInstallAvailable } from "../../components/Install";
 import { CapacityPresets } from "../../components/CapacityPresets";
 import {
+  AccountMenuButton,
   AccountSheet,
   ChangePasswordSheet,
 } from "../../components/AccountSheets";
@@ -82,7 +83,7 @@ import {
   versionToFile,
 } from "../../services/savedVersions";
 import { credits } from "../../config/credits";
-import { useTourTarget } from "../../components/tourTargets";
+import { scrollToTarget, useTourTarget } from "../../components/tourTargets";
 import {
   Button,
   Chip,
@@ -147,6 +148,14 @@ export default function Menu() {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const dataTarget = useTourTarget("menu-data", scroll);
   const appearanceTarget = useTourTarget("menu-appearance", scroll);
+  const savedTarget = useTourTarget("menu-saved", scroll);
+  // The header's account sheet: open Saved versions and scroll to it.
+  const showSavedVersions = () => {
+    useFlow.setState((s) => ({
+      collapsed: { ...s.collapsed, "menu.Saved versions": false },
+    }));
+    setTimeout(() => scrollToTarget("menu-saved"), 50);
+  };
   function saveSettings() {
     const meters = Number(distance);
     if (!Number.isFinite(meters) || meters <= 0) {
@@ -644,17 +653,29 @@ export default function Menu() {
             <T heading size={34}>
               Settings & resources
             </T>
-            <Button
-              icon={Upload}
-              label="Add new data & re-rank"
-              onPress={() => router.push("/import")}
-            />
+            <Row style={{ gap: 12 }}>
+              <Button
+                icon={Upload}
+                label="Add new data & re-rank"
+                onPress={() => router.push("/import")}
+              />
+              <AccountMenuButton
+                onShowSavedVersions={showSavedVersions}
+                onMessage={setStatus}
+              />
+            </Row>
           </Row>
         ) : (
           <HeaderBand>
-            <T heading size={30}>
-              Menu
-            </T>
+            <Row>
+              <T heading size={30} style={{ flex: 1 }}>
+                Menu
+              </T>
+              <AccountMenuButton
+                onShowSavedVersions={showSavedVersions}
+                onMessage={setStatus}
+              />
+            </Row>
           </HeaderBand>
         )}
         <FocusFade style={{ gap: 24 }}>
@@ -721,13 +742,17 @@ export default function Menu() {
                     {sectionEntries("Data").map((e) => renderEntry(e))}
                   </Section>
                 </View>
-                <Section
-                  title="Saved versions"
-                  desktop={desktop}
-                  icon={Bookmark}
-                >
-                  {sectionEntries("Saved versions").map((e) => renderEntry(e))}
-                </Section>
+                <View {...savedTarget}>
+                  <Section
+                    title="Saved versions"
+                    desktop={desktop}
+                    icon={Bookmark}
+                  >
+                    {sectionEntries("Saved versions").map((e) =>
+                      renderEntry(e),
+                    )}
+                  </Section>
+                </View>
                 <View {...appearanceTarget}>
                   <Section title="Appearance" desktop={desktop} icon={Palette}>
                     {sectionEntries("Appearance").map((e) => renderEntry(e))}
