@@ -187,3 +187,18 @@ it("keeps the reset/warning red readable in every app color, light and dark", ()
       expect(t.dangerText).not.toBe(t.vcChipOver);
     }
 });
+
+it("draws Menu section dividers stronger than the item dividers", () => {
+  for (const [name, color] of appColors)
+    for (const dark of [false, true]) {
+      const t = buildTheme(color, false, dark);
+      const section = ratio(t.sectionDivider, t.background);
+      const item = ratio(t.divider, t.surface);
+      expect([name, dark, section > item, section >= 1.4]).toEqual([
+        name,
+        dark,
+        true,
+        true,
+      ]);
+    }
+});

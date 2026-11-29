@@ -114,6 +114,8 @@ export const colors = {
   controlsBorder: "#C9CDE8",
   inputBorder: "#C9CDE8",
   inputBorderFocused: "#8288CF",
+  /** Lines between Menu sections: stronger than `divider` (between items). */
+  sectionDivider: "#C9CDE8",
   // Lift for controls floating over the map.
   floatShadow: "0px 6px 20px rgba(23, 23, 23, 0.14)",
 };
@@ -255,6 +257,7 @@ export function buildTheme(
           controlsBorder: "#39427A",
           inputBorder: "#39427A",
           inputBorderFocused: "#8288CF",
+          sectionDivider: "#3F4987",
           // The light-mode red is too dark on navy surfaces.
           dangerText: "#FF8A80",
         }

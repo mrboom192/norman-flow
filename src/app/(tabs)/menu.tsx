@@ -720,18 +720,18 @@ export default function Menu() {
           ) : (
             <View
               style={{
-                gap: 24,
+                // Sections space themselves (16px, a line, 16px).
                 ...(desktop && {
+                  gap: 24,
                   flexDirection: "row",
                   alignItems: "flex-start",
                 }),
               }}
             >
-              <View
-                style={{ gap: 24, ...(desktop && { flex: 1, minWidth: 0 }) }}
-              >
+              <View style={desktop ? { flex: 1, minWidth: 0 } : undefined}>
                 <View {...dataTarget}>
                   <Section
+                    first
                     title={desktop ? "Analysis & files" : "Data"}
                     desktop={desktop}
                     icon={FolderOpen}
@@ -759,13 +759,9 @@ export default function Menu() {
                   </Section>
                 </View>
               </View>
-              <View
-                style={{
-                  gap: 24,
-                  ...(desktop && { width: 390, flexShrink: 0 }),
-                }}
-              >
+              <View style={desktop ? { width: 390, flexShrink: 0 } : undefined}>
                 <Section
+                  first={desktop}
                   title="About this analysis"
                   desktop={desktop}
                   icon={BookOpen}
@@ -1644,16 +1640,31 @@ function Section({
   children,
   desktop,
   icon: Icon,
+  first = false,
 }: {
   title: string;
   children: ReactNode;
   desktop?: boolean;
   icon: LucideIcon;
+  /** The first section in its column has no divider above it. */
+  first?: boolean;
 }) {
   const c = useTheme();
   const [open, toggle] = useSectionOpen(`menu.${title}`);
   return (
-    <View style={{ gap: 10 }}>
+    <View
+      style={{
+        gap: 10,
+        // A clear line between sections, 16px above and below; the lines
+        // between items inside a card are lighter (`divider`).
+        ...(!first && {
+          marginTop: 16,
+          paddingTop: 16,
+          borderTopWidth: 1,
+          borderColor: c.sectionDivider,
+        }),
+      }}
+    >
       <SectionToggle open={open} onToggle={toggle} label={title}>
         <Row style={{ justifyContent: "flex-start", gap: 8 }}>
           <Icon size={18} strokeWidth={2} color={c.primaryText} />
