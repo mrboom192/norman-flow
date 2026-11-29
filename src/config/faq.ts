@@ -92,7 +92,7 @@ export const faqs: Faq[] = [
     keywords:
       /\b(why|cause[sd]?|causing|reason|because|due to)\b.*\b(crash|collision|accident)|\b(crash|collision|accident)e?s?\b.*\b(cause[sd]?|reason|why|speed|speeding|drunk|alcohol|distract|weather|behavior|behaviour)\b/i,
     answer:
-      "The City asked us not to analyze or guess the cause of crashes, so the app never says why they happen. It shows where and how many crashes were recorded: by segment, ward and year, and at an intersection or along the road (Menu → Crash data).",
+      "The City asked us not to analyze or guess the cause of crashes, so the app never says why they happen. It shows where and how many crashes were recorded: by segment, ward and year, and at an intersection or along the road (Menu → Crash data). Menu → Crash reasons lists the cause codes police recorded on the reports, exactly as recorded. They describe what was reported, not why a road ranks where it does, and they are not a safety or engineering finding.",
   },
   {
     question: "How severe were the crashes?",

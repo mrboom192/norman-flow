@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { ChevronDown, MapPin, TriangleAlert } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { openRoad } from "../services/roadLinks";
 import { displayRoad } from "../analysis/roads";
 import { RankKind, SegmentResult } from "../analysis/types";
 import { useFlow } from "../store/useFlow";
@@ -124,9 +125,9 @@ export function SegmentRow({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Rank ${format(rank)}${isTie ? ", tied" : ""}: ${road}, segment ${s.index}. ${metricSummary}${breakdown ? ` (${breakdown})` : ""}${over ? ". Over capacity" : ""}. ${expanded ? "Collapse" : "Expand"} details`}
-        accessibilityState={{ expanded }}
-        onPress={() => setExpanded(!expanded)}
+        accessibilityLabel={`Rank ${format(rank)}${isTie ? ", tied" : ""}: ${road}, segment ${s.index}. ${metricSummary}${breakdown ? ` (${breakdown})` : ""}${over ? ". Over capacity" : ""}. Opens road details`}
+        // The row opens the road page; the chevron expands it in place.
+        onPress={() => openRoad(s.id)}
         style={({ pressed }) => ({
           minHeight: 68,
           flexDirection: "row",
@@ -188,11 +189,28 @@ export function SegmentRow({
             )}
           </View>
         )}
-        <ChevronDown
-          size={18}
-          color={c.muted}
-          style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}
-        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${expanded ? "Collapse" : "Expand"} ${road} details`}
+          accessibilityState={{ expanded }}
+          onPress={() => setExpanded(!expanded)}
+          hitSlop={4}
+          style={({ pressed }) => ({
+            width: 44,
+            height: 44,
+            marginRight: -8,
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: 22,
+            backgroundColor: pressed ? c.primaryTint : "transparent",
+          })}
+        >
+          <ChevronDown
+            size={18}
+            color={c.muted}
+            style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}
+          />
+        </Pressable>
       </Pressable>
       {expanded && (
         <>
@@ -282,15 +300,28 @@ export function SegmentRow({
             Segment {s.index} of {s.of} · Start {s.start.join(", ")} · End{" "}
             {s.end.join(", ")}
           </T>
-          <Button
-            icon={MapPin}
-            label="Show on map"
-            style={desktop ? { alignSelf: "flex-start" } : undefined}
-            onPress={() => {
-              useFlow.getState().set({ selected: s.id });
-              router.push("/search");
+          <View
+            style={{
+              flexDirection: desktop ? "row" : "column",
+              gap: 8,
             }}
-          />
+          >
+            <Button
+              icon={MapPin}
+              label="Show on map"
+              style={desktop ? { alignSelf: "flex-start" } : undefined}
+              onPress={() => {
+                useFlow.getState().set({ selected: s.id });
+                router.push("/search");
+              }}
+            />
+            <Button
+              outline
+              label="Road details"
+              style={desktop ? { alignSelf: "flex-start" } : undefined}
+              onPress={() => openRoad(s.id)}
+            />
+          </View>
         </>
       )}
     </View>

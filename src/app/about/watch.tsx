@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
@@ -9,6 +8,7 @@ import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { OverCapacityTag, VcChip } from "../../components/decor";
 import { T } from "../../components/ui";
 import { watchNote } from "../../config/insightPages";
+import { openRoad } from "../../services/roadLinks";
 import { useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import {
@@ -119,20 +119,12 @@ function WatchRow({
       ? `${displayRoad(s.from)} → ${displayRoad(s.to)}`
       : `Segment ${s.index} of ${s.of}`;
   const wards = `${s.wards.length === 1 ? "Ward" : "Wards"} ${s.wards.join(", ")}`;
-  // Opens the segment on Rankings (V/C list of its first ward).
-  const open = () => {
-    const state = useFlow.getState();
-    const ward = s.wards.includes(state.ward) ? state.ward : s.wards[0];
-    state.set({
-      ward,
-      rankFocus: { id: s.id, ward, key: (state.rankFocus?.key ?? 0) + 1 },
-    });
-    router.dismissTo("/ranks");
-  };
+  // Opens the segment's road detail page.
+  const open = () => openRoad(s.id);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${road}, ${ends}, ${wards}: V/C ${s.vc!.toFixed(3)}${over ? ", over capacity" : ""}. See its rank`}
+      accessibilityLabel={`${road}, ${ends}, ${wards}: V/C ${s.vc!.toFixed(3)}${over ? ", over capacity" : ""}. Opens road details`}
       onPress={open}
       style={({ pressed }) => ({
         minHeight: 56,

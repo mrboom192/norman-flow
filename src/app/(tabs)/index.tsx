@@ -10,6 +10,7 @@ import {
   Map,
   MapPinned,
   Route,
+  ClipboardList,
   Stethoscope,
   TrafficCone,
   TriangleAlert,
@@ -109,6 +110,12 @@ export default function Home() {
           onPress={() => router.push("/diagnostics")}
         />
       )}
+      <ActionRow
+        icon={ClipboardList}
+        title="Crash reasons"
+        subtitle="Cause codes recorded on police crash reports"
+        onPress={() => router.push("/about/reasons")}
+      />
     </View>
   );
 

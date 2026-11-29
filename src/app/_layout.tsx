@@ -13,6 +13,7 @@ import { Animated, Platform, Pressable, View } from "react-native";
 import { useEffect, useState } from "react";
 import { CoachTour } from "../components/CoachTour";
 import { InstallSheet } from "../components/Install";
+import { WhatChangedSheet } from "../components/WhatChanged";
 import { CloudPrompts } from "../components/CloudPrompts";
 import { StartupScreen } from "../components/StartupScreen";
 import { StatusBarBackdrop } from "../components/StatusBarBackdrop";
@@ -42,6 +43,7 @@ const aboutRoutes = [
   "about/team",
   "about/yearly",
   "about/colab",
+  "about/reasons",
 ];
 /** How long the loading screen shows at least, on every open. */
 const splashMinimumMs = 3000;
@@ -188,6 +190,7 @@ export default function Layout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="search" />
               <Stack.Screen name="layers" />
+              <Stack.Screen name="road" options={{ presentation: "modal" }} />
               <Stack.Screen
                 name="welcome"
                 options={{ presentation: "modal" }}
@@ -212,6 +215,7 @@ export default function Layout() {
             </Stack>
             <CoachTour />
             <InstallSheet />
+            <WhatChangedSheet />
             <CloudPrompts />
           </View>
           {!splashGone && (

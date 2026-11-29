@@ -193,7 +193,10 @@ export default function Import() {
       if (version) state.openVersion(version);
       else {
         state.set({ aliases });
-        state.commit(nextFiles);
+        state.commit(
+          nextFiles,
+          `Imported ${parsed.map((f) => f.name).join(", ")}`,
+        );
       }
       setProgress("Saving your analysis on this device…");
       await flowStorage.flush();

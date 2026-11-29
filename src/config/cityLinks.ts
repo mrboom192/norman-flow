@@ -11,3 +11,6 @@ export const cityLinks = {
   /** The City page that lists both maps. */
   cityMaps: "https://www.normanok.gov/residents-visitors/city-maps",
 };
+
+/** The public Norman Flow website, for shared links from the phone apps. */
+export const siteUrl = "https://normanflow.netlify.app";

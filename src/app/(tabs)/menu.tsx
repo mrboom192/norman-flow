@@ -3,6 +3,7 @@ import {
   BookOpen,
   Calculator,
   ChartColumn,
+  ClipboardList,
   History,
   Scale,
   ChevronRight,
@@ -15,6 +16,7 @@ import {
   KeyRound,
   FolderOpen,
   Gauge,
+  GitCompare,
   Globe,
   type LucideIcon,
   Map as MapIcon,
@@ -49,6 +51,7 @@ import { useDesktopLayout } from "../../components/desktopLayout";
 import { OfficialNote } from "../../components/OfficialNote";
 import { openInstall, useInstallAvailable } from "../../components/Install";
 import { CapacityPresets } from "../../components/CapacityPresets";
+import { describeWhen } from "../../components/WhatChanged";
 import {
   AccountMenuButton,
   AccountSheet,
@@ -241,6 +244,17 @@ export default function Menu() {
       onPress: () => setSheet("files"),
     },
     {
+      key: "what-changed",
+      section: "Data",
+      title: "What changed last update",
+      subtitle: state.lastChange
+        ? `${state.lastChange.label} · ${describeWhen(state.lastChange.at)}`
+        : "No updates yet",
+      keywords: "changes compare top 10 moved watch line newly ranked update",
+      icon: GitCompare,
+      onPress: () => state.set({ changeOpen: true }),
+    },
+    {
       key: "restore",
       section: "Data",
       title: "Restore original rankings",
@@ -419,6 +433,16 @@ export default function Menu() {
       keywords: "collisions accidents police factors",
       icon: ChartColumn,
       onPress: () => router.push("/about/crashes"),
+    },
+    {
+      key: "reasons",
+      section: "About this analysis",
+      title: "Crash reasons",
+      subtitle: "Police-recorded cause codes, by ward and year",
+      keywords:
+        "cause code reason police report factor accident why vscodebook",
+      icon: ClipboardList,
+      onPress: () => router.push("/about/reasons"),
     },
     {
       key: "strengths",

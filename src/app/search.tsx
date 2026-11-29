@@ -43,6 +43,7 @@ import { RoadMap } from "../components/RoadMap";
 import type { BasemapStatus } from "../components/GoogleBasemap";
 import { Sheet } from "../components/Sheet";
 import { Button, Empty, Row, T, Toggle } from "../components/ui";
+import { openRoad } from "../services/roadLinks";
 import { useFlow, visibleGeometry } from "../store/useFlow";
 import { colors, fonts, format, segmentLengthColor, useTheme } from "../theme";
 
@@ -697,6 +698,11 @@ export default function SearchScreen() {
             ))}
           </View>
           <Button
+            label="Road details"
+            onPress={() => navigateAfterClose(() => openRoad(selected.id))}
+          />
+          <Button
+            outline
             label="See its rank"
             onPress={() => {
               // Stay in the ward already shown on Rankings when the

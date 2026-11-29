@@ -1,0 +1,410 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { MapPin, Share2 } from "lucide-react-native";
+import { useMemo, useState } from "react";
+import { Platform, Share, View } from "react-native";
+import { countReasons, reasonsNote } from "../analysis/crashReasons";
+import { gapLabels } from "../analysis/dataGaps";
+import { rankSegments, tiedRanks } from "../analysis/rankings";
+import { roadDetail, type RankSet } from "../analysis/roadDetail";
+import { displayRoad } from "../analysis/roads";
+import type { RankKind } from "../analysis/types";
+import { rankingYears } from "../analysis/yearly";
+import { OverCapacityTag, VcChip } from "../components/decor";
+import { InfoPage, InfoSection, NumberList } from "../components/InfoPage";
+import { ReasonBars } from "../components/ReasonBars";
+import { TrendChart } from "../components/TrendChart";
+import { Button, Empty, Row, T } from "../components/ui";
+import {
+  overCapacityLabel,
+  watchLevels,
+  watchLineLabel,
+} from "../config/watchLine";
+import { crashReasonData } from "../services/crashReasonData";
+import { roadLink } from "../services/roadLinks";
+import { combine, useFlow } from "../store/useFlow";
+import { fonts, format, useTheme } from "../theme";
+
+const kindLabels: [RankKind, string][] = [
+  ["vc", "V/C"],
+  ["collisions", "Collisions"],
+  ["combined", "Combined"],
+];
+
+/**
+ * One road segment in full: where it is, its lanes and capacity, current V/C
+ * and crashes, all three ranks citywide and in each ward, traffic counts and
+ * crashes by year (with trend charts) and the top police-recorded crash
+ * reasons. Unranked segments open too, with the reason they aren't ranked.
+ */
+export default function RoadPage() {
+  const c = useTheme();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const files = useFlow((s) => s.files);
+  const results = useFlow((s) => s.results);
+  const points = useMemo(() => combine(files).crashPoints ?? [], [files]);
+  const detail = useMemo(
+    () =>
+      results && id ? roadDetail(id, results, points, rankingYears) : undefined,
+    [results, id, points],
+  );
+  const ties = useMemo(() => {
+    if (!results || !detail) return undefined;
+    const map: Record<string, Record<RankKind, Set<number>>> = {
+      citywide: tiedRanks(rankSegments(results.segments)),
+    };
+    for (const w of detail.wards)
+      map[w.ward] = tiedRanks(results.wards[w.ward]);
+    return map;
+  }, [results, detail]);
+  const reasons = useMemo(
+    () =>
+      detail
+        ? countReasons(points, results?.segments ?? [], crashReasonData, {
+            segmentId: detail.segment.id,
+          })
+        : undefined,
+    [detail, points, results],
+  );
+  const [shareStatus, setShareStatus] = useState("");
+
+  if (!detail)
+    return (
+      <InfoPage title="Road segment">
+        <Empty
+          title="Segment not found"
+          body="This segment isn’t in the loaded data. It may have come from a different import."
+          action={() => router.replace("/ranks")}
+        />
+      </InfoPage>
+    );
+
+  const s = detail.segment;
+  const road = displayRoad(s.road);
+  const ends =
+    s.from && s.to
+      ? `${displayRoad(s.from)} → ${displayRoad(s.to)}`
+      : `Segment ${s.index} of ${s.of}`;
+  const rankText = (ranks: RankSet, kind: RankKind, scope: string) => {
+    const r = ranks[kind];
+    if (r === undefined) return "N/A";
+    return `#${r}${ties?.[scope]?.[kind].has(r) ? " (tie)" : ""}`;
+  };
+  const share = async () => {
+    const url = roadLink(s.id);
+    try {
+      if (Platform.OS === "web" && navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        setShareStatus("Link copied. It opens this page.");
+      } else {
+        await Share.share({ message: `${road}, ${ends}: ${url}`, url });
+        setShareStatus("");
+      }
+    } catch {
+      setShareStatus(`Copy this link: ${url}`);
+    }
+  };
+
+  return (
+    <InfoPage title={road} intro={ends}>
+      {(detail.badge || !detail.ranked) && (
+        <View style={{ gap: 8 }}>
+          {detail.badge === "over" && <OverCapacityTag />}
+          {detail.badge === "watch" && (
+            <View
+              style={{
+                alignSelf: "flex-start",
+                paddingHorizontal: 10,
+                paddingVertical: 3,
+                borderRadius: 999,
+                borderWidth: 1.5,
+                borderColor: c.ink,
+                backgroundColor: c.chipTint,
+              }}
+            >
+              <T size={12} style={{ fontFamily: fonts.bold, color: c.ink }}>
+                Watch line ({watchLineLabel}+)
+              </T>
+            </View>
+          )}
+          {!detail.ranked && (
+            <T
+              size={14}
+              style={{
+                padding: 12,
+                borderRadius: 14,
+                backgroundColor: c.chipTint,
+                color: c.ink,
+                fontFamily: fonts.medium,
+              }}
+            >
+              Not ranked:{" "}
+              {detail.gap === "collector"
+                ? "collector road (City rule)."
+                : detail.gap === "no-count"
+                  ? "no traffic count yet."
+                  : (s.preparedStatus ?? "not in the ranked lists.")}
+            </T>
+          )}
+        </View>
+      )}
+
+      <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+        <Button
+          icon={MapPin}
+          label="Show on map"
+          onPress={() => {
+            useFlow.getState().set({ selected: s.id });
+            router.push("/search");
+          }}
+        />
+        <Button outline icon={Share2} label="Share" onPress={share} />
+      </View>
+      {!!shareStatus && (
+        <T muted size={12} accessibilityLiveRegion="polite">
+          {shareStatus}
+        </T>
+      )}
+
+      <InfoSection title="Now">
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            backgroundColor: c.dataSurface,
+            borderRadius: 18,
+            padding: 6,
+          }}
+        >
+          {[
+            {
+              label: "V/C ratio",
+              main: <VcChip value={s.vc} size={17} />,
+              sub: s.vc === undefined ? "No count" : "Highest count ÷ capacity",
+            },
+            {
+              label: "Crashes",
+              main: format(s.collisions),
+              sub:
+                s.collisions === null
+                  ? `${detail.placed.toLocaleString()} placed on this segment`
+                  : "Counted in the rankings",
+            },
+            {
+              label: "Highest count",
+              main: format(s.maxVolume),
+              sub: s.volumeYear
+                ? `vehicles/day · ${s.volumeYear}`
+                : "vehicles/day",
+            },
+            {
+              label: "LOS E capacity",
+              main: format(s.capacity),
+              sub: "vehicles/day",
+            },
+          ].map((m) => (
+            <View key={m.label} style={{ width: "50%", padding: 10, gap: 2 }}>
+              <T muted size={11}>
+                {m.label}
+              </T>
+              {typeof m.main === "string" ? (
+                <T size={20} style={{ fontFamily: fonts.number }}>
+                  {m.main}
+                </T>
+              ) : (
+                m.main
+              )}
+              <T muted size={11}>
+                {m.sub}
+              </T>
+            </View>
+          ))}
+        </View>
+      </InfoSection>
+
+      {detail.ranked && (
+        <InfoSection title="Ranks" icon={null}>
+          <View
+            style={{
+              backgroundColor: c.dataSurface,
+              borderRadius: 18,
+              paddingHorizontal: 14,
+            }}
+          >
+            <Row style={{ minHeight: 40 }}>
+              <T muted size={12} style={{ flex: 1.3 }}>
+                {" "}
+              </T>
+              {kindLabels.map(([, label]) => (
+                <T
+                  key={label}
+                  muted
+                  size={12}
+                  style={{
+                    flex: 1,
+                    textAlign: "right",
+                    fontFamily: fonts.bold,
+                  }}
+                >
+                  {label}
+                </T>
+              ))}
+            </Row>
+            {[
+              { scope: "citywide", name: "Citywide", ranks: detail.citywide },
+              ...detail.wards.map((w) => ({
+                scope: String(w.ward),
+                name: `Ward ${w.ward}`,
+                ranks: w.ranks,
+              })),
+            ].map((row) => (
+              <Row
+                key={row.scope}
+                style={{
+                  minHeight: 44,
+                  borderTopWidth: 1,
+                  borderColor: c.divider,
+                }}
+              >
+                <T size={14} style={{ flex: 1.3, fontFamily: fonts.bold }}>
+                  {row.name}
+                </T>
+                {kindLabels.map(([kind]) => (
+                  <T
+                    key={kind}
+                    size={14}
+                    style={{
+                      flex: 1,
+                      textAlign: "right",
+                      fontFamily: fonts.number,
+                    }}
+                  >
+                    {rankText(row.ranks, kind, row.scope)}
+                  </T>
+                ))}
+              </Row>
+            ))}
+          </View>
+          <T muted size={12}>
+            Combined = V/C rank + collision rank, lowest first. A segment on a
+            ward border is ranked in each ward it touches.
+          </T>
+        </InfoSection>
+      )}
+
+      <InfoSection title="Segment" icon={null}>
+        <NumberList
+          rows={[
+            { label: "Length", value: `${s.lengthMi.toFixed(2)} mi` },
+            {
+              label: s.wards.length === 1 ? "Ward" : "Wards",
+              value: s.wards.length ? s.wards.join(", ") : "N/A",
+            },
+            {
+              label: "Lane type",
+              value: s.facility ?? (s.lanes ? `${s.lanes} lanes` : "N/A"),
+            },
+            {
+              label: "LOS E capacity",
+              value: s.capacity ? `${format(s.capacity)} vehicles/day` : "N/A",
+            },
+            {
+              label: "Lanes team-checked",
+              value: /team/i.test(s.laneSource ?? "")
+                ? `Yes (${s.laneSource})`
+                : s.laneSource
+                  ? `No (${s.laneSource})`
+                  : "No",
+            },
+            { label: "Segment", value: `${s.index} of ${s.of} on ${road}` },
+          ]}
+        />
+      </InfoSection>
+
+      <InfoSection
+        title="Traffic counts by year"
+        note="Each count year’s own count and V/C, from the team’s year-by-year file. The rankings use each segment’s highest count."
+      >
+        <TrendChart
+          accessibilityLabel="V/C by count year"
+          points={detail.countsByYear.map((y) => ({
+            label: y.fiscalYear,
+            value: y.vc,
+          }))}
+          format={(v) => v.toFixed(2)}
+          minMax={1.1}
+          references={[
+            {
+              value: watchLevels.watchLine,
+              label: `Watch line ${watchLineLabel}`,
+              dashed: true,
+            },
+            {
+              value: watchLevels.overCapacity,
+              label: `Over capacity ${overCapacityLabel}`,
+            },
+          ]}
+        />
+        <NumberList
+          rows={detail.countsByYear.map((y) => ({
+            label: y.fiscalYear,
+            value:
+              y.volume === null
+                ? "no count"
+                : `${format(y.volume)} vehicles/day · V/C ${y.vc!.toFixed(2)}`,
+          }))}
+        />
+      </InfoSection>
+
+      <InfoSection
+        title="Crashes by year"
+        note={`Crashes placed on this segment by calendar year (${detail.placed.toLocaleString()} in all${
+          s.collisions !== null && s.collisions !== detail.placed
+            ? `; the ${format(s.collisions)} in the rankings also include intersection crashes credited from cross streets`
+            : ""
+        }).${detail.partialThrough ? ` The last year runs through ${detail.partialThrough}.` : ""}`}
+      >
+        <TrendChart
+          accessibilityLabel="Crashes by year"
+          points={detail.crashesByYear.map((y, i) => ({
+            label:
+              detail.partialThrough && i === detail.crashesByYear.length - 1
+                ? `${String(y.year).slice(2)}*`
+                : `’${String(y.year).slice(2)}`,
+            value: y.count,
+          }))}
+          format={(v) => String(v)}
+        />
+      </InfoSection>
+
+      <InfoSection title="Top police-recorded crash reasons">
+        <T muted size={12} style={{ lineHeight: 18 }}>
+          {reasonsNote}
+        </T>
+        {reasons && reasons.total > 0 ? (
+          <>
+            <ReasonBars rows={reasons.rows.slice(0, 5)} />
+            <T muted size={12}>
+              Of the {reasons.total.toLocaleString()} crashes placed on this
+              segment. Labels exactly as recorded.
+            </T>
+            <Button
+              outline
+              label="All crash reasons"
+              onPress={() => router.push("/about/reasons")}
+            />
+          </>
+        ) : (
+          <T muted size={13}>
+            No crashes are placed on this segment.
+          </T>
+        )}
+      </InfoSection>
+      {!detail.ranked && s.preparedStatus && (
+        <T muted size={12}>
+          Results file status:{" "}
+          {detail.gap ? gapLabels[detail.gap] : s.preparedStatus}
+        </T>
+      )}
+    </InfoPage>
+  );
+}

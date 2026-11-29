@@ -13,6 +13,7 @@ import {
   CapacityPreset,
 } from "../analysis/types";
 import { defaultSettings, runPipeline } from "../analysis/pipeline";
+import { compareResults, type ChangeSummary } from "../analysis/whatChanged";
 import { officialPresetId } from "../analysis/capacity";
 import { defaultPrimary, formerDefaultPrimary } from "../theme/palette";
 import {
@@ -213,6 +214,10 @@ type State = {
    * reset link opened (asks for the new password). Not saved.
    */
   cloudNotice: "browser" | "recovery" | null;
+  /** "What changed" for the last import or loaded saved version. Saved. */
+  lastChange: ChangeSummary | null;
+  /** Shows the What changed sheet (right after an update, or from Menu). Not saved. */
+  changeOpen: boolean;
   /** The account's saved versions (a cached copy, cleared on sign-out). Saved. */
   cloudVersions: SavedVersion[];
   /** Accounts already asked about copying this device's versions. Saved. */
@@ -222,7 +227,8 @@ type State = {
   /** The install instructions sheet is open. Not saved. */
   installOpen: boolean;
   set: (value: Partial<State>) => void;
-  commit: (files: DatasetFile[]) => void;
+  /** Rerun on these files; `label` names the update in "What changed". */
+  commit: (files: DatasetFile[], label?: string) => void;
   rerun: (settings: Settings) => void;
   undo: () => void;
   /** Drop uploads and setting overrides, rerunning on the bundled official files. */
@@ -269,6 +275,7 @@ type SavedState = Pick<
   | "activeVersionId"
   | "cloudVersions"
   | "cloudCopyAsked"
+  | "lastChange"
 >;
 export const flowStorage = createFlowStorage<SavedState>(Storage, (error) => {
   useFlow.setState({
@@ -324,10 +331,12 @@ export const useFlow = create<State>()(
       cloudAvailable: false,
       cloudUser: null,
       cloudNotice: null,
+      lastChange: null,
+      changeOpen: false,
       cloudVersions: [],
       cloudCopyAsked: {},
       set,
-      commit: (files) => {
+      commit: (files, label = "Updated data") => {
         const state = get();
         const results = runPipeline(
           combine(files),
@@ -337,6 +346,9 @@ export const useFlow = create<State>()(
         set({
           files,
           results,
+          // Compared with what was loaded before, shown right away and kept.
+          lastChange: compareResults(state.results, results, label),
+          changeOpen: true,
           // New data on screen is no longer the loaded saved version.
           activeVersionId: null,
           previous: {
@@ -452,14 +464,21 @@ export const useFlow = create<State>()(
           ...state.files.filter((f) => f.source === "base"),
           ...version.uploads,
         ];
+        const results = runPipeline(
+          combine(files),
+          version.settings,
+          new Date().toISOString(),
+        );
         set({
           files,
           settings: version.settings,
-          results: runPipeline(
-            combine(files),
-            version.settings,
-            new Date().toISOString(),
+          results,
+          lastChange: compareResults(
+            state.results,
+            results,
+            `Loaded saved version “${version.name}”`,
           ),
+          changeOpen: true,
           activeVersionId: version.id,
           previous: {
             files: state.files,
@@ -498,6 +517,7 @@ export const useFlow = create<State>()(
       remove: (name) =>
         get().commit(
           get().files.filter((f) => f.source === "base" || f.name !== name),
+          `Removed ${name}`,
         ),
     }),
     {
@@ -598,6 +618,7 @@ export const useFlow = create<State>()(
         activeVersionId: s.activeVersionId,
         cloudVersions: s.cloudVersions,
         cloudCopyAsked: s.cloudCopyAsked,
+        lastChange: s.lastChange,
       }),
       onRehydrateStorage: () => (_state, error) => {
         useFlow.setState({
