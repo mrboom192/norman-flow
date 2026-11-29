@@ -685,3 +685,17 @@ Menu → Appearance, after App color: a live "Lindsey St · V/C 1.06" preview (`
 - **Inputs:** `Input` uses `inputFontSize(scale)`, 16px or more at every size (22px at Extra large), so iPhones don't zoom on focus. The coarse-pointer CSS floor in `webApp.css` no longer uses `!important`, so it doesn't override larger sizes.
 - **Layouts that grow:** road names and from/to lines wrap (their `numberOfLines` limits were removed); Home's stat tiles go one per row above Default on phones; the ranking type tabs, chat starter chips and map preview legend wrap; web map labels (ward names capped at 120% so small wards don't collide, the over-capacity tag, rank badges) scale with the text size.
 - `__tests__/vision.test.tsx` covers the presets, device matching, the 16px floor, font mapping, bundled fonts, scaled `T`, the preview, saving and Reset appearance.
+
+### Accounts with usernames and passwords (November 29, 2026)
+
+Supersedes "Optional sign-in" where it says magic links only. Sign-in stays optional; the app works fully without it.
+
+- **Database (`supabase/schema.sql`, appended; safe to rerun):** `profiles (user_id, username unique, lowercase ^[a-z0-9_]{3,20}$)` with RLS (own row only: select, insert, update). A trigger on `auth.users` creates the profile from the sign-up metadata `username`. `username_available(wanted)` returns a boolean only (anon and authenticated). `email_for_username(wanted)` is granted only to `service_role`.
+- **Server function (`supabase/functions/account-auth/index.ts`, Deno, deployed with JWT verification off):** used only for usernames. `password` signs in on the server and returns only tokens; `link` and `reset` always answer `{ ok: true }`. No response contains an email. Excluded from tsc and lint; `__tests__/account-auth-function.test.ts` runs it with a fake Deno.
+- **App (`src/services/cloud/accounts.ts` rules and wording, `session.ts` calls):** `createAccount`, `checkUsername`, `signInWithPassword` (email: Supabase directly; username: the function; every failure says "Wrong username/email or password."), `sendSignInLink` (`shouldCreateUser: false`, same answer either way), `sendPasswordReset`, `setPassword`, `claimUsername`, `loadProfile`. `cloudUser.username` is undefined until loaded and null for older link-only accounts.
+- **UI (`src/components/AccountSheets.tsx`):** `AccountSheet` (Sign in with password or a one-time link, Create account with live username check and strength hint, Forgot password), `ChangePasswordSheet`, and `AccountPrompts` (rendered by `CloudPrompts`): "Set a new password" after a reset link (`cloudNotice: "recovery"`), "Pick a username" for accounts without one (closing it signs out), and the "You’re signed in here…" message when a link opens in a phone browser instead of the installed app (`cloudNotice: "browser"`, `signedInOutsideApp`). `Input` takes a `trailing` control (the show/hide eye). Menu → Saved versions shows "Signed in as <username>" with Change password, Sign out and Delete my account.
+- Setup steps (SQL, Auth settings, templates, function deploy) are in `supabase/README.md`.
+
+### About Norman Flow page (November 29, 2026)
+
+The "Data" row was removed (the dates are on the data pages and the dataset banner). Team members are cards from `team.members` in `src/config/insightPages.ts`, each with an optional email (mailto:) and phone (tel:, digits only via `telLink`); blank values are hidden.

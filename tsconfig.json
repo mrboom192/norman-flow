@@ -8,5 +8,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "example", "dist"]
+  "exclude": ["node_modules", "example", "dist", "supabase/functions"]
 }

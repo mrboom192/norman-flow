@@ -2,6 +2,17 @@ import * as Linking from "expo-linking";
 import { Platform } from "react-native";
 import { useFlow } from "../../store/useFlow";
 import { cleanVersionName, newVersionId } from "../savedVersions";
+import type { InstallEnv } from "../installPlatform";
+import {
+  accountText,
+  identifierKind,
+  isEmail,
+  linkDetails,
+  normalizeUsername,
+  passwordProblem,
+  signedInOutsideApp,
+  usernameProblem,
+} from "./accounts";
 import { authRedirectUrl, getSupabase } from "./client";
 import { cloudConfig, cloudConfigured } from "./config";
 import {
@@ -16,20 +27,47 @@ import {
 
 let started = false;
 
+/** Reads the browser's environment for the "opened in the browser" check. */
+function webEnv(): InstallEnv | null {
+  if (typeof navigator === "undefined" || typeof window === "undefined")
+    return null;
+  return {
+    userAgent: navigator.userAgent,
+    platform: navigator.platform,
+    maxTouchPoints: navigator.maxTouchPoints,
+    navigatorStandalone: (navigator as { standalone?: boolean }).standalone,
+    displayModeInstalled: [
+      "standalone",
+      "fullscreen",
+      "minimal-ui",
+      "window-controls-overlay",
+    ].some((m) => window.matchMedia?.(`(display-mode: ${m})`).matches),
+    referrer: document.referrer,
+  };
+}
+
 /**
  * Starts optional sign-in, once, from the root layout. Does nothing without
  * Supabase settings; if the project doesn't answer, sign-in stays hidden and
- * the app keeps working on this device only.
+ * the app keeps working on this device only. Sessions are kept on the device
+ * until the person signs out.
  */
 export async function startCloud() {
   if (started || !cloudConfigured) return;
   started = true;
+  // Read before the client takes the tokens out of the page address.
+  const link =
+    Platform.OS === "web" && typeof window !== "undefined"
+      ? linkDetails(window.location.href)
+      : { hasTokens: false, recovery: false };
   if (!(await cloudReachable(cloudConfig.url, cloudConfig.key))) return;
   const client = getSupabase();
   if (!client) return;
   useFlow.setState({ cloudAvailable: true });
 
-  client.auth.onAuthStateChange((_event, session) => {
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY")
+      useFlow.setState({ cloudNotice: "recovery" });
     const user = session?.user;
     const current = useFlow.getState().cloudUser;
     if (user?.id === current?.id) return;
@@ -37,38 +75,256 @@ export async function startCloud() {
       useFlow.setState({
         cloudUser: { id: user.id, email: user.email ?? "" },
       });
-      void refreshCloudVersions();
+      // A sign-in link opened in a phone's browser, not the installed app.
+      const env = webEnv();
+      if (
+        event === "SIGNED_IN" &&
+        !link.recovery &&
+        env &&
+        signedInOutsideApp(env, link.hasTokens)
+      )
+        useFlow.setState({ cloudNotice: "browser" });
+      // Outside the auth callback: Supabase calls made inside it can stall.
+      setTimeout(() => {
+        void loadProfile();
+        void refreshCloudVersions();
+      }, 0);
     } else {
       // Signed out: forget the account's cached versions on this device.
       useFlow.setState({ cloudUser: null, cloudVersions: [] });
     }
   });
 
-  // Phones: magic links come back as deep links (normanflow://menu#…).
+  // Phones: sign-in and reset links come back as deep links (normanflow://menu#…).
   if (Platform.OS !== "web") {
-    const handle = (url: string | null) => {
+    const handle = async (url: string | null) => {
       const tokens = url ? tokensFromUrl(url) : undefined;
-      if (tokens) void client.auth.setSession(tokens);
+      if (!url || !tokens) return;
+      await client.auth.setSession(tokens);
+      if (linkDetails(url).recovery)
+        useFlow.setState({ cloudNotice: "recovery" });
     };
-    handle(await Linking.getInitialURL());
-    Linking.addEventListener("url", ({ url }) => handle(url));
+    void handle(await Linking.getInitialURL());
+    Linking.addEventListener("url", ({ url }) => void handle(url));
   }
 }
 
-/** Emails a one-time sign-in link (no password). */
-export async function sendSignInLink(email: string) {
+function requireSupabase() {
   const client = getSupabase();
   if (!client) throw new Error("Sign-in isn’t available right now.");
-  const { error } = await client.auth.signInWithOtp({
-    email: email.trim(),
-    options: { emailRedirectTo: authRedirectUrl() },
+  return client;
+}
+
+type AuthFailure = {
+  message?: string;
+  status?: number;
+  name?: string;
+  code?: string;
+};
+const isOffline = (e: AuthFailure | null | undefined) =>
+  Boolean(e && (e.name === "AuthRetryableFetchError" || e.status === 0));
+const isRateLimited = (e: AuthFailure | null | undefined) =>
+  Boolean(e && (e.status === 429 || /rate limit/i.test(e.message ?? "")));
+
+/** Calls the server function that handles usernames (see supabase/functions). */
+async function usernameAction(body: Record<string, string>) {
+  const client = requireSupabase();
+  const { data, error } = await client.functions.invoke("account-auth", {
+    body,
   });
-  if (error) throw new Error(error.message);
+  if (!error) return data as Record<string, string>;
+  const response = (error as { context?: Response }).context;
+  if (response && typeof response.status === "number") {
+    if (response.status === 404)
+      throw new Error(accountText.usernameFunctionMissing);
+    if (response.status === 429) throw new Error(accountText.tooMany);
+    const answer = await response.json().catch(() => ({}));
+    if (answer?.error === "unconfirmed")
+      throw new Error(accountText.unconfirmed);
+    if (answer?.error === "invalid") throw new Error(accountText.wrongPassword);
+  }
+  throw new Error(accountText.offline);
+}
+
+/** Loads the signed-in account's username (null if it has none yet). */
+export async function loadProfile() {
+  const client = getSupabase();
+  const user = useFlow.getState().cloudUser;
+  if (!client || !user) return;
+  const { data, error } = await client
+    .from("profiles")
+    .select("username")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) return; // Leave it unknown; the rest of the account still works.
+  const current = useFlow.getState().cloudUser;
+  if (current?.id === user.id)
+    useFlow.setState({
+      cloudUser: { ...current, username: data?.username ?? null },
+    });
+}
+
+/** "available", "taken" or "invalid" for a username; "unknown" if offline. */
+export async function checkUsername(
+  name: string,
+): Promise<"available" | "taken" | "invalid" | "unknown"> {
+  if (usernameProblem(name)) return "invalid";
+  const client = getSupabase();
+  if (!client) return "unknown";
+  const { data, error } = await client.rpc("username_available", {
+    wanted: normalizeUsername(name),
+  });
+  if (error) return "unknown";
+  return data ? "available" : "taken";
+}
+
+/**
+ * Creates an account (email + password, with the username in the sign-up
+ * details; the database turns it into the profile row). Returns whether the
+ * person is signed in now, or must confirm their email first.
+ */
+export async function createAccount(input: {
+  username: string;
+  email: string;
+  password: string;
+}) {
+  const problem =
+    usernameProblem(input.username) ??
+    (isEmail(input.email) ? null : "Enter a valid email address.") ??
+    passwordProblem(input.password);
+  if (problem) throw new Error(problem);
+  if ((await checkUsername(input.username)) === "taken")
+    throw new Error(accountText.usernameTaken);
+  const client = requireSupabase();
+  const { data, error } = await client.auth.signUp({
+    email: input.email.trim(),
+    password: input.password,
+    options: {
+      emailRedirectTo: authRedirectUrl(),
+      data: { username: normalizeUsername(input.username) },
+    },
+  });
+  if (error) {
+    if (isOffline(error)) throw new Error(accountText.offline);
+    if (isRateLimited(error)) throw new Error(accountText.tooMany);
+    if (/database error/i.test(error.message))
+      throw new Error(accountText.usernameTaken);
+    if (/password/i.test(error.message)) throw new Error(error.message);
+    throw new Error(
+      "Couldn’t create the account. If you already have one, sign in or use Forgot password.",
+    );
+  }
+  return { signedIn: Boolean(data.session) };
+}
+
+/** Signs in with a username or email and a password. */
+export async function signInWithPassword(identifier: string, password: string) {
+  const kind = identifierKind(identifier);
+  if (kind === "invalid" || !password)
+    throw new Error(accountText.wrongPassword);
+  const client = requireSupabase();
+  if (kind === "username") {
+    const tokens = await usernameAction({
+      action: "password",
+      identifier: normalizeUsername(identifier),
+      password,
+    });
+    const { error } = await client.auth.setSession({
+      access_token: tokens.access_token,
+      refresh_token: tokens.refresh_token,
+    });
+    if (error) throw new Error(accountText.offline);
+    return;
+  }
+  const { error } = await client.auth.signInWithPassword({
+    email: identifier.trim(),
+    password,
+  });
+  if (!error) return;
+  if (isOffline(error)) throw new Error(accountText.offline);
+  if (isRateLimited(error)) throw new Error(accountText.tooMany);
+  if (/not confirmed/i.test(error.message))
+    throw new Error(accountText.unconfirmed);
+  throw new Error(accountText.wrongPassword);
+}
+
+/**
+ * Emails a one-time sign-in link to the account's address. Never creates an
+ * account, and answers the same whether or not the account exists.
+ */
+export async function sendSignInLink(identifier: string) {
+  const kind = identifierKind(identifier);
+  if (kind === "invalid") return; // Same answer: nothing to send.
+  if (kind === "username") {
+    await usernameAction({
+      action: "link",
+      identifier: normalizeUsername(identifier),
+      redirectTo: authRedirectUrl(),
+    });
+    return;
+  }
+  const { error } = await requireSupabase().auth.signInWithOtp({
+    email: identifier.trim(),
+    options: { emailRedirectTo: authRedirectUrl(), shouldCreateUser: false },
+  });
+  if (isOffline(error)) throw new Error(accountText.offline);
+  if (isRateLimited(error)) throw new Error(accountText.tooMany);
+  // Any other error (such as "no such account") gets the same answer.
+}
+
+/** Emails a link to set a new password; the same answer either way. */
+export async function sendPasswordReset(identifier: string) {
+  const kind = identifierKind(identifier);
+  if (kind === "invalid") return;
+  if (kind === "username") {
+    await usernameAction({
+      action: "reset",
+      identifier: normalizeUsername(identifier),
+      redirectTo: authRedirectUrl(),
+    });
+    return;
+  }
+  const { error } = await requireSupabase().auth.resetPasswordForEmail(
+    identifier.trim(),
+    { redirectTo: authRedirectUrl() },
+  );
+  if (isOffline(error)) throw new Error(accountText.offline);
+  if (isRateLimited(error)) throw new Error(accountText.tooMany);
+}
+
+/** Sets a new password for the signed-in account (reset, change or add). */
+export async function setPassword(password: string) {
+  const problem = passwordProblem(password);
+  if (problem) throw new Error(problem);
+  const { error } = await requireSupabase().auth.updateUser({ password });
+  if (!error) return;
+  if (isOffline(error)) throw new Error(accountText.offline);
+  if (/different from the old/i.test(error.message))
+    throw new Error("Choose a password you haven’t used for this account.");
+  throw new Error(error.message);
+}
+
+/** Saves a username for an account that doesn't have one yet. */
+export async function claimUsername(name: string) {
+  const problem = usernameProblem(name);
+  if (problem) throw new Error(problem);
+  const client = requireSupabase();
+  const user = useFlow.getState().cloudUser;
+  if (!user) throw new Error("Sign in first.");
+  const username = normalizeUsername(name);
+  const { error } = await client
+    .from("profiles")
+    .insert({ user_id: user.id, username });
+  if (error) {
+    if (error.code === "23505") throw new Error(accountText.usernameTaken);
+    throw new Error(accountText.offline);
+  }
+  useFlow.setState({ cloudUser: { ...user, username } });
 }
 
 export async function signOut() {
   await getSupabase()?.auth.signOut();
-  useFlow.setState({ cloudUser: null, cloudVersions: [] });
+  useFlow.setState({ cloudUser: null, cloudVersions: [], cloudNotice: null });
 }
 
 export async function refreshCloudVersions() {

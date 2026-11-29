@@ -12,6 +12,7 @@ import {
   Bold,
   CaseSensitive,
   Eye,
+  KeyRound,
   FolderOpen,
   Gauge,
   Globe,
@@ -49,6 +50,10 @@ import { OfficialNote } from "../../components/OfficialNote";
 import { openInstall, useInstallAvailable } from "../../components/Install";
 import { CapacityPresets } from "../../components/CapacityPresets";
 import {
+  AccountSheet,
+  ChangePasswordSheet,
+} from "../../components/AccountSheets";
+import {
   FontOptions,
   TextSizeOptions,
   visionDefaults,
@@ -67,7 +72,6 @@ import {
   deleteFromCloud,
   renameInCloud,
   saveToCloud,
-  sendSignInLink,
   signOut,
 } from "../../services/cloud/session";
 import {
@@ -263,7 +267,7 @@ export default function Menu() {
       title: "Saved versions",
       subtitle: "Save current rankings, open a saved file",
       keywords:
-        "save load rename delete download json file version draft backup snapshot",
+        "save load rename delete download json file version draft backup snapshot sign in sign out log in account username password create account forgot password sync",
       icon: Bookmark,
       render: () => <SavedVersionsPanel key="versions" />,
     },
@@ -493,8 +497,8 @@ export default function Menu() {
       key: "team",
       section: "About this analysis",
       title: "About Norman Flow",
-      subtitle: "Team, course, data dates and app version",
-      keywords: "credits version mis 3213 group",
+      subtitle: "Team contacts, course and app version",
+      keywords: "credits version mis 3213 group team email phone contact",
       icon: Info,
       onPress: () => router.push("/about/team"),
     },
@@ -1033,8 +1037,7 @@ function SavedVersionsPanel() {
   );
   const activeId = useFlow((s) => s.activeVersionId);
   const [signingIn, setSigningIn] = useState(false);
-  const [email, setEmail] = useState("");
-  const [linkSentTo, setLinkSentTo] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [naming, setNaming] = useState<{
@@ -1055,17 +1058,6 @@ function SavedVersionsPanel() {
       setBusy(false);
     }
   };
-  async function requestLink() {
-    const address = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(address)) {
-      setMessage("Enter a valid email address.");
-      return;
-    }
-    await run(async () => {
-      await sendSignInLink(address);
-      setLinkSentTo(address);
-    });
-  }
   function submitName() {
     if (!naming || !name) return;
     const state = useFlow.getState();
@@ -1106,50 +1098,55 @@ function SavedVersionsPanel() {
         // Who's signed in, at the top of Saved versions.
         <View
           style={{
-            minHeight: 64,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
+            paddingVertical: 12,
+            gap: 10,
             borderTopWidth: 1,
             borderColor: c.divider,
           }}
         >
-          <IconTile icon={CircleUser} />
-          <View style={{ flex: 1 }}>
-            <T size={14} style={{ fontFamily: fonts.bold }}>
-              {user.email}
-            </T>
-            <T muted size={12}>
-              Signed in. Saved versions sync to your account.
-            </T>
+          <Row style={{ justifyContent: "flex-start", gap: 12 }}>
+            <IconTile icon={CircleUser} />
+            <View style={{ flex: 1 }}>
+              <T size={14} style={{ fontFamily: fonts.bold }}>
+                {user.username ? `Signed in as ${user.username}` : "Signed in"}
+              </T>
+              <T muted size={12}>
+                {user.email}. Saved versions sync to your account.
+              </T>
+            </View>
+          </Row>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            <VersionAction
+              icon={KeyRound}
+              label="Change password"
+              hint="Change your account password"
+              onPress={() => setChangingPassword(true)}
+            />
+            <VersionAction
+              icon={LogOut}
+              label="Sign out"
+              hint={`Sign out of ${user.username ?? user.email}`}
+              onPress={() =>
+                run(async () => {
+                  await signOut();
+                  setMessage("Signed out. Versions on this device are shown.");
+                })
+              }
+            />
           </View>
-          <VersionAction
-            icon={LogOut}
-            label="Sign out"
-            hint={`Sign out of ${user.email}`}
-            onPress={() =>
-              run(async () => {
-                await signOut();
-                setMessage("Signed out. Versions on this device are shown.");
-              })
-            }
-          />
         </View>
       ) : (
         cloudAvailable && (
           <View>
             <MenuRow
               icon={LogIn}
-              title="Sign in to sync across devices"
-              subtitle="Use your saved versions on any device"
-              onPress={() => {
-                setLinkSentTo("");
-                setSigningIn(true);
-              }}
+              title="Sign in or create an account"
+              subtitle="Optional: sync saved versions across devices"
+              onPress={() => setSigningIn(true)}
             />
             <T muted size={12} style={{ marginTop: -6, marginBottom: 10 }}>
-              Your email is only used to sign in. Saved versions are private to
-              your account.
+              The app works fully without an account. Saved versions are private
+              to your account.
             </T>
           </View>
         )
@@ -1283,50 +1280,21 @@ function SavedVersionsPanel() {
         <MenuRow
           icon={UserX}
           title="Delete my account and saved versions"
-          subtitle="Removes your email and every version in your account"
+          subtitle="Removes your username, email and every version in your account"
           onPress={() => setDeletingAccount(true)}
         />
       )}
 
-      <Sheet
-        title="Sign in to sync"
+      <AccountSheet
         visible={signingIn}
         onClose={() => setSigningIn(false)}
-      >
-        {linkSentTo ? (
-          <T size={14} style={{ lineHeight: 21 }}>
-            Check your inbox at {linkSentTo}. Open the sign-in link on this
-            device to finish. You can close this.
-          </T>
-        ) : (
-          <>
-            <T muted size={13}>
-              We’ll email you a one-time sign-in link. No password needed.
-            </T>
-            <Input
-              placeholder="you@example.com"
-              accessibilityLabel="Email address"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-              onSubmitEditing={requestLink}
-              returnKeyType="send"
-            />
-            <Button
-              label={busy ? "Sending…" : "Email me a sign-in link"}
-              disabled={busy || !email.trim()}
-              onPress={requestLink}
-            />
-            <T muted size={12}>
-              Your email is only used to sign in. Saved versions are private to
-              your account.
-            </T>
-          </>
-        )}
-      </Sheet>
+        onDone={setMessage}
+      />
+      <ChangePasswordSheet
+        visible={changingPassword}
+        onClose={() => setChangingPassword(false)}
+        onDone={setMessage}
+      />
       <ConfirmDialog
         visible={deletingAccount}
         title="Delete your account?"

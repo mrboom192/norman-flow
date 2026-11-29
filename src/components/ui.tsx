@@ -321,9 +321,14 @@ export function IconButton({
 }
 export function Input({
   search = false,
+  trailing,
   style,
   ...props
-}: TextInputProps & { search?: boolean }) {
+}: TextInputProps & {
+  search?: boolean;
+  /** A control at the end of the field, such as a show-password button. */
+  trailing?: React.ReactNode;
+}) {
   const c = useTheme();
   const vision = useVision();
   const [focused, setFocused] = React.useState(false);
@@ -371,6 +376,7 @@ export function Input({
           } as TextStyle
         }
       />
+      {trailing}
     </View>
   );
 }

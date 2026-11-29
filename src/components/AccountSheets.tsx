@@ -1,0 +1,680 @@
+// Optional sign-in screens (Menu → Saved versions): Sign in (password or a
+// one-time link), Create account, Forgot password, Change password, the
+// username prompt for older link-only accounts, the new-password screen
+// after a reset link, and the "signed in here, not in the app" message.
+import { Eye, EyeOff } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
+import {
+  accountText,
+  identifierKind,
+  isEmail,
+  normalizeUsername,
+  passwordProblem,
+  passwordStrength,
+  usernameProblem,
+} from "../services/cloud/accounts";
+import {
+  checkUsername,
+  claimUsername,
+  createAccount,
+  sendPasswordReset,
+  sendSignInLink,
+  setPassword,
+  signInWithPassword,
+  signOut,
+} from "../services/cloud/session";
+import { useFlow } from "../store/useFlow";
+import { fonts, useTheme } from "../theme";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { Sheet } from "./Sheet";
+import { Button, Input, T } from "./ui";
+
+/** A password field with a show/hide eye button. */
+export function PasswordField({
+  value,
+  onChangeText,
+  label,
+  isNew = false,
+  onSubmitEditing,
+}: {
+  value: string;
+  onChangeText: (value: string) => void;
+  label: string;
+  /** True for a password being created (browsers offer to generate one). */
+  isNew?: boolean;
+  onSubmitEditing?: () => void;
+}) {
+  const c = useTheme();
+  const [shown, setShown] = useState(false);
+  const Icon = shown ? EyeOff : Eye;
+  return (
+    <Input
+      placeholder={label}
+      accessibilityLabel={label}
+      value={value}
+      onChangeText={onChangeText}
+      secureTextEntry={!shown}
+      autoCapitalize="none"
+      autoCorrect={false}
+      autoComplete={isNew ? "new-password" : "current-password"}
+      textContentType={isNew ? "newPassword" : "password"}
+      onSubmitEditing={onSubmitEditing}
+      trailing={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={shown ? "Hide password" : "Show password"}
+          onPress={() => setShown(!shown)}
+          hitSlop={4}
+          style={{
+            width: 44,
+            height: 44,
+            marginRight: -10,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Icon size={20} color={c.muted} />
+        </Pressable>
+      }
+    />
+  );
+}
+
+/** Three bars and a word: Too short, Weak, Good or Strong. */
+export function StrengthHint({ password }: { password: string }) {
+  const c = useTheme();
+  const { level, label } = passwordStrength(password);
+  if (!password) return null;
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Password strength: ${label}`}
+      accessibilityLiveRegion="polite"
+      style={{ gap: 4, marginTop: -4 }}
+    >
+      <View style={{ flexDirection: "row", gap: 4 }}>
+        {[1, 2, 3].map((n) => (
+          <View
+            key={n}
+            style={{
+              flex: 1,
+              height: 4,
+              borderRadius: 2,
+              backgroundColor: n <= level ? c.primary : c.divider,
+            }}
+          />
+        ))}
+      </View>
+      <T muted size={12}>
+        {label}. At least 8 characters.
+      </T>
+    </View>
+  );
+}
+
+/** "Checking…", "Available", "Taken" under the username field. */
+function useUsernameStatus(username: string) {
+  const name = normalizeUsername(username);
+  const problem = name ? usernameProblem(name) : null;
+  const [result, setResult] = useState<{ name: string; status: string }>({
+    name: "",
+    status: "",
+  });
+  useEffect(() => {
+    if (!name || usernameProblem(name)) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      void checkUsername(name).then((status) => {
+        if (live) setResult({ name, status });
+      });
+    }, 400);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [name]);
+  if (!name) return { text: "", ok: false };
+  if (problem) return { text: problem, ok: false };
+  if (result.name !== name) return { text: "Checking…", ok: false };
+  if (result.status === "available")
+    return { text: `“${name}” is available.`, ok: true };
+  if (result.status === "taken")
+    return { text: accountText.usernameTaken, ok: false };
+  // Couldn't check (offline): let them try; sign-up checks again.
+  return { text: "Couldn’t check right now.", ok: true };
+}
+
+function Note({ children, tone }: { children: string; tone?: "error" }) {
+  const c = useTheme();
+  if (!children) return null;
+  return (
+    <T
+      size={13}
+      accessibilityLiveRegion="polite"
+      style={{
+        lineHeight: 19,
+        color: tone === "error" ? c.danger : c.ink,
+        fontFamily: tone === "error" ? fonts.medium : fonts.body,
+      }}
+    >
+      {children}
+    </T>
+  );
+}
+
+function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+  const c = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{
+        minHeight: 44,
+        justifyContent: "center",
+        alignSelf: "flex-start",
+      }}
+    >
+      <T size={14} style={{ color: c.primaryText, fontFamily: fonts.bold }}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+function Divider({ label }: { label: string }) {
+  const c = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <View style={{ flex: 1, height: 1, backgroundColor: c.divider }} />
+      <T muted size={12}>
+        {label}
+      </T>
+      <View style={{ flex: 1, height: 1, backgroundColor: c.divider }} />
+    </View>
+  );
+}
+
+type Mode = "signin" | "create" | "forgot";
+
+/** Sign in, Create account and Forgot password, in one sheet. */
+export function AccountSheet({
+  visible,
+  onClose,
+  onDone,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  /** Called with a message after signing in or creating an account. */
+  onDone: (message: string) => void;
+}) {
+  const c = useTheme();
+  const [mode, setMode] = useState<Mode>("signin");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPasswordValue] = useState("");
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState("");
+  const [note, setNote] = useState<{ text: string; tone?: "error" }>({
+    text: "",
+  });
+  const usernameStatus = useUsernameStatus(username);
+  const go = (next: Mode) => {
+    setMode(next);
+    setNote({ text: "" });
+    setPasswordValue("");
+    setConfirm("");
+  };
+  const run = async (label: string, task: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(label);
+    setNote({ text: "" });
+    try {
+      await task();
+    } catch (e) {
+      setNote({
+        text: e instanceof Error ? e.message : String(e),
+        tone: "error",
+      });
+    } finally {
+      setBusy("");
+    }
+  };
+  const close = () => {
+    go("signin");
+    onClose();
+  };
+
+  const signIn = () =>
+    run("password", async () => {
+      await signInWithPassword(identifier, password);
+      setPasswordValue("");
+      close();
+      onDone("Signed in. Saved versions sync to your account.");
+    });
+  const emailLink = () =>
+    run("link", async () => {
+      if (identifierKind(identifier) === "invalid")
+        throw new Error("Enter your username or email.");
+      await sendSignInLink(identifier);
+      setNote({ text: accountText.linkSent });
+    });
+  const reset = () =>
+    run("reset", async () => {
+      if (identifierKind(identifier) === "invalid")
+        throw new Error("Enter your username or email.");
+      await sendPasswordReset(identifier);
+      setNote({ text: accountText.resetSent });
+    });
+  const create = () =>
+    run("create", async () => {
+      if (password !== confirm) throw new Error("The passwords don’t match.");
+      const { signedIn } = await createAccount({ username, email, password });
+      if (signedIn) {
+        close();
+        onDone(`Account created. Signed in as ${normalizeUsername(username)}.`);
+      } else {
+        setIdentifier(normalizeUsername(username));
+        go("signin");
+        setNote({
+          text: `Almost done: we emailed a confirmation link to ${email.trim()}. Open it, then sign in with your username or email and password.`,
+        });
+      }
+    });
+
+  const createProblem =
+    usernameProblem(username) ??
+    (usernameStatus.ok ? null : "username") ??
+    (isEmail(email) ? null : "email") ??
+    passwordProblem(password) ??
+    (password === confirm ? null : "confirm");
+
+  return (
+    <Sheet
+      title={
+        mode === "create"
+          ? "Create account"
+          : mode === "forgot"
+            ? "Forgot password"
+            : "Sign in"
+      }
+      visible={visible}
+      onClose={close}
+    >
+      {mode === "signin" && (
+        <>
+          <T muted size={13}>
+            Sign in to keep your saved versions in sync on every device. The app
+            works fully without signing in.
+          </T>
+          <Input
+            placeholder="Username or email"
+            accessibilityLabel="Username or email"
+            value={identifier}
+            onChangeText={setIdentifier}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="username"
+            textContentType="username"
+          />
+          <T heading size={16}>
+            Sign in with password
+          </T>
+          <PasswordField
+            label="Password"
+            value={password}
+            onChangeText={setPasswordValue}
+            onSubmitEditing={signIn}
+          />
+          <Button
+            label={busy === "password" ? "Signing in…" : "Sign in"}
+            disabled={!!busy || !identifier.trim() || !password}
+            onPress={signIn}
+          />
+          <TextLink label="Forgot password?" onPress={() => go("forgot")} />
+          <Divider label="or" />
+          <Button
+            outline
+            label={
+              busy === "link" ? "Sending…" : "Email me a one-time sign-in link"
+            }
+            disabled={!!busy || !identifier.trim()}
+            onPress={emailLink}
+          />
+          <T muted size={12}>
+            {accountText.linkNote}
+          </T>
+          <Note tone={note.tone}>{note.text}</Note>
+          <Divider label="New here?" />
+          <Button outline label="Create account" onPress={() => go("create")} />
+        </>
+      )}
+
+      {mode === "create" && (
+        <>
+          <Input
+            placeholder="Username"
+            accessibilityLabel="Username"
+            value={username}
+            onChangeText={setUsername}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="username-new"
+            textContentType="username"
+            maxLength={20}
+          />
+          <T
+            muted={!usernameStatus.text || usernameStatus.ok}
+            size={12}
+            accessibilityLiveRegion="polite"
+            style={{ marginTop: -4 }}
+          >
+            {usernameStatus.text ||
+              "3–20 letters, numbers or underscores. Not case-sensitive."}
+          </T>
+          <Input
+            placeholder="Email"
+            accessibilityLabel="Email"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
+          />
+          <PasswordField
+            label="Password"
+            isNew
+            value={password}
+            onChangeText={setPasswordValue}
+          />
+          <StrengthHint password={password} />
+          <PasswordField
+            label="Confirm password"
+            isNew
+            value={confirm}
+            onChangeText={setConfirm}
+            onSubmitEditing={create}
+          />
+          {!!confirm && confirm !== password && (
+            <T size={12} style={{ color: c.danger, marginTop: -4 }}>
+              The passwords don’t match.
+            </T>
+          )}
+          <Button
+            label={busy === "create" ? "Creating…" : "Create account"}
+            disabled={!!busy || createProblem !== null}
+            onPress={create}
+          />
+          <T muted size={12}>
+            We store your username and email to sign you in, and your saved
+            versions. Nothing else.
+          </T>
+          <Note tone={note.tone}>{note.text}</Note>
+          <TextLink
+            label="Already have an account? Sign in"
+            onPress={() => go("signin")}
+          />
+        </>
+      )}
+
+      {mode === "forgot" && (
+        <>
+          <T muted size={13}>
+            Enter your username or email. We’ll email the address on the account
+            a link to set a new password.
+          </T>
+          <Input
+            placeholder="Username or email"
+            accessibilityLabel="Username or email"
+            value={identifier}
+            onChangeText={setIdentifier}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="username"
+            onSubmitEditing={reset}
+          />
+          <Button
+            label={busy === "reset" ? "Sending…" : "Email me a reset link"}
+            disabled={!!busy || !identifier.trim()}
+            onPress={reset}
+          />
+          <Note tone={note.tone}>{note.text}</Note>
+          <TextLink label="Back to sign in" onPress={() => go("signin")} />
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+/** New password + confirm; used for Change password and after a reset link. */
+function NewPasswordForm({
+  intro,
+  buttonLabel,
+  onSaved,
+}: {
+  intro: string;
+  buttonLabel: string;
+  onSaved: () => void;
+}) {
+  const c = useTheme();
+  const [password, setPasswordValue] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const save = async () => {
+    if (busy) return;
+    if (password !== confirm) return setError("The passwords don’t match.");
+    setBusy(true);
+    setError("");
+    try {
+      await setPassword(password);
+      setPasswordValue("");
+      setConfirm("");
+      onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <T muted size={13}>
+        {intro}
+      </T>
+      <PasswordField
+        label="New password"
+        isNew
+        value={password}
+        onChangeText={setPasswordValue}
+      />
+      <StrengthHint password={password} />
+      <PasswordField
+        label="Confirm new password"
+        isNew
+        value={confirm}
+        onChangeText={setConfirm}
+        onSubmitEditing={save}
+      />
+      {!!confirm && confirm !== password && (
+        <T size={12} style={{ color: c.danger, marginTop: -4 }}>
+          The passwords don’t match.
+        </T>
+      )}
+      <Button
+        label={busy ? "Saving…" : buttonLabel}
+        disabled={busy || !!passwordProblem(password) || password !== confirm}
+        onPress={save}
+      />
+      <Note tone="error">{error}</Note>
+    </>
+  );
+}
+
+export function ChangePasswordSheet({
+  visible,
+  onClose,
+  onDone,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  return (
+    <Sheet title="Change password" visible={visible} onClose={onClose}>
+      <NewPasswordForm
+        intro="Choose a new password for your account (at least 8 characters). Use it to sign in on your other devices."
+        buttonLabel="Change password"
+        onSaved={() => {
+          onClose();
+          onDone("Password changed.");
+        }}
+      />
+    </Sheet>
+  );
+}
+
+/**
+ * Account prompts shown over the app: set a new password after a reset link,
+ * pick a username (older link-only accounts), and the message for a sign-in
+ * link opened in a phone's browser instead of the installed app.
+ */
+export function AccountPrompts() {
+  const notice = useFlow((s) => s.cloudNotice);
+  const user = useFlow((s) => s.cloudUser);
+  const [message, setMessage] = useState("");
+  const clear = () => useFlow.setState({ cloudNotice: null });
+  return (
+    <>
+      <Sheet
+        title="Set a new password"
+        visible={notice === "recovery" && Boolean(user)}
+        onClose={clear}
+      >
+        <NewPasswordForm
+          intro="Choose a new password (at least 8 characters). After this, sign in with it on any device, including the installed app."
+          buttonLabel="Save new password"
+          onSaved={() => {
+            clear();
+            setMessage(
+              "Password changed. You’re signed in here. Sign in with your new password on your other devices.",
+            );
+          }}
+        />
+      </Sheet>
+      <UsernamePrompt
+        visible={
+          notice !== "recovery" && Boolean(user) && user?.username === null
+        }
+      />
+      <ConfirmDialog
+        visible={notice === "browser" || Boolean(message)}
+        title={message ? "Password changed" : "Signed in"}
+        body={message || accountText.browserSignedIn}
+        onDismiss={() => {
+          setMessage("");
+          if (notice === "browser") clear();
+        }}
+        actions={[
+          {
+            label: "OK",
+            tone: "default",
+            onPress: () => {
+              setMessage("");
+              if (notice === "browser") clear();
+            },
+          },
+        ]}
+      />
+    </>
+  );
+}
+
+/** Accounts made with only a sign-in link pick a username (and may add a password). */
+function UsernamePrompt({ visible }: { visible: boolean }) {
+  const c = useTheme();
+  const [username, setUsername] = useState("");
+  const [password, setPasswordValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const status = useUsernameStatus(username);
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (password) await setPassword(password);
+      await claimUsername(username);
+      setUsername("");
+      setPasswordValue("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet
+      title="Pick a username"
+      visible={visible}
+      onClose={() => void signOut()}
+    >
+      <T muted size={13}>
+        Accounts now have a username, so you can sign in with it and a password.
+        Choose one to continue. Closing this signs you out.
+      </T>
+      <Input
+        placeholder="Username"
+        accessibilityLabel="Username"
+        value={username}
+        onChangeText={setUsername}
+        autoCapitalize="none"
+        autoCorrect={false}
+        maxLength={20}
+      />
+      <T
+        muted={!status.text || status.ok}
+        size={12}
+        accessibilityLiveRegion="polite"
+        style={{ marginTop: -4 }}
+      >
+        {status.text ||
+          "3–20 letters, numbers or underscores. Not case-sensitive."}
+      </T>
+      <T heading size={16}>
+        Add a password (optional)
+      </T>
+      <PasswordField
+        label="Password"
+        isNew
+        value={password}
+        onChangeText={setPasswordValue}
+        onSubmitEditing={save}
+      />
+      <StrengthHint password={password} />
+      <T muted size={12}>
+        Leave it blank to keep signing in with email links.
+      </T>
+      <Button
+        label={busy ? "Saving…" : "Save username"}
+        disabled={
+          busy || !status.ok || (!!password && !!passwordProblem(password))
+        }
+        onPress={save}
+      />
+      {!!error && (
+        <T
+          size={13}
+          style={{ color: c.danger }}
+          accessibilityLiveRegion="polite"
+        >
+          {error}
+        </T>
+      )}
+    </Sheet>
+  );
+}

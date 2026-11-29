@@ -49,3 +49,92 @@ $$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Accounts with usernames (added November 29, 2026). Safe to run again.
+-- ---------------------------------------------------------------------------
+
+-- One username per account. Stored lowercase; 3–20 letters, numbers or _.
+create table if not exists public.profiles (
+  user_id uuid primary key default auth.uid()
+    references auth.users (id) on delete cascade,
+  username text not null unique
+    check (username ~ '^[a-z0-9_]{3,20}$'),
+  created_at timestamptz not null default now()
+);
+
+-- Row-level security: each person can only read and change their own row.
+alter table public.profiles enable row level security;
+
+drop policy if exists "Read own profile" on public.profiles;
+create policy "Read own profile" on public.profiles
+  for select to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "Add own profile" on public.profiles;
+create policy "Add own profile" on public.profiles
+  for insert to authenticated with check (auth.uid() = user_id);
+
+drop policy if exists "Change own profile" on public.profiles;
+create policy "Change own profile" on public.profiles
+  for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Create account: the username chosen in the app arrives as sign-up
+-- metadata and becomes the profile row here, before the email is confirmed.
+-- If someone took the name a moment earlier, sign-up fails and the app says so.
+create or replace function public.create_profile_for_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  wanted text := lower(trim(new.raw_user_meta_data ->> 'username'));
+begin
+  if wanted is not null and wanted <> '' then
+    insert into public.profiles (user_id, username) values (new.id, wanted);
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created_profile on auth.users;
+create trigger on_auth_user_created_profile
+  after insert on auth.users
+  for each row execute function public.create_profile_for_new_user();
+
+-- "Is this username taken?" while typing. Answers yes or no only; it never
+-- returns an email or any other account detail.
+create or replace function public.username_available(wanted text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select lower(trim(wanted)) ~ '^[a-z0-9_]{3,20}$'
+    and not exists (
+      select 1 from public.profiles where username = lower(trim(wanted))
+    );
+$$;
+
+revoke all on function public.username_available(text) from public;
+grant execute on function public.username_available(text) to anon, authenticated;
+
+-- Username → email, for the sign-in server function only. Nobody using the
+-- app can call this: only the server's secret key (service_role) can.
+create or replace function public.email_for_username(wanted text)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select u.email
+  from public.profiles p
+  join auth.users u on u.id = p.user_id
+  where p.username = lower(trim(wanted));
+$$;
+
+revoke all on function public.email_for_username(text) from public, anon, authenticated;
+grant execute on function public.email_for_username(text) to service_role;

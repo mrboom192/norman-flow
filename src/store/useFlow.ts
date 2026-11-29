@@ -172,7 +172,18 @@ type State = {
   /** Optional sign-in: true once Supabase is configured and reachable. Not saved. */
   cloudAvailable: boolean;
   /** The signed-in account, if any. Not saved (Supabase keeps the session). */
-  cloudUser: { id: string; email: string } | null;
+  /**
+   * The signed-in account, if any. `username` is undefined until the profile
+   * loads and null for accounts made with a sign-in link before usernames,
+   * which are asked to pick one. Not saved (Supabase keeps the session).
+   */
+  cloudUser: { id: string; email: string; username?: string | null } | null;
+  /**
+   * A sign-in message to show once: "browser" when a sign-in link opened in a
+   * phone's browser instead of the installed app, "recovery" when a password
+   * reset link opened (asks for the new password). Not saved.
+   */
+  cloudNotice: "browser" | "recovery" | null;
   /** The account's saved versions (a cached copy, cleared on sign-out). Saved. */
   cloudVersions: SavedVersion[];
   /** Accounts already asked about copying this device's versions. Saved. */
@@ -272,6 +283,7 @@ export const useFlow = create<State>()(
       activeVersionId: null,
       cloudAvailable: false,
       cloudUser: null,
+      cloudNotice: null,
       cloudVersions: [],
       cloudCopyAsked: {},
       set,

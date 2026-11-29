@@ -6,9 +6,15 @@ Supabase can't be reached), the app hides the sign-in button and keeps saved
 versions on each device.
 
 What's stored: each saved version (name, date, and its JSON: the files the
-user added and the analysis settings) in the `saved_versions` table, and the
-user's email in Supabase Auth. Nothing else. Row-level security limits every
-row to its owner.
+user added and the analysis settings) in the `saved_versions` table, each
+account's username in the `profiles` table, and the email and password (stored
+hashed by Supabase) in Supabase Auth. Nothing else. Row-level security limits
+every row to its owner.
+
+People sign in with a username or email, either with a password or a
+one-time email link. Username lookups happen only on the server (the
+`account-auth` function, step 3b), so a username can never be used to find an
+email.
 
 ## 1. Create the Supabase project
 
@@ -28,11 +34,17 @@ row to its owner.
 3. To check: left sidebar → **Table Editor** → `saved_versions` should be
    listed with the label **RLS enabled**.
 
-## 3. Turn on email-link sign-in
+## 3. Turn on email sign-in (password and links)
 
 1. Left sidebar → **Authentication** → **Sign In / Providers** (on some
-   dashboards: **Providers**). Make sure **Email** is enabled. Magic links
-   use it; no password setup is needed.
+   dashboards: **Providers**) → **Email**:
+   - **Enable Email provider**: on.
+   - **Confirm email**: on (new accounts confirm their address before the
+     first sign-in).
+   - **Minimum password length**: `8`. **Password requirements**: leave at
+     "No required characters" (the app shows a strength hint instead).
+   - **Secure email change**: on. Save.
+   - Under **User Signups**, **Allow new users to sign up** must be on.
 2. Left sidebar → **Authentication** → **URL Configuration**:
    - **Site URL**: your Netlify address, for example
      `https://normanflow.netlify.app`.
@@ -41,9 +53,35 @@ row to its owner.
      - `normanflow://**` (the phone app)
      - `http://localhost:8081/**` (development)
 
+3. Optional wording: **Authentication** → **Emails** → **Templates**. The
+   default templates work as they are (they use `{{ .ConfirmationURL }}`). To
+   match the app, set the subjects to "Confirm your Norman Flow account"
+   (Confirm signup), "Your Norman Flow sign-in link" (Magic Link) and "Reset
+   your Norman Flow password" (Reset Password), and add the line "Open this
+   link on the device where you use Norman Flow." Keep
+   `{{ .ConfirmationURL }}` in each.
+
 The free plan's built-in email sender only allows a few emails an hour. For
 regular use, add your own SMTP server under **Authentication** → **Emails**
 → **SMTP Settings**.
+
+## 3b. Deploy the username sign-in function
+
+Signing in with a username (instead of an email) needs one small server
+function. Email sign-in works without it.
+
+1. Left sidebar → **Edge Functions** → **Deploy a new function** → **Via
+   Editor**.
+2. Name it exactly `account-auth`.
+3. Replace the sample code with all of `supabase/functions/account-auth/index.ts`
+   and click **Deploy function**.
+4. Open the function's **Details** (or **Settings**) and turn **off**
+   **Verify JWT with legacy secret** ("Enforce JWT verification" on some
+   dashboards), then save. The app calls it with the publishable key, which
+   isn't a JWT; the function checks usernames itself and never returns
+   emails.
+
+With the Supabase CLI instead: `supabase functions deploy account-auth --no-verify-jwt`.
 
 ## 4. Copy the two public values
 
@@ -68,15 +106,18 @@ regular use, add your own SMTP server under **Authentication** → **Emails**
 
 ## 6. Try it
 
-1. Open the site → **Menu** → **Saved versions** → **Sign in to sync across
-   devices**, enter your email, tap **Email me a sign-in link**.
-2. Open the email on the same device and tap the link. You return to Menu,
-   signed in, with your email at the top of Saved versions. If that device
-   had saved versions, you're asked whether to copy them to your account.
-3. Save a version, then sign in with the same email on another device: it
-   shows up there.
-4. In Supabase → **Table Editor** → `saved_versions` you'll see the rows
-   (only you can see them from the app).
+1. Open the site → **Menu** → **Saved versions** → **Sign in or create an
+   account** → **Create account**. Pick a username, enter your email and a
+   password twice, tap **Create account**.
+2. Open the confirmation email and tap the link. Then sign in with your
+   username (or email) and password. Saved versions shows "Signed in as
+   <username>".
+3. Save a version, then sign in on another device: it shows up there.
+4. In Supabase → **Table Editor**: `profiles` has your username and
+   `saved_versions` your rows (only you can see them from the app).
+
+Accounts made with a sign-in link before usernames existed are asked to pick
+a username (and may add a password) the next time they sign in.
 
 ## Development and phone builds
 
