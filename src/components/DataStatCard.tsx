@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { colors, fonts } from "../theme";
 import { useCountUp } from "./motion";
-import { T } from "./ui";
+import { nativeLabel, T } from "./ui";
 
 export function DataStatCard({
   icon: Icon,
@@ -27,7 +27,9 @@ export function DataStatCard({
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={`${label}: ${value}${onPress ? ". Opens details" : ""}`}
+      accessibilityLabel={nativeLabel(
+        `${label}: ${value}${onPress ? ". Opens details" : ""}`,
+      )}
       style={({ pressed }) => ({
         opacity: pressed ? 0.8 : 1,
         flex: 1,

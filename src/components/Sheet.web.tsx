@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import { View } from "react-native";
 import { useTheme } from "../theme";
 import { DialogTitle, type SheetProps } from "./DialogTitle";
+import { OnHeader } from "./ui";
 import "./desktopSheet.css";
 
 const CLOSE_MS = 220;
@@ -22,6 +23,8 @@ export function Sheet({
   const c = useTheme();
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
+  // The control that opened the sheet gets focus back when it closes.
+  const opener = useRef<HTMLElement | null>(null);
   const swipe = useRef<{
     id: number;
     y: number;
@@ -34,7 +37,10 @@ export function Sheet({
     if (visible) {
       dialog.classList.remove("is-closing");
       dialog.style.removeProperty("--sheet-drag");
-      if (!dialog.open) dialog.showModal();
+      if (!dialog.open) {
+        opener.current = document.activeElement as HTMLElement | null;
+        dialog.showModal();
+      }
       return;
     }
     if (!dialog.open) return;
@@ -47,6 +53,8 @@ export function Sheet({
         dialog.close();
         dialog.classList.remove("is-closing");
         dialog.style.removeProperty("--sheet-drag");
+        if (opener.current?.isConnected) opener.current.focus();
+        opener.current = null;
         onDismiss?.();
       },
       reduced ? 0 : CLOSE_MS,
@@ -83,51 +91,54 @@ export function Sheet({
           onClose();
       }}
     >
-      <div
-        className="sheet-grab"
-        onPointerDown={(e) => {
-          if (!window.matchMedia(phoneQuery).matches) return;
-          if ((e.target as HTMLElement).closest("button")) return;
-          swipe.current = {
-            id: e.pointerId,
-            y: e.clientY,
-            dy: 0,
-            time: e.timeStamp,
-          };
-          e.currentTarget.setPointerCapture(e.pointerId);
-          ref.current?.classList.add("is-dragging");
-        }}
-        onPointerMove={(e) => {
-          const s = swipe.current;
-          if (!s || s.id !== e.pointerId) return;
-          // Follow the finger downward; resist dragging upward.
-          const raw = e.clientY - s.y;
-          s.dy = raw > 0 ? raw : raw / 6;
-          setDrag(s.dy);
-        }}
-        onPointerUp={(e) => {
-          const s = swipe.current;
-          swipe.current = null;
-          ref.current?.classList.remove("is-dragging");
-          if (!s) return;
-          const velocity = s.dy / Math.max(1, e.timeStamp - s.time);
-          if (s.dy > 110 || (s.dy > 24 && velocity > 0.5)) onClose();
-          else setDrag(0);
-        }}
-        onPointerCancel={() => {
-          swipe.current = null;
-          ref.current?.classList.remove("is-dragging");
-          setDrag(0);
-        }}
-      >
-        <div className="sheet-handle" style={{ backgroundColor: c.border }} />
-        <DialogTitle title={title} titleId={titleId} onClose={onClose} />
-      </div>
-      <div className="desktop-sheet-content">
-        <View style={{ gap: 14, paddingHorizontal: 20, paddingBottom: 24 }}>
-          {children}
-        </View>
-      </div>
+      {/* A sheet opened from a header button doesn't take the header's text colors. */}
+      <OnHeader.Provider value={false}>
+        <div
+          className="sheet-grab"
+          onPointerDown={(e) => {
+            if (!window.matchMedia(phoneQuery).matches) return;
+            if ((e.target as HTMLElement).closest("button")) return;
+            swipe.current = {
+              id: e.pointerId,
+              y: e.clientY,
+              dy: 0,
+              time: e.timeStamp,
+            };
+            e.currentTarget.setPointerCapture(e.pointerId);
+            ref.current?.classList.add("is-dragging");
+          }}
+          onPointerMove={(e) => {
+            const s = swipe.current;
+            if (!s || s.id !== e.pointerId) return;
+            // Follow the finger downward; resist dragging upward.
+            const raw = e.clientY - s.y;
+            s.dy = raw > 0 ? raw : raw / 6;
+            setDrag(s.dy);
+          }}
+          onPointerUp={(e) => {
+            const s = swipe.current;
+            swipe.current = null;
+            ref.current?.classList.remove("is-dragging");
+            if (!s) return;
+            const velocity = s.dy / Math.max(1, e.timeStamp - s.time);
+            if (s.dy > 110 || (s.dy > 24 && velocity > 0.5)) onClose();
+            else setDrag(0);
+          }}
+          onPointerCancel={() => {
+            swipe.current = null;
+            ref.current?.classList.remove("is-dragging");
+            setDrag(0);
+          }}
+        >
+          <div className="sheet-handle" style={{ backgroundColor: c.border }} />
+          <DialogTitle title={title} titleId={titleId} onClose={onClose} />
+        </div>
+        <div className="desktop-sheet-content">
+          <View style={{ gap: 14, paddingHorizontal: 20, paddingBottom: 24 }}>
+            {children}
+          </View>
+        </div>
+      </OnHeader.Provider>
     </dialog>
   );
 }

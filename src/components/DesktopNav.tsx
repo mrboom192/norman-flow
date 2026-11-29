@@ -20,6 +20,10 @@ export function DesktopNav() {
   return (
     <OnHeader.Provider value>
       <View
+        // react-native-web renders dataSet as data-* attributes.
+        {...({
+          dataSet: { header: c.onHeader === c.white ? "dark" : "light" },
+        } as object)}
         style={{
           backgroundColor: c.header,
           borderBottomWidth: c.headerStripWidth,

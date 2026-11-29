@@ -94,3 +94,35 @@ body {
     scale: none !important;
   }
 }
+
+/* Netlify's "Powered by Netlify" badge frame must never catch the app's taps
+   (see clearNetlifyBadge in webApp.web.ts, which also lifts it above the tab
+   bar on phones). Turn the badge off in Netlify: Project configuration →
+   General → Powered by Netlify badge. */
+#nl-badge-frame {
+  pointer-events: none !important;
+}
+@media (max-width: 959px) {
+  #nl-badge-frame {
+    bottom: calc(58px + max(8px, env(safe-area-inset-bottom))) !important;
+  }
+}
+
+/* Keyboard focus: a clear outline on everything reachable with Tab. The
+   color comes from the theme (--nf-focus, set in syncWebChrome); inside the
+   header band it follows the header text (dark or light header). Text
+   fields show focus on their pill instead (see Input in ui.tsx). */
+:focus-visible {
+  outline: 3px solid var(--nf-focus, #1d4ed8) !important;
+  outline-offset: 2px !important;
+}
+[data-header="dark"] :focus-visible {
+  outline-color: #ffffff !important;
+}
+[data-header="light"] :focus-visible {
+  outline-color: #111111 !important;
+}
+input:focus-visible,
+textarea:focus-visible {
+  outline: none !important;
+}

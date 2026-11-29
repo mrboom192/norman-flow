@@ -95,6 +95,7 @@ import {
   Input,
   Row,
   Screen,
+  nativeLabel,
   T,
   Toggle,
   HeaderBand,
@@ -1509,6 +1510,7 @@ function AppColorRow() {
               accessibilityLabel={`${name} app color`}
               accessibilityRole="radio"
               accessibilityState={{ selected: active, checked: active }}
+              aria-checked={active}
               onPress={() => useFlow.getState().set({ primary: color })}
               style={{ width: 62, minHeight: 64, alignItems: "center", gap: 3 }}
             >
@@ -1740,7 +1742,9 @@ function MenuRow({
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? (external ? "link" : "button") : undefined}
-      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      accessibilityLabel={nativeLabel(
+        subtitle ? `${title}, ${subtitle}` : title,
+      )}
       style={({ pressed }) => ({
         minHeight: 64,
         flexDirection: "row",

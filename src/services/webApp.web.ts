@@ -1,4 +1,5 @@
 import "./webApp.css";
+import { tabBarContent } from "../components/tabBar";
 
 /**
  * Web-only setup that makes the PWA feel native: global touch/press CSS
@@ -9,6 +10,39 @@ export function setupWebApp() {
   // iOS Safari only applies :active styles when a touch listener exists.
   document.addEventListener("touchstart", () => {}, { passive: true });
   registerServiceWorker();
+  keepNetlifyBadgeClear();
+}
+
+/**
+ * Netlify's "Powered by Netlify" badge is an iframe (#nl-badge-frame) laid
+ * over the bottom-right of the page, where it covered the Chatbot and Menu
+ * tabs and caught their taps. It can be turned off in Netlify (Project
+ * configuration → General → Powered by Netlify badge); until then, keep it
+ * from catching taps and, on phones, lift it above the tab bar. Inline
+ * `important` styles win over any inline styles Netlify sets.
+ */
+export function clearNetlifyBadge(frame: HTMLElement, phone: boolean) {
+  frame.style.setProperty("pointer-events", "none", "important");
+  if (phone)
+    frame.style.setProperty(
+      "bottom",
+      `calc(${tabBarContent}px + max(8px, env(safe-area-inset-bottom)))`,
+      "important",
+    );
+}
+
+function keepNetlifyBadgeClear() {
+  const apply = () => {
+    const frame = document.getElementById("nl-badge-frame");
+    // The desktop layout (960 px and up) has no bottom tab bar.
+    if (frame) clearNetlifyBadge(frame, window.innerWidth < 960);
+  };
+  apply();
+  new MutationObserver(apply).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  });
+  window.addEventListener("resize", apply);
 }
 
 /**
@@ -56,5 +90,7 @@ export function syncWebChrome(
   const root = document.documentElement;
   root.style.backgroundColor = background;
   root.style.colorScheme = dark ? "dark" : "light";
+  // Keyboard focus outline: 3:1 or more on the page in either mode.
+  root.style.setProperty("--nf-focus", dark ? "#A8C1FF" : "#1D4ED8");
   document.body.style.backgroundColor = background;
 }

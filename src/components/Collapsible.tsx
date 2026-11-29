@@ -1,3 +1,4 @@
+import { nativeLabel } from "./ui";
 import { ChevronDown } from "lucide-react-native";
 import { type ReactNode, useEffect, useState } from "react";
 import {
@@ -86,7 +87,10 @@ export function SectionToggle({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${open ? "collapse" : "expand"}`}
+      // Web: named by its visible title; aria-expanded says open or closed.
+      accessibilityLabel={nativeLabel(
+        `${label}, ${open ? "collapse" : "expand"}`,
+      )}
       accessibilityState={{ expanded: open }}
       onPress={onToggle}
       style={({ pressed }) => [

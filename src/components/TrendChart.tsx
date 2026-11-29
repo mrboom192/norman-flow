@@ -14,6 +14,7 @@ import Svg, {
 } from "react-native-svg";
 import { fonts, useTheme } from "../theme";
 import { resolveFontFamily, useVision } from "../theme/vision";
+import { ChartAlt } from "./ChartAlt";
 import { T } from "./ui";
 
 export type TrendPoint = { label: string; value: number | null };
@@ -30,6 +31,7 @@ export function TrendChart({
   references = [],
   accessibilityLabel,
   minMax,
+  valueName = "Value",
 }: {
   points: TrendPoint[];
   format: (value: number) => string;
@@ -37,6 +39,8 @@ export function TrendChart({
   accessibilityLabel: string;
   /** Always include this value in the y range (e.g. 1.1 for V/C). */
   minMax?: number;
+  /** Column heading for the values in "View as table" ("V/C", "Crashes"). */
+  valueName?: string;
 }) {
   const c = useTheme();
   const vision = useVision();
@@ -77,113 +81,139 @@ export function TrendChart({
     path += `${prev && prev.value !== null ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)} `;
   });
 
+  const withData = points.filter((p) => p.value !== null);
+  const missing = points.filter((p) => p.value === null).map((p) => p.label);
+  const summary = `${accessibilityLabel}: ${
+    withData.length
+      ? withData.map((p) => `${p.label} ${format(p.value!)}`).join(", ")
+      : "no data"
+  }${missing.length ? `; no data for ${missing.join(", ")}` : ""}.${
+    references.length
+      ? ` Lines: ${references.map((r) => r.label).join(", ")}.`
+      : ""
+  }`;
   return (
-    <View
-      accessible
-      accessibilityLabel={`${accessibilityLabel}: ${points
-        .map(
-          (p) => `${p.label} ${p.value === null ? "no data" : format(p.value)}`,
-        )
-        .join(", ")}`}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ width: "100%" }}
+    <ChartAlt
+      name={`${accessibilityLabel} chart`}
+      summary={summary}
+      table={{
+        columns: ["Year", valueName],
+        rows: points.map((p) => [
+          p.label,
+          p.value === null ? "no data" : format(p.value),
+        ]),
+      }}
     >
-      {width > 0 && (
-        <Svg width={width} height={height}>
-          <Rect
-            x={pad.left}
-            y={pad.top}
-            width={plotW}
-            height={plotH}
-            fill={c.dataSurface}
-            rx={8}
-          />
-          {references.map((r) => (
-            <G key={r.label}>
-              <Line
-                x1={pad.left}
-                x2={pad.left + plotW}
-                y1={y(r.value)}
-                y2={y(r.value)}
-                stroke={c.ink}
-                strokeWidth={1.5}
-                strokeDasharray={r.dashed ? "5 4" : undefined}
-              />
-              <SvgText
-                x={pad.left + 6}
-                y={y(r.value) + 12 * s}
-                textAnchor="start"
-                fontSize={10 * s}
-                fontFamily={font}
-                fill={c.ink}
-              >
-                {r.label}
-              </SvgText>
-            </G>
-          ))}
-          <Path
-            d={path}
-            stroke={c.primaryText}
-            strokeWidth={2.5}
-            fill="none"
-            strokeLinejoin="round"
-          />
-          {points.map((p, i) =>
-            p.value === null ? (
-              <SvgText
-                key={p.label}
-                x={labelX(i)}
-                y={pad.top + plotH - 6}
-                textAnchor={anchor(i)}
-                fontSize={9 * s}
-                fontFamily={font}
-                fill={c.muted}
-              >
-                no data
-              </SvgText>
-            ) : (
-              <G key={p.label}>
-                <Circle
-                  cx={x(i)}
-                  cy={y(p.value)}
-                  r={4.5}
-                  fill={c.surface}
-                  stroke={c.primaryText}
-                  strokeWidth={2.5}
+      <View
+        accessible
+        // An image with a text description (the same numbers as the table).
+        accessibilityRole="image"
+        accessibilityLabel={`${accessibilityLabel}: ${points
+          .map(
+            (p) =>
+              `${p.label} ${p.value === null ? "no data" : format(p.value)}`,
+          )
+          .join(", ")}`}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={{ width: "100%" }}
+      >
+        {width > 0 && (
+          <Svg width={width} height={height}>
+            <Rect
+              x={pad.left}
+              y={pad.top}
+              width={plotW}
+              height={plotH}
+              fill={c.dataSurface}
+              rx={8}
+            />
+            {references.map((r) => (
+              <G key={r.label}>
+                <Line
+                  x1={pad.left}
+                  x2={pad.left + plotW}
+                  y1={y(r.value)}
+                  y2={y(r.value)}
+                  stroke={c.ink}
+                  strokeWidth={1.5}
+                  strokeDasharray={r.dashed ? "5 4" : undefined}
                 />
                 <SvgText
-                  x={labelX(i)}
-                  y={y(p.value) - 9}
-                  textAnchor={anchor(i)}
-                  fontSize={10.5 * s}
+                  x={pad.left + 6}
+                  y={y(r.value) + 12 * s}
+                  textAnchor="start"
+                  fontSize={10 * s}
                   fontFamily={font}
                   fill={c.ink}
                 >
-                  {format(p.value)}
+                  {r.label}
                 </SvgText>
               </G>
-            ),
-          )}
-          {points.map((p, i) => (
-            <SvgText
-              key={`x-${p.label}`}
-              x={labelX(i)}
-              y={height - 6}
-              textAnchor={anchor(i)}
-              fontSize={10 * s}
-              fontFamily={font}
-              fill={c.muted}
-            >
-              {p.label}
-            </SvgText>
-          ))}
-        </Svg>
-      )}
-      {width === 0 && (
-        <T muted size={12}>
-          {" "}
-        </T>
-      )}
-    </View>
+            ))}
+            <Path
+              d={path}
+              stroke={c.primaryText}
+              strokeWidth={2.5}
+              fill="none"
+              strokeLinejoin="round"
+            />
+            {points.map((p, i) =>
+              p.value === null ? (
+                <SvgText
+                  key={p.label}
+                  x={labelX(i)}
+                  y={pad.top + plotH - 6}
+                  textAnchor={anchor(i)}
+                  fontSize={9 * s}
+                  fontFamily={font}
+                  fill={c.muted}
+                >
+                  no data
+                </SvgText>
+              ) : (
+                <G key={p.label}>
+                  <Circle
+                    cx={x(i)}
+                    cy={y(p.value)}
+                    r={4.5}
+                    fill={c.surface}
+                    stroke={c.primaryText}
+                    strokeWidth={2.5}
+                  />
+                  <SvgText
+                    x={labelX(i)}
+                    y={y(p.value) - 9}
+                    textAnchor={anchor(i)}
+                    fontSize={10.5 * s}
+                    fontFamily={font}
+                    fill={c.ink}
+                  >
+                    {format(p.value)}
+                  </SvgText>
+                </G>
+              ),
+            )}
+            {points.map((p, i) => (
+              <SvgText
+                key={`x-${p.label}`}
+                x={labelX(i)}
+                y={height - 6}
+                textAnchor={anchor(i)}
+                fontSize={10 * s}
+                fontFamily={font}
+                fill={c.muted}
+              >
+                {p.label}
+              </SvgText>
+            ))}
+          </Svg>
+        )}
+        {width === 0 && (
+          <T muted size={12}>
+            {" "}
+          </T>
+        )}
+      </View>
+    </ChartAlt>
   );
 }

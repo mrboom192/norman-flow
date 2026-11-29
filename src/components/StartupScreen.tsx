@@ -98,7 +98,10 @@ export function StartupScreen({
                 }}
               >
                 {active ? (
-                  <ActivityIndicator color={c.primaryText} />
+                  <ActivityIndicator
+                    color={c.primaryText}
+                    accessibilityLabel={`${label}: in progress`}
+                  />
                 ) : (
                   <Icon size={19} color={done ? c.primaryText : c.muted} />
                 )}

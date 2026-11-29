@@ -30,17 +30,16 @@ import { runPipeline } from "../analysis/pipeline";
 import { fonts, useTheme } from "../theme";
 import { crashYears, parseFile, pickFiles, Picked } from "../services/files";
 import { MappingError, Aliases } from "../analysis/parse/columns";
+import { paintStartup } from "../services/startup";
 import { combine, DatasetFile, flowStorage, useFlow } from "../store/useFlow";
 import {
   formatSavedAt,
   readVersionFile,
   type SavedVersion,
 } from "../services/savedVersions";
-// Let React commit and paint before starting synchronous workbook parsing or analysis.
-const paintLoadingScreen = () =>
-  new Promise<void>((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-  );
+// Let React commit and paint before starting synchronous workbook parsing or
+// analysis (with the same background-tab fallback as startup).
+const paintLoadingScreen = paintStartup;
 export default function Import() {
   const c = useTheme(),
     state = useFlow();

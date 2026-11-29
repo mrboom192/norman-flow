@@ -24,6 +24,7 @@ import { setupWebApp, syncWebChrome } from "../services/webApp";
 // Loaded early so the browser's install event is caught during startup.
 import "../services/installPrompt";
 import { ScreenTransition } from "../components/ScreenTransition";
+import { useReducedMotion } from "../components/motion";
 import { useFlow } from "../store/useFlow";
 import { useTheme } from "../theme";
 
@@ -90,18 +91,19 @@ export default function Layout() {
   const [skipped, setSkipped] = useState(false);
   const [splashGone, setSplashGone] = useState(false);
   const [fade] = useState(() => new Animated.Value(1));
+  // Reduce motion: no minimum wait and no fade on the loading screen.
+  const reducedMotion = useReducedMotion();
   useEffect(() => {
-    const timer = setTimeout(() => setMinimumShown(true), splashMinimumMs);
+    const timer = setTimeout(
+      () => setMinimumShown(true),
+      reducedMotion ? 0 : splashMinimumMs,
+    );
     return () => clearTimeout(timer);
-  }, []);
+  }, [reducedMotion]);
   const holdSplash = !appReady || (!minimumShown && !skipped);
   useEffect(() => {
     if (holdSplash) return;
-    const reduced =
-      Platform.OS === "web" &&
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const duration = reduced ? 0 : 450;
+    const duration = reducedMotion ? 0 : 450;
     Animated.timing(fade, {
       toValue: 0,
       duration,
@@ -110,7 +112,7 @@ export default function Layout() {
     // Animation frames stop in background tabs; never leave the splash up.
     const fallback = setTimeout(() => setSplashGone(true), duration + 300);
     return () => clearTimeout(fallback);
-  }, [holdSplash, fade]);
+  }, [holdSplash, fade, reducedMotion]);
   const splash = (
     <SafeAreaView
       style={{
@@ -137,8 +139,9 @@ export default function Layout() {
           splash
         ) : (
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Loading Norman Flow. Tap to skip the loading screen when it’s ready."
+            // A tap anywhere skips the wait; the screen's own text says so,
+            // so it isn't a separately named button for screen readers.
+            accessible={false}
             onPress={() => setSkipped(true)}
             style={{ flex: 1, backgroundColor: c.background }}
           >
@@ -231,8 +234,7 @@ export default function Layout() {
               }}
             >
               <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Skip the loading screen"
+                accessible={false}
                 onPress={() => setSkipped(true)}
                 style={{ flex: 1 }}
               >

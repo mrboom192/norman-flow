@@ -14,7 +14,7 @@ import {
 } from "../theme/vision";
 import { loadVisionFont } from "../theme/visionFonts";
 import { VcChip } from "./decor";
-import { T } from "./ui";
+import { nativeLabel, T } from "./ui";
 
 /** What Reset appearance puts back (with the Navy app color). */
 export const visionDefaults = {
@@ -40,6 +40,7 @@ export function VisionPreview() {
   return (
     <View
       accessible
+      accessibilityRole="group"
       accessibilityLabel={`Text preview: Lindsey St, V/C 1.06. ${size} text, ${font} font${vision.bold ? ", bold" : ""}.`}
       style={{
         marginTop: 12,
@@ -127,8 +128,9 @@ function Choice({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={nativeLabel(accessibilityLabel)}
       accessibilityState={{ selected: active, checked: active }}
+      aria-checked={active}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 44,

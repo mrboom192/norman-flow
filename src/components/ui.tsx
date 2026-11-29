@@ -1,6 +1,7 @@
 import { LucideIcon, Search } from "lucide-react-native";
 import React from "react";
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,6 +25,36 @@ import {
   resolveFontFamily,
   useVision,
 } from "../theme/vision";
+/**
+ * Label in Name (WCAG 2.5.3) on the web: a button made of several pieces of
+ * text gets its accessible name from that visible text, so the name always
+ * contains what's on screen. Phone apps keep the explicit label (screen
+ * readers there don't read nested text the same way).
+ */
+export const nativeLabel = (label: string | undefined) =>
+  Platform.OS === "web" ? undefined : label;
+
+/**
+ * Words screen readers hear but sighted users don't see ("Rank", "Opens
+ * details"), on the web only, where the name comes from the visible text.
+ */
+export function WebOnlyText({ children }: { children: string }) {
+  if (Platform.OS !== "web") return null;
+  return (
+    <Text
+      style={{
+        position: "absolute",
+        width: 1,
+        height: 1,
+        overflow: "hidden",
+        opacity: 0,
+      }}
+    >
+      {children}
+    </Text>
+  );
+}
+
 /** True inside a navy header band: text there turns white. */
 export const OnHeader = React.createContext(false);
 
@@ -106,6 +137,11 @@ export function HeaderBand({
   return (
     <OnHeader.Provider value>
       <View
+        // Focus outlines inside the band follow its text (light or dark).
+        // react-native-web renders dataSet as data-* attributes.
+        {...({
+          dataSet: { header: c.onHeader === c.white ? "dark" : "light" },
+        } as object)}
         style={[
           {
             backgroundColor: c.header,
@@ -346,10 +382,11 @@ export function Input({
           alignItems: "center",
           gap: 10,
           borderRadius: 999,
-          borderWidth: 1,
+          // Focus shows on the pill: a thicker, darker edge (no inner outline).
+          borderWidth: focused ? 2 : 1,
           borderColor: focused ? c.inputBorderFocused : c.inputBorder,
           backgroundColor: c.surface,
-          paddingHorizontal: 16,
+          paddingHorizontal: focused ? 15 : 16,
           minHeight: 50,
         },
         style as ViewStyle,

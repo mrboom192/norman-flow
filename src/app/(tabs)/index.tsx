@@ -27,7 +27,14 @@ import { MapPreviewCard } from "../../components/MapPreviewCard";
 import { useDatasetLabel } from "../../components/OfficialNote";
 import { useTourTarget } from "../../components/tourTargets";
 import { PegasusGlyph } from "../../components/Pegasus";
-import { HeaderBand, Logo, Row, Screen, T } from "../../components/ui";
+import {
+  HeaderBand,
+  Logo,
+  Row,
+  Screen,
+  T,
+  nativeLabel,
+} from "../../components/ui";
 import { combine, useFlow } from "../../store/useFlow";
 import { colors, fonts, useTheme } from "../../theme";
 
@@ -304,7 +311,7 @@ function ActionRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={nativeLabel(title)}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 64,

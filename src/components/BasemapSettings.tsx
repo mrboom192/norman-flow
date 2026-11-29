@@ -39,6 +39,7 @@ export function BasemapSettings({ status }: { status: BasemapStatus }) {
               key={type}
               accessibilityRole="radio"
               accessibilityState={{ checked: active }}
+              aria-checked={active}
               accessibilityLabel={`${label} basemap`}
               onPress={() => set({ basemap: type })}
               style={({ pressed }) => ({

@@ -12,6 +12,7 @@ import {
   NumberList,
   Paragraph,
 } from "../../components/InfoPage";
+import { ChartAlt } from "../../components/ChartAlt";
 import { CrashSegmentList } from "../../components/CrashSegmentList";
 import { T } from "../../components/ui";
 import { crashCleaning } from "../../config/crashCleaning";
@@ -160,44 +161,64 @@ export default function CrashData() {
 function SplitBar({ parts }: { parts: { label: string; value: number }[] }) {
   const c = useTheme();
   const total = parts.reduce((sum, p) => sum + p.value, 0);
+  const pct = (v: number) =>
+    total ? `${Math.round((v / total) * 100)}%` : "N/A";
   return (
-    <View
-      accessible
-      accessibilityLabel={parts
-        .map((p) => `${p.label}: ${n(p.value)}`)
-        .join(", ")}
-      style={{
-        flexDirection: "row",
-        minHeight: 44,
-        borderRadius: 12,
-        overflow: "hidden",
-        gap: 2,
+    <ChartAlt
+      name="split chart"
+      summary={
+        parts
+          .map((p) => `${p.label}: ${n(p.value)} (${pct(p.value)})`)
+          .join("; ") + "."
+      }
+      table={{
+        columns: ["Where", "Crashes", "Share"],
+        rows: parts.map((p) => [p.label, n(p.value), pct(p.value)]),
       }}
     >
-      {parts.map((p, i) => (
-        <View
-          key={p.label}
-          style={{
-            flex: total ? p.value / total : 1,
-            backgroundColor: c.splitColors[i],
-            paddingHorizontal: 8,
-            paddingVertical: 4,
-            justifyContent: "center",
-          }}
-        >
-          <T
-            size={12}
-            numberOfLines={1}
-            style={{ color: c.onSplitColors[i], fontFamily: fonts.bold }}
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={parts
+          .map((p) => `${p.label}: ${n(p.value)}`)
+          .join(", ")}
+        style={{
+          flexDirection: "row",
+          minHeight: 44,
+          borderRadius: 12,
+          overflow: "hidden",
+          gap: 2,
+        }}
+      >
+        {parts.map((p, i) => (
+          <View
+            key={p.label}
+            style={{
+              flex: total ? p.value / total : 1,
+              backgroundColor: c.splitColors[i],
+              paddingHorizontal: 8,
+              paddingVertical: 4,
+              justifyContent: "center",
+            }}
           >
-            {n(p.value)}
-          </T>
-          <T size={11} numberOfLines={1} style={{ color: c.onSplitColors[i] }}>
-            {p.label}
-          </T>
-        </View>
-      ))}
-    </View>
+            <T
+              size={12}
+              numberOfLines={1}
+              style={{ color: c.onSplitColors[i], fontFamily: fonts.bold }}
+            >
+              {n(p.value)}
+            </T>
+            <T
+              size={11}
+              numberOfLines={1}
+              style={{ color: c.onSplitColors[i] }}
+            >
+              {p.label}
+            </T>
+          </View>
+        ))}
+      </View>
+    </ChartAlt>
   );
 }
 

@@ -56,6 +56,9 @@ export default function TabLayout() {
             <DesktopNav />
           ) : (
             <View
+              // Screen readers announce the five tabs as one tab list.
+              accessibilityRole="tablist"
+              accessibilityLabel="Main sections"
               style={{
                 flexDirection: "row",
                 height: tabBarHeight(insets.bottom),

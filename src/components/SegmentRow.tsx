@@ -9,7 +9,7 @@ import { useFlow } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
 import { OverCapacityTag, VcChip } from "./decor";
 import { RankShield } from "./RankShield";
-import { Button, Row, T } from "./ui";
+import { Button, nativeLabel, Row, T, WebOnlyText } from "./ui";
 
 const metricWidth = 96;
 const desktopColumns = ["V/C ratio", "Collisions", "Traffic / day", "Score"];
@@ -123,72 +123,88 @@ export function SegmentRow({
         backgroundColor: highlighted ? c.chipTint : c.surface,
       }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Rank ${format(rank)}${isTie ? ", tied" : ""}: ${road}, segment ${s.index}. ${metricSummary}${breakdown ? ` (${breakdown})` : ""}${over ? ". Over capacity" : ""}. Opens road details`}
-        // The row opens the road page; the chevron expands it in place.
-        onPress={() => openRoad(s.id)}
-        style={({ pressed }) => ({
-          minHeight: 68,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 12,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <RankShield rank={rank} tied={isTie} width={40} fill={c.dataSurface} />
-        <View style={{ flex: 1 }}>
-          <T size={14} style={{ fontFamily: fonts.bold }}>
-            {road}
-          </T>
-          <T muted size={12}>
-            {ends || `Segment ${s.index} of ${s.of}`} · {s.lengthMi.toFixed(2)}{" "}
-            mi
-          </T>
-          {over && <OverCapacityTag style={{ marginTop: 3 }} />}
-        </View>
-        {desktop ? (
-          desktopValues.map((metric, i) => (
-            <View
-              key={desktopColumns[i]}
-              style={{ width: metricWidth, alignItems: "flex-end" }}
-            >
-              {desktopColumns[i] === "V/C ratio" ? (
-                <VcChip value={s.vc} />
+      {/* The row opens the road page; the chevron beside it (a separate
+          button, never nested) expands it in place. */}
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={nativeLabel(
+            `Rank ${format(rank)}${isTie ? ", tied" : ""}: ${road}, segment ${s.index}. ${metricSummary}${breakdown ? ` (${breakdown})` : ""}${over ? ". Over capacity" : ""}. Opens road details`,
+          )}
+          onPress={() => openRoad(s.id)}
+          style={({ pressed }) => ({
+            flex: 1,
+            minWidth: 0,
+            minHeight: 68,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <WebOnlyText>{`Rank ${format(rank)}${isTie ? ", tied" : ""}:`}</WebOnlyText>
+          <View aria-hidden importantForAccessibility="no-hide-descendants">
+            <RankShield
+              rank={rank}
+              tied={isTie}
+              width={40}
+              fill={c.dataSurface}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <T size={14} style={{ fontFamily: fonts.bold }}>
+              {road}
+            </T>
+            <T muted size={12}>
+              {ends || `Segment ${s.index} of ${s.of}`} ·{" "}
+              {s.lengthMi.toFixed(2)} mi
+            </T>
+            {over && <OverCapacityTag style={{ marginTop: 3 }} />}
+          </View>
+          {desktop ? (
+            desktopValues.map((metric, i) => (
+              <View
+                key={desktopColumns[i]}
+                style={{ width: metricWidth, alignItems: "flex-end" }}
+              >
+                {desktopColumns[i] === "V/C ratio" ? (
+                  <VcChip value={s.vc} />
+                ) : (
+                  <T
+                    size={14}
+                    style={{ textAlign: "right", fontFamily: fonts.number }}
+                  >
+                    {metric}
+                  </T>
+                )}
+                {desktopColumns[i] === "Score" && breakdown && (
+                  <T muted size={10} style={{ textAlign: "right" }}>
+                    {breakdown}
+                  </T>
+                )}
+              </View>
+            ))
+          ) : (
+            <View style={{ alignItems: "flex-end", minWidth: 44 }}>
+              {kind === "vc" ? (
+                <VcChip value={s.vc} size={15} />
               ) : (
-                <T
-                  size={14}
-                  style={{ textAlign: "right", fontFamily: fonts.number }}
-                >
-                  {metric}
+                <T size={19} style={{ fontFamily: fonts.number }}>
+                  {value}
                 </T>
               )}
-              {desktopColumns[i] === "Score" && breakdown && (
-                <T muted size={10} style={{ textAlign: "right" }}>
+              <T muted size={10}>
+                {unit}
+              </T>
+              {breakdown && (
+                <T muted size={10}>
                   {breakdown}
                 </T>
               )}
             </View>
-          ))
-        ) : (
-          <View style={{ alignItems: "flex-end", minWidth: 44 }}>
-            {kind === "vc" ? (
-              <VcChip value={s.vc} size={15} />
-            ) : (
-              <T size={19} style={{ fontFamily: fonts.number }}>
-                {value}
-              </T>
-            )}
-            <T muted size={10}>
-              {unit}
-            </T>
-            {breakdown && (
-              <T muted size={10}>
-                {breakdown}
-              </T>
-            )}
-          </View>
-        )}
+          )}
+          <WebOnlyText>. Opens road details</WebOnlyText>
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${expanded ? "Collapse" : "Expand"} ${road} details`}
@@ -211,7 +227,7 @@ export function SegmentRow({
             style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}
           />
         </Pressable>
-      </Pressable>
+      </View>
       {expanded && (
         <>
           <View

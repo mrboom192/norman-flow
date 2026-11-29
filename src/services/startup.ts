@@ -15,9 +15,17 @@ export const startupSteps = [
   "Prepare ward rankings",
 ];
 export const paintStartup = () =>
-  new Promise<void>((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-  );
+  new Promise<void>((resolve) => {
+    // Background tabs pause animation frames; a short timer keeps startup
+    // moving there instead of waiting until the tab is shown.
+    const fallback = setTimeout(resolve, 100);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        clearTimeout(fallback);
+        resolve();
+      }),
+    );
+  });
 let startup: Promise<string[]> | undefined;
 
 // A single startup operation also handles React Strict Mode remounts.

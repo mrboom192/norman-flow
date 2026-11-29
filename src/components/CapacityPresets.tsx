@@ -253,6 +253,7 @@ export function CapacityPresets({
               key={p.id}
               accessibilityRole="radio"
               accessibilityState={{ checked: isSelected }}
+              aria-checked={isSelected}
               onPress={() => select(p)}
               style={({ pressed }) => ({
                 minHeight: 56,

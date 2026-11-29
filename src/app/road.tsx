@@ -326,6 +326,7 @@ export default function RoadPage() {
       >
         <TrendChart
           accessibilityLabel="V/C by count year"
+          valueName="V/C"
           points={detail.countsByYear.map((y) => ({
             label: y.fiscalYear,
             value: y.vc,
@@ -365,6 +366,7 @@ export default function RoadPage() {
       >
         <TrendChart
           accessibilityLabel="Crashes by year"
+          valueName="Crashes"
           points={detail.crashesByYear.map((y, i) => ({
             label:
               detail.partialThrough && i === detail.crashesByYear.length - 1
