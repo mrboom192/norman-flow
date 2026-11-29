@@ -4,7 +4,7 @@
  * - Other same-origin files: stale-while-revalidate.
  * Cross-origin requests (Google Maps, the chat proxy) are never cached.
  * Bump VERSION to drop old caches after a breaking change. */
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL = `norman-flow-shell-${VERSION}`;
 const RUNTIME = `norman-flow-runtime-${VERSION}`;
 const PRECACHE = [
@@ -13,6 +13,7 @@ const PRECACHE = [
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
+  "/icons/favicon-32.png",
 ];
 
 self.addEventListener("install", (event) => {
