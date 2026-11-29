@@ -1,9 +1,9 @@
 // Wording for confirmation dialogs, kept in one place so the team can edit it.
 export const dialogs = {
-  resetMap: {
-    title: "Are you sure you want to reset your map?",
-    body: "You cannot undo this change. Doing this will delete all added data from the maps and V/C ratios. Only the base data will remain.",
-    confirm: "Reset",
+  restoreOriginal: {
+    title: "Go back to the FY26 rankings that came with the app?",
+    body: "Imported files will be removed. Saved versions are kept.",
+    confirm: "Restore",
   },
   resetAliases: {
     title: "Reset column aliases?",

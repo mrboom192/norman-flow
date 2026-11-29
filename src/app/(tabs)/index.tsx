@@ -18,7 +18,7 @@ import { type ReactNode, useMemo, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { computeStats } from "../../analysis/dataStats";
 import { DataStatCard } from "../../components/DataStatCard";
-import { dataPages } from "../../config/dataPages";
+import { dataPages, fillStats } from "../../config/dataPages";
 import { DatasetBanner } from "../../components/DatasetBanner";
 import { useDesktopLayout } from "../../components/desktopLayout";
 import { MapPreviewCard } from "../../components/MapPreviewCard";
@@ -82,6 +82,7 @@ export default function Home() {
               icon={tileIcons[page.id] ?? Route}
               value={stats[page.tile.stat] ?? "N/A"}
               label={page.tile.label}
+              detail={page.tile.detail && fillStats(page.tile.detail, stats)}
               backgroundColor={c.tileColors[page.id] ?? c.dataSurface}
               onPress={() =>
                 router.push({

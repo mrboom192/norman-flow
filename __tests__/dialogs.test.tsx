@@ -9,7 +9,7 @@ import { CapacityPresets } from "../src/components/CapacityPresets";
 import { DatasetBanner } from "../src/components/DatasetBanner";
 import {
   ResetAliasesButton,
-  ResetMapButton,
+  useRestoreOriginal,
 } from "../src/components/ResetActions";
 import { Button } from "../src/components/ui";
 import { dialogs } from "../src/config/dialogs";
@@ -75,30 +75,36 @@ beforeEach(() => {
   });
 });
 
-it("D2: Reset map asks first; Cancel changes nothing; Reset calls the reset", async () => {
-  const resetMap = jest.fn();
-  useFlow.setState({ resetMap, files: [upload] });
-  await render(<ResetMapButton />);
-  await fireEvent.press(screen.getByText("Reset map"));
-  expect(screen.getByText(dialogs.resetMap.title)).toBeTruthy();
-  expect(screen.getByText(dialogs.resetMap.body)).toBeTruthy();
+it("Restore original rankings asks first; Cancel changes nothing; Restore restores", async () => {
+  const restoreOfficial = jest.fn();
+  useFlow.setState({ restoreOfficial, files: [upload] });
+  function Restore() {
+    const restore = useRestoreOriginal();
+    return (
+      <>
+        <Button label="Restore original rankings" onPress={restore.ask} />
+        {restore.dialog}
+      </>
+    );
+  }
+  await render(<Restore />);
+  await fireEvent.press(screen.getByText("Restore original rankings"));
+  expect(dialogs.restoreOriginal).toEqual({
+    title: "Go back to the FY26 rankings that came with the app?",
+    body: "Imported files will be removed. Saved versions are kept.",
+    confirm: "Restore",
+  });
+  expect(screen.getByText(dialogs.restoreOriginal.title)).toBeTruthy();
+  expect(screen.getByText(dialogs.restoreOriginal.body)).toBeTruthy();
 
   await fireEvent.press(screen.getByText("Cancel"));
-  expect(screen.queryByText(dialogs.resetMap.title)).toBeNull();
-  expect(resetMap).not.toHaveBeenCalled();
+  expect(screen.queryByText(dialogs.restoreOriginal.title)).toBeNull();
+  expect(restoreOfficial).not.toHaveBeenCalled();
   expect(useFlow.getState().files).toEqual([upload]);
 
-  await fireEvent.press(screen.getByText("Reset map"));
-  await fireEvent.press(screen.getByText("Reset"));
-  expect(resetMap).toHaveBeenCalledTimes(1);
-});
-
-it("D2: the Reset map button is red", async () => {
-  await render(<ResetMapButton />);
-  const button = screen.getByRole("button", { name: "Reset map" });
-  expect(StyleSheet.flatten(button.props.style).backgroundColor).toBe(
-    "#C62828",
-  );
+  await fireEvent.press(screen.getByText("Restore original rankings"));
+  await fireEvent.press(screen.getByText("Restore"));
+  expect(restoreOfficial).toHaveBeenCalledTimes(1);
 });
 
 it("D2: Reset column aliases asks first; Cancel keeps them; Reset clears them", async () => {
@@ -194,6 +200,8 @@ it("D7: the banner says official by default, and offers a way back after an impo
     ),
   ).toBeTruthy();
   await fireEvent.press(screen.getByText("Use base data only"));
+  expect(restoreOfficial).not.toHaveBeenCalled(); // asks first
+  await fireEvent.press(screen.getByText("Restore"));
   expect(restoreOfficial).toHaveBeenCalled();
 });
 

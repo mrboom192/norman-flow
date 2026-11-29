@@ -8,7 +8,11 @@ export type DataPage = {
   id: string;
   title: string;
   /** The live number and label on this page's Home tile. */
-  tile: { stat: StatId; label: string };
+  /**
+   * `detail` is a small note under the number; {statId} placeholders are
+   * filled from the loaded data (fillStats).
+   */
+  tile: { stat: StatId; label: string; detail?: string };
   whatItIs: string;
   whereFrom: string;
   howUsed: string[];
@@ -117,6 +121,8 @@ export const dataPages: DataPage[] = [
     tile: {
       stat: "collisionsOnRanked",
       label: "Collisions on ranked segments",
+      detail:
+        "Crashes on the {rankedSegments} ranked segments. {crashPointsOnSegments} crashes were placed on all {segments} segments.",
     },
     whatItIs:
       "Crashes reported to Norman police from January 1, 2016 to August 11, 2026.",
@@ -155,3 +161,14 @@ export const dataPages: DataPage[] = [
     more: { label: "How a score is calculated", href: "/about/score" },
   },
 ];
+
+/** Fills {statId} placeholders; a missing stat shows as N/A. */
+export function fillStats(
+  text: string,
+  stats: Partial<Record<StatId, string>>,
+) {
+  return text.replace(
+    /\{(\w+)\}/g,
+    (_m, id: string) => stats[id as StatId] ?? "N/A",
+  );
+}

@@ -46,7 +46,7 @@ import { openInstall, useInstallAvailable } from "../../components/Install";
 import { CapacityPresets } from "../../components/CapacityPresets";
 import {
   ResetAliasesButton,
-  ResetMapButton,
+  useRestoreOriginal,
 } from "../../components/ResetActions";
 import { Sheet } from "../../components/Sheet";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -88,6 +88,7 @@ import {
 } from "../../components/Collapsible";
 import { askInChat, QuestionList } from "../../components/ChatQuestions";
 import { FocusFade } from "../../components/motion";
+import { cityLinks } from "../../config/cityLinks";
 import { glossary } from "../../config/glossary";
 import { matchesQuery, type Searchable } from "../../services/menuSearch";
 import { useFlow } from "../../store/useFlow";
@@ -162,8 +163,11 @@ export default function Menu() {
     (f) => (f.source ?? "uploaded") === "uploaded",
   ).length;
   const overrideCount = Object.keys(state.settings.laneOverrides).length;
-  const mapWasReset = () =>
-    setStatus("Map reset. Only our 2026 base data remains.");
+  const restore = useRestoreOriginal(() =>
+    setStatus(
+      "Original rankings restored. Undo last analysis run brings back your previous data.",
+    ),
+  );
 
   // Every Menu item, in display order. The sections and the search results
   // are both drawn from this list, so anything added here is searchable.
@@ -210,14 +214,11 @@ export default function Menu() {
       section: "Data",
       title: "Restore original rankings",
       subtitle: "Go back to the FY26 rankings that came with the app",
-      keywords: "reset official base data our 2026 results clear uploads",
+      keywords:
+        "reset map official base data our 2026 results clear uploads start over",
       icon: ShieldCheck,
-      onPress: () => {
-        state.restoreOfficial();
-        setStatus(
-          "Original rankings restored. Undo last analysis run brings back your previous data.",
-        );
-      },
+      // Asks Restore / Cancel first.
+      onPress: restore.ask,
     },
     ...(state.previous
       ? [
@@ -451,24 +452,8 @@ export default function Menu() {
               onPress={() => router.push("/welcome")}
               style={desktop ? { alignSelf: "flex-start" } : undefined}
             />
-            {!desktop && <ResetMapButton onDone={mapWasReset} />}
           </View>
         ),
-    },
-    {
-      key: "reset",
-      section: "Help",
-      title: "Reset map",
-      subtitle: "Clear added map data and restore the bundled analysis",
-      keywords: "delete clear uploads start over",
-      icon: Trash2,
-      // Shown with Replay tutorial (phones) or in its own card (desktop).
-      inSection: false,
-      render: () => (
-        <View key="reset" style={{ paddingVertical: 8 }}>
-          <ResetMapButton onDone={mapWasReset} />
-        </View>
-      ),
     },
     {
       key: "questions",
@@ -509,7 +494,7 @@ export default function Menu() {
       keywords: "gis aerial website",
       icon: Globe,
       external: true,
-      onPress: () => openLink("https://www.normanok.gov"),
+      onPress: () => openLink(cityLinks.interactiveMap),
     },
     {
       key: "ward-map",
@@ -519,7 +504,7 @@ export default function Menu() {
       keywords: "council wards boundaries website",
       icon: MapIcon,
       external: true,
-      onPress: () => openLink("https://www.normanok.gov"),
+      onPress: () => openLink(cityLinks.wardMap),
     },
   ];
   const searching = query.trim().length > 0;
@@ -676,21 +661,6 @@ export default function Menu() {
                 <Section title="Resources" desktop={desktop} icon={Globe}>
                   {sectionEntries("Resources").map((e) => renderEntry(e))}
                 </Section>
-                {desktop && (
-                  <Section title="Map reset" desktop icon={Trash2}>
-                    <T
-                      muted
-                      size={13}
-                      style={{ marginTop: 15, marginBottom: 10 }}
-                    >
-                      Clear added map data and restore the bundled analysis.
-                    </T>
-                    <ResetMapButton
-                      onDone={mapWasReset}
-                      style={{ alignSelf: "flex-start", marginBottom: 14 }}
-                    />
-                  </Section>
-                )}
               </View>
             </View>
           )}
@@ -950,6 +920,7 @@ export default function Menu() {
           <CapacityPresets mode={capacityMode} onMode={setCapacityMode} />
         )}
       </Sheet>
+      {restore.dialog}
     </View>
   );
 }

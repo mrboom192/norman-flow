@@ -24,7 +24,8 @@ import {
   Logo,
 } from "../components/ui";
 import { useTourTarget } from "../components/tourTargets";
-import { OfficialNote } from "../components/OfficialNote";
+import { importNote, OfficialNote } from "../components/OfficialNote";
+import { useRestoreOriginal } from "../components/ResetActions";
 import { runPipeline } from "../analysis/pipeline";
 import { fonts, useTheme } from "../theme";
 import { crashYears, parseFile, pickFiles, Picked } from "../services/files";
@@ -43,6 +44,7 @@ const paintLoadingScreen = () =>
 export default function Import() {
   const c = useTheme(),
     state = useFlow();
+  const restore = useRestoreOriginal(() => router.back());
   const [picked, setPicked] = useState<Picked[]>([]),
     [parsed, setParsed] = useState<DatasetFile[]>([]),
     [busy, setBusy] = useState(false),
@@ -219,7 +221,7 @@ export default function Import() {
             }}
           />
         </Row>
-        <OfficialNote />
+        <OfficialNote body={importNote} />
         <View {...filesTarget}>
           <Card>
             <View
@@ -534,10 +536,8 @@ export default function Import() {
               icon={RotateCcw}
               label="Restore original rankings"
               disabled={busy}
-              onPress={() => {
-                state.restoreOfficial();
-                router.back();
-              }}
+              // Asks Restore / Cancel first.
+              onPress={restore.ask}
             />
           </Card>
         )}
@@ -569,6 +569,7 @@ export default function Import() {
           </T>
         </View>
       )}
+      {restore.dialog}
     </SafeAreaView>
   );
 }

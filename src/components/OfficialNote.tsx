@@ -7,6 +7,10 @@ import { T } from "./ui";
 export const ourResultsTitle =
   "Current rankings · City of Norman data through FY26";
 
+/** The same note on the import screen, where "below" would be wrong. */
+export const importNote =
+  "When new traffic counts or crash reports come in, open the Norman Flow Excel tool and click Update Rankings. Then bring the new results into the app here. (The Colab notebook does the same thing and is the backup.)";
+
 export const officialNote =
   "When new traffic counts or crash reports come in, open the Norman Flow Excel tool and click Update Rankings. Then tap Add new data & re-rank below to bring the new results into the app. (The Colab notebook does the same thing and is the backup.)";
 

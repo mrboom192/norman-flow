@@ -126,7 +126,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/search",
       target: "map-tools",
       title: "Use layers, zoom and reset",
-      body: "Data layers turns layers on or off and drags them into the order they draw. The filter button narrows the roads. Use plus and minus to zoom and the reset arrow to clear the map view.",
+      body: "Data layers turns layers on or off and drags them into the order they draw. The filter button narrows the roads. Use plus and minus to zoom, and Reset view (the round arrow) to clear filters and the selected road.",
     },
     {
       route: "/chat",

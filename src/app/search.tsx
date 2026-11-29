@@ -313,7 +313,7 @@ export default function SearchScreen() {
       />
       <StackButton
         icon={RotateCcw}
-        label="Reset map"
+        label="Reset view"
         onPress={() => {
           setZoom(1);
           setQuery("");

@@ -9,6 +9,7 @@ import { officialPresetId } from "../analysis/capacity";
 import { describeDataset } from "../services/dataset";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
+import { useRestoreOriginal } from "./ResetActions";
 import { T } from "./ui";
 
 /**
@@ -19,7 +20,7 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
   const results = useFlow((s) => s.results),
     files = useFlow((s) => s.files),
     settings = useFlow((s) => s.settings),
-    restoreOfficial = useFlow((s) => s.restoreOfficial),
+    restore = useRestoreOriginal(),
     applyPreset = useFlow((s) => s.applyPreset),
     loaded = useFlow((s) =>
       [...s.savedVersions, ...s.cloudVersions].find(
@@ -33,6 +34,7 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
   if (loaded)
     return (
       <View style={[{ gap: 6 }, style]}>
+        {restore.dialog}
         {dataset.whatIf && (
           <Line
             icon={FlaskConical}
@@ -46,13 +48,14 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
           icon={Bookmark}
           text={`Viewing: ${loaded.name}`}
           action="Show original"
-          onAction={restoreOfficial}
+          onAction={restore.ask}
           tone="plain"
         />
       </View>
     );
   return (
     <View style={[{ gap: 6 }, style]}>
+      {restore.dialog}
       {dataset.whatIf && (
         <Line
           icon={FlaskConical}
@@ -68,7 +71,7 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
           icon={official ? ShieldCheck : TriangleAlert}
           text={dataset.viewing}
           action={official ? undefined : "Use base data only"}
-          onAction={restoreOfficial}
+          onAction={restore.ask}
           tone={official ? "plain" : "warn"}
         />
       )}

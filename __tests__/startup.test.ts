@@ -214,7 +214,7 @@ it("migrates a saved legacy analysis and keeps FY files as source references", a
   });
   // The ward isn't saved: every visit opens Rankings on Ward 1.
   expect(state.ward).toBe(1);
-  state.resetMap();
+  state.restoreOfficial();
   expect(useFlow.getState().files).toEqual(state.files);
   await flowStorage.flush();
 });

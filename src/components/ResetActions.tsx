@@ -1,4 +1,3 @@
-import { RotateCcw } from "lucide-react-native";
 import { useState } from "react";
 import type { ViewStyle } from "react-native";
 import { dialogs } from "../config/dialogs";
@@ -7,47 +6,35 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { Button } from "./ui";
 
 /**
- * Menu's red Reset map: after confirmation, deletes every added file and
- * capacity override and returns to the bundled official 2026 results.
+ * Restore original rankings, after a Restore / Cancel confirmation: drops
+ * imported files and overrides and reruns on the bundled FY26 files (saved
+ * versions are kept). Returns `ask` to open the dialog and the `dialog` to
+ * render. Used by Menu, the import screen and the dataset banner.
  */
-export function ResetMapButton({
-  onDone,
-  style,
-}: {
-  onDone?: () => void;
-  style?: ViewStyle;
-}) {
-  const resetMap = useFlow((s) => s.resetMap),
+export function useRestoreOriginal(onDone?: () => void) {
+  const restoreOfficial = useFlow((s) => s.restoreOfficial),
     [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button
-        danger
-        icon={RotateCcw}
-        label="Reset map"
-        onPress={() => setOpen(true)}
-        style={style}
-      />
-      <ConfirmDialog
-        visible={open}
-        title={dialogs.resetMap.title}
-        body={dialogs.resetMap.body}
-        onDismiss={() => setOpen(false)}
-        actions={[
-          { label: "Cancel", tone: "cancel", onPress: () => setOpen(false) },
-          {
-            label: dialogs.resetMap.confirm,
-            tone: "destructive",
-            onPress: () => {
-              setOpen(false);
-              resetMap();
-              onDone?.();
-            },
+  const dialog = (
+    <ConfirmDialog
+      visible={open}
+      title={dialogs.restoreOriginal.title}
+      body={dialogs.restoreOriginal.body}
+      onDismiss={() => setOpen(false)}
+      actions={[
+        { label: "Cancel", tone: "cancel", onPress: () => setOpen(false) },
+        {
+          label: dialogs.restoreOriginal.confirm,
+          tone: "default",
+          onPress: () => {
+            setOpen(false);
+            restoreOfficial();
+            onDone?.();
           },
-        ]}
-      />
-    </>
+        },
+      ]}
+    />
   );
+  return { ask: () => setOpen(true), dialog };
 }
 
 /** Red Reset custom column aliases, with a confirmation first. */

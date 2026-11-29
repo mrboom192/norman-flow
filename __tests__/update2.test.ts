@@ -22,6 +22,7 @@ import {
 } from "../src/analysis/prepared";
 import type { CapacityPreset, Results } from "../src/analysis/types";
 import { askChat } from "../src/services/aiChat";
+import { dataPages, fillStats } from "../src/config/dataPages";
 import { describeDataset } from "../src/services/dataset";
 import { parseFile } from "../src/services/files";
 import { combine, type DatasetFile, useFlow } from "../src/store/useFlow";
@@ -188,18 +189,19 @@ it("D4: the official preset can't be saved over", () => {
   expect(useFlow.getState().capacityPresets).toEqual([]);
 });
 
-it("Reset map removes added data and presets in use, returns to official, and keeps no undo", () => {
+it("Restore original rankings removes added data and presets in use and returns to official", () => {
   useFlow.getState().savePreset(custom());
   useFlow.getState().applyPreset("preset-test");
   useFlow.setState({
     files: [...base, { ...base[0], source: "uploaded", name: "extra.csv" }],
   });
-  useFlow.getState().resetMap();
+  useFlow.getState().restoreOfficial();
   const state = useFlow.getState();
   expect(state.files.every((f) => f.source === "base")).toBe(true);
   expect(state.results?.official).toBe(true);
   expect(state.settings.capacityPreset).toBeUndefined();
-  expect(state.previous).toBeNull();
+  // Saved presets are kept.
+  expect(state.capacityPresets.map((p) => p.id)).toContain("preset-test");
 });
 
 // ---- C8. Dataset labels ---------------------------------------------------
@@ -257,6 +259,15 @@ it("data pages' draft numbers match the bundled data", () => {
     noCount: "242",
     collectorRoads: "22",
   });
+});
+
+it("the Home collisions tile notes ranked vs all placed crashes", () => {
+  const stats = computeStats(combine(base), official);
+  const tile = dataPages.find((p) => p.id === "collisions")!.tile;
+  expect(stats.collisionsOnRanked).toBe("16,862");
+  expect(fillStats(tile.detail!, stats)).toBe(
+    "Crashes on the 119 ranked segments. 17,981 crashes were placed on all 383 segments.",
+  );
 });
 
 // ---- C1. AI chatbot -------------------------------------------------------

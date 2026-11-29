@@ -79,10 +79,9 @@ it("saves, renames, loads and deletes a version without touching the rankings", 
   expect(useFlow.getState().results).not.toBeNull();
 });
 
-it("never deletes saved versions on Restore original rankings or Reset map", () => {
+it("never deletes saved versions on Restore original rankings", () => {
   useFlow.getState().saveVersion("Keep me");
   useFlow.getState().restoreOfficial();
-  useFlow.getState().resetMap();
   expect(useFlow.getState().savedVersions.map((v) => v.name)).toEqual([
     "Keep me",
   ]);

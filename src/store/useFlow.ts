@@ -175,12 +175,6 @@ type State = {
   undo: () => void;
   /** Drop uploads and setting overrides, rerunning on the bundled official files. */
   restoreOfficial: () => void;
-  /**
-   * Menu's destructive Reset map: delete every added file and capacity
-   * override, return to the bundled official results, and reset the map view.
-   * Unlike restoreOfficial it keeps no undo copy.
-   */
-  resetMap: () => void;
   /** Create or update a custom preset; reruns if it is the active one. */
   savePreset: (preset: CapacityPreset) => void;
   deletePreset: (id: string) => void;
@@ -324,16 +318,6 @@ export const useFlow = create<State>()(
             results: state.results,
             settings: state.settings,
           },
-        });
-      },
-      resetMap: () => {
-        get().restoreOfficial();
-        set({
-          previous: null,
-          selected: null,
-          mapReset: get().mapReset + 1,
-          mapScopeWard: undefined,
-          mapCrashYear: undefined,
         });
       },
       savePreset: (preset) => {
