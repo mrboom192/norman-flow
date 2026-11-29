@@ -475,7 +475,7 @@ export default function Import() {
             <Button
               outline
               icon={RotateCcw}
-              label="Restore our 2026 results"
+              label="Restore original rankings"
               disabled={busy}
               onPress={() => {
                 state.restoreOfficial();

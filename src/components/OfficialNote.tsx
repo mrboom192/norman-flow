@@ -5,7 +5,7 @@ import { fonts, useTheme } from "../theme";
 import { T } from "./ui";
 
 export const ourResultsTitle =
-  "Our 2026 results · City of Norman data, MIS 3213 Group #5";
+  "Current rankings · City of Norman data through FY26";
 
 export const officialNote =
   "These are our team's results. To update them, run the Norman Flow Excel tool or Colab notebook with new traffic and crash data, then import the results file here.";
