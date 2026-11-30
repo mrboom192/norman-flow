@@ -28,6 +28,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { safeTopCss } from "../components/safeTop";
 import { DesktopNav } from "../components/DesktopNav";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { getTourStep } from "../config/tours";
@@ -360,7 +361,14 @@ export default function SearchScreen() {
       style={{
         ...(!desktop && {
           position: "absolute",
-          top: insets.top + 12,
+          // 16px below the status-bar strip (on the web the strip is the
+          // CSS safe-area height, at least 12px on iPhones); the side
+          // column (layers, filters, reset, zoom) sits inside this block,
+          // so it moves down by the same amount.
+          top:
+            Platform.OS === "web"
+              ? (`calc(${safeTopCss} + 16px)` as unknown as number)
+              : insets.top + 16,
           ...gutter,
         }),
         gap: 10,

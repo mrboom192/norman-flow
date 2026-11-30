@@ -13,6 +13,7 @@ import {
   useContext,
 } from "react";
 import { CrashDensity } from "./CrashDensity";
+import { placeOverLabels } from "../analysis/mapLabels";
 import {
   defaultLayerStyle,
   type MapLayer,
@@ -765,6 +766,25 @@ export function RoadMap({
       </G>
     ) : null,
   };
+  // Numbered circles (crash hotspots and ward top-5 badges), in SVG units.
+  const circleMarkers = [
+    ...(crashHeat
+      ? markers.map((m) => ({ ...m, fill: c.crashMarker, kind: "crash" }))
+      : []),
+    ...badges.map((b) => ({ ...b, fill: c.ink, kind: "ward" })),
+  ];
+  const overLabels = placeOverLabels(
+    overCapacity.map((m) => {
+      const [x, y] = project(m.point).split(",").map(Number);
+      return { m, x, y };
+    }),
+    circleMarkers.map((marker) => {
+      const [cx, cy] = project(marker.point).split(",").map(Number);
+      return { cx, cy, r: 10 * Math.max(1, ls) + 2 };
+    }),
+    88 * ls,
+    16 * ls,
+  );
   return (
     <View style={{ flex: 1, backgroundColor: c.mapBackground }}>
       <MapSurface
@@ -779,7 +799,10 @@ export function RoadMap({
       >
         {[...shown].reverse().map((layer) => (
           // Wards apply their opacity to the fills only (boundaries stay).
-          <G key={layer} opacity={layer === "wards" ? 1 : layerStyle(layer).opacity}>
+          <G
+            key={layer}
+            opacity={layer === "wards" ? 1 : layerStyle(layer).opacity}
+          >
             {layers[layer]}
           </G>
         ))}
@@ -835,46 +858,7 @@ export function RoadMap({
             </G>
           );
         })}
-        {/* Over capacity is labeled in words, not only outlined. */}
-        {overCapacity.map((m) => {
-          const [x, y] = project(m.point).split(",").map(Number);
-          return (
-            <G
-              key={`over-${m.id}`}
-              accessibilityLabel={`Over capacity, V/C ${m.vc.toFixed(2)}`}
-            >
-              <WebRect
-                onClick={() => select(m.id)}
-                onPress={null}
-                x={x - 44 * ls}
-                y={y - 14 - 16 * ls}
-                width={88 * ls}
-                height={16 * ls}
-                rx={8 * ls}
-                fill={c.ink}
-                stroke={c.surface}
-                strokeWidth={1}
-              />
-              <SvgText
-                pointerEvents="none"
-                x={x}
-                y={y - 14 - 4.5 * ls}
-                textAnchor="middle"
-                fill={c.surface}
-                fontSize={9.5 * ls}
-                fontFamily={labelFont}
-              >
-                ⚠ Over capacity
-              </SvgText>
-            </G>
-          );
-        })}
-        {[
-          ...(crashHeat
-            ? markers.map((m) => ({ ...m, fill: c.crashMarker, kind: "crash" }))
-            : []),
-          ...badges.map((b) => ({ ...b, fill: c.ink, kind: "ward" })),
-        ].map((marker) => {
+        {circleMarkers.map((marker) => {
           const [cx, cy] = project(marker.point).split(",").map(Number);
           return (
             <G
@@ -917,6 +901,40 @@ export function RoadMap({
             </G>
           );
         })}
+        {/* Over capacity is labeled in words, not only outlined. Labels
+            draw above the numbered circles and take the first free spot
+            (above, below, right or left of the road); one that would touch
+            a circle or another label at this zoom is hidden. */}
+        {overLabels.map(({ m, x: lx, y: ly, w, h }) => (
+          <G
+            key={`over-${m.id}`}
+            accessibilityLabel={`Over capacity, V/C ${m.vc.toFixed(2)}`}
+          >
+            <WebRect
+              onClick={() => select(m.id)}
+              onPress={null}
+              x={lx}
+              y={ly}
+              width={w}
+              height={h}
+              rx={h / 2}
+              fill={c.ink}
+              stroke={c.surface}
+              strokeWidth={1}
+            />
+            <SvgText
+              pointerEvents="none"
+              x={lx + w / 2}
+              y={ly + h - 4.5 * ls}
+              textAnchor="middle"
+              fill={c.surface}
+              fontSize={9.5 * ls}
+              fontFamily={labelFont}
+            >
+              ⚠ Over capacity
+            </SvgText>
+          </G>
+        ))}
       </MapSurface>
       {!preview && basemap !== "roadmap" && basemapStatus !== "ready" && (
         <View
