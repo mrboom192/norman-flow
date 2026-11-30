@@ -41,6 +41,8 @@ export type MapProps = {
   onSelectWard?: (ward: number) => void;
   /** Ward to outline after a tap. */
   selectedWard?: number;
+  /** Changes to retry a basemap that couldn't load (the Home preview's Retry). */
+  basemapRetry?: number;
 };
 
 export const previewLayers: readonly MapLayer[] = ["segments", "wards"];

@@ -70,6 +70,11 @@ function loadMaps(key: string) {
     };
     document.head.append(script);
   });
+  // A failed load (offline, blocked script) can be tried again: forget it so
+  // Retry loads the script afresh. A refused key stays refused.
+  api.catch(() => {
+    if (!authorizationFailed) api = undefined;
+  });
   return api;
 }
 

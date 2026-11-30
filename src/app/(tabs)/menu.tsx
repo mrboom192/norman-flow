@@ -48,7 +48,6 @@ import {
   LogOut,
   UserX,
   Presentation,
-  Accessibility,
   Star,
   Database,
   ChevronDown,
@@ -386,32 +385,6 @@ export default function Menu() {
             value={state.presenting}
             onValueChange={(presenting) => state.set({ presenting })}
           />
-        </View>
-      ),
-    },
-    {
-      key: "a11y-note",
-      section: "Settings",
-      order: 8,
-      title: "Accessibility",
-      keywords: "screen reader voiceover narrator keyboard accessible color",
-      icon: Accessibility,
-      render: () => (
-        <View
-          key="a11y-note"
-          style={{
-            flexDirection: "row",
-            gap: 10,
-            paddingVertical: 14,
-            borderTopWidth: 1,
-            borderColor: c.divider,
-          }}
-        >
-          <Accessibility size={18} color={c.muted} style={{ marginTop: 2 }} />
-          <T muted size={13} style={{ flex: 1, lineHeight: 20 }}>
-            Norman Flow works with screen readers (VoiceOver, Narrator) and
-            keyboard-only navigation, and nothing relies on color alone.
-          </T>
         </View>
       ),
     },

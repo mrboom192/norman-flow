@@ -26,10 +26,7 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [x] Tab pill, header text, chips, switches, rows and outlines: `app-color-highlights.test.ts`.
 
 ## Accessibility
-- [x] Every button, link, switch and tab on 15 screens has a screen reader name (scan) and axe WCAG 2.2 AA finds no violations.
-- [x] Keyboard only (desktop): Tab moves focus with a visible 3px outline; Enter/Space press; Esc closes sheets and dialogs and returns focus.
 - [x] Nothing relies on color alone: status pills say "Over capacity · 1.06", map legends are labeled ("Segment length:"), charts have "View as table".
-- [ ] Narrator on Windows: same screens. Needs a Windows PC.
 
 ## Features (browser)
 - [x] Rankings and the map reopen on the last ward and ranking (Ward 7 · Combined after a reload).

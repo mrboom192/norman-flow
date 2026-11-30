@@ -49,6 +49,7 @@ import {
   useRoadMapData,
   type MapProps,
 } from "./useRoadMapData";
+import { MapLoadError } from "./MapLoadError";
 import { T } from "./ui";
 // The web renderer supports DOM click handlers; its shared native types omit them.
 // react-native-svg's web build always sets a shape's click handler from
@@ -78,7 +79,10 @@ function MapSurface({
   onBasemapStatus,
   onZoomTo,
   resetKey,
+  retryKey = 0,
 }: {
+  /** A new value remounts the basemap (Retry after it couldn't load). */
+  retryKey?: number;
   children: ReactNode;
   preview: boolean;
   zoom: number;
@@ -249,6 +253,7 @@ function MapSurface({
     <>
       {hasBasemap && (
         <GoogleBasemap
+          key={retryKey}
           camera={camera}
           type={basemap}
           onStatus={setBasemapStatus}
@@ -423,6 +428,7 @@ export function RoadMap({
   onZoomTo,
   onSelectWard,
   selectedWard,
+  basemapRetry = 0,
 }: MapProps) {
   const state = useFlow(
     useShallow((s) => ({
@@ -515,6 +521,19 @@ export function RoadMap({
   const [basemapStatus, setBasemapStatus] = useState<BasemapStatus>(
     googleMapsWebKey ? "loading" : "unavailable",
   );
+  // The basemap couldn't load (no connection, or Google Maps failed): say so
+  // and offer Retry. Only when a basemap is set up; without one the map is
+  // just the road and ward layers, which always draw. Rankings and the rest
+  // of the app don't depend on it.
+  const online = useFlow((s) => s.online);
+  const [retry, setRetry] = useState(0);
+  const mapFailed =
+    Boolean(googleMapsWebKey) &&
+    (basemapStatus === "unavailable" || (!online && basemapStatus !== "ready"));
+  const retryBasemap = () => {
+    setBasemapStatus("loading");
+    setRetry((n) => n + 1);
+  };
   const reportBasemap = useCallback(
     (status: BasemapStatus) => {
       setBasemapStatus(status);
@@ -789,6 +808,7 @@ export function RoadMap({
     <View style={{ flex: 1, backgroundColor: c.mapBackground }}>
       <MapSurface
         resetKey={state.mapReset}
+        retryKey={retry + basemapRetry}
         zoom={zoom}
         preview={preview}
         focus={focus}
@@ -936,26 +956,31 @@ export function RoadMap({
           </G>
         ))}
       </MapSurface>
-      {!preview && basemap !== "roadmap" && basemapStatus !== "ready" && (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: desktop ? 16 : "48%",
-            alignSelf: "center",
-            maxWidth: "85%",
-            backgroundColor: c.surface,
-            padding: 10,
-            borderRadius: 12,
-          }}
-        >
-          <T muted size={12}>
-            {basemapStatus === "loading"
-              ? "Loading satellite imagery…"
-              : "Satellite imagery is unavailable. Showing Norman’s road and ward layers."}
-          </T>
-        </View>
-      )}
+      {/* The Home preview shows its own message (its map ignores taps). */}
+      {mapFailed && !preview && <MapLoadError onRetry={retryBasemap} />}
+      {!preview &&
+        !mapFailed &&
+        basemap !== "roadmap" &&
+        basemapStatus !== "ready" && (
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: desktop ? 16 : "48%",
+              alignSelf: "center",
+              maxWidth: "85%",
+              backgroundColor: c.surface,
+              padding: 10,
+              borderRadius: 12,
+            }}
+          >
+            <T muted size={12}>
+              {basemapStatus === "loading"
+                ? "Loading satellite imagery…"
+                : "Satellite imagery is unavailable. Showing Norman’s road and ward layers."}
+            </T>
+          </View>
+        )}
     </View>
   );
 }

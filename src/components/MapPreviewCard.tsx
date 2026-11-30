@@ -7,7 +7,8 @@ import { useFlow } from "../store/useFlow";
 import { withAlpha } from "../theme/palette";
 import { useTheme } from "../theme";
 import { RoadMap } from "./RoadMap";
-import type { BasemapStatus } from "./GoogleBasemap";
+import { googleMapsWebKey, type BasemapStatus } from "./GoogleBasemap";
+import { MapLoadError } from "./MapLoadError";
 import { useDesktopLayout } from "./desktopLayout";
 import { SegmentLengthLegend } from "./SegmentLengthLegend";
 import { boxRadius, IconButton, T } from "./ui";
@@ -22,7 +23,14 @@ import { boxRadius, IconButton, T } from "./ui";
 export function MapPreviewCard() {
   const c = useTheme();
   const desktop = useDesktopLayout();
-  const [, setBasemap] = useState<BasemapStatus>("unavailable");
+  const [basemap, setBasemap] = useState<BasemapStatus>("unavailable");
+  // Retry for a basemap that couldn't load (shown here, because the
+  // preview's map ignores taps so the page can scroll).
+  const online = useFlow((s) => s.online);
+  const [retry, setRetry] = useState(0);
+  const mapFailed =
+    Boolean(googleMapsWebKey) &&
+    (basemap === "unavailable" || (!online && basemap !== "ready"));
   const hasGeometry = useFlow((state) =>
     state.files.some(
       (file) =>
@@ -81,8 +89,16 @@ export function MapPreviewCard() {
         style={{ height: desktop ? 420 : 280 }}
       >
         <View style={{ flex: 1 }} pointerEvents="none">
-          <RoadMap preview onBasemapStatus={setBasemap} />
+          <RoadMap preview onBasemapStatus={setBasemap} basemapRetry={retry} />
         </View>
+        {mapFailed && (
+          <MapLoadError
+            onRetry={() => {
+              setBasemap("loading");
+              setRetry((n) => n + 1);
+            }}
+          />
+        )}
       </Pressable>
       {hasGeometry && (
         <View
