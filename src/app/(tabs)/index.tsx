@@ -28,8 +28,11 @@ import { MapPreviewCard } from "../../components/MapPreviewCard";
 import { useDatasetLabel } from "../../components/OfficialNote";
 import { useTourTarget } from "../../components/tourTargets";
 import { PegasusGlyph } from "../../components/Pegasus";
+import { CoverageDonut, HomeStatTiles } from "../../components/HomeStats";
 import {
+  cardStyle,
   HeaderBand,
+  IconTile,
   Logo,
   Row,
   Screen,
@@ -65,14 +68,11 @@ export default function Home() {
   const analysis = (
     <View
       {...dataTarget}
-      // A white card with a 1px border, like the Menu sections.
+      // A white card with a soft shadow, like the Menu sections.
       style={{
+        ...cardStyle(c),
         gap: 12,
-        padding: 16,
-        borderRadius: 22,
-        borderWidth: 1,
-        borderColor: c.border,
-        backgroundColor: c.surface,
+        padding: 20,
         ...(desktop && { flex: 1, minWidth: 0 }),
       }}
     >
@@ -152,6 +152,7 @@ export default function Home() {
       </HeaderBand>
       <FocusFade style={{ gap: 26 }}>
         <DatasetBanner style={{ marginTop: -12 }} />
+        <HomeStatTiles />
         {desktop ? (
           <View
             style={{ flexDirection: "row", gap: 24, alignItems: "flex-start" }}
@@ -165,16 +166,16 @@ export default function Home() {
             {analysis}
           </>
         )}
+        <CoverageDonut />
 
         <View
           // The Ask card keeps its dark fill, with the same rounded 1px-border
           // card edge as the other sections.
           style={{
             backgroundColor: colors.ink,
-            borderRadius: 22,
-            borderWidth: 1,
-            borderColor: c.border,
-            padding: 18,
+            borderRadius: 20,
+            boxShadow: c.cardShadow,
+            padding: 20,
             gap: 12,
           }}
         >
@@ -319,13 +320,15 @@ function ActionRow({
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-        paddingHorizontal: 14,
-        borderRadius: 20,
-        backgroundColor: c.dataSurface,
+        paddingHorizontal: 12,
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: c.divider,
+        backgroundColor: c.surface,
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      <Icon size={20} color={ink} />
+      <IconTile icon={Icon} />
       <View style={{ flex: 1 }}>
         <T size={14} style={{ fontFamily: fonts.bold, color: ink }}>
           {title}

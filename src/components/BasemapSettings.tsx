@@ -56,7 +56,7 @@ export function BasemapSettings({ status }: { status: BasemapStatus }) {
                   padding: 2,
                   borderRadius: 16,
                   borderWidth: 2,
-                  borderColor: active ? c.primary : "transparent",
+                  borderColor: active ? c.primaryOutline : "transparent",
                 }}
               >
                 <BasemapThumb type={type} />

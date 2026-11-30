@@ -1,9 +1,8 @@
 import { Link, router, usePathname } from "expo-router";
 import { ChartNoAxesColumn, Home, Map, Menu } from "lucide-react-native";
 import { PegasusGlyph } from "./Pegasus";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { fonts, useTheme } from "../theme";
-import { desktopContentWidth } from "./desktopLayout";
 import { LogoAccountButton } from "./AccountSheets";
 import { Logo, OnHeader, T } from "./ui";
 
@@ -15,6 +14,13 @@ const links = [
   { href: "/menu", label: "Menu", icon: Menu },
 ] as const;
 
+/** Width of the desktop sidebar. */
+export const sidebarWidth = 232;
+
+/**
+ * Desktop web: a navy sidebar on the left, like a dashboard. The current page
+ * gets a gold pill with dark text. Phones keep the bottom tab bar.
+ */
 export function DesktopNav() {
   const c = useTheme();
   const pathname = usePathname();
@@ -26,37 +32,32 @@ export function DesktopNav() {
           dataSet: { header: c.onHeader === c.white ? "dark" : "light" },
         } as object)}
         style={{
+          width: sidebarWidth,
+          height: "100%",
           backgroundColor: c.header,
-          borderBottomWidth: c.headerStripWidth,
-          borderColor: c.headerStrip,
+          borderTopRightRadius: 28,
+          borderBottomRightRadius: 28,
         }}
       >
-        <View
-          accessibilityRole="navigation"
-          accessibilityLabel="Main navigation"
-          style={{
-            width: "100%",
-            maxWidth: desktopContentWidth,
-            alignSelf: "center",
-            paddingHorizontal: 28,
-            minHeight: 72,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 36,
-          }}
+        <ScrollView
+          contentContainerStyle={{ padding: 18, paddingTop: 26, gap: 28 }}
         >
           {/* The logo and name open Sign in or the account sheet (Home
-              without sign-in; the Home link is beside it). */}
+              without sign-in; the Home link is below it). */}
           <LogoAccountButton fallback={() => router.push("/")}>
-            <Logo size={34} />
-            <T heading size={23}>
+            <Logo size={36} />
+            <T heading size={21}>
               Norman Flow
             </T>
           </LogoAccountButton>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View
+            accessibilityRole="navigation"
+            accessibilityLabel="Main navigation"
+            style={{ gap: 6 }}
+          >
             {links.map(({ href, label, icon: Icon }) => {
               const active = pathname === href;
-              const color = active ? c.onHeader : c.onHeaderMuted;
+              const color = active ? c.onAccent : c.onHeader;
               return (
                 <Link key={href} href={href} asChild>
                   <Pressable accessibilityState={{ selected: active }}>
@@ -69,21 +70,21 @@ export function DesktopNav() {
                     }) => (
                       <View
                         style={{
-                          minHeight: 44,
+                          minHeight: 48,
                           flexDirection: "row",
                           alignItems: "center",
-                          gap: 8,
-                          paddingHorizontal: 15,
-                          borderRadius: 999,
+                          gap: 12,
+                          paddingHorizontal: 14,
+                          borderRadius: 16,
                           backgroundColor: active
-                            ? "rgba(255, 255, 255, 0.18)"
+                            ? c.accent
                             : hovered || pressed
-                              ? "rgba(255, 255, 255, 0.1)"
+                              ? "rgba(255, 255, 255, 0.12)"
                               : "transparent",
                         }}
                       >
-                        <Icon size={17} color={color} />
-                        <T size={14} style={{ color, fontFamily: fonts.bold }}>
+                        <Icon size={19} color={color} />
+                        <T size={15} style={{ color, fontFamily: fonts.bold }}>
                           {label}
                         </T>
                       </View>
@@ -93,7 +94,7 @@ export function DesktopNav() {
               );
             })}
           </View>
-        </View>
+        </ScrollView>
       </View>
     </OnHeader.Provider>
   );

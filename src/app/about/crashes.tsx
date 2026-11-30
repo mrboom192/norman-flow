@@ -71,7 +71,7 @@ export default function CrashData() {
                 justifyContent: "center",
                 backgroundColor: selected ? c.primary : c.surface,
                 borderWidth: 1,
-                borderColor: selected ? c.primary : c.border,
+                borderColor: selected ? c.primaryOutline : c.border,
                 borderRadius: 22,
               }}
             >

@@ -271,7 +271,7 @@ export function CapacityPresets({
                   height: 22,
                   borderRadius: 11,
                   borderWidth: 2,
-                  borderColor: isSelected ? c.primary : c.border,
+                  borderColor: isSelected ? c.primaryOutline : c.border,
                   alignItems: "center",
                   justifyContent: "center",
                 }}

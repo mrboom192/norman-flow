@@ -34,11 +34,12 @@ const over = (color: string, alpha: number, base: string) =>
 it("makes LINGGO the default app color, listed with the other swatches", () => {
   expect(defaultPrimary).toBe(linggo.navy);
   expect(appColors[0]).toEqual(["Navy", linggo.navy]);
+  // Navy header and tab bar, lavender tint, gold as the one accent.
   expect(appColorSet(linggo.navy)).toMatchObject({
-    header: "#283371",
-    headerStrip: "#8288CF",
-    primaryTint: "#E3E5F6",
-    accent: "#F0A040",
+    header: "#263577",
+    primaryTint: "#DDE0F5",
+    primary: "#F2C230",
+    accent: "#F2C230",
   });
 });
 
@@ -52,7 +53,7 @@ it("keeps header text readable for every app color", () => {
 });
 
 it("keeps body text readable on the new page and list surfaces", () => {
-  expect(colors.background).toBe("#F4F5FA");
+  expect(colors.background).toBe("#EEF0FB");
   for (const surface of [
     colors.background,
     colors.dataSurface,

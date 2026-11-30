@@ -9,9 +9,10 @@ import { roadDetail, type RankSet } from "../analysis/roadDetail";
 import { displayRoad } from "../analysis/roads";
 import type { RankKind } from "../analysis/types";
 import { rankingYears } from "../analysis/yearly";
-import { OverCapacityTag, VcChip } from "../components/decor";
+import { StatusPill, VcChip } from "../components/decor";
 import { InfoPage, InfoSection, NumberList } from "../components/InfoPage";
 import { ReasonBars } from "../components/ReasonBars";
+import { BarChart } from "../components/BarChart";
 import { TrendChart } from "../components/TrendChart";
 import { Button, Empty, Row, T } from "../components/ui";
 import {
@@ -106,26 +107,10 @@ export default function RoadPage() {
 
   return (
     <InfoPage title={road} intro={ends}>
-      {(detail.badge || !detail.ranked) && (
+      {(s.vc != null || !detail.ranked) && (
         <View style={{ gap: 8 }}>
-          {detail.badge === "over" && <OverCapacityTag />}
-          {detail.badge === "watch" && (
-            <View
-              style={{
-                alignSelf: "flex-start",
-                paddingHorizontal: 10,
-                paddingVertical: 3,
-                borderRadius: 999,
-                borderWidth: 1.5,
-                borderColor: c.ink,
-                backgroundColor: c.chipTint,
-              }}
-            >
-              <T size={12} style={{ fontFamily: fonts.bold, color: c.ink }}>
-                Watch line ({watchLineLabel}+)
-              </T>
-            </View>
-          )}
+          {/* Over capacity, Watch list or Room to spare, in words. */}
+          {s.vc != null && <StatusPill vc={s.vc} size={13} />}
           {!detail.ranked && (
             <T
               size={14}
@@ -364,17 +349,20 @@ export default function RoadPage() {
             : ""
         }).${detail.partialThrough ? ` The last year runs through ${detail.partialThrough}.` : ""}`}
       >
-        <TrendChart
+        <BarChart
           accessibilityLabel="Crashes by year"
           valueName="Crashes"
-          points={detail.crashesByYear.map((y, i) => ({
-            label:
-              detail.partialThrough && i === detail.crashesByYear.length - 1
-                ? `${String(y.year).slice(2)}*`
-                : `’${String(y.year).slice(2)}`,
+          bars={detail.crashesByYear.map((y, i) => ({
+            label: `’${String(y.year).slice(2)}`,
             value: y.count,
+            partial:
+              !!detail.partialThrough && i === detail.crashesByYear.length - 1,
           }))}
-          format={(v) => String(v)}
+          partialNote={
+            detail.partialThrough
+              ? `The last year runs through ${detail.partialThrough}.`
+              : undefined
+          }
         />
       </InfoSection>
 

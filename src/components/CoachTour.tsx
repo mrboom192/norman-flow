@@ -175,7 +175,7 @@ function TourCallout({ tour, onEnd }: { tour: ActiveTour; onEnd: () => void }) {
                 width: hole.right - hole.left + 8,
                 height: hole.bottom - hole.top + 8,
                 borderWidth: 3,
-                borderColor: c.primary,
+                borderColor: c.primaryOutline,
                 borderRadius: 20,
               }}
             />

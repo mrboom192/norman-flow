@@ -33,7 +33,7 @@ export default function Timeline() {
                       marginTop: 4,
                       backgroundColor: missing ? c.surface : c.primary,
                       borderWidth: 2,
-                      borderColor: c.primary,
+                      borderColor: c.primaryOutline,
                     }}
                   />
                   {!last && (

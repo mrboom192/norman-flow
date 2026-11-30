@@ -91,3 +91,34 @@ export function describeDataset(
       .join(" "),
   };
 }
+
+/** Date of the bundled FY26 data (the corrected City export). */
+export const baseDataDate = "2026-11-24";
+
+const shortDate = (iso: string) => {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(iso)
+    ? new Date(`${iso}T12:00:00Z`)
+    : new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+};
+
+/**
+ * The Rankings data chip: "FY26 data · Updated Nov 24, 2026" for the bundled
+ * data, "Restored · <date>" after Restore original rankings, and
+ * "Updated · <date>" after an import or a loaded saved version.
+ */
+export function dataChipText(
+  event: { kind: "updated" | "restored"; at: string } | null,
+  uploads: number,
+) {
+  if (event?.kind === "restored") return `Restored · ${shortDate(event.at)}`;
+  if (event?.kind === "updated" && uploads)
+    return `Updated · ${shortDate(event.at)}`;
+  return `FY26 data · Updated ${shortDate(baseDataDate)}`;
+}

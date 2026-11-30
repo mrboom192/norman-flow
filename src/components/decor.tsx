@@ -1,6 +1,5 @@
-import { useId } from "react";
 import { View, type ViewStyle } from "react-native";
-import Svg, { Defs, Pattern, Rect } from "react-native-svg";
+import { isCloseToCapacity, isOverCapacity } from "../config/watchLine";
 import { fonts, useTheme } from "../theme";
 import { withAlpha } from "../theme/palette";
 import { T } from "./ui";
@@ -52,53 +51,77 @@ export function VcChip({
   );
 }
 
-/** "⚠ Over capacity" with a thin yellow and navy caution-stripe border. */
-export function OverCapacityTag({ style }: { style?: ViewStyle }) {
+export type CapacityStatus = "over" | "watch" | "room";
+
+/** Over capacity (V/C 1.0+), watch list (the watch line up to 1.0), or room to spare. */
+export function capacityStatus(vc: number): CapacityStatus {
+  return isOverCapacity(vc) ? "over" : isCloseToCapacity(vc) ? "watch" : "room";
+}
+
+export const statusLabels: Record<CapacityStatus, string> = {
+  over: "Over capacity",
+  watch: "Watch list",
+  room: "Room to spare",
+};
+
+/**
+ * A status pill: "Over capacity" (red, the only red in the app), "Watch list"
+ * (gold) or "Room to spare" (soft green). Dark text on a light fill, 4.5:1 or
+ * more, and the words carry the meaning, never the color alone.
+ */
+export function StatusPill({
+  vc,
+  status,
+  style,
+  size = 11,
+}: {
+  vc?: number | null;
+  status?: CapacityStatus;
+  style?: ViewStyle;
+  size?: number;
+}) {
   const c = useTheme();
-  const id = `caution${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const kind = status ?? (vc == null ? undefined : capacityStatus(vc));
+  if (!kind) return null;
+  const look = {
+    over: [c.pillOver, c.onPillOver, c.pillOverBorder],
+    watch: [c.pillWatch, c.onPillWatch, c.pillWatchBorder],
+    room: [c.pillRoom, c.onPillRoom, c.pillRoomBorder],
+  }[kind];
   return (
     <View
       style={[
         {
           alignSelf: "flex-start",
-          padding: 2,
-          borderRadius: 7,
-          overflow: "hidden",
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 5,
+          paddingHorizontal: 9,
+          paddingVertical: 2,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: look[2],
+          backgroundColor: look[0],
         },
         style,
       ]}
     >
-      <Svg
-        width="100%"
-        height="100%"
-        style={{ position: "absolute", top: 0, left: 0 }}
-      >
-        <Defs>
-          <Pattern
-            id={id}
-            patternUnits="userSpaceOnUse"
-            width={8}
-            height={8}
-            patternTransform="rotate(45)"
-          >
-            <Rect width={4} height={8} fill={c.cautionYellow} />
-            <Rect x={4} width={4} height={8} fill={c.cautionNavy} />
-          </Pattern>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
       <View
         style={{
-          paddingHorizontal: 6,
-          paddingVertical: 1,
-          borderRadius: 5,
-          backgroundColor: c.surface,
+          width: 6,
+          height: 6,
+          borderRadius: 3,
+          backgroundColor: look[1],
         }}
-      >
-        <T size={11} style={{ fontFamily: fonts.bold, color: c.ink }}>
-          ⚠ Over capacity
-        </T>
-      </View>
+      />
+      <T size={size} style={{ fontFamily: fonts.bold, color: look[1] }}>
+        {statusLabels[kind]}
+      </T>
     </View>
   );
+}
+
+/** The red "Over capacity" pill (kept as a name for existing screens). */
+export function OverCapacityTag({ style }: { style?: ViewStyle }) {
+  return <StatusPill status="over" style={style} />;
 }

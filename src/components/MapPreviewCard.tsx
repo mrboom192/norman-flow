@@ -25,9 +25,10 @@ export function MapPreviewCard() {
     <View
       style={{
         minHeight: desktop ? 450 : 300,
-        borderRadius: 28,
+        borderRadius: 20,
         overflow: "hidden",
-        backgroundColor: c.mapBackground,
+        backgroundColor: c.surface,
+        boxShadow: c.cardShadow,
       }}
     >
       <View
@@ -42,7 +43,7 @@ export function MapPreviewCard() {
           position: "absolute",
           top: 16,
           left: 16,
-          backgroundColor: c.surface,
+          backgroundColor: c.tileTint,
           paddingHorizontal: 14,
           paddingVertical: 8,
           borderRadius: 12,
@@ -81,7 +82,7 @@ export function MapPreviewCard() {
             alignItems: "center",
             gap: 8,
             borderRadius: 12,
-            backgroundColor: c.surface,
+            backgroundColor: c.tileTint,
             padding: 10,
           }}
         >

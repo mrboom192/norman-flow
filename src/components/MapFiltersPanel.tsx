@@ -54,7 +54,7 @@ function Chips<V>({
               borderRadius: 22,
               justifyContent: "center",
               borderWidth: 1,
-              borderColor: active ? c.primary : c.inputBorder,
+              borderColor: active ? c.primaryOutline : c.inputBorder,
               backgroundColor: active ? c.primary : c.surface,
               opacity: pressed ? 0.75 : 1,
             })}

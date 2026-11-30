@@ -839,121 +839,131 @@ export default function SearchScreen() {
   );
   if (desktop) {
     return (
-      <View style={{ flex: 1, backgroundColor: c.background }}>
+      <View
+        style={{
+          flex: 1,
+          flexDirection: "row",
+          backgroundColor: c.background,
+        }}
+      >
         <DesktopNav />
-        {overlay}
-        <View
-          style={{
-            flex: 1,
-            minHeight: 0,
-            flexDirection: "row",
-            gap: 20,
-            padding: 20,
-          }}
-        >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {overlay}
           <View
             style={{
               flex: 1,
-              minWidth: 0,
-              overflow: "hidden",
-              borderRadius: 24,
-              backgroundColor: c.mapBackground,
+              minHeight: 0,
+              flexDirection: "row",
+              gap: 20,
+              padding: 20,
             }}
           >
-            {map}
             <View
-              pointerEvents="box-none"
               style={{
-                position: "absolute",
-                top: 16,
-                right: 16,
-                alignItems: "flex-end",
-                gap: 10,
+                flex: 1,
+                minWidth: 0,
+                overflow: "hidden",
+                borderRadius: 24,
+                backgroundColor: c.mapBackground,
               }}
             >
-              {basemapButton}
-              {mapTools}
-            </View>
-            {sidePanel && (
-              <View
-                accessibilityLabel={panelTitle}
-                style={{
-                  position: "absolute",
-                  top: 16,
-                  bottom: 16,
-                  // Just left of the map's buttons.
-                  right: 16 + 50 + 12,
-                  width: 380,
-                  borderRadius: 20,
-                  backgroundColor: c.surface,
-                  overflow: "hidden",
-                  ...float,
-                }}
-              >
-                <Row
-                  style={{
-                    paddingLeft: 18,
-                    paddingRight: 8,
-                    paddingVertical: 6,
-                    borderBottomWidth: 1,
-                    borderColor: c.divider,
-                  }}
-                >
-                  <T heading size={18} style={{ flex: 1 }}>
-                    {panelTitle}
-                  </T>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Close ${panelTitle}`}
-                    onPress={() => setSheet("")}
-                    style={({ pressed }) => ({
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: pressed ? c.dataSurface : "transparent",
-                    })}
-                  >
-                    <X size={20} color={c.ink} />
-                  </Pressable>
-                </Row>
-                <ScrollView
-                  style={{ flex: 1 }}
-                  contentContainerStyle={{ padding: 16, gap: 14 }}
-                  keyboardShouldPersistTaps="handled"
-                >
-                  {panel}
-                </ScrollView>
-              </View>
-            )}
-            {segmentCard && (
+              {map}
               <View
                 pointerEvents="box-none"
                 style={{
                   position: "absolute",
-                  left: 16,
-                  bottom: 16,
-                  width: 360,
+                  top: 16,
+                  right: 16,
+                  alignItems: "flex-end",
+                  gap: 10,
                 }}
               >
-                {segmentCard}
+                {basemapButton}
+                {mapTools}
               </View>
-            )}
-          </View>
-          <View style={{ width: 368, minHeight: 0, gap: 16 }}>
-            <T heading size={28}>
-              Explore Norman
-            </T>
-            {controls}
-            <ScrollView
-              ref={panelScroll}
-              style={{ flex: 1, minHeight: 0 }}
-              contentContainerStyle={{ gap: 16, paddingBottom: 20 }}
-              keyboardShouldPersistTaps="handled"
-            >
-              {mapSummary}
-            </ScrollView>
+              {sidePanel && (
+                <View
+                  accessibilityLabel={panelTitle}
+                  style={{
+                    position: "absolute",
+                    top: 16,
+                    bottom: 16,
+                    // Just left of the map's buttons.
+                    right: 16 + 50 + 12,
+                    width: 380,
+                    borderRadius: 20,
+                    backgroundColor: c.surface,
+                    overflow: "hidden",
+                    ...float,
+                  }}
+                >
+                  <Row
+                    style={{
+                      paddingLeft: 18,
+                      paddingRight: 8,
+                      paddingVertical: 6,
+                      borderBottomWidth: 1,
+                      borderColor: c.divider,
+                    }}
+                  >
+                    <T heading size={18} style={{ flex: 1 }}>
+                      {panelTitle}
+                    </T>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Close ${panelTitle}`}
+                      onPress={() => setSheet("")}
+                      style={({ pressed }) => ({
+                        width: 44,
+                        height: 44,
+                        borderRadius: 22,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: pressed
+                          ? c.dataSurface
+                          : "transparent",
+                      })}
+                    >
+                      <X size={20} color={c.ink} />
+                    </Pressable>
+                  </Row>
+                  <ScrollView
+                    style={{ flex: 1 }}
+                    contentContainerStyle={{ padding: 16, gap: 14 }}
+                    keyboardShouldPersistTaps="handled"
+                  >
+                    {panel}
+                  </ScrollView>
+                </View>
+              )}
+              {segmentCard && (
+                <View
+                  pointerEvents="box-none"
+                  style={{
+                    position: "absolute",
+                    left: 16,
+                    bottom: 16,
+                    width: 360,
+                  }}
+                >
+                  {segmentCard}
+                </View>
+              )}
+            </View>
+            <View style={{ width: 368, minHeight: 0, gap: 16 }}>
+              <T heading size={28}>
+                Explore Norman
+              </T>
+              {controls}
+              <ScrollView
+                ref={panelScroll}
+                style={{ flex: 1, minHeight: 0 }}
+                contentContainerStyle={{ gap: 16, paddingBottom: 20 }}
+                keyboardShouldPersistTaps="handled"
+              >
+                {mapSummary}
+              </ScrollView>
+            </View>
           </View>
         </View>
       </View>

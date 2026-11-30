@@ -90,8 +90,10 @@ import { credits } from "../../config/credits";
 import { scrollToTarget, useTourTarget } from "../../components/tourTargets";
 import {
   Button,
+  cardStyle,
   Chip,
   FileBadge,
+  IconTile,
   IconButton,
   Input,
   Row,
@@ -1256,7 +1258,7 @@ function SavedVersionsPanel() {
                   padding: 12,
                   borderRadius: 16,
                   borderWidth: loaded ? 2 : 1,
-                  borderColor: loaded ? c.primary : c.border,
+                  borderColor: loaded ? c.primaryOutline : c.border,
                   backgroundColor: c.dataSurface,
                 }}
               >
@@ -1612,7 +1614,7 @@ function AppearancePreview() {
                 justifyContent: "center",
                 borderRadius: 999,
                 borderWidth: 1,
-                borderColor: i === 0 ? c.primary : c.controlsBorder,
+                borderColor: i === 0 ? c.primaryOutline : c.controlsBorder,
                 backgroundColor: i === 0 ? c.primary : c.surface,
               }}
             >
@@ -1714,13 +1716,9 @@ function Section({
       <Collapsible open={open}>
         <View
           style={{
-            backgroundColor: c.surface,
-            borderColor: c.border,
-            borderWidth: 1,
-            borderRadius: 22,
-            paddingHorizontal: 16,
-            paddingBottom: 2,
-            overflow: "hidden",
+            ...cardStyle(c),
+            paddingHorizontal: 18,
+            paddingBottom: 4,
           }}
         >
           <View style={{ marginTop: -1 }}>{children}</View>
@@ -1804,24 +1802,6 @@ function SheetLabel({ title, body }: { title: string; body: string }) {
       <T muted size={12}>
         {body}
       </T>
-    </View>
-  );
-}
-
-function IconTile({ icon: Icon, color }: { icon: LucideIcon; color?: string }) {
-  const c = useTheme();
-  return (
-    <View
-      style={{
-        width: 38,
-        height: 38,
-        borderRadius: 12,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: c.dataSurface,
-      }}
-    >
-      <Icon size={19} color={color ?? c.ink} />
     </View>
   );
 }

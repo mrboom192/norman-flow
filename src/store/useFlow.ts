@@ -229,6 +229,11 @@ type State = {
   cloudNotice: "browser" | "recovery" | null;
   /** "What changed" for the last import or loaded saved version. Saved. */
   lastChange: ChangeSummary | null;
+  /**
+   * The last change to the data on screen, for the Rankings data chip:
+   * "updated" (import, removal, saved version) or "restored". Saved.
+   */
+  dataEvent: { kind: "updated" | "restored"; at: string } | null;
   /** Shows the What changed sheet (right after an update, or from Menu). Not saved. */
   changeOpen: boolean;
   /** The account's saved versions (a cached copy, cleared on sign-out). Saved. */
@@ -290,6 +295,7 @@ type SavedState = Pick<
   | "cloudVersions"
   | "cloudCopyAsked"
   | "lastChange"
+  | "dataEvent"
 >;
 export const flowStorage = createFlowStorage<SavedState>(Storage, (error) => {
   useFlow.setState({
@@ -347,6 +353,7 @@ export const useFlow = create<State>()(
       cloudUser: null,
       cloudNotice: null,
       lastChange: null,
+      dataEvent: null,
       changeOpen: false,
       cloudVersions: [],
       cloudCopyAsked: {},
@@ -363,6 +370,7 @@ export const useFlow = create<State>()(
           results,
           // Compared with what was loaded before, shown right away and kept.
           lastChange: compareResults(state.results, results, label),
+          dataEvent: { kind: "updated", at: results.runAt },
           changeOpen: true,
           // New data on screen is no longer the loaded saved version.
           activeVersionId: null,
@@ -405,6 +413,7 @@ export const useFlow = create<State>()(
           settings,
           // Back to the bundled rankings; saved versions are kept.
           activeVersionId: null,
+          dataEvent: { kind: "restored", at: new Date().toISOString() },
           results: runPipeline(
             combine(files),
             settings,
@@ -494,6 +503,7 @@ export const useFlow = create<State>()(
             `Loaded saved version “${version.name}”`,
           ),
           changeOpen: true,
+          dataEvent: { kind: "updated", at: results.runAt },
           activeVersionId: version.id,
           previous: {
             files: state.files,
@@ -636,6 +646,7 @@ export const useFlow = create<State>()(
         cloudVersions: s.cloudVersions,
         cloudCopyAsked: s.cloudCopyAsked,
         lastChange: s.lastChange,
+        dataEvent: s.dataEvent,
       }),
       onRehydrateStorage: () => (_state, error) => {
         useFlow.setState({

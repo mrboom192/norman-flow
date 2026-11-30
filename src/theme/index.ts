@@ -9,7 +9,7 @@ import {
   themeColors,
 } from "./palette";
 export const colors = {
-  background: "#F4F5FA",
+  background: linggo.page,
   surface: "#FFFFFF",
   primary: defaultPrimary,
   primaryText: accentText(defaultPrimary),
@@ -19,7 +19,8 @@ export const colors = {
   border: "#E5E5E5",
   divider: "#EBEBEB",
   ink: "#171717",
-  muted: "#626262",
+  // A soft navy-gray: 4.5:1 or more on white, the page and the lavender tint.
+  muted: "#5B5E78",
   blue: "#2F5FB3",
   blueTint: "#F0F0F0",
   mapBlue: "#3B5BA9",
@@ -67,14 +68,14 @@ export const colors = {
   white: "#FFFFFF",
   // Grouped lists and tiles: a faint lavender-gray that stands out on both
   // the page background and white sheets (muted text still passes 4.5:1).
-  dataSurface: "#ECEEF7",
+  dataSurface: linggo.tint,
   dataInk: "#171717",
   dataMuted: "#1C1C1C",
   // Destructive actions (reset, delete). White text passes 4.5:1 on it.
   danger: "#C62828",
   onDanger: "#FFFFFF",
   /** Red text, icons and outlines for reset/warning actions (4.5:1 or more). */
-  dangerText: "#C62828",
+  dangerText: "#B71C1C",
   /** Yellow information banners (e.g. "needs Excel on a computer"). */
   noticeFill: "#FFF4C2",
   noticeBorder: "#E0B000",
@@ -98,14 +99,15 @@ export const colors = {
   // Two-part bars (at an intersection / along the road) and their text colors.
   splitColors: ["#3B5BA9", "#AD5900"],
   onSplitColors: ["#FFFFFF", "#FFFFFF"],
-  // Home data tiles, one per data page (dark ink text on each).
+  // Home data tiles, one per data page: soft lavender shades (dark ink text
+  // on each), so gold stays the one accent.
   tileColors: {
-    segments: "#dd5f5f",
-    wards: "#F5AF5B",
-    lanes: "#8EC5E8",
-    traffic: "#f1e17b",
-    collisions: "#64d87d",
-    capacity: "#C9A7EB",
+    segments: "#DDE0F5",
+    wards: "#E4E0F6",
+    lanes: "#DCE6F6",
+    traffic: "#E8E3F5",
+    collisions: "#E0E2F7",
+    capacity: "#E6E4F4",
   } as Record<string, string>,
   // V/C chips: blue under 1.0, red at 1.0 or above (dark text on a tint).
   vcChipUnder: "#118DFF",
@@ -113,18 +115,39 @@ export const colors = {
   // "Over capacity" caution stripes.
   cautionYellow: "#F2C230",
   cautionNavy: linggo.navy,
+  /** Icon tiles beside list rows (a small rounded lavender square). */
+  tileTint: linggo.tint,
+  onTileTint: linggo.header,
+  /** Cards: white, 20px corners, a soft navy-tinted shadow. */
+  cardShadow: "0px 4px 18px rgba(38, 53, 119, 0.09)",
+  // Status pills (dark text on a light fill, 4.5:1 or more).
+  pillOver: "#FDE3E3",
+  onPillOver: "#9B1C1C",
+  pillOverBorder: "#E57373",
+  pillWatch: "#FBE7A1",
+  onPillWatch: "#5C4300",
+  pillWatchBorder: "#E0B000",
+  pillRoom: "#DDF3E4",
+  onPillRoom: "#1F6B3A",
+  pillRoomBorder: "#8FD0A5",
+  // Two-tone lavender bars (crashes per year): full years, partial year.
+  barFull: "#6E75C7",
+  barPartial: "#BFC3EC",
+  // Coverage donut: counted segments and segments with no count yet.
+  donutCounted: "#263577",
+  donutMissing: "#BFC3EC",
   // Rankings controls card and text inputs.
-  controlsCard: "#E6E8F5",
+  controlsCard: linggo.tint,
   controlsBorder: "#C9CDE8",
   inputBorder: "#C9CDE8",
   inputBorderFocused: "#8288CF",
   /** Lines between Menu sections: stronger than `divider` (between items). */
-  sectionDivider: "#C9CDE8",
+  sectionDivider: "#B4B9DE",
   // Lift for controls floating over the map.
   floatShadow: "0px 6px 20px rgba(23, 23, 23, 0.14)",
 };
 export { fonts } from "./fonts";
-export const shape = { card: 22, pill: 999, padding: 20, gap: 18 };
+export const shape = { card: 20, pill: 999, padding: 20, gap: 22 };
 /**
  * The colorblind-safe palette (Okabe-Ito). Every color the colorblind setting
  * uses comes from these eight.
@@ -252,11 +275,22 @@ export function buildTheme(
           mapBackground: "#161B3D",
           dataSurface: "#222A55",
           floatShadow: "0px 6px 20px rgba(0, 0, 0, 0.45)",
-          // LINGGO's navy would vanish on navy surfaces: accent fills
-          // (selected tabs, buttons, switches) use lavender with dark text.
-          ...(primary.toLowerCase() === linggo.navy.toLowerCase()
-            ? { primary: linggo.lavender, onPrimary: colors.ink }
-            : {}),
+          cardShadow: "0px 4px 18px rgba(0, 0, 0, 0.35)",
+          tileTint: "#2A3263",
+          onTileTint: "#DDE0F5",
+          pillOver: "#4A1518",
+          onPillOver: "#FFC9C9",
+          pillOverBorder: "#E57373",
+          pillWatch: "#3D3205",
+          onPillWatch: "#FBE7A1",
+          pillWatchBorder: "#C9A227",
+          pillRoom: "#143322",
+          onPillRoom: "#BDEBCB",
+          pillRoomBorder: "#3E8E5C",
+          barFull: "#9AA0E0",
+          barPartial: "#4A5290",
+          donutCounted: "#9AA0E0",
+          donutMissing: "#39427A",
           controlsCard: "#20274F",
           controlsBorder: "#39427A",
           inputBorder: "#39427A",
@@ -274,7 +308,16 @@ export function buildTheme(
   // Selected-tab labels (accent text on the tint) stay at 4.5:1 in light mode.
   if (!dark)
     theme.primaryText = darkenUntil(theme.primaryText, theme.primaryTint);
-  return theme;
+  return {
+    ...theme,
+    /**
+     * Selected outlines (border only): the accent darkened until it reads at
+     * 3:1 on cards, since gold itself is too faint on white.
+     */
+    primaryOutline: dark
+      ? theme.primary
+      : darkenUntil(theme.primary, theme.surface, 3),
+  };
 }
 export function useTheme() {
   const dark = useFlow((s) => s.dark),
@@ -295,15 +338,20 @@ export function appColorSet(primary: string) {
   const key = primary.toLowerCase();
   if (key === linggo.navy.toLowerCase())
     return {
-      header: linggo.navy,
+      header: linggo.header,
       // Status bar / browser theme color for LINGGO.
-      statusBar: "#263577",
-      headerStrip: linggo.lavender,
-      headerStripWidth: 4,
+      statusBar: linggo.header,
+      // No strip: the navy header ends cleanly on the lavender page.
+      headerStrip: linggo.header,
+      headerStripWidth: 0,
       onHeader: colors.white,
       onHeaderMuted: linggo.lightLavender,
-      primaryTint: linggo.lightLavender,
-      accent: linggo.orange,
+      primaryTint: linggo.tint,
+      // Gold is the one accent: selected tab, selected chips, main buttons,
+      // always with dark text. Accent text on the page stays navy.
+      primary: linggo.gold,
+      onPrimary: colors.ink,
+      accent: linggo.gold,
       onAccent: colors.ink,
     };
   // Light headers: dark text, like the phone's own light status bar.

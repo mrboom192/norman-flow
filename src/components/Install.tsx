@@ -232,7 +232,7 @@ export function InstallSheet() {
                       justifyContent: "center",
                       borderRadius: 22,
                       borderWidth: 1,
-                      borderColor: selected ? c.primary : c.border,
+                      borderColor: selected ? c.primaryOutline : c.border,
                       backgroundColor: selected ? c.primary : c.surface,
                     }}
                   >

@@ -565,7 +565,7 @@ export default function Import() {
           accessibilityLabel="Import in progress"
         >
           <Logo size={72} />
-          <ActivityIndicator size="large" color={c.primary} />
+          <ActivityIndicator size="large" color={c.primaryText} />
           <T heading size={26}>
             Preparing your data
           </T>

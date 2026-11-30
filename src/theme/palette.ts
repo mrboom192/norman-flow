@@ -1,8 +1,20 @@
-/** The Navy (LINGGO) app color set: navy primary with lavender and orange accents. */
+/**
+ * The Navy (LINGGO) app color set: navy headers and tab bar, soft lavender
+ * page and tints, and gold as the single accent (selected tab, selected
+ * chips, main buttons). `navy` stays the saved swatch value.
+ */
 export const linggo = {
   navy: "#283371",
+  /** Header and tab bar navy. */
+  header: "#263577",
   lavender: "#8288CF",
   lightLavender: "#E3E5F6",
+  /** Page background. */
+  page: "#EEF0FB",
+  /** Tinted areas: icon tiles, selected rows, grouped lists. */
+  tint: "#DDE0F5",
+  /** The accent: always with dark text (10.7:1). */
+  gold: "#F2C230",
   orange: "#F0A040",
 } as const;
 /**
@@ -100,8 +112,8 @@ export function withAlpha(color: string, alpha: number) {
   return color;
 }
 
-/** Switch knob for an "on" track: dark on very light fills (White/Black in dark mode). */
+/** Switch knob for an "on" track: dark on light fills (gold, yellow, near-white). */
 export const toggleThumb = (track: string) =>
-  /^#[0-9a-f]{6}$/i.test(track) && luminance(track) > 0.6
+  /^#[0-9a-f]{6}$/i.test(track) && luminance(track) > 0.45
     ? "#171717"
     : "#FFFFFF";

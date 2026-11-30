@@ -7,7 +7,7 @@ import { displayRoad } from "../analysis/roads";
 import { RankKind, SegmentResult } from "../analysis/types";
 import { useFlow } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
-import { OverCapacityTag, VcChip } from "./decor";
+import { capacityStatus, StatusPill, statusLabels, VcChip } from "./decor";
 import { RankShield } from "./RankShield";
 import { Button, nativeLabel, Row, T, WebOnlyText } from "./ui";
 
@@ -104,8 +104,6 @@ export function SegmentRow({
     tied(k, r) ? `#${r} (tie)` : format(r);
   const isTie = tied(kind, rank);
   const road = displayRoad(s.road);
-  // Over capacity is always said in words, never shown by color alone.
-  const over = (s.vc ?? 0) >= 1;
   const ends =
     s.from && s.to ? `${displayRoad(s.from)} → ${displayRoad(s.to)}` : "";
   // Combined: show how the score was made, e.g. "V/C #2 + crashes #3".
@@ -141,13 +139,15 @@ export function SegmentRow({
       style={{
         ...(desktop && { maxWidth: tableMaxWidth }),
         paddingBottom: expanded ? 14 : 0,
-        paddingHorizontal: highlighted ? 11 : 12,
-        marginBottom: 8,
+        paddingHorizontal: highlighted ? 12 : 14,
+        paddingVertical: 4,
+        marginBottom: 12,
         gap: 12,
-        borderRadius: 16,
-        borderWidth: highlighted ? 2 : 1,
-        borderColor: highlighted ? c.primary : c.border,
-        backgroundColor: highlighted ? c.chipTint : c.surface,
+        borderRadius: 20,
+        borderWidth: highlighted ? 2 : 0,
+        borderColor: highlighted ? c.primaryOutline : "transparent",
+        backgroundColor: c.surface,
+        boxShadow: c.cardShadow,
       }}
     >
       {/* The row opens the road page; the chevron beside it (a separate
@@ -156,7 +156,7 @@ export function SegmentRow({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={nativeLabel(
-            `Rank ${format(rank)}${isTie ? ", tied" : ""}: ${road}, segment ${s.index}. ${metricSummary}${breakdown ? ` (${breakdown})` : ""}${over ? ". Over capacity" : ""}. Opens road details`,
+            `Rank ${format(rank)}${isTie ? ", tied" : ""}: ${road}, segment ${s.index}. ${metricSummary}${breakdown ? ` (${breakdown})` : ""}${s.vc != null ? `. ${statusLabels[capacityStatus(s.vc)]}` : ""}. Opens road details`,
           )}
           onPress={() => openRoad(s.id)}
           style={({ pressed }) => ({
@@ -186,7 +186,8 @@ export function SegmentRow({
               {ends || `Segment ${s.index} of ${s.of}`} ·{" "}
               {s.lengthMi.toFixed(2)} mi
             </T>
-            {over && <OverCapacityTag style={{ marginTop: 3 }} />}
+            {/* Status in words: Over capacity, Watch list or Room to spare. */}
+            <StatusPill vc={s.vc} style={{ marginTop: 5 }} />
           </View>
           {desktop ? (
             desktopValues.map((metric, i) => (

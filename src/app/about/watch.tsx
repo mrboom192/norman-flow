@@ -5,7 +5,11 @@ import { rankSegments } from "../../analysis/rankings";
 import { displayRoad } from "../../analysis/roads";
 import type { SegmentResult } from "../../analysis/types";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
-import { OverCapacityTag, VcChip } from "../../components/decor";
+import {
+  capacityStatus,
+  StatusPill,
+  VcChip,
+} from "../../components/decor";
 import { T } from "../../components/ui";
 import { watchNote } from "../../config/insightPages";
 import { openRoad } from "../../services/roadLinks";
@@ -144,7 +148,9 @@ function WatchRow({
         <T muted size={12}>
           {ends} · {wards}
         </T>
-        {over && <OverCapacityTag style={{ marginTop: 3 }} />}
+        {capacityStatus(s.vc!) !== "room" && (
+          <StatusPill vc={s.vc} style={{ marginTop: 3 }} />
+        )}
       </View>
       <VcChip value={s.vc} size={15} digits={3} />
       <ChevronRight size={18} color={c.muted} />

@@ -3,7 +3,8 @@ import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Compass, Map, Play } from "lucide-react-native";
-import { Button, Card, Logo, Row, Screen, T } from "../components/ui";
+import { Button, Card, IconTile, Logo, Row, Screen, T } from "../components/ui";
+import { WelcomeScene } from "../components/Illustrations";
 import { Sheet } from "../components/Sheet";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { tourSteps, type TourMode } from "../config/tours";
@@ -33,8 +34,30 @@ export default function Welcome() {
         topBand
         style={{ padding: 24, paddingTop: desktop ? 48 : 32, gap: 24 }}
       >
+        {/* An illustrated Norman street with the Norman Flow pegasus. */}
+        <View
+          style={{
+            borderRadius: 26,
+            overflow: "hidden",
+            boxShadow: c.cardShadow,
+            backgroundColor: c.tileTint,
+          }}
+        >
+          <WelcomeScene height={desktop ? 230 : 190} />
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 18,
+              left: 0,
+              right: 0,
+              alignItems: "center",
+            }}
+          >
+            <Logo size={desktop ? 104 : 88} />
+          </View>
+        </View>
         <View style={{ alignItems: "center", gap: 10 }}>
-          <Logo size={76} />
           <T heading size={34} style={{ textAlign: "center" }}>
             Welcome to Norman Flow
           </T>
@@ -74,14 +97,12 @@ export default function Welcome() {
               <Card
                 key={mode}
                 style={{
-                  borderWidth: 1,
-                  borderColor: c.border,
                   ...(desktop && { flex: 1 }),
                 }}
               >
                 <Row>
                   <Row style={{ justifyContent: "flex-start", gap: 8 }}>
-                    <Icon color={c.primaryText} size={21} />
+                    <IconTile icon={Icon} size={34} />
                     <T heading size={19}>
                       {label}
                     </T>

@@ -81,7 +81,7 @@ export default function Glossary() {
                   borderRadius: 999,
                   justifyContent: "center",
                   borderWidth: 1,
-                  borderColor: active ? c.primary : c.border,
+                  borderColor: active ? c.primaryOutline : c.border,
                   backgroundColor: active ? c.primary : c.surface,
                   opacity: pressed ? 0.75 : 1,
                 })}

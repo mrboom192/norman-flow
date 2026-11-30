@@ -61,7 +61,7 @@ it("shows the top 10 citywide V/C values, highest first, then all on request", a
     `V/C ${top.vc!.toFixed(2)}, over capacity`,
   );
   // Only segments at or over 1.0 are labeled over capacity.
-  expect(screen.getAllByText("⚠ Over capacity")).toHaveLength(
+  expect(screen.getAllByText("Over capacity")).toHaveLength(
     city.vc.slice(0, 10).filter((s) => s.vc! >= 1).length,
   );
   await fireEvent.press(bars()[2]);

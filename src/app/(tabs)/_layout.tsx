@@ -5,7 +5,7 @@ import { Home, ChartNoAxesColumn, Menu } from "lucide-react-native";
 import { PegasusGlyph } from "../../components/Pegasus";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEffect } from "react";
-import { useTheme } from "../../theme";
+import { fonts, useTheme } from "../../theme";
 import { DesktopNav } from "../../components/DesktopNav";
 import { InstallBanner } from "../../components/Install";
 import { tabBarHeight } from "../../components/tabBar";
@@ -43,7 +43,8 @@ export default function TabLayout() {
           // Build every tab at startup (under the loading screen), so a first
           // visit never shows a blank page while the screen draws.
           lazy: false,
-          tabBarPosition: desktop ? "top" : "bottom",
+          // Desktop: a navy sidebar on the left, like a dashboard.
+          tabBarPosition: desktop ? "left" : "bottom",
           sceneStyle: { backgroundColor: c.background },
         }}
         tabBar={({ state, navigateToTab }) =>
@@ -59,9 +60,10 @@ export default function TabLayout() {
                 height: tabBarHeight(insets.bottom),
                 paddingBottom: Math.max(insets.bottom, 8),
                 paddingTop: 8,
-                borderTopWidth: 1,
-                borderColor: c.border,
-                backgroundColor: c.surface,
+                // Navy, like the headers; the selected tab gets a gold pill.
+                backgroundColor: c.header,
+                borderTopLeftRadius: 22,
+                borderTopRightRadius: 22,
               }}
             >
               {items.map(({ name, label, icon: Icon }, i) => {
@@ -82,18 +84,21 @@ export default function TabLayout() {
                         borderRadius: 18,
                         alignItems: "center",
                         justifyContent: "center",
-                        backgroundColor: active ? c.primaryTint : "transparent",
+                        backgroundColor: active ? c.accent : "transparent",
                       }}
                     >
                       <Icon
                         size={20}
-                        color={active ? c.primaryText : c.muted}
+                        color={active ? c.onAccent : c.onHeaderMuted}
                         strokeWidth={2}
                       />
                     </View>
                     <T
                       size={11}
-                      style={{ color: active ? c.primaryText : c.muted }}
+                      style={{
+                        color: active ? c.onHeader : c.onHeaderMuted,
+                        fontFamily: active ? fonts.bold : fonts.body,
+                      }}
                     >
                       {label}
                     </T>

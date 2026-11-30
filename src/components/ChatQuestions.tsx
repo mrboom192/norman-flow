@@ -87,7 +87,7 @@ export function QuestionList({ onAsk }: { onAsk: (question: string) => void }) {
                 borderRadius: 999,
                 justifyContent: "center",
                 borderWidth: 1,
-                borderColor: active ? c.primary : c.border,
+                borderColor: active ? c.primaryOutline : c.border,
                 backgroundColor: active ? c.primary : c.surface,
               }}
             >

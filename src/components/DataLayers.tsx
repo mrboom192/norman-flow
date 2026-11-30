@@ -786,7 +786,7 @@ export function Pills<V>({
               justifyContent: "center",
               backgroundColor: active ? c.primary : c.surface,
               borderWidth: 1,
-              borderColor: active ? c.primary : c.border,
+              borderColor: active ? c.primaryOutline : c.border,
             }}
           >
             <T

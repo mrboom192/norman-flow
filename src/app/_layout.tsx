@@ -1,12 +1,11 @@
 import { DesktopPage } from "../components/DesktopPage";
 import { Stack } from "expo-router";
 import { useFonts } from "expo-font";
-import { Fredoka_600SemiBold } from "@expo-google-fonts/fredoka/600SemiBold";
+import { Nunito_800ExtraBold } from "@expo-google-fonts/nunito/800ExtraBold";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
-import { Quicksand_700Bold } from "@expo-google-fonts/quicksand/700Bold";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Animated, Platform, Pressable, View } from "react-native";
@@ -51,12 +50,11 @@ const splashMinimumMs = 3000;
 export default function Layout() {
   const desktop = useDesktopLayout();
   const [fonts, error] = useFonts({
-    Fredoka_600SemiBold,
+    Nunito_800ExtraBold,
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
-    Quicksand_700Bold,
   });
   const c = useTheme(),
     dark = useFlow((s) => s.dark);

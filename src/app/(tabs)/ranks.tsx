@@ -19,6 +19,7 @@ import {
   type SortDirection,
 } from "../../analysis/rankings";
 import { RankKind } from "../../analysis/types";
+import { DataChip } from "../../components/DataChip";
 import { DatasetBanner } from "../../components/DatasetBanner";
 import { SegmentColumns, SegmentRow } from "../../components/SegmentRow";
 import { VcChart } from "../../components/VcChart";
@@ -126,7 +127,15 @@ export default function Rankings() {
   // The map's "See its rank" asks to show one segment: pick a list that has it,
   // clear search and sort, and make sure its row is loaded.
   const rankFocus = useFlow((s) => s.rankFocus);
-  if (rankFocus && rankFocus.key !== handledFocus && result) {
+  // A focus without a segment (Home's "ranked roads" tile) only opens a list.
+  if (rankFocus && rankFocus.key !== handledFocus && result && !rankFocus.id) {
+    setHandledFocus(rankFocus.key);
+    setAllWards(rankFocus.ward === "all");
+    if (rankFocus.kind) setKind(rankFocus.kind);
+    setLimit(20);
+    setHighlight(null);
+    setNotice("");
+  } else if (rankFocus && rankFocus.key !== handledFocus && result) {
     setHandledFocus(rankFocus.key);
     setAllWards(false);
     setQuery("");
@@ -414,11 +423,12 @@ export default function Rankings() {
           }}
         >
           <HeaderBand bleed={0} top={0} style={{ paddingTop: 20 }}>
-            <Row style={{ paddingHorizontal: desktop ? 0 : 20 }}>
+            <View style={{ paddingHorizontal: desktop ? 0 : 20, gap: 8 }}>
               <T heading size={30}>
                 Rankings
               </T>
-            </Row>
+              <DataChip />
+            </View>
           </HeaderBand>
           <View
             {...wardsTarget}
@@ -699,7 +709,7 @@ export default function Rankings() {
                       borderRadius: 999,
                       backgroundColor: active ? c.primary : c.surface,
                       borderWidth: 1,
-                      borderColor: active ? c.primary : c.controlsBorder,
+                      borderColor: active ? c.primaryOutline : c.controlsBorder,
                       opacity: pressed ? 0.75 : 1,
                       flexDirection: "row",
                       gap: 7,

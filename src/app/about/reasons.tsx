@@ -188,7 +188,7 @@ function ChipRow({
             borderRadius: 999,
             justifyContent: "center",
             borderWidth: 1,
-            borderColor: o.active ? c.primary : c.border,
+            borderColor: o.active ? c.primaryOutline : c.border,
             backgroundColor: o.active ? c.primary : c.surface,
             opacity: pressed ? 0.75 : 1,
           })}

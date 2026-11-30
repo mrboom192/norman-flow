@@ -154,9 +154,12 @@ export function HeaderBand({
             marginTop: -top,
             paddingHorizontal: bleed,
             paddingTop: top,
-            paddingBottom: 14,
+            paddingBottom: 18,
             borderBottomWidth: c.headerStripWidth,
             borderColor: c.headerStrip,
+            // Soft rounded bottom corners: the header sits on the page like a card.
+            borderBottomLeftRadius: 26,
+            borderBottomRightRadius: 26,
           },
           style,
         ]}
@@ -233,6 +236,14 @@ export function Screen({
     </View>
   );
 }
+/** White card look: 20px corners and a soft shadow (no hard border). */
+export function cardStyle(c: { surface: string; cardShadow: string }) {
+  return {
+    backgroundColor: c.surface,
+    borderRadius: 20,
+    boxShadow: c.cardShadow,
+  } satisfies ViewStyle;
+}
 export function Card({
   children,
   style,
@@ -242,18 +253,36 @@ export function Card({
 }) {
   const c = useTheme();
   return (
-    <View
-      style={[
-        {
-          backgroundColor: c.surface,
-          borderRadius: 22,
-          padding: 18,
-          gap: 14,
-        },
-        style,
-      ]}
-    >
+    <View style={[cardStyle(c), { padding: 20, gap: 14 }, style]}>
       {children}
+    </View>
+  );
+}
+/** A list icon in a small rounded lavender square, like an app tile. */
+export function IconTile({
+  icon: Icon,
+  size = 38,
+  color,
+  backgroundColor,
+}: {
+  icon: LucideIcon | React.ComponentType<{ size?: number; color?: string }>;
+  size?: number;
+  color?: string;
+  backgroundColor?: string;
+}) {
+  const c = useTheme();
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.32),
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: backgroundColor ?? c.tileTint,
+      }}
+    >
+      <Icon size={Math.round(size * 0.5)} color={color ?? c.onTileTint} />
     </View>
   );
 }
