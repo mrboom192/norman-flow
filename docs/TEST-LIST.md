@@ -1,0 +1,51 @@
+# Norman Flow test list
+
+Run before each release. "Automated" items run with `npm test`; the rest are
+checked by hand. Last full pass: November 30, 2026 (results below).
+
+## Numbers (automated: `__tests__/fy27-flow.test.ts`, `insight-pages.test.ts`)
+- [x] 119 ranked, 1 over capacity (Lindsey St, Berry Rd → Jenkins Ave, V/C 1.06), 5 on the watch list (V/C 0.80+), 12th Ave NE/SE (Alameda St → Robinson St) #1 citywide combined.
+- [x] Home tiles, Rankings ward summary, tours and PDFs read these from the loaded data.
+
+## Data flow (automated: `fy27-flow.test.ts`, `saved-versions.test.ts`)
+- [x] Upload FY27-style results: new numbers, What changed, ↑/↓ arrows, one "Updated" date.
+- [x] Restore original rankings: back to 119 / 1 / 5, arrows the other way, "Restored" date.
+- [x] Save a version, restore, open the version again.
+- [ ] By hand: upload the real FY27 files from the import screen (needs the files and a file picker).
+
+## Tours (browser, phone size)
+- [x] Short tour: 5 of 5 steps, each opens its screen and highlights its part.
+- [x] Presentation tour: 32 of 32 steps; Finish tour, Back, Next, "Step X of Y" and the step list.
+- [x] Detailed tour: 58 of 58 steps; the intro popup first (Start tour / Cancel).
+- [x] Finishing mid-way offers Resume tour in Menu → Help.
+
+## Every app color, dark mode, presenting mode (browser, axe color-contrast)
+- [x] Home, Rankings, Menu and a road page in all 11 app colors, light and dark: no text under 4.5:1.
+- [x] Presenting mode in Navy, Yellow, White and Black, light and dark: no text under 4.5:1.
+- [x] Tab pill, header text, chips, switches, rows and outlines: `app-color-highlights.test.ts`.
+
+## Accessibility
+- [x] Every button, link, switch and tab on 15 screens has a screen reader name (scan) and axe WCAG 2.2 AA finds no violations.
+- [x] Keyboard only (desktop): Tab moves focus with a visible 3px outline; Enter/Space press; Esc closes sheets and dialogs and returns focus.
+- [x] Nothing relies on color alone: status pills say "Over capacity · 1.06", map legends are labeled ("Segment length:"), charts have "View as table".
+- [ ] VoiceOver on iPhone: swipe through Home, Rankings (a ranking card, the ward summary), a road page and Menu; every item is read with its name and role. Needs a real iPhone.
+- [ ] Narrator on Windows: same screens. Needs a Windows PC.
+
+## Features (browser)
+- [x] Rankings and the map reopen on the last ward and ranking (Ward 7 · Combined after a reload).
+- [x] Save as PDF: every row, ties marked, "Page X of Y"; "PDF downloaded."
+- [x] Share a road: copies the link on computers ("Link copied."); share sheet on phones.
+- [x] Compare two roads: side by side, plain-language line, swap and clear.
+- [x] Ward summary: each line opens its road or list.
+- [x] Offline: "Offline: showing saved data." appears and clears with the connection; links show "Needs an internet connection…".
+- [x] Presenting mode: larger text and map lines, PDF/Download/Share/Compare hidden, "Presenting" tag.
+
+## Accounts (by hand, needs real email)
+- [ ] Sign up with a username and password; confirm the email.
+- [ ] Sign in with the username, then with the email; wrong password shows one plain message.
+- [ ] Forgot password: the reset email arrives and Set a new password works.
+- [ ] Sign out shows "Signed out."; device versions stay; signing back in brings back account versions, the ward and ranking, ward names and colors.
+
+## Install (by hand)
+- [ ] iPhone home-screen install: the header color reaches behind the clock, at the top and while scrolling, in every app color.
+- [ ] Android and desktop install from the browser's Install prompt.

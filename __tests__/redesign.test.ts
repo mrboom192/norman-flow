@@ -102,6 +102,12 @@ it("uses Nunito for headings and never all caps", () => {
     { cwd: join(__dirname, ".."), encoding: "utf8" },
   );
   expect(caps).toBe("");
+  // No JSX text written in capitals (labels like "TEXT PREVIEW").
+  const shouty = execSync(
+    "git grep -n -E '^\\s+[A-Z][A-Z0-9 ·/&]{4,}$' -- 'src/*.tsx' || true",
+    { cwd: join(__dirname, ".."), encoding: "utf8" },
+  );
+  expect(shouty).toBe("");
 });
 
 it("words the Rankings data chip", () => {

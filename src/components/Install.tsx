@@ -373,7 +373,8 @@ export function InstallBanner() {
   const hydrated = useFlow((s) => s.hydrated),
     welcomeSeen = useFlow((s) => s.welcomeSeen),
     touring = useFlow((s) => s.tour !== null),
-    sheetOpen = useFlow((s) => s.installOpen);
+    sheetOpen = useFlow((s) => s.installOpen),
+    presenting = useFlow((s) => s.presenting);
   const [delayed, setDelayed] = useState(false);
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
@@ -388,6 +389,8 @@ export function InstallBanner() {
     !welcomeSeen ||
     touring ||
     sheetOpen ||
+    // Presenting mode keeps the screen clear.
+    presenting ||
     !install.available ||
     // No way to install here: only Menu's Install app explains why.
     guide === "unsupported" ||

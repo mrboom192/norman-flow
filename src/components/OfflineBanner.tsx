@@ -17,6 +17,8 @@ export function OfflineBanner() {
   const insets = useSafeAreaInsets();
   const online = useFlow((s) => s.online);
   const notice = useFlow((s) => s.offlineNotice);
+  // Below the header's "Presenting" tag when that's showing.
+  const presenting = useFlow((s) => s.presenting);
   // The message shows for 5 seconds after `notice` (a timestamp) changes.
   const [now, setNow] = useState(0);
   useEffect(() => {
@@ -37,7 +39,7 @@ export function OfflineBanner() {
         left: 0,
         right: 0,
         alignItems: "center",
-        paddingTop: 6,
+        paddingTop: presenting ? 40 : 6,
         zIndex: 2000,
       }}
     >

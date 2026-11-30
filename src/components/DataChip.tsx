@@ -27,9 +27,9 @@ export function DataChip() {
       s.files.filter((f) => f.source !== "base" && !f.referenceOnly).length,
   );
   const text = dataChipText(event, uploads);
-  // On the navy header: a translucent white chip with white text; on a light
-  // page (desktop): the lavender tint with navy text.
-  const color = onHeader ? c.onHeader : c.onTileTint;
+  // On the header: the app color's pill (as the selected tab), readable at
+  // 4.5:1 in every app color; on a light page (desktop): the lavender tint.
+  const color = onHeader ? c.onTabPill : c.onTileTint;
   return (
     <View
       accessibilityRole="text"
@@ -41,7 +41,7 @@ export function DataChip() {
         paddingHorizontal: 11,
         paddingVertical: 5,
         borderRadius: 999,
-        backgroundColor: onHeader ? "rgba(255, 255, 255, 0.16)" : c.tileTint,
+        backgroundColor: onHeader ? c.tabPill : c.tileTint,
       }}
     >
       <CalendarCheck size={14} color={color} />

@@ -53,7 +53,7 @@ export function VisionPreview() {
       }}
     >
       <T muted size={11} style={{ fontFamily: fonts.bold }}>
-        TEXT PREVIEW
+        Text preview
       </T>
       <View
         style={{
