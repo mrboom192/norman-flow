@@ -796,7 +796,7 @@ Supersedes the file size and button list in "New Excel tool workbook".
 
 - `Norman_Flow_Macro_Enabled.xlsm` was replaced again (6,676,712 bytes, `excelToolFile.updated` 2026-11-30). Its buttons: 1. Import data files, 2. Update Rankings (offers to save a backup copy first), Restore original rankings (puts back the FY26 data that came with the tool, from hidden `Orig_` sheets) and Save this list as PDF on Ward View. Start Here shows which data is in use and which count years are loaded. The Excel tool section shows this as `excelToolFeatures` (`src/config/excelTool.ts`).
 - The file was saved by openpyxl: formulas have no saved values and `fullCalcOnLoad` makes Excel calculate them on open. So the bundled download can't be imported as is; the import says to click Update Rankings and save first (tested). `__tests__/fixtures/excel-tool-calculated.xlsx` (the four sheets the import reads, from the previous Excel-saved workbook, same columns) is what the import tests use.
-- At 6.4 MB the file is over the 5 MB limit of Microsoft's Excel web viewer.
+- Microsoft's web viewer caches by link, so `excelToolViewerUrl` adds `?v=<updated>`: bump `updated` with every new file or the viewer keeps showing the old one. The viewer opens the 6.4 MB file and calculates its formulas.
 
 ### Navy page behind the app (November 29, 2026)
 

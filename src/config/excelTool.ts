@@ -28,10 +28,12 @@ export function excelToolDetails() {
 
 /**
  * Microsoft's free web viewer for the workbook, read from this public
- * repository's main branch. View only: the buttons don't run there.
+ * repository's main branch. View only: the buttons don't run there. The viewer
+ * caches by link, so `?v=<updated>` makes it fetch each new version (GitHub
+ * ignores the query).
  */
 export const excelToolViewerUrl = `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(
-  `https://raw.githubusercontent.com/mrboom192/norman-flow/main/${excelToolFile.repoPath}`,
+  `https://raw.githubusercontent.com/mrboom192/norman-flow/main/${excelToolFile.repoPath}?v=${excelToolFile.updated}`,
 )}`;
 
 /** The workbook's sheets, in order (raw data sheets are hidden). */

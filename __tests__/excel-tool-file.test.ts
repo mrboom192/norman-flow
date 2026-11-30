@@ -29,7 +29,7 @@ it("ships exactly one Excel tool workbook, with the size the app shows", () => {
   );
   expect(excelToolDetails()).toBe("6.4 MB · last updated Nov 30, 2026");
   expect(decodeURIComponent(excelToolViewerUrl)).toContain(
-    `raw.githubusercontent.com/mrboom192/norman-flow/main/${excelToolFile.repoPath}`,
+    `raw.githubusercontent.com/mrboom192/norman-flow/main/${excelToolFile.repoPath}?v=${excelToolFile.updated}`,
   );
 });
 
