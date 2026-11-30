@@ -4,7 +4,7 @@ import { PegasusGlyph } from "./Pegasus";
 import { Pressable, ScrollView, View } from "react-native";
 import { fonts, useTheme } from "../theme";
 import { LogoAccountButton } from "./AccountSheets";
-import { Logo, OnHeader, T } from "./ui";
+import { Logo, OnHeader, PresentingTag, T } from "./ui";
 
 const links = [
   { href: "/", label: "Home", icon: Home },
@@ -50,6 +50,7 @@ export function DesktopNav() {
               Norman Flow
             </T>
           </LogoAccountButton>
+          <PresentingTag />
           <View
             accessibilityRole="navigation"
             accessibilityLabel="Main navigation"

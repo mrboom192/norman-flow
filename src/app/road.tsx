@@ -1,6 +1,7 @@
 import { TourSpot } from "../components/TourSpot";
+import { useTourTarget } from "../components/tourTargets";
 import { router, useLocalSearchParams } from "expo-router";
-import { Clock, MapPin, Share2 } from "lucide-react-native";
+import { Clock, GitCompare, MapPin, Share2 } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Platform, Share, View } from "react-native";
 import { countReasons, reasonsNote } from "../analysis/crashReasons";
@@ -70,6 +71,8 @@ export default function RoadPage() {
   );
   const [shareStatus, setShareStatus] = useState("");
   const isPhone = useIsPhoneOrTablet();
+  const presenting = useFlow((s) => s.presenting);
+  const shareTarget = useTourTarget("road-share");
 
   if (!detail)
     return (
@@ -154,7 +157,21 @@ export default function RoadPage() {
             router.push("/search");
           }}
         />
-        <Button outline icon={Share2} label="Share" onPress={share} />
+        {!presenting && (
+          <View {...shareTarget}>
+            <Button outline icon={Share2} label="Share" onPress={share} />
+          </View>
+        )}
+        {!presenting && (
+          <Button
+            outline
+            icon={GitCompare}
+            label="Compare"
+            onPress={() =>
+              router.push({ pathname: "/compare", params: { a: s.id } })
+            }
+          />
+        )}
       </View>
       {!!shareStatus && (
         <T muted size={12} accessibilityLiveRegion="polite">

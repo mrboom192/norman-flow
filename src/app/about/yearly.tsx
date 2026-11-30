@@ -12,7 +12,7 @@ import {
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { OpenFileButton } from "../../components/OpenFileButton";
 import { RankShield } from "../../components/RankShield";
-import { T } from "../../components/ui";
+import { T, nativeLabel } from "../../components/ui";
 import { yearlyRankingsCsv } from "../../services/bundledFiles";
 import { fonts, useTheme } from "../../theme";
 
@@ -54,7 +54,7 @@ export default function YearByYear() {
                 <Pressable
                   key={y.fiscalYear}
                   accessibilityRole="button"
-                  accessibilityLabel={`${y.fiscalYear}: ${leaders.map((r) => `${displayRoad(r.road)}, ${ends(r)}`).join(" and ")}${leaders.length > 1 ? " (tie)" : ""}. Show ${y.fiscalYear} top 20`}
+                  accessibilityLabel={nativeLabel(`${y.fiscalYear}: ${leaders.map((r) => `${displayRoad(r.road)}, ${ends(r)}`).join(" and ")}${leaders.length > 1 ? " (tie)" : ""}. Show ${y.fiscalYear} top 20`)}
                   onPress={() => setSelected(y.fiscalYear)}
                   style={({ pressed }) => ({
                     flexDirection: "row",
@@ -144,7 +144,9 @@ export default function YearByYear() {
                 <View
                   key={r.id}
                   accessible
-                  accessibilityLabel={`#${r.rank}${tied ? " (tie)" : ""}: ${displayRoad(r.road)}, ${ends(r)}. V/C ${r.vc.toFixed(2)}, ${r.collisions} crashes, score ${r.score}`}
+                  accessibilityLabel={nativeLabel(
+                    `#${r.rank}${tied ? " (tie)" : ""}: ${displayRoad(r.road)}, ${ends(r)}. V/C ${r.vc.toFixed(2)}, ${r.collisions} crashes, score ${r.score}`,
+                  )}
                   style={{
                     flexDirection: "row",
                     alignItems: "center",

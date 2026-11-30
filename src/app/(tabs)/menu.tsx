@@ -47,6 +47,8 @@ import {
   LogIn,
   LogOut,
   UserX,
+  Presentation,
+  Accessibility,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -118,8 +120,10 @@ import { FocusFade } from "../../components/motion";
 import { cityLinks } from "../../config/cityLinks";
 import { glossary } from "../../config/glossary";
 import { didYouMean } from "../../services/fuzzy";
+import { isOnline, showOfflineMessage } from "../../services/network";
 import { colab } from "../../config/insightPages";
 import { teamWalkthrough } from "../../config/videos";
+import { PresentingButton } from "../../components/Presenting";
 import { TeamWalkthrough } from "../../components/WalkthroughVideo";
 import { tourNames, tourSteps } from "../../config/tours";
 import { matchesQuery, type Searchable } from "../../services/menuSearch";
@@ -145,6 +149,8 @@ type MenuEntry = Searchable & {
   inSection?: boolean;
   /** Shown first in its section, before the A–Z items (the team video). */
   pinFirst?: boolean;
+  /** Shown last in its section, after the A–Z items (the accessibility note). */
+  pinLast?: boolean;
 };
 
 export default function Menu() {
@@ -169,6 +175,7 @@ export default function Menu() {
   const savedTarget = useTourTarget("menu-saved", scroll);
   const resourcesTarget = useTourTarget("menu-resources", scroll);
   const helpTarget = useTourTarget("menu-help", scroll);
+  const presentingTarget = useTourTarget("menu-presenting", scroll);
   const tourResume = useFlow((s) => s.tourResume);
   const cloudAvailable = useFlow((s) => s.cloudAvailable);
   const accountTarget = useTourTarget("menu-account", scroll);
@@ -209,8 +216,10 @@ export default function Menu() {
       setStatus(String(e));
     }
   }
-  const openLink = (url: string) =>
+  const openLink = (url: string) => {
+    if (!isOnline()) return showOfflineMessage();
     Linking.openURL(url).catch(() => setStatus("Unable to open the browser."));
+  };
   const uploadedCount = state.files.filter(
     (f) => (f.source ?? "uploaded") === "uploaded",
   ).length;
@@ -340,6 +349,50 @@ export default function Menu() {
           value={state.dark}
           onValueChange={(dark) => state.set({ dark })}
         />
+      ),
+    },
+    {
+      key: "presenting",
+      section: "Appearance",
+      title: "Presenting mode",
+      subtitle:
+        "For big screens and projectors: larger text and map lines, fewer small controls, the screen stays on",
+      keywords: "projector big screen present demo larger",
+      icon: Presentation,
+      trailing: (
+        <View {...presentingTarget}>
+          <Toggle
+            accessibilityLabel="Presenting mode"
+            value={state.presenting}
+            onValueChange={(presenting) => state.set({ presenting })}
+          />
+        </View>
+      ),
+    },
+    {
+      key: "a11y-note",
+      section: "Appearance",
+      title: "Accessibility",
+      keywords: "screen reader voiceover narrator keyboard accessible color",
+      icon: Accessibility,
+      pinLast: true,
+      render: () => (
+        <View
+          key="a11y-note"
+          style={{
+            flexDirection: "row",
+            gap: 10,
+            paddingVertical: 14,
+            borderTopWidth: 1,
+            borderColor: c.divider,
+          }}
+        >
+          <Accessibility size={18} color={c.muted} style={{ marginTop: 2 }} />
+          <T muted size={13} style={{ flex: 1, lineHeight: 20 }}>
+            Norman Flow works with screen readers (VoiceOver, Narrator) and
+            keyboard-only navigation, and nothing relies on color alone.
+          </T>
+        </View>
       ),
     },
     {
@@ -740,6 +793,7 @@ export default function Menu() {
       .sort(
         (a, b) =>
           Number(Boolean(b.pinFirst)) - Number(Boolean(a.pinFirst)) ||
+          Number(Boolean(a.pinLast)) - Number(Boolean(b.pinLast)) ||
           a.title.localeCompare(b.title, "en", { numeric: true }),
       );
   function renderEntry(entry: MenuEntry, inResults = false) {
@@ -760,10 +814,7 @@ export default function Menu() {
   }
   return (
     <View style={{ flex: 1 }}>
-      <Screen
-        scrollRef={scroll}
-        style={{ gap: 24 }}
-      >
+      <Screen scrollRef={scroll} style={{ gap: 24 }}>
         {desktop ? (
           <Row style={{ paddingVertical: 6 }}>
             <T heading size={34}>
@@ -775,6 +826,7 @@ export default function Menu() {
                 label="Add new data & re-rank"
                 onPress={() => router.push("/import")}
               />
+              <PresentingButton onHeader={false} />
               <AccountMenuButton
                 onShowSavedVersions={showSavedVersions}
                 onMessage={setStatus}
@@ -787,6 +839,7 @@ export default function Menu() {
               <T heading size={30} style={{ flex: 1 }}>
                 Menu
               </T>
+              <PresentingButton />
               <AccountMenuButton
                 onShowSavedVersions={showSavedVersions}
                 onMessage={setStatus}

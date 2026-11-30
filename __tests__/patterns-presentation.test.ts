@@ -97,11 +97,15 @@ it("says police-recorded on every chart and never severity, causes or fixes", ()
 it("fills the presentation tour from the loaded data, in presentation order", () => {
   const ctx = buildTourContext(inputs, results);
   const steps = tourSteps.presentation;
-  const text = steps.map((s) => stepText(s.body, ctx));
-  expect(steps).toHaveLength(24);
+  const body = (title: string) => {
+    const step = steps.find((s) => s.title === title);
+    expect([title, Boolean(step)]).toEqual([title, true]);
+    return stepText(step!.body, ctx);
+  };
   expect(steps.map((s) => s.title)).toEqual([
     "Welcome to Norman Flow",
     "Install it as an app",
+    "Offline",
     "Sign in, or use it as a guest",
     "Home",
     "The map",
@@ -109,7 +113,13 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "Collisions explained",
     "The combined score",
     "The Rankings screen",
+    "Your last ward and ranking",
+    "Ward at a glance",
+    "Save as PDF",
+    "Moved since the last update",
     "A road’s detail page",
+    "Share a road",
+    "Compare two roads",
     "The watch list",
     "Year by year",
     "How a score is calculated",
@@ -122,23 +132,33 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "Updating the data",
     "Saved versions",
     "Settings and appearance",
+    "Presenting mode",
     "Your account",
     "That’s the tour",
   ]);
-  expect(text[0]).toContain("Norman’s 383 road segments");
-  expect(text[3]).toContain(
+  expect(body("Welcome to Norman Flow")).toContain(
+    "Norman’s 383 road segments",
+  );
+  expect(body("Home")).toContain(
     "119 ranked roads, 1 over capacity and 5 on the watch list",
   );
-  expect(text[5]).toContain(
+  expect(body("V/C explained")).toContain(
     "Lindsey St (Berry Rd → Jenkins Ave), V/C 1.06 is the only road over capacity",
   );
-  expect(steps[5].params?.(ctx)?.id).toBe(ctx.overCapacityId);
-  expect(text[7]).toContain(
+  expect(body("The combined score")).toContain(
     "12th Ave NE/SE (Alameda St → Robinson St) is #1 citywide",
   );
-  expect(steps[7].params?.(ctx)?.id).toBe(ctx.topCombinedId);
-  expect(text[13]).toMatch(/police-recorded/);
-  expect(text[14].split("\n")).toHaveLength(4);
+  const compare = steps.find((s) => s.title === "Compare two roads")!;
+  expect(compare.params?.(ctx)).toEqual({
+    a: ctx.topCombinedId,
+    b: ctx.overCapacityId,
+  });
+  expect(body("Crash data, How crashes happen and Crash reasons")).toMatch(
+    /police-recorded/,
+  );
+  expect(
+    body("What’s strong, what’s missing, and recommendations").split("\n"),
+  ).toHaveLength(4);
   // Only numbers the app counts: no typed-in totals in the step text.
   expect(
     steps
@@ -146,7 +166,10 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
       .map((s) => s.body)
       .join(" "),
   ).not.toMatch(/\b(383|119|1\.06|17,981)\b/);
-  // The detailed tour covers more than the presentation tour.
+  // The detailed tour covers everything in the presentation tour and more.
+  const detailed = new Set(tourSteps.detailed.map((s) => s.target));
+  for (const s of steps)
+    if (s.target) expect(detailed.has(s.target)).toBe(true);
   expect(tourSteps.detailed.length).toBeGreaterThan(steps.length);
   for (const mode of ["short", "detailed", "presentation"] as const)
     for (const step of tourSteps[mode])

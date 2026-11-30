@@ -265,6 +265,9 @@ function MapSurface({
         }}
         tabIndex={preview ? undefined : 0}
         data-no-press
+        // A named region keyboard users can focus (arrow keys pan, +/- zoom).
+        role={preview ? undefined : "region"}
+        aria-roledescription={preview ? undefined : "map"}
         aria-label={preview ? undefined : "Interactive road map"}
         onKeyDown={(event) => {
           if (preview || event.target !== event.currentTarget) return;
@@ -424,6 +427,7 @@ export function RoadMap({
       mapReset: s.mapReset,
       mapLayerStyles: s.mapLayerStyles,
       mapWardFills: s.mapWardFills,
+      presenting: s.presenting,
       selected: s.selected,
       set: s.set,
     })),
@@ -620,8 +624,11 @@ export function RoadMap({
       projection.y + (y - 180) / scale,
     );
   // The Home preview keeps the default look; the map uses the saved styles.
-  const layerStyle = (layer: MapLayer) =>
-    preview ? defaultLayerStyle : state.mapLayerStyles[layer];
+  // Presenting mode draws every line half again as thick.
+  const layerStyle = (layer: MapLayer) => {
+    const style = preview ? defaultLayerStyle : state.mapLayerStyles[layer];
+    return state.presenting ? { ...style, width: style.width * 1.5 } : style;
+  };
   const rankLayer = (kind: RankKind) => (
     <RankLayer
       kind={kind}

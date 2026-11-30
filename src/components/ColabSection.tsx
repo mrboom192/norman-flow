@@ -1,7 +1,7 @@
-import * as WebBrowser from "expo-web-browser";
 import { Check, ExternalLink } from "lucide-react-native";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import { colab } from "../config/insightPages";
+import { openExternal } from "../services/network";
 import {
   cityCountFiles,
   colabGuide,
@@ -14,9 +14,7 @@ import { Button, T } from "./ui";
 
 /** Opens the Colab notebook: a new browser tab on the web, the in-app browser on phones. */
 function openNotebook() {
-  if (Platform.OS === "web")
-    window.open(colab.notebookUrl, "_blank", "noopener,noreferrer");
-  else WebBrowser.openBrowserAsync(colab.notebookUrl);
+  openExternal(colab.notebookUrl);
 }
 
 /**

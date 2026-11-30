@@ -2,6 +2,7 @@ import { Check } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import type { BasemapType } from "../analysis/mapLayers";
 import { useFlow } from "../store/useFlow";
+import { offlineMessage } from "../services/network";
 import { fonts, useTheme } from "../theme";
 import type { BasemapStatus } from "./GoogleBasemap";
 import { BasemapThumb } from "./MapThumbs";
@@ -26,8 +27,16 @@ export function BasemapSettings({ status }: { status: BasemapStatus }) {
   const basemap = useFlow((s) => s.basemap);
   const labels = useFlow((s) => s.basemapLabels);
   const set = useFlow((s) => s.set);
+  const online = useFlow((s) => s.online);
   return (
     <View style={{ gap: 14 }}>
+      {!online && (
+        // Google map tiles need the internet; the drawn map still works.
+        <T size={13} style={{ lineHeight: 19 }}>
+          {offlineMessage} Until then, the map shows the roads and wards without
+          the Google background.
+        </T>
+      )}
       <T heading size={17}>
         Type
       </T>

@@ -213,6 +213,15 @@ type State = {
   rankMovesFrom: RankSnapshot | null;
   /** "Hide changes" on Rankings. Saved; cleared by the next data change. */
   hideRankMoves: boolean;
+  /**
+   * Presenting mode (big screens and projectors): larger text and map
+   * lines, secondary controls hidden, the screen kept awake. Saved.
+   */
+  presenting: boolean;
+  /** The device has an internet connection (see src/services/network.ts). Not saved. */
+  online: boolean;
+  /** When the "needs an internet connection" message was last shown. Not saved. */
+  offlineNotice: number;
   /** Where a tour was closed mid-way, for Menu's Resume tour. Saved. */
   tourResume: ActiveTour | null;
   /**
@@ -320,6 +329,7 @@ type SavedState = Pick<
   | "lastChange"
   | "dataEvent"
   | "tourResume"
+  | "presenting"
   | "rankMovesFrom"
   | "hideRankMoves"
   | "ward"
@@ -387,6 +397,9 @@ export const useFlow = create<State>()(
       basemapLabels: true,
       tour: null,
       tourResume: null,
+      presenting: false,
+      online: true,
+      offlineNotice: 0,
       rankMovesFrom: null,
       hideRankMoves: false,
       guestNoticeDismissed: false,
@@ -714,6 +727,7 @@ export const useFlow = create<State>()(
         lastChange: s.lastChange,
         dataEvent: s.dataEvent,
         tourResume: s.tourResume,
+        presenting: s.presenting,
         rankMovesFrom: s.rankMovesFrom,
         hideRankMoves: s.hideRankMoves,
         ward: s.ward,

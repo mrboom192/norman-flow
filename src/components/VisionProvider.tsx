@@ -17,6 +17,8 @@ import {
 import { loadVisionFont } from "../theme/visionFonts";
 
 const noSubscribe = () => () => {};
+/** Presenting mode's text scale (125–150% asked for). */
+export const presentingScale = 1.35;
 
 /**
  * Text size, font and Bold text from Menu → Appearance, for every `T` and
@@ -28,6 +30,8 @@ export function VisionProvider({ children }: { children: ReactNode }) {
   const textSize = useFlow((s) => s.textSize);
   const font = useFlow((s) => s.font);
   const bold = useFlow((s) => s.boldText);
+  // Presenting mode: everything about 135% larger for big screens.
+  const presenting = useFlow((s) => s.presenting);
   const { fontScale } = useWindowDimensions();
   // Read after hydration only (null on the server), so pre-rendered HTML
   // never disagrees with the first client render.
@@ -46,7 +50,9 @@ export function VisionProvider({ children }: { children: ReactNode }) {
       live = false;
     };
   }, [font]);
-  const scale = textScaleOf(textSize ?? nearestTextSize(webScale ?? fontScale));
+  const scale =
+    textScaleOf(textSize ?? nearestTextSize(webScale ?? fontScale)) *
+    (presenting ? presentingScale : 1);
   const active = loaded === font ? font : "default";
   const value = useMemo(
     () => ({ scale, font: active, bold }),

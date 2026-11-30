@@ -150,7 +150,7 @@ function Scale({
           {max}
         </T>
       </View>
-      {note && (
+      {!!note && (
         <T muted size={11}>
           {note}
         </T>

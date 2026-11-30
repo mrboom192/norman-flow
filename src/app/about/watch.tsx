@@ -7,7 +7,7 @@ import { displayRoad } from "../../analysis/roads";
 import type { SegmentResult } from "../../analysis/types";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { capacityStatus, StatusPill, VcChip } from "../../components/decor";
-import { T } from "../../components/ui";
+import { T, nativeLabel } from "../../components/ui";
 import { watchNote } from "../../config/insightPages";
 import { openRoad } from "../../services/roadLinks";
 import { useFlow } from "../../store/useFlow";
@@ -118,7 +118,9 @@ function WatchRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${road}, ${ends}, ${wards}: V/C ${s.vc!.toFixed(3)}${over ? ", over capacity" : ""}. Opens road details`}
+      accessibilityLabel={nativeLabel(
+        `${road}, ${ends}, ${wards}: V/C ${s.vc!.toFixed(3)}${over ? ", over capacity" : ""}. Opens road details`,
+      )}
       onPress={open}
       style={({ pressed }) => ({
         minHeight: 56,

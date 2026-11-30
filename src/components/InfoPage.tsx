@@ -3,6 +3,7 @@ import { Car, type LucideIcon, MapPin, Route, X } from "lucide-react-native";
 import { type ReactNode, useRef } from "react";
 import { type ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { FocusFade } from "./motion";
 import { TourScrollContext } from "./tourTargets";
@@ -89,6 +90,8 @@ export function InfoSection({
   /** Overrides the icon picked from the title; `null` shows none. */
   icon?: LucideIcon | null;
 }) {
+  // Presenting mode hides helper notes.
+  const presenting = useFlow((st) => st.presenting);
   const picked = icon === null ? undefined : (icon ?? sectionIcon(title));
   // A full-width white section with straight dividers, not a separate box.
   return (
@@ -100,7 +103,7 @@ export function InfoSection({
         </T>
       </Row>
       {children}
-      {note && (
+      {!!note && !presenting && (
         <T muted size={12} style={{ lineHeight: 19 }}>
           {note}
         </T>

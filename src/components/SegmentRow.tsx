@@ -98,6 +98,7 @@ export function SegmentRow({
 }) {
   const [expanded, setExpanded] = useState(highlighted),
     c = useTheme();
+  const presenting = useFlow((st) => st.presenting);
   const rank =
     kind === "combined"
       ? s.combinedRank
@@ -413,6 +414,16 @@ export function SegmentRow({
               style={desktop ? { alignSelf: "flex-start" } : undefined}
               onPress={() => openRoad(s.id)}
             />
+            {!presenting && (
+              <Button
+                outline
+                label="Compare"
+                style={desktop ? { alignSelf: "flex-start" } : undefined}
+                onPress={() =>
+                  router.push({ pathname: "/compare", params: { a: s.id } })
+                }
+              />
+            )}
           </View>
         </>
       )}

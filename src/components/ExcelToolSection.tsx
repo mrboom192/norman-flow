@@ -2,7 +2,6 @@
 // computer (a yellow banner on phones and tablets, a small note on computers),
 // and its download. On phones and tablets the download asks first, and Copy
 // link sends the page to open on a computer.
-import * as WebBrowser from "expo-web-browser";
 import { ExternalLink, Info, Link2, Monitor } from "lucide-react-native";
 import { useState } from "react";
 import { Platform, Pressable, Share, View } from "react-native";
@@ -14,6 +13,7 @@ import {
   excelToolViewerUrl,
 } from "../config/excelTool";
 import { excelTool } from "../services/bundledFiles";
+import { openExternal } from "../services/network";
 import { useIsPhoneOrTablet } from "../services/deviceKind";
 import { fonts, useTheme } from "../theme";
 import { OpenFileButton } from "./OpenFileButton";
@@ -22,9 +22,7 @@ import { Button, T } from "./ui";
 
 /** Opens the workbook in Microsoft's web viewer (view only). */
 export function openExcelViewer() {
-  if (Platform.OS === "web")
-    window.open(excelToolViewerUrl, "_blank", "noopener,noreferrer");
-  else void WebBrowser.openBrowserAsync(excelToolViewerUrl);
+  openExternal(excelToolViewerUrl);
 }
 
 /** The Excel tool page's address, to open on a computer. */

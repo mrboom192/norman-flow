@@ -15,6 +15,7 @@ import {
 } from "./accounts";
 import { authRedirectUrl, getSupabase } from "./client";
 import { applyAccountPrefs } from "./prefs";
+import { requireOnline } from "../network";
 import { cloudConfig, cloudConfigured } from "./config";
 import {
   addCloudVersion,
@@ -113,6 +114,7 @@ export async function startCloud() {
 }
 
 function requireSupabase() {
+  requireOnline();
   const client = getSupabase();
   if (!client) throw new Error("Sign-in isn’t available right now.");
   return client;
@@ -337,6 +339,7 @@ export async function refreshCloudVersions() {
 }
 
 function requireClient() {
+  requireOnline();
   const client = getSupabase();
   if (!client || !useFlow.getState().cloudUser)
     throw new Error("Sign in to use account versions.");

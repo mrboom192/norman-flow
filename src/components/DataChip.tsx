@@ -12,7 +12,8 @@ import { OnHeader, T } from "./ui";
 export function useDataDate() {
   const event = useFlow((s) => s.dataEvent);
   const uploads = useFlow(
-    (s) => s.files.filter((f) => f.source !== "base" && !f.referenceOnly).length,
+    (s) =>
+      s.files.filter((f) => f.source !== "base" && !f.referenceOnly).length,
   );
   return dataUpdatedDate(event, uploads);
 }

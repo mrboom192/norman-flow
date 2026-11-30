@@ -69,6 +69,11 @@ function presentationSteps(): TourStep[] {
       body: "In a browser, the Install banner (and Menu → Help → Install app) adds Norman Flow to your home screen or desktop. It works on phones and computers, full screen and offline.",
     },
     {
+      route: "/",
+      title: "Offline",
+      body: "Without internet, a small banner says “Offline: showing saved data.” Rankings, road pages and the loaded map keep working; signing in, syncing, map tiles and links wait until you’re back online.",
+    },
+    {
       route: "/menu",
       target: "menu-account",
       title: "Sign in, or use it as a guest",
@@ -117,11 +122,52 @@ function presentationSteps(): TourStep[] {
       body: "Switch between Collisions, V/C ratio and Combined; pick each ward or Citywide; sort, search and download. Every row has a status pill: Over capacity, Watch list or Room to spare.",
     },
     {
+      route: "/ranks",
+      target: "ranks-wards",
+      title: "Your last ward and ranking",
+      body: "Rankings and the map reopen on the ward and ranking type you last viewed, on this device and in your account when signed in.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-summary",
+      title: "Ward at a glance",
+      body: "The top of each ward’s list (and Citywide) sums it up: ranked roads, over capacity, the watch list, the #1 road, the road with the most crashes and segments with no count yet. Tap any line to open it.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-pdf",
+      title: "Save as PDF",
+      body: "Save the ward and ranking showing as a PDF: rank, road, from → to, V/C, crashes, combined score and status, with ties marked and Page X of Y.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-first",
+      title: "Moved since the last update",
+      body: "After new data or Restore original rankings, cards show ↑ or ↓ with how many places a road moved, or New. Tap one for What changed, or use Hide changes.",
+    },
+    {
       route: "/road",
       params: topRoad,
       target: "road-counts",
       title: "A road’s detail page",
       body: "Counts, capacity, lanes, V/C and crashes, the trend across count years, the top police-recorded crash reasons, and (after an update) what changed.",
+    },
+    {
+      route: "/road",
+      params: topRoad,
+      target: "road-share",
+      title: "Share a road",
+      body: "Share sends a link that opens Norman Flow straight to this road, even for someone without the app or an account. Phones use the share sheet; computers copy the link.",
+    },
+    {
+      route: "/compare",
+      params: (ctx) =>
+        ctx.topCombinedId && ctx.overCapacityId
+          ? { a: ctx.topCombinedId, b: ctx.overCapacityId }
+          : undefined,
+      target: "road-compare",
+      title: "Compare two roads",
+      body: "Compare puts two segments side by side: V/C and status, traffic, capacity, lanes, police-recorded crashes, ranks and a crash trend, with one line on why one ranks higher.",
     },
     {
       route: "/about/watch",
@@ -201,6 +247,12 @@ function presentationSteps(): TourStep[] {
     },
     {
       route: "/menu",
+      target: "menu-presenting",
+      title: "Presenting mode",
+      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it in Appearance or from the Menu header.",
+    },
+    {
+      route: "/menu",
       target: "menu-account",
       title: "Your account",
       body: "Sign out from Menu → Account. Your saved versions stay in your account, and nothing on this device is deleted.",
@@ -231,6 +283,11 @@ function detailedSteps(): TourStep[] {
       route: "/",
       title: "Install it as an app",
       body: "In a browser, the Install banner (and Menu → Help → Install app) adds Norman Flow to your home screen or desktop. It works full screen and offline, on phones and computers.",
+    },
+    {
+      route: "/",
+      title: "Offline",
+      body: "Without internet, a small banner says “Offline: showing saved data.” Rankings, road pages and the loaded map keep working; signing in, syncing, map tiles and links wait until you’re back online.",
     },
     {
       route: "/",
@@ -362,6 +419,30 @@ function detailedSteps(): TourStep[] {
       body: "Ties share a rank and show “(tie)”. Each row has a status pill: Over capacity, Watch list or Room to spare. Tap the row for its road page, or the arrow to expand it here.",
     },
     {
+      route: "/ranks",
+      target: "ranks-wards",
+      title: "Your last ward and ranking",
+      body: "Rankings and the map reopen on the ward and ranking type you last viewed, on this device and in your account when signed in.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-summary",
+      title: "Ward at a glance",
+      body: "The top of each ward’s list (and Citywide) sums it up: ranked roads, over capacity, the watch list, the #1 road, the road with the most crashes and segments with no count yet. Tap any line to open it.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-pdf",
+      title: "Save as PDF",
+      body: "Save the ward and ranking showing as a PDF: rank, road, from → to, V/C, crashes, combined score and status, with ties marked and Page X of Y.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-first",
+      title: "Moved since the last update",
+      body: "After new data or Restore original rankings, cards show ↑ or ↓ with how many places a road moved, or New. Tap one for What changed, or use Hide changes.",
+    },
+    {
       route: "/road",
       params: overRoad,
       target: "road-now",
@@ -390,6 +471,23 @@ function detailedSteps(): TourStep[] {
       target: "road-crashes",
       title: "Crashes on this road",
       body: "Crashes per year, the top police-recorded crash reasons, and How crashes happen for this road. Show on map and Share are at the top of the page.",
+    },
+    {
+      route: "/road",
+      params: topRoad,
+      target: "road-share",
+      title: "Share a road",
+      body: "Share sends a link that opens Norman Flow straight to this road, even for someone without the app or an account. Phones use the share sheet; computers copy the link.",
+    },
+    {
+      route: "/compare",
+      params: (ctx) =>
+        ctx.topCombinedId && ctx.overCapacityId
+          ? { a: ctx.topCombinedId, b: ctx.overCapacityId }
+          : undefined,
+      target: "road-compare",
+      title: "Compare two roads",
+      body: "Compare puts two segments side by side: V/C and status, traffic, capacity, lanes, police-recorded crashes, ranks and a crash trend, with one line on why one ranks higher.",
     },
     {
       route: "/about/watch",
@@ -523,6 +621,12 @@ function detailedSteps(): TourStep[] {
       target: "menu-appearance",
       title: "Appearance",
       body: "App color, dark mode, colorblind-friendly colors, text size, font and bold text. Reset appearance puts the defaults back.",
+    },
+    {
+      route: "/menu",
+      target: "menu-presenting",
+      title: "Presenting mode",
+      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it in Appearance or from the Menu header.",
     },
     {
       route: "/menu",

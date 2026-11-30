@@ -27,6 +27,9 @@ import { useReducedMotion } from "../components/motion";
 import { useFlow } from "../store/useFlow";
 import { lightHeader, useTheme } from "../theme";
 import { StatusBarStrip } from "../components/StatusBarStrip";
+import { OfflineBanner } from "../components/OfflineBanner";
+import { PresentingEffects } from "../components/Presenting";
+import { startNetworkWatch } from "../services/network";
 
 // Stack routes that slide in from the side; the rest open as modals from below.
 const pushRoutes = new Set(["search", "layers"]);
@@ -66,6 +69,7 @@ export default function Layout() {
   const [ready, setReady] = useState(false);
   const [issues, setIssues] = useState<string[] | null>(null);
   useEffect(setupWebApp, []);
+  useEffect(startNetworkWatch, []);
   // The status bar area, the browser's bar and the page behind the app use
   // the header color; light headers get a darker shade behind the installed
   // app's white status bar icons.
@@ -171,6 +175,8 @@ export default function Layout() {
                 headers (Yellow, White, Pink), light icons otherwise. */}
             <StatusBar style={lightHeaderTheme ? "dark" : "light"} />
             <StatusBarStrip />
+            <OfflineBanner />
+            <PresentingEffects />
             <Stack
               screenLayout={({ children, route }) => (
                 <ScreenTransition
@@ -200,6 +206,10 @@ export default function Layout() {
               <Stack.Screen name="search" />
               <Stack.Screen name="layers" />
               <Stack.Screen name="road" options={{ presentation: "modal" }} />
+              <Stack.Screen
+                name="compare"
+                options={{ presentation: "modal" }}
+              />
               <Stack.Screen
                 name="welcome"
                 options={{ presentation: "modal" }}

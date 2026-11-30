@@ -185,7 +185,7 @@ export function DataLayers({
                       <T muted size={12}>
                         {info.description}
                       </T>
-                      {note && (
+                      {!!note && (
                         <T
                           size={11}
                           style={{

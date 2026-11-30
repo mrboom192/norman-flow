@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setAccountPrefs } from "../../services/cloud/prefs";
 import { rankMove } from "../../analysis/rankMoves";
+import { WardSummaryCard } from "../../components/WardSummary";
 import { dataChipText, describeDataset } from "../../services/dataset";
 import { Pressable, ScrollView, View } from "react-native";
 import {
@@ -36,7 +37,7 @@ import {
   useDesktopLayout,
 } from "../../components/desktopLayout";
 import { Sheet } from "../../components/Sheet";
-import { useTourTarget } from "../../components/tourTargets";
+import { useTourTarget, scrollToTarget } from "../../components/tourTargets";
 import {
   Button,
   Empty,
@@ -105,6 +106,7 @@ export default function Rankings() {
   const sortTarget = useTourTarget("ranks-sort");
   const exportTarget = useTourTarget("ranks-export");
   const pdfTarget = useTourTarget("ranks-pdf");
+  const summaryTarget = useTourTarget("ranks-summary", scroll);
   // Opens on the ward and list last viewed (saved, and synced to the account).
   const [kind, setKind] = useState<RankKind>(() => useFlow.getState().rankKind),
     [query, setQuery] = useState(""),
@@ -204,6 +206,7 @@ export default function Rankings() {
         )
       : undefined;
   const openChanges = () => useFlow.getState().set({ changeOpen: true });
+  const presenting = useFlow((s) => s.presenting);
   // Remember the ward and list for next time (device and account), and
   // open the map's ward focus on the same ward.
   useEffect(() => {
@@ -552,27 +555,32 @@ export default function Rankings() {
                   changed={!!query}
                   onPress={() => setSearchOpen(true)}
                 />
-                {/* Save as PDF: the ward and ranking showing, every row. */}
-                <View {...pdfTarget}>
-                  <ToolButton
-                    icon={FileText}
-                    accessibilityLabel="Save as PDF"
-                    onPress={() => void savePdf()}
-                  />
-                </View>
-                <View {...exportTarget}>
-                  <ToolButton
-                    icon={Download}
-                    accessibilityLabel="Download rankings"
-                    onPress={() => setSheet("download")}
-                  />
-                </View>
+                {/* Save as PDF: the ward and ranking showing, every row.
+                    Presenting mode hides it and Download. */}
+                {!presenting && (
+                  <View {...pdfTarget}>
+                    <ToolButton
+                      icon={FileText}
+                      accessibilityLabel="Save as PDF"
+                      onPress={() => void savePdf()}
+                    />
+                  </View>
+                )}
+                {!presenting && (
+                  <View {...exportTarget}>
+                    <ToolButton
+                      icon={Download}
+                      accessibilityLabel="Download rankings"
+                      onPress={() => setSheet("download")}
+                    />
+                  </View>
+                )}
               </View>
             )}
             <T muted size={12} accessibilityLiveRegion="polite">
               {summary}
             </T>
-            {showMoves && (
+            {showMoves && !presenting && (
               // Arrows show how roads moved since the last data change.
               <View
                 style={{
@@ -621,6 +629,15 @@ export default function Rankings() {
             contentY.current = e.nativeEvent.layout.y;
           }}
         >
+          {result && (
+            <View {...summaryTarget}>
+              <WardSummaryCard
+                scope={allWards ? "all" : ward}
+                kind={kind}
+                onShowList={() => scrollToTarget("ranks-first")}
+              />
+            </View>
+          )}
           {kind === "vc" && (
             <View style={{ paddingHorizontal: 20 }}>
               <VcChart
