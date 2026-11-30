@@ -38,6 +38,7 @@ import {
   type InstallPlatform,
 } from "../services/installPlatform";
 import { useFlow } from "../store/useFlow";
+import { useChats } from "../services/chatHistory";
 import { fonts, useTheme } from "../theme";
 import { useDesktopLayout } from "./desktopLayout";
 import { Sheet } from "./Sheet";
@@ -374,7 +375,9 @@ export function InstallBanner() {
     welcomeSeen = useFlow((s) => s.welcomeSeen),
     touring = useFlow((s) => s.tour !== null),
     sheetOpen = useFlow((s) => s.installOpen),
-    presenting = useFlow((s) => s.presenting);
+    presenting = useFlow((s) => s.presenting),
+    // Typing in the Chatbot: the keyboard needs the space.
+    typing = useChats((s) => s.typing);
   const [delayed, setDelayed] = useState(false);
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
@@ -389,6 +392,7 @@ export function InstallBanner() {
     !welcomeSeen ||
     touring ||
     sheetOpen ||
+    typing ||
     // Presenting mode keeps the screen clear.
     presenting ||
     !install.available ||

@@ -131,6 +131,7 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "Crash data, How crashes happen and Crash reasons",
     "What’s strong, what’s missing, and recommendations",
     "The chatbot",
+    "Your chats",
     "Search",
     "Glossary, Sources and Timeline",
     "Excel tool and Colab",

@@ -12,6 +12,7 @@ import { tabBarHeight } from "../../components/tabBar";
 import { useDesktopLayout } from "../../components/desktopLayout";
 import { T } from "../../components/ui";
 import { useFlow } from "../../store/useFlow";
+import { useChats } from "../../services/chatHistory";
 const items = [
   { name: "index", label: "Home", icon: Home },
   { name: "ranks", label: "Ranks", icon: ChartNoAxesColumn },
@@ -23,7 +24,9 @@ export default function TabLayout() {
   const c = useTheme(),
     insets = useSafeAreaInsets(),
     hydrated = useFlow((s) => s.hydrated),
-    seen = useFlow((s) => s.welcomeSeen);
+    seen = useFlow((s) => s.welcomeSeen),
+    // The chat box has focus on a phone: hide the tab bar for the keyboard.
+    typing = useChats((s) => s.typing);
   useEffect(() => {
     // A shared road link opens straight to that road, even on a first visit.
     const sharedRoad =
@@ -54,7 +57,7 @@ export default function TabLayout() {
         tabBar={({ state, navigateToTab }) =>
           desktop ? (
             <DesktopNav />
-          ) : (
+          ) : typing ? null : (
             <View
               // Screen readers announce the five tabs as one tab list.
               accessibilityRole="tablist"

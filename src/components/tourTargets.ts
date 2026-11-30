@@ -16,6 +16,7 @@ export type TourTargetId =
   | "ranks-wards"
   | "ranks-first"
   | "chat-input"
+  | "chat-history"
   | "menu-data"
   | "menu-appearance"
   | "menu-saved"

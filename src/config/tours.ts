@@ -240,6 +240,12 @@ function presentationSteps(): TourStep[] {
       body: "Common questions are one tap away. Ask about a road, and tap its links to open it in Rankings or on the map.",
     },
     {
+      route: "/chat",
+      target: "chat-history",
+      title: "Your chats",
+      body: "Chats keeps past conversations, newest first. Signed in, they’re saved to your account on every device; as a guest, only for this visit.",
+    },
+    {
       route: "/search",
       target: "map-search",
       title: "Search",
@@ -632,7 +638,13 @@ function detailedSteps(): TourStep[] {
       route: "/chat",
       target: "chat-input",
       title: "The chatbot",
-      body: "Tap Questions for common questions, or ask about a road, ward or method. Roads in an answer link to their page, Rankings and the map. New chat starts over.",
+      body: "Tap Questions for common questions, or ask about a road, ward or method. Roads in an answer link to their page, Rankings and the map. New chat starts over. While you type on a phone, the tab bar hides so the box sits right above the keyboard.",
+    },
+    {
+      route: "/chat",
+      target: "chat-history",
+      title: "Your chats",
+      body: "Chats lists past conversations, newest first, titled by their first question. Rename or delete one (it asks first), or Delete all chats. Signed in, they sync to your account; guests keep them for this visit.",
     },
     {
       route: "/about/glossary",
@@ -757,7 +769,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/chat",
       target: "chat-input",
       title: "Ask about the analysis",
-      body: "Try a suggested question or ask which segment ranks first in a ward. Basic answers stay available when AI is offline.",
+      body: "Try a suggested question or ask which segment ranks first in a ward. Basic answers stay available when AI is offline. Chats keeps your past conversations.",
     },
     {
       route: "/menu",

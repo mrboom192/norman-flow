@@ -10,6 +10,7 @@ import {
   Lightbulb,
   ListOrdered,
   MapPin,
+  MessagesSquare,
   RotateCcw,
   type LucideIcon,
 } from "lucide-react-native";
@@ -42,6 +43,15 @@ import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
 import { QuestionList, useDataQuestions } from "../../components/ChatQuestions";
 import { Sheet } from "../../components/Sheet";
+import { ChatsSheet } from "../../components/ChatHistory";
+import {
+  chatTitle,
+  newChatId,
+  type ChatRecord,
+  type StoredMessage,
+  useChats,
+} from "../../services/chatHistory";
+import { keepChat, syncChatsFor } from "../../services/cloud/chats";
 import { HeaderButtons } from "../../components/HeaderButtons";
 import { PegasusGlyph } from "../../components/Pegasus";
 import { FocusFade } from "../../components/motion";
@@ -94,12 +104,15 @@ export default function Chat() {
     [draft, setDraft] = useState(""),
     [messages, setMessages] = useState<Message[]>([greeting]),
     [questionsOpen, setQuestionsOpen] = useState(false),
+    [chatsOpen, setChatsOpen] = useState(false),
+    [saveError, setSaveError] = useState(""),
     scroll = useRef<React.ComponentRef<typeof ScrollView>>(null),
     last = useRef("");
   const followReplies = useRef(true);
   // Changes on "Start a new chat", so a reply still on its way is dropped.
   const chatId = useRef(0);
   const inputTarget = useTourTarget("chat-input");
+  const historyTarget = useTourTarget("chat-history");
   // Questions answered from the loaded analysis, so they always have real results.
   const inputs = useMemo(() => combine(files), [files]);
   const crashes = useMemo(
@@ -115,6 +128,60 @@ export default function Chat() {
     faqs[1]?.question,
   ].filter((q): q is string => Boolean(q));
   const started = messages.length > 1;
+  const chatsError = useChats((s) => s.error);
+  const chatsLoading = useChats((s) => s.loading);
+  const typing = useChats((s) => s.typing);
+  const keyboardInset = useKeyboardInset(typing);
+  // The chat list follows whoever is signed in (account chats from Supabase,
+  // or this visit's guest chats).
+  const userId = useFlow((s) => s.cloudUser?.id ?? null);
+  useEffect(() => {
+    void syncChatsFor(userId);
+  }, [userId]);
+  // Keep the newest message in view when the keyboard opens or closes.
+  useEffect(() => {
+    const t = setTimeout(
+      () => scroll.current?.scrollToEnd({ animated: true }),
+      250,
+    );
+    return () => clearTimeout(t);
+  }, [typing, keyboardInset]);
+  function newChat() {
+    chatId.current += 1;
+    setMessages([greeting]);
+    setThinking(false);
+    setAiUnavailable(false);
+    setSaveError("");
+    useChats.setState({ activeId: null });
+  }
+  function openChat(chat: ChatRecord) {
+    chatId.current += 1;
+    setMessages([greeting, ...(chat.messages as Message[])]);
+    setThinking(false);
+    setAiUnavailable(false);
+    setSaveError("");
+    useChats.setState({ activeId: chat.id });
+    followReplies.current = true;
+    setTimeout(() => scroll.current?.scrollToEnd({ animated: false }), 50);
+  }
+  /** Saves the conversation as a chat (to the account when signed in). */
+  function saveChat(all: Message[]) {
+    const { activeId, chats } = useChats.getState();
+    const existing = chats.find((x) => x.id === activeId);
+    const now = new Date().toISOString();
+    const asked = all.filter((m) => m.role === "user");
+    const record: ChatRecord = {
+      id: existing?.id ?? newChatId(),
+      title: existing?.title ?? chatTitle(asked[0]?.text ?? ""),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      messages: all.slice(1) as unknown as StoredMessage[],
+    };
+    setSaveError("");
+    keepChat(record).catch((e) =>
+      setSaveError(e instanceof Error ? e.message : String(e)),
+    );
+  }
 
   async function send(text: string) {
     const question = text.trim();
@@ -122,7 +189,8 @@ export default function Chat() {
     followReplies.current = true;
     const history = messages.slice(1).map(({ role, text }) => ({ role, text }));
     const chat = chatId.current;
-    setMessages((m) => [...m, { role: "user", text: question }]);
+    const asked: Message[] = [...messages, { role: "user", text: question }];
+    setMessages(asked);
     setDraft("");
     setThinking(true);
     // The data this answer uses: whatever is loaded right now (bundled FY26,
@@ -159,30 +227,30 @@ export default function Chat() {
         ? { ...b, text: prettifyRoadNames(b.text, names) }
         : { ...b, detail: b.detail && prettifyRoadNames(b.detail, names) },
     );
-    setMessages((m) => [
-      ...m,
-      {
-        role: "bot",
-        text: blocks
-          .map((b) =>
-            b.type === "text"
-              ? b.text
-              : `• ${b.label}${b.detail ? `: ${b.detail}` : ""}`,
-          )
-          .join("\n"),
-        blocks,
-        target: rankTarget(question, answer.text),
-        links: pageLinks(question),
-        source: answer.source,
-        sources: [
-          `Data used: ${dataUsed}${dataset.whatIf ? ` (${dataset.whatIf})` : ""}`,
-          ...(answer.mode === "basic"
-            ? ["Built-in answers from the loaded rankings"]
-            : (answer.sources ?? [])),
-        ],
-      },
-    ]);
+    const reply: Message = {
+      role: "bot",
+      text: blocks
+        .map((b) =>
+          b.type === "text"
+            ? b.text
+            : `• ${b.label}${b.detail ? `: ${b.detail}` : ""}`,
+        )
+        .join("\n"),
+      blocks,
+      target: rankTarget(question, answer.text),
+      links: pageLinks(question),
+      source: answer.source,
+      sources: [
+        `Data used: ${dataUsed}${dataset.whatIf ? ` (${dataset.whatIf})` : ""}`,
+        ...(answer.mode === "basic"
+          ? ["Built-in answers from the loaded rankings"]
+          : (answer.sources ?? [])),
+      ],
+    };
+    const all = [...asked, reply];
+    setMessages(all);
     setThinking(false);
+    saveChat(all);
   }
   const sendRef = useRef(send);
   useEffect(() => {
@@ -214,10 +282,13 @@ export default function Chat() {
       }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      {/* Web on phones: room for the on-screen keyboard, so the text box
+          sits right above it (the tab bar hides while typing). */}
       <View
         style={{
           flex: 1,
           minWidth: 0,
+          paddingBottom: keyboardInset,
           ...(desktop && {
             backgroundColor: c.surface,
             borderRadius: boxRadius,
@@ -347,15 +418,35 @@ export default function Chat() {
                     Questions
                   </T>
                 </Pressable>
+                <Pressable
+                  {...historyTarget}
+                  accessibilityRole="button"
+                  accessibilityHint="Opens your past chats"
+                  onPress={() => {
+                    setChatsOpen(true);
+                    // Signed in: refresh the list from the account.
+                    if (userId) void syncChatsFor(userId);
+                  }}
+                  style={({ pressed }) => ({
+                    minHeight: 44,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                    paddingHorizontal: 14,
+                    borderRadius: 22,
+                    backgroundColor: c.dataSurface,
+                    opacity: pressed ? 0.7 : 1,
+                  })}
+                >
+                  <MessagesSquare size={18} color={c.ink} />
+                  <T size={13} style={{ fontFamily: fonts.bold, color: c.ink }}>
+                    Chats
+                  </T>
+                </Pressable>
                 {started && (
                   <Pressable
                     accessibilityRole="button"
-                    onPress={() => {
-                      chatId.current += 1;
-                      setMessages([greeting]);
-                      setThinking(false);
-                      setAiUnavailable(false);
-                    }}
+                    onPress={newChat}
                     style={({ pressed }) => ({
                       minHeight: 44,
                       flexDirection: "row",
@@ -386,6 +477,15 @@ export default function Chat() {
                 <Bubble key={i} message={m} />
               ))}
               {thinking && <Thinking />}
+              {!!saveError && (
+                <T
+                  size={12}
+                  accessibilityRole="alert"
+                  style={{ color: c.dangerText, fontFamily: fonts.medium }}
+                >
+                  {saveError}
+                </T>
+              )}
             </FocusFade>
           </ScrollView>
 
@@ -466,6 +566,11 @@ export default function Chat() {
                 style={{ flex: 1 }}
                 onSubmitEditing={() => send(draft)}
                 returnKeyType="send"
+                // Phones: the tab bar hides while the keyboard is open.
+                onFocus={() => {
+                  if (!desktop) useChats.setState({ typing: true });
+                }}
+                onBlur={() => useChats.setState({ typing: false })}
               />
               <Pressable
                 accessibilityRole="button"
@@ -492,6 +597,14 @@ export default function Chat() {
           </View>
         </View>
       </View>
+      <ChatsSheet
+        visible={chatsOpen}
+        onClose={() => setChatsOpen(false)}
+        onOpen={openChat}
+        onNew={newChat}
+        error={chatsError}
+        loading={chatsLoading}
+      />
       <Sheet
         title="Questions"
         visible={questionsOpen}
@@ -818,4 +931,33 @@ function Thinking() {
       </T>
     </View>
   );
+}
+
+/**
+ * Web on phones: how much of the screen the on-screen keyboard covers, from
+ * the visual viewport, while the chat box has focus (0 otherwise).
+ */
+function useKeyboardInset(active: boolean) {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    if (Platform.OS !== "web" || !vv) return;
+    const update = () => {
+      const covered = active
+        ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+        : 0;
+      setInset(covered < 80 ? 0 : Math.round(covered));
+      // iOS scrolls the page up to show the box; the padding does that now.
+      if (active && window.scrollY) window.scrollTo(0, 0);
+    };
+    const t = setTimeout(update, 0);
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      clearTimeout(t);
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, [active]);
+  return active ? inset : 0;
 }

@@ -160,3 +160,38 @@ notify pgrst, 'reload schema';
 -- name, even if they choose it at the same moment.
 create unique index if not exists profiles_username_lower_key
   on public.profiles (lower(username));
+
+-- ---------------------------------------------------------------------------
+-- Chats (added November 30, 2026). Safe to run again.
+-- ---------------------------------------------------------------------------
+-- The Chatbot keeps each signed-in user's conversations: a title (the first
+-- question), the dates and the messages (questions and answers only; never
+-- passwords or anything else). Row-level security: each person can read,
+-- add, change and delete only their own chats. Deleting the account deletes
+-- its chats (on delete cascade).
+create table if not exists public.chats (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid()
+    references auth.users (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 80),
+  messages jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists chats_user_updated_idx
+  on public.chats (user_id, updated_at desc);
+alter table public.chats enable row level security;
+drop policy if exists "Read own chats" on public.chats;
+create policy "Read own chats" on public.chats
+  for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "Add own chats" on public.chats;
+create policy "Add own chats" on public.chats
+  for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Change own chats" on public.chats;
+create policy "Change own chats" on public.chats
+  for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Delete own chats" on public.chats;
+create policy "Delete own chats" on public.chats
+  for delete to authenticated using (auth.uid() = user_id);
+notify pgrst, 'reload schema';

@@ -202,7 +202,8 @@ export function SegmentRow({
             {showStatus && (
               <StatusPill
                 vc={s.vc}
-                showValue
+                // The V/C view already shows the number in the chip.
+                showValue={kind !== "vc"}
                 missing
                 style={{ marginTop: 6 }}
               />
@@ -238,22 +239,32 @@ export function SegmentRow({
               </View>
             ))
           ) : (
-            <View style={{ alignItems: "flex-end", minWidth: 44 }}>
+            // The value and its small label stack with a 5px gap and their own
+            // line heights, so they never overlap at any text size.
+            <View
+              testID="row-value"
+              style={{ alignItems: "flex-end", minWidth: 44, gap: 5 }}
+            >
               {kind === "vc" ? (
                 <VcChip value={s.vc} size={15} />
               ) : (
-                <T size={19} style={{ fontFamily: fonts.number }}>
+                <T
+                  size={19}
+                  style={{ fontFamily: fonts.number, lineHeight: 25 }}
+                >
                   {value}
                 </T>
               )}
-              <T muted size={10}>
-                {unit}
-              </T>
-              {breakdown && (
-                <T muted size={10}>
-                  {breakdown}
+              <View style={{ alignItems: "flex-end" }}>
+                <T muted size={10} style={{ lineHeight: 14 }}>
+                  {unit}
                 </T>
-              )}
+                {breakdown && (
+                  <T muted size={10} style={{ lineHeight: 14 }}>
+                    {breakdown}
+                  </T>
+                )}
+              </View>
             </View>
           )}
           <WebOnlyText>. Opens road details</WebOnlyText>
