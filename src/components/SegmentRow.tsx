@@ -99,6 +99,7 @@ export function SegmentRow({
 }) {
   const [expanded, setExpanded] = useState(highlighted),
     c = useTheme();
+  const hideRoom = !useFlow((st) => st.showRoomToSpare);
   const rank =
     kind === "combined"
       ? s.combinedRank
@@ -196,7 +197,16 @@ export function SegmentRow({
               {s.lengthMi.toFixed(2)} mi
             </T>
             {/* Status in words: Over capacity, Watch list or Room to spare. */}
-            <StatusPill vc={s.vc} showValue missing style={{ marginTop: 6 }} />
+            {/* "Room to spare" can be hidden (Rankings' sort sheet); Over
+                capacity and Watch list always show. */}
+            {!(hideRoom && s.vc != null && capacityStatus(s.vc) === "room") && (
+              <StatusPill
+                vc={s.vc}
+                showValue
+                missing
+                style={{ marginTop: 6 }}
+              />
+            )}
           </View>
           {desktop ? (
             desktopValues.map((metric, i) => (

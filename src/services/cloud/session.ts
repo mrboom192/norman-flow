@@ -369,6 +369,31 @@ export async function setPassword(password: string) {
   throw new Error(error.message);
 }
 
+/**
+ * Changes the account's email. Supabase emails a confirmation link (to the
+ * new address, and to the old one when "Secure email change" is on); the
+ * email changes once it's confirmed.
+ */
+export async function changeEmail(email: string) {
+  requireOnline();
+  const next = email.trim();
+  if (!isEmail(next)) throw new Error("Enter a valid email address.");
+  const user = useFlow.getState().cloudUser;
+  if (!user) throw new Error("Sign in first.");
+  if (next.toLowerCase() === user.email.toLowerCase())
+    throw new Error("That’s already your email.");
+  const { error } = await requireSupabase().auth.updateUser(
+    { email: next },
+    { emailRedirectTo: authRedirectUrl() },
+  );
+  if (!error) return;
+  if (isOffline(error)) throw new Error(accountText.offline);
+  if (isRateLimited(error)) throw new Error(accountText.tooMany);
+  if (/already|registered|exists/i.test(error.message))
+    throw new Error("Another account already uses that email.");
+  throw new Error(error.message);
+}
+
 /** Saves a username for an account that doesn't have one yet. */
 export async function claimUsername(name: string) {
   const problem = usernameProblem(name);

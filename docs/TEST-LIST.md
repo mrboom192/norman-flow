@@ -47,12 +47,18 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [x] Home greeting ("Welcome to Norman Flow" as a guest) with the small logo and name; Rankings, Chatbot and Menu keep their titles.
 - [x] Help (?) and account buttons, both 46×46, on the right of every main header (phone and desktop); presenting mode keeps only Help. axe color-contrast: 0 failures in all 11 app colors, light and dark, and presenting mode.
 
+- [x] Welcome: the X at the top right goes Home; Skip for now still asks first.
+- [x] Rankings: "Show ‘Room to spare’ labels" off hides only the green pills and is remembered after a reload; "at a glance" collapses with its arrow and stays collapsed after a reload.
+- [ ] Real iPhone (iOS 26), Safari tab and home-screen app: scroll Welcome, Menu and Rankings; the status bar is solid header color with a hard edge, no fade.
+
 ## Accounts (by hand, needs real email)
 - [x] One popup at a time (automated: `account-prompts.test.tsx`): reset link → only "Set a new password" (+ username when missing); no username → only "Pick a username" with a required password.
 - [ ] Sign up with a username and password; confirm the email.
 - [ ] Sign in with the username, then with the email; wrong password shows one plain message.
 - [ ] Forgot password: the reset email arrives and Set a new password works.
 - [ ] Run the November 30 name SQL (end of `supabase/schema.sql`), then on the account page save a first and last name: Home says "Hi, <first name>" and the header shows the initials.
+- [ ] Open the account page from the "Signed in as" row in Menu → Account and in the account sheet (chevron).
+- [ ] Change the email on the account page: the confirmation email arrives, and after opening it the page shows the new email.
 - [ ] Change the username on the account page: a name another account uses shows "Username taken" (any letter case).
 - [ ] Sign out shows "Signed out."; device versions stay; signing back in brings back account versions, the ward and ranking, ward names and colors.
 

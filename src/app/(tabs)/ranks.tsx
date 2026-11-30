@@ -47,6 +47,7 @@ import {
   Row,
   Screen,
   T,
+  Toggle,
 } from "../../components/ui";
 import { download, pdfType } from "../../services/download";
 import { rankingsPdf } from "../../services/rankingsPdf";
@@ -108,6 +109,8 @@ export default function Rankings() {
   const exportTarget = useTourTarget("ranks-export");
   const pdfTarget = useTourTarget("ranks-pdf");
   const summaryTarget = useTourTarget("ranks-summary", scroll);
+  const roomTarget = useTourTarget("ranks-room", scroll);
+  const showRoom = useFlow((st) => st.showRoomToSpare);
   // Opens on the ward and list last viewed (saved, and synced to the account).
   const [kind, setKind] = useState<RankKind>(() => useFlow.getState().rankKind),
     [query, setQuery] = useState(""),
@@ -652,6 +655,32 @@ export default function Rankings() {
             </View>
           )}
 
+          {/* Show or hide the green "Room to spare" pills (saved). Over
+              capacity and Watch list pills always show. */}
+          {result && (
+            <View {...roomTarget}>
+              <View
+                style={{
+                  marginHorizontal: 20,
+                  minHeight: 44,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                }}
+              >
+                <T size={13} style={{ flex: 1 }}>
+                  Show ‘Room to spare’ labels
+                </T>
+                <Toggle
+                  accessibilityLabel="Show ‘Room to spare’ labels"
+                  value={showRoom}
+                  onValueChange={(v) =>
+                    useFlow.getState().set({ showRoomToSpare: v })
+                  }
+                />
+              </View>
+            </View>
+          )}
           <View
             {...firstTarget}
             onLayout={(e) => {

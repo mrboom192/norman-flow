@@ -2,10 +2,11 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { Compass, Map, Presentation } from "lucide-react-native";
+import { Compass, Map, Presentation, X } from "lucide-react-native";
 import {
   Button,
   FullSection,
+  IconButton,
   IconTile,
   Logo,
   Row,
@@ -44,6 +45,11 @@ export default function Welcome() {
         topBand
         style={{ padding: 24, paddingTop: desktop ? 48 : 32, gap: 24 }}
       >
+        {/* Close (top right): for someone who opened this by accident. It
+            does what Skip for now does, without the extra question. */}
+        <View style={{ alignItems: "flex-end", marginBottom: -12 }}>
+          <IconButton icon={X} label="Close" onPress={() => finish()} />
+        </View>
         {/* An illustrated Norman street with the Norman Flow pegasus. */}
         {/* The pegasus flies in the sky, clear above the rooftops (they
             start 82/190 of the way down; the box keeps that proportion). */}
@@ -128,11 +134,7 @@ export default function Welcome() {
                     {tourSteps[mode].length} stops
                   </T>
                 </Row>
-                <T
-                  muted
-                  size={14}
-                  style={{ lineHeight: 22 }}
-                >
+                <T muted size={14} style={{ lineHeight: 22 }}>
                   {description}
                 </T>
                 <Button

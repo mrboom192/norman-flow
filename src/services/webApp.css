@@ -138,13 +138,13 @@ body {
   background-color: inherit;
 }
 
-/* The status bar area: a solid strip in the header color, exactly the height
-   of the status bar (0 on computers and wherever the browser draws its own
-   bar), so the clock always sits on the header color, at the top and while
-   scrolling. It only covers the status bar: no content, titles or controls
-   are pinned, and no blur, gradient or translucent layer may sit here. */
-body::before {
-  content: "";
+/* The status bar area: a solid strip in the header color (#nf-status, a
+   real element in +html.tsx), exactly the height of the status bar (0 on
+   computers), so the clock always sits on the header color, at the top and
+   while scrolling. It only covers the status bar: no content, titles or
+   controls are pinned, and no blur, gradient or translucent layer may sit
+   here. */
+#nf-status {
   position: fixed;
   top: 0;
   left: 0;
@@ -154,11 +154,22 @@ body::before {
   z-index: 2147483000;
   pointer-events: none;
 }
+/* iOS 26 Safari (in a tab) reports no top inset, finds no fixed bar to take
+   its status bar color from, and fades the scrolling page into the status
+   bar with a soft blur. It only reads full-width fixed elements thicker than
+   10px that touch the top edge, so on iPhones and iPads the strip is at
+   least 12px: Safari then paints the status bar solid header color with a
+   hard edge. */
+@supports (-webkit-touch-callout: none) {
+  #nf-status {
+    height: max(var(--nf-safe-top, env(safe-area-inset-top, 0px)), 12px);
+  }
+}
 /* The installed app's status bar icons are always white (black-translucent),
    so light headers (Yellow, White, Pink) get a darker shade of the app color
    behind the clock there; Safari picks the icon color itself. */
 @media (display-mode: standalone) {
-  body::before {
+  #nf-status {
     background-color: var(--nf-top-installed, var(--nf-top, #263577));
   }
 }

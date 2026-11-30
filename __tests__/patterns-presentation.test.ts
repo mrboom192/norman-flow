@@ -116,6 +116,7 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "The Rankings screen",
     "Your last ward and ranking",
     "Ward at a glance",
+    "Show or hide ‘Room to spare’",
     "Save as PDF",
     "Moved since the last update",
     "A road’s detail page",

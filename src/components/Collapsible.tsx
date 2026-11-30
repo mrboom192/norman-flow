@@ -92,6 +92,8 @@ export function SectionToggle({
         `${label}, ${open ? "collapse" : "expand"}`,
       )}
       accessibilityState={{ expanded: open }}
+      // react-native-web only writes aria-expanded from the aria prop.
+      aria-expanded={open}
       onPress={onToggle}
       style={({ pressed }) => [
         {

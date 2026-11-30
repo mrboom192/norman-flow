@@ -20,6 +20,7 @@ import { scrollToTarget } from "../components/tourTargets";
 import { Button, Input, T } from "../components/ui";
 import { greetingFor, initialsFor } from "../services/cloud/accounts";
 import {
+  changeEmail,
   changeUsername,
   deleteAccount,
   saveProfileNames,
@@ -31,7 +32,8 @@ import { fonts, useTheme } from "../theme";
 
 /**
  * The account page (the header's initials button and Menu → Account):
- * username (changeable, checked as you type), email, optional first and last
+ * username (changeable, checked as you type), email (changeable, confirmed
+ * by email), optional first and last
  * name (only for the greeting and initials, never shown to anyone else),
  * Change or Reset password, Saved versions and Sign out.
  */
@@ -47,6 +49,7 @@ export default function AccountPage() {
     onMessage: () => {},
   });
   const [username, setUsername] = useState(user?.username ?? "");
+  const [email, setEmail] = useState(user?.email ?? "");
   const [first, setFirst] = useState(user?.firstName ?? "");
   const [last, setLast] = useState(user?.lastName ?? "");
   const [note, setNote] = useState("");
@@ -166,6 +169,38 @@ export default function AccountPage() {
             disabled={busy || !usernameChanged || !status.ok}
             onPress={() =>
               run(() => changeUsername(username), "Username saved.")
+            }
+          />
+        </InfoSection>
+
+        <InfoSection
+          title="Email"
+          icon={null}
+          note="We email a confirmation link. Your email changes once you open it."
+        >
+          <Input
+            placeholder="Email"
+            accessibilityLabel="Email"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            keyboardType="email-address"
+          />
+          <Button
+            outline
+            label="Change email"
+            disabled={
+              busy ||
+              !email.trim() ||
+              email.trim().toLowerCase() === user.email.toLowerCase()
+            }
+            onPress={() =>
+              run(
+                () => changeEmail(email),
+                `We sent a confirmation link to ${email.trim()}. Open it to finish changing your email.`,
+              )
             }
           />
         </InfoSection>

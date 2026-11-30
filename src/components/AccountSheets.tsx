@@ -4,6 +4,7 @@
 // after a reset link, and the "signed in here, not in the app" message.
 import {
   Bookmark,
+  ChevronRight,
   CircleUser,
   Eye,
   EyeOff,
@@ -691,8 +692,8 @@ function UsernamePrompt({ visible }: { visible: boolean }) {
       onClose={() => void signOut()}
     >
       <T muted size={13}>
-        Accounts now have a username and a password. Choose both to continue
-        (at least 8 characters). Closing this signs you out.
+        Accounts now have a username and a password. Choose both to continue (at
+        least 8 characters). Closing this signs you out.
       </T>
       <Input
         placeholder="Username"
@@ -944,7 +945,22 @@ function SignedInSheet({
   return (
     <>
       <Sheet title="Account" visible={visible} onClose={onClose}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        {/* Opens the full account page (username, email, password, name). */}
+        <Pressable
+          accessibilityRole="link"
+          accessibilityHint="Opens your account page"
+          onPress={() => {
+            onClose();
+            router.push("/account");
+          }}
+          style={({ pressed }) => ({
+            minHeight: 48,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
           <PegasusMark size={40} />
           <View style={{ flex: 1 }}>
             <T size={15} style={{ fontFamily: fonts.bold }}>
@@ -956,7 +972,8 @@ function SignedInSheet({
               </T>
             )}
           </View>
-        </View>
+          <ChevronRight size={20} color={c.muted} />
+        </Pressable>
         <Button
           outline
           icon={Bookmark}
@@ -1120,7 +1137,20 @@ export function AccountPanel() {
         borderColor: c.divider,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      {/* Signed in: the row opens the full account page. */}
+      <Pressable
+        disabled={!user}
+        accessibilityRole={user ? "link" : undefined}
+        accessibilityHint={user ? "Opens your account page" : undefined}
+        onPress={() => router.push("/account")}
+        style={({ pressed }) => ({
+          minHeight: 48,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
         <View
           style={{
             width: 38,
@@ -1145,15 +1175,8 @@ export function AccountPanel() {
               : "Everything works without an account."}
           </T>
         </View>
-      </View>
-      {user && (
-        // The same account page as the header's initials button.
-        <Button
-          label="Open account page"
-          onPress={() => router.push("/account")}
-          style={{ alignSelf: "flex-start" }}
-        />
-      )}
+        {user && <ChevronRight size={20} color={c.muted} />}
+      </Pressable>
       {user ? (
         <Button
           outline

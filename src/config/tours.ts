@@ -137,7 +137,13 @@ function presentationSteps(): TourStep[] {
       route: "/ranks",
       target: "ranks-summary",
       title: "Ward at a glance",
-      body: "The top of each ward’s list (and Citywide) sums it up: ranked roads, over capacity, the watch list, the #1 road, the road with the most crashes and segments with no count yet. Tap any line to open it.",
+      body: "The top of each ward’s list (and Citywide) sums it up: ranked roads, over capacity, the watch list, the #1 road, the road with the most crashes and segments with no count yet. Tap any line to open it. Tap the arrow on its header to collapse or expand it; the app remembers your choice.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-room",
+      title: "Show or hide ‘Room to spare’",
+      body: "This switch hides the green ‘Room to spare’ labels so the roads near or over capacity stand out. The red Over capacity and gold Watch list labels always show. The app remembers your choice.",
     },
     {
       route: "/ranks",
@@ -267,7 +273,7 @@ function presentationSteps(): TourStep[] {
       route: "/account",
       target: "account-page",
       title: "Your account",
-      body: "The account page (your initials, or Menu → Account): change your username (checked as you type), add an optional first and last name for the greeting, change or reset your password, see your saved versions, and sign out. Your saved versions stay in your account.",
+      body: "The account page (your initials, Menu → Account, or “Signed in as…” in the account sheet): change your username (checked as you type), your email (confirmed by email) and your password, add an optional first and last name for the greeting, see your saved versions, and sign out. Your saved versions stay in your account.",
     },
     {
       route: "/",
@@ -452,7 +458,13 @@ function detailedSteps(): TourStep[] {
       route: "/ranks",
       target: "ranks-summary",
       title: "Ward at a glance",
-      body: "The top of each ward’s list (and Citywide) sums it up: ranked roads, over capacity, the watch list, the #1 road, the road with the most crashes and segments with no count yet. Tap any line to open it.",
+      body: "The top of each ward’s list (and Citywide) sums it up: ranked roads, over capacity, the watch list, the #1 road, the road with the most crashes and segments with no count yet. Tap any line to open it. Tap the arrow on its header to collapse or expand it; the app remembers your choice.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-room",
+      title: "Show or hide ‘Room to spare’",
+      body: "This switch hides the green ‘Room to spare’ labels so the roads near or over capacity stand out. The red Over capacity and gold Watch list labels always show. The app remembers your choice.",
     },
     {
       route: "/ranks",
@@ -662,7 +674,7 @@ function detailedSteps(): TourStep[] {
       route: "/account",
       target: "account-page",
       title: "Your account page",
-      body: "Open it from your initials or Menu → Account: username (changeable, checked as you type; no two accounts share one), email, optional first and last name (only for your greeting and initials), Change password or Reset password by email, your saved versions, Sign out and Delete my account.",
+      body: "Open it from your initials, Menu → Account or the “Signed in as…” row at the top of the account sheet: username (changeable, checked as you type; no two accounts share one), email (changeable; we send a confirmation link), optional first and last name (only for your greeting and initials), Change password or Reset password by email, your saved versions, Sign out and Delete my account.",
     },
     {
       route: "/",

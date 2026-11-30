@@ -61,6 +61,11 @@ export default function RootHtml({ children }: PropsWithChildren) {
         {headNodes}
       </head>
       <body {...bodyAttributes}>
+        {/* The status bar strip (styled in webApp.css). A real element, not
+            a pseudo-element: iOS 26 Safari only takes a solid status bar
+            color from a real fixed element at the top; without one it fades
+            the scrolling page into the status bar. */}
+        <div id="nf-status" aria-hidden="true" />
         {children}
         {bodyNodes}
       </body>

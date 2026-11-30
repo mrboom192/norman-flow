@@ -11,6 +11,7 @@ import { watchLineLabel } from "../config/watchLine";
 import { openRoad } from "../services/roadLinks";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
+import { Collapsible, SectionToggle, useSectionOpen } from "./Collapsible";
 import { FullSection, T } from "./ui";
 
 const kindLabel: Record<RankKind, string> = {
@@ -30,6 +31,8 @@ export function WardSummaryCard({
   onShowList: () => void;
 }) {
   const results = useFlow((s) => s.results);
+  // Collapsed or expanded, saved on the device (one setting for every ward).
+  const [open, toggle] = useSectionOpen("ranks.summary");
   const summary = useMemo(
     () => (results ? wardSummary(results, scope, kind) : undefined),
     [results, scope, kind],
@@ -47,50 +50,58 @@ export function WardSummaryCard({
   };
   return (
     <FullSection style={{ gap: 4 }}>
-      <T heading size={18}>
-        {name} at a glance
-      </T>
-      <Line
-        label="Ranked roads"
-        value={String(summary.ranked)}
-        onPress={onShowList}
-      />
-      <Line
-        label="Over capacity (V/C 1.0+)"
-        value={String(summary.overCapacity)}
-        onPress={() => router.push("/about/watch")}
-      />
-      <Line
-        label={`On the watch list (V/C ${watchLineLabel}+)`}
-        value={String(summary.watchList)}
-        onPress={() => router.push("/about/watch")}
-      />
-      {summary.top.map((s) => (
+      <SectionToggle
+        open={open}
+        onToggle={toggle}
+        label={`${name} at a glance`}
+      >
+        <T heading size={18}>
+          {name} at a glance
+        </T>
+      </SectionToggle>
+      <Collapsible open={open}>
         <Line
-          key={s.id}
-          label={`#1 on ${kindLabel[kind]}${summary.top.length > 1 ? " (tie)" : ""}`}
-          // On Collisions the #1 road is the one with the most crashes, so
-          // it says the count here and the "Most crashes" row is left out.
-          value={
-            kind === "collisions"
-              ? `${roadLabel(s)} · ${(s.collisions ?? 0).toLocaleString("en-US")} crashes`
-              : roadLabel(s)
-          }
-          onPress={() => openRoad(s.id)}
+          label="Ranked roads"
+          value={String(summary.ranked)}
+          onPress={onShowList}
         />
-      ))}
-      {summary.mostCrashes && kind !== "collisions" && (
         <Line
-          label="Most crashes"
-          value={`${roadLabel(summary.mostCrashes)} · ${(summary.mostCrashes.collisions ?? 0).toLocaleString("en-US")}`}
-          onPress={() => openRoad(summary.mostCrashes!.id)}
+          label="Over capacity (V/C 1.0+)"
+          value={String(summary.overCapacity)}
+          onPress={() => router.push("/about/watch")}
         />
-      )}
-      <Line
-        label="No traffic count yet"
-        value={`${summary.noCount} segment${summary.noCount === 1 ? "" : "s"}`}
-        onPress={showNoCount}
-      />
+        <Line
+          label={`On the watch list (V/C ${watchLineLabel}+)`}
+          value={String(summary.watchList)}
+          onPress={() => router.push("/about/watch")}
+        />
+        {summary.top.map((s) => (
+          <Line
+            key={s.id}
+            label={`#1 on ${kindLabel[kind]}${summary.top.length > 1 ? " (tie)" : ""}`}
+            // On Collisions the #1 road is the one with the most crashes, so
+            // it says the count here and the "Most crashes" row is left out.
+            value={
+              kind === "collisions"
+                ? `${roadLabel(s)} · ${(s.collisions ?? 0).toLocaleString("en-US")} crashes`
+                : roadLabel(s)
+            }
+            onPress={() => openRoad(s.id)}
+          />
+        ))}
+        {summary.mostCrashes && kind !== "collisions" && (
+          <Line
+            label="Most crashes"
+            value={`${roadLabel(summary.mostCrashes)} · ${(summary.mostCrashes.collisions ?? 0).toLocaleString("en-US")}`}
+            onPress={() => openRoad(summary.mostCrashes!.id)}
+          />
+        )}
+        <Line
+          label="No traffic count yet"
+          value={`${summary.noCount} segment${summary.noCount === 1 ? "" : "s"}`}
+          onPress={showNoCount}
+        />
+      </Collapsible>
     </FullSection>
   );
 }
