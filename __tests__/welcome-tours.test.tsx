@@ -13,6 +13,7 @@ jest.mock("expo-router", () => ({
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: require("react-native").View,
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  SafeAreaInsetsContext: require("react").createContext(null),
 }));
 jest.mock("../src/components/Sheet", () => ({ Sheet: () => null }));
 jest.mock("../src/components/tourTargets", () => ({

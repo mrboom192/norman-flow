@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { useTourTarget } from "../components/tourTargets";
 import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeTopBand } from "../components/SafeTopBand";
 import { router } from "expo-router";
 import { X } from "lucide-react-native";
 import { InfoSection, NumberList } from "../components/InfoPage";
@@ -23,7 +24,11 @@ export default function Diagnostics() {
   // Record lists only exist when the app processed raw records itself.
   const hasRecords = Boolean(result?.unmatched.length || laneRows.length);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+    <SafeAreaView
+      edges={["left", "right", "bottom"]}
+      style={{ flex: 1, backgroundColor: c.background }}
+    >
+      <SafeTopBand />
       <Screen>
         <View {...reviewTarget}>
           <Row>

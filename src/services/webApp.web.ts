@@ -92,12 +92,14 @@ export function syncWebChrome(
     document.head.appendChild(meta);
   }
   const root = document.documentElement;
-  root.style.backgroundColor = background;
+  // Behind the app: the header color (Safari's status-bar area and any
+  // overscroll show it); screens paint `background` on their own content.
+  root.style.backgroundColor = themeColor;
   root.style.colorScheme = dark ? "dark" : "light";
   // Full-bleed header: the fixed strip behind the status bar (webApp.css).
   root.style.setProperty("--nf-top", topColor);
   root.style.setProperty("--nf-top-installed", topColorInstalled);
   // Keyboard focus outline: 3:1 or more on the page in either mode.
   root.style.setProperty("--nf-focus", dark ? "#A8C1FF" : "#1D4ED8");
-  document.body.style.backgroundColor = background;
+  document.body.style.backgroundColor = themeColor;
 }

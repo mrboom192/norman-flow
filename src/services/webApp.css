@@ -127,6 +127,19 @@ textarea:focus-visible {
   outline: none !important;
 }
 
+/* The page behind the app is the header color, so nothing light can show
+   above the header: not Safari's status-bar area (iOS 26 Safari colors it
+   from the page background), not overscroll. The app's screens paint the
+   light background on their own content. syncWebChrome keeps these in sync
+   with the app color; this is the first paint. */
+html,
+body {
+  background-color: #263577;
+}
+#root {
+  background-color: inherit;
+}
+
 /* Full-bleed header (see AGENTS.md): behind the iPhone's status bar the page
    is always the header color, as a fixed strip sized by the safe area, so it
    never depends on JavaScript measuring the inset. iOS 26 Safari also tints
@@ -139,7 +152,7 @@ body::before {
   top: 0;
   left: 0;
   right: 0;
-  height: env(safe-area-inset-top, 0px);
+  height: var(--nf-safe-top, env(safe-area-inset-top, 0px));
   background-color: var(--nf-top, #263577);
   z-index: 2147483000;
   pointer-events: none;

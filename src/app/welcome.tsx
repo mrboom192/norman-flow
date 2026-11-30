@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeTopBand } from "../components/SafeTopBand";
 import { router } from "expo-router";
 import { Compass, Map, Play } from "lucide-react-native";
 import { Button, Card, Logo, Row, Screen, T } from "../components/ui";
@@ -25,7 +26,11 @@ export default function Welcome() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+    <SafeAreaView
+      edges={["left", "right", "bottom"]}
+      style={{ flex: 1, backgroundColor: c.background }}
+    >
+      <SafeTopBand />
       <Screen style={{ padding: 24, paddingTop: desktop ? 48 : 32, gap: 24 }}>
         <View style={{ alignItems: "center", gap: 10 }}>
           <Logo size={76} />

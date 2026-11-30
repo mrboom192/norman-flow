@@ -26,6 +26,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeTopBand } from "../components/SafeTopBand";
 import { DesktopNav } from "../components/DesktopNav";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { getTourStep } from "../config/tours";
@@ -962,6 +963,13 @@ export default function SearchScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.mapBackground }}>
       {map}
+      {/* The header color behind the status bar, over the map. */}
+      <View
+        pointerEvents="none"
+        style={{ position: "absolute", top: 0, left: 0, right: 0 }}
+      >
+        <SafeTopBand />
+      </View>
       {controls}
       {segmentCard ? (
         <View

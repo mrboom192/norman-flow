@@ -16,6 +16,7 @@ import { InstallSheet } from "../components/Install";
 import { WhatChangedSheet } from "../components/WhatChanged";
 import { CloudPrompts } from "../components/CloudPrompts";
 import { StartupScreen } from "../components/StartupScreen";
+import { SafeTopBand } from "../components/SafeTopBand";
 import { StatusBarBackdrop } from "../components/StatusBarBackdrop";
 import { VisionProvider } from "../components/VisionProvider";
 import { useDesktopLayout } from "../components/desktopLayout";
@@ -124,6 +125,7 @@ export default function Layout() {
   }, [holdSplash, fade, reducedMotion]);
   const splash = (
     <SafeAreaView
+      edges={["left", "right", "bottom"]}
       style={{
         flex: 1,
         width: "100%",
@@ -131,6 +133,7 @@ export default function Layout() {
         alignSelf: "center",
       }}
     >
+      <SafeTopBand />
       <StatusBar style="light" />
       <StartupScreen
         progress={progress}

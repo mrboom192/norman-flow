@@ -789,3 +789,12 @@ No ranking changes.
 - Details, sheet descriptions, steps and the notice live in `src/config/excelTool.ts` (`excelToolFile` size and `updated` date, `excelToolSheets`, `excelToolSteps`, `excelToolAbout`, `excelToolNotice`). Update `bytes` and `updated` when the file changes; the test fails if the size doesn't match.
 - The Excel tool page (Menu → Resources → Excel tool, also linked from Downloads) shows the size and "last updated" date, Download for Excel and **Open on the web (view only)**: Microsoft's viewer (`excelToolViewerUrl`) reading the file from the public GitHub repository's `main` branch, so it shows the new file only after it's pushed.
 - Chatbot: "Where is the Excel tool?" FAQ and the AI context describe the sheets; `pageLinks` (`src/analysis/chatLinks.ts`) adds an "Open the Excel tool" button under any answer to a question about the Excel tool ("take me to the Excel tool"). The Glossary has Start Here, Ward View, Watch List, Citywide Top 20, the ranking sheets and Help & Glossary.
+
+### Navy page behind the app (November 29, 2026)
+
+Adds to "Full-bleed header"; keep both.
+
+- **Cause of the white bar in Safari:** on an iPhone in Safari (not installed) the status bar sits outside the page, so `env(safe-area-inset-top)` is 0 and the fixed strip has no height. iOS 26 Safari then colors the status-bar area from the page background, which was the light `#F4F5FA`.
+- `html` and `body` are now the navy `#263577` (statusBar color): static CSS in `+html.tsx` (first paint) and `webApp.css`, and `syncWebChrome` sets them to `themeColor` (the app color's status-bar shade). `#root` inherits. Only the app's own content views paint the light `background`. Never set `html`/`body` to the page background again (tested).
+- Screens without a navy header band start with `SafeTopBand` (`src/components/SafeTopBand.tsx`, header color, exactly the top safe-area height), and their `SafeAreaView` leaves out the top edge: the loading screen, Welcome, Add new data, Analysis review, Videos, Data layers, the data pages and the map (an overlay above the map). Tab screens, `InfoPage` and the road page pad their header bands with `safeTop()`. `__tests__/full-bleed-header.test.ts` fails on a screen whose `SafeAreaView` pads the top with the light background.
+- `safeTop()` and the CSS strip use `var(--nf-safe-top, env(safe-area-inset-top, 0px))`. To check layouts on a computer, set `--nf-safe-top: 47px` on `<html>` in the browser console (real phones use `env()`).

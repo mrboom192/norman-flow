@@ -3,6 +3,7 @@ import { ArrowRight, X } from "lucide-react-native";
 import { useMemo, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeTopBand } from "../../components/SafeTopBand";
 import { computeStats } from "../../analysis/dataStats";
 import { Button, IconButton, Row, Screen, T } from "../../components/ui";
 import { useTourTarget } from "../../components/tourTargets";
@@ -33,7 +34,11 @@ export default function DataPage() {
     router.canGoBack() ? router.back() : router.replace("/");
   if (!page)
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+      <SafeAreaView
+        edges={["left", "right", "bottom"]}
+        style={{ flex: 1, backgroundColor: c.background }}
+      >
+        <SafeTopBand />
         <Screen>
           <T heading size={24}>
             Page not found
@@ -48,7 +53,11 @@ export default function DataPage() {
     ["How we used it", page.howUsed],
   ];
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+    <SafeAreaView
+      edges={["left", "right", "bottom"]}
+      style={{ flex: 1, backgroundColor: c.background }}
+    >
+      <SafeTopBand />
       <Screen scrollRef={scroll} style={{ gap: 22 }}>
         <Row>
           <T heading size={27} style={{ flex: 1 }}>

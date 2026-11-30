@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeTopBand } from "../components/SafeTopBand";
 import { DataLayers } from "../components/DataLayers";
 import { IconButton, Row, T } from "../components/ui";
 import { useFlow } from "../store/useFlow";
@@ -16,9 +17,10 @@ export default function LayersScreen() {
     router.canGoBack() ? router.back() : router.replace("/search");
   return (
     <SafeAreaView
-      edges={["top", "left", "right"]}
+      edges={["left", "right"]}
       style={{ flex: 1, backgroundColor: c.background }}
     >
+      <SafeTopBand />
       <Row
         style={{
           justifyContent: "flex-start",

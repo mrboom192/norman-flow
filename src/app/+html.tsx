@@ -49,6 +49,14 @@ export default function RootHtml({ children }: PropsWithChildren) {
           content="black-translucent"
         />
         <ScrollViewStyleReset />
+        {/* First paint: the navy header color behind everything, so no light
+            strip shows above the header before the app's CSS loads. */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html:
+              "html,body{background-color:#263577}#root{background-color:inherit}",
+          }}
+        />
         {headNodes}
       </head>
       <body {...bodyAttributes}>
