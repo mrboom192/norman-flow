@@ -375,7 +375,8 @@ export default function Chat() {
               </Row>
             </HeaderBand>
             <FocusFade
-              style={{ paddingHorizontal: 20, paddingTop: 4, gap: 12 }}
+              // 20px between the header and the first bubble.
+              style={{ paddingHorizontal: 20, paddingTop: 20, gap: 12 }}
             >
               {messages.map((m, i) => (
                 <Bubble key={i} message={m} />

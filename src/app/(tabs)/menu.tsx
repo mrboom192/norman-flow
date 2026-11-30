@@ -50,6 +50,7 @@ import {
   Presentation,
   Accessibility,
   Star,
+  Database,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -500,6 +501,17 @@ export default function Menu() {
       keywords: "collisions accidents police factors",
       icon: ChartColumn,
       onPress: () => router.push("/about/crashes"),
+    },
+    {
+      key: "data-in-analysis",
+      section: "About this analysis",
+      title: "Data in this analysis",
+      subtitle:
+        "Road segments, wards, lane checks, traffic counts, collisions and road types",
+      keywords:
+        "data cards segments wards lanes traffic counts collisions road types capacity coverage diagnostics 383 119",
+      icon: Database,
+      onPress: () => router.push("/about/data"),
     },
     {
       key: "findings",

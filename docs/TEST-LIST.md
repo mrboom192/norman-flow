@@ -48,7 +48,9 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [x] Help (?) and account buttons, both 46×46, on the right of every main header (phone and desktop); presenting mode keeps only Help. axe color-contrast: 0 failures in all 11 app colors, light and dark, and presenting mode.
 
 - [x] Welcome: the X at the top right and Skip for now both ask "Skip the tour?" before going Home.
-- [x] Rankings: "Show ‘Room to spare’ labels" off hides only the green pills and is remembered after a reload; "at a glance" collapses with its arrow and stays collapsed after a reload.
+- [x] Home: greeting, dataset line, centered map with the legend below it, three key cards (119 / 1 / 5), At a glance and More about this data; Data in this analysis (Menu) shows the six cards with the same numbers.
+- [x] Rankings: At a glance opens the summary page for the selected scope (back button, ward picker, tappable rows); Sort → Show status labels hides all pills and is remembered.
+- [x] Focus rings: none after a tap; Tab shows a full ring on the filter buttons (not clipped).
 - [ ] Real iPhone (iOS 26), Safari tab and home-screen app: scroll Welcome, Menu and Rankings; the status bar is solid header color with a hard edge, no fade.
 
 ## Accounts (by hand, needs real email)

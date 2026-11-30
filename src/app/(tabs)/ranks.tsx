@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Download,
   FileText,
+  Gauge,
   type LucideIcon,
   Search,
   X,
@@ -12,7 +13,6 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setAccountPrefs } from "../../services/cloud/prefs";
 import { rankMove } from "../../analysis/rankMoves";
-import { WardSummaryCard } from "../../components/WardSummary";
 import { dataChipText, describeDataset } from "../../services/dataset";
 import { Pressable, ScrollView, View } from "react-native";
 import {
@@ -38,7 +38,7 @@ import {
   useDesktopLayout,
 } from "../../components/desktopLayout";
 import { Sheet } from "../../components/Sheet";
-import { useTourTarget, scrollToTarget } from "../../components/tourTargets";
+import { useTourTarget } from "../../components/tourTargets";
 import {
   Button,
   Empty,
@@ -108,9 +108,8 @@ export default function Rankings() {
   const sortTarget = useTourTarget("ranks-sort");
   const exportTarget = useTourTarget("ranks-export");
   const pdfTarget = useTourTarget("ranks-pdf");
-  const summaryTarget = useTourTarget("ranks-summary", scroll);
-  const roomTarget = useTourTarget("ranks-room", scroll);
-  const showRoom = useFlow((st) => st.showRoomToSpare);
+  const glanceTarget = useTourTarget("ranks-glance");
+  const showStatus = useFlow((st) => st.showStatusLabels);
   // Opens on the ward and list last viewed (saved, and synced to the account).
   const [kind, setKind] = useState<RankKind>(() => useFlow.getState().rankKind),
     [query, setQuery] = useState(""),
@@ -526,7 +525,13 @@ export default function Rankings() {
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   style={{ flex: 1 }}
-                  contentContainerStyle={{ gap: 4, alignItems: "center" }}
+                  // Room around every button so a focus ring is never cut off.
+                  contentContainerStyle={{
+                    gap: 6,
+                    alignItems: "center",
+                    paddingVertical: 6,
+                    paddingHorizontal: 6,
+                  }}
                   accessibilityLabel="Ranking options"
                 >
                   <View {...metricsTarget}>
@@ -584,9 +589,28 @@ export default function Rankings() {
                 )}
               </View>
             )}
-            <T muted size={12} accessibilityLiveRegion="polite">
-              {summary}
-            </T>
+            {/* What's showing, and At a glance: the summary page for the
+                scope selected here. */}
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+            >
+              <T
+                muted
+                size={12}
+                accessibilityLiveRegion="polite"
+                style={{ flex: 1 }}
+              >
+                {summary}
+              </T>
+              <View {...glanceTarget}>
+                <ToolButton
+                  icon={Gauge}
+                  label="At a glance"
+                  accessibilityLabel={`At a glance: ${scope}`}
+                  onPress={() => router.push("/glance")}
+                />
+              </View>
+            </View>
             {showMoves && !presenting && (
               // Arrows show how roads moved since the last data change.
               <View
@@ -636,15 +660,6 @@ export default function Rankings() {
             contentY.current = e.nativeEvent.layout.y;
           }}
         >
-          {result && (
-            <View {...summaryTarget}>
-              <WardSummaryCard
-                scope={allWards ? "all" : ward}
-                kind={kind}
-                onShowList={() => scrollToTarget("ranks-first")}
-              />
-            </View>
-          )}
           {kind === "vc" && (
             <View style={{ paddingHorizontal: 20 }}>
               <VcChart
@@ -655,32 +670,6 @@ export default function Rankings() {
             </View>
           )}
 
-          {/* Show or hide the green "Room to spare" pills (saved). Over
-              capacity and Watch list pills always show. */}
-          {result && (
-            <View {...roomTarget}>
-              <View
-                style={{
-                  marginHorizontal: 20,
-                  minHeight: 44,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 12,
-                }}
-              >
-                <T size={13} style={{ flex: 1 }}>
-                  Show ‘Room to spare’ labels
-                </T>
-                <Toggle
-                  accessibilityLabel="Show ‘Room to spare’ labels"
-                  value={showRoom}
-                  onValueChange={(v) =>
-                    useFlow.getState().set({ showRoomToSpare: v })
-                  }
-                />
-              </View>
-            </View>
-          )}
           <View
             {...firstTarget}
             onLayout={(e) => {
@@ -927,6 +916,30 @@ export default function Rankings() {
                   }}
                 />
               ))}
+            </View>
+            <T heading size={16} style={{ marginTop: 10 }}>
+              Labels
+            </T>
+            {/* Over capacity, Watch list and Room to spare pills, all
+                together (saved on the device, default on). */}
+            <View
+              style={{
+                minHeight: 48,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+              }}
+            >
+              <T size={14} style={{ flex: 1 }}>
+                Show status labels
+              </T>
+              <Toggle
+                accessibilityLabel="Show status labels"
+                value={showStatus}
+                onValueChange={(v) =>
+                  useFlow.getState().set({ showStatusLabels: v })
+                }
+              />
             </View>
             <Button label="Done" onPress={() => setSheet("")} />
             {changed.sort && (

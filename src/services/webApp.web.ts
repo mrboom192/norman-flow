@@ -1,3 +1,4 @@
+import { trackInputModality } from "./focusRing";
 import "./webApp.css";
 import { tabBarContent } from "../components/tabBar";
 
@@ -11,6 +12,7 @@ export function setupWebApp() {
   document.addEventListener("touchstart", () => {}, { passive: true });
   registerServiceWorker();
   keepNetlifyBadgeClear();
+  trackInputModality();
 }
 
 /**

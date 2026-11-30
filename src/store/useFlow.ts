@@ -213,8 +213,11 @@ type State = {
   rankMovesFrom: RankSnapshot | null;
   /** "Hide changes" on Rankings. Saved; cleared by the next data change. */
   hideRankMoves: boolean;
-  /** Rankings: show the green "Room to spare" pills. Saved; default on. */
-  showRoomToSpare: boolean;
+  /**
+   * Rankings: show the status pills (Over capacity, Watch list, Room to
+   * spare, No count yet). Saved; default on.
+   */
+  showStatusLabels: boolean;
   /**
    * Presenting mode (big screens and projectors): larger text and map
    * lines, secondary controls hidden, the screen kept awake. Saved.
@@ -352,7 +355,7 @@ type SavedState = Pick<
   | "mapPanelCollapsed"
   | "rankMovesFrom"
   | "hideRankMoves"
-  | "showRoomToSpare"
+  | "showStatusLabels"
   | "ward"
   | "rankKind"
   | "rankCitywide"
@@ -426,7 +429,7 @@ export const useFlow = create<State>()(
       offlineNotice: 0,
       rankMovesFrom: null,
       hideRankMoves: false,
-      showRoomToSpare: true,
+      showStatusLabels: true,
       guestNoticeDismissed: false,
       rankFocus: null,
       installOpen: false,
@@ -757,7 +760,7 @@ export const useFlow = create<State>()(
         mapPanelCollapsed: s.mapPanelCollapsed,
         rankMovesFrom: s.rankMovesFrom,
         hideRankMoves: s.hideRankMoves,
-        showRoomToSpare: s.showRoomToSpare,
+        showStatusLabels: s.showStatusLabels,
         ward: s.ward,
         rankKind: s.rankKind,
         rankCitywide: s.rankCitywide,

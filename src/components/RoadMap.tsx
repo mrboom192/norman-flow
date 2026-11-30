@@ -482,11 +482,14 @@ export function RoadMap({
       maxLon = Math.max(maxLon, lon);
     };
     data.segments.forEach((s) => s.geometry.forEach(include));
-    data.wards.forEach((w) => w.rings.forEach((r) => r.forEach(include)));
+    // The Home preview fits the road segments, so Norman sits in the middle
+    // (the ward boundaries reach far east of the roads).
+    if (!preview || minLat === Infinity)
+      data.wards.forEach((w) => w.rings.forEach((r) => r.forEach(include)));
     if (minLat === Infinity && (crashHeat || crashDots))
       crashPoints.forEach((p) => include(p.point));
     return { minLat, maxLat, minLon, maxLon };
-  }, [data, crashPoints, crashHeat, crashDots]);
+  }, [data, crashPoints, crashHeat, crashDots, preview]);
   const { minLat, maxLat, minLon, maxLon } = bounds;
   const projection = useMemo(() => {
     if (minLat === Infinity) return { x: 0, y: 0, scale: 1 };
@@ -495,15 +498,16 @@ export function RoadMap({
     return {
       x: (northwest.x + southeast.x) / 2,
       y: (northwest.y + southeast.y) / 2,
+      // The preview leaves even space around the roads on every side.
       scale:
-        320 /
+        (preview ? 300 : 320) /
         Math.max(
           southeast.x - northwest.x,
           southeast.y - northwest.y,
           0.000004,
         ),
     };
-  }, [minLat, maxLat, minLon, maxLon]);
+  }, [minLat, maxLat, minLon, maxLon, preview]);
   const [basemapStatus, setBasemapStatus] = useState<BasemapStatus>(
     googleMapsWebKey ? "loading" : "unavailable",
   );

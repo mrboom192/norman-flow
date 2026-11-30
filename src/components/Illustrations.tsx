@@ -154,8 +154,10 @@ export function WelcomeScene({ height = 190 }: { height?: number }) {
         d="M0 128 Q 70 96 150 118 T 300 112 T 400 116 V 190 H 0 Z"
         fill={hill}
       />
-      {/* Water tower */}
-      <G>
+      {/* Water tower: moved down so its legs stand on the ground line
+          (y 136), like the trees and lamps. Drawn after the sun, so the sun
+          stays behind it. */}
+      <G transform="translate(0 8)">
         <Line
           x1={300}
           y1={70}

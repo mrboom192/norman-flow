@@ -1,3 +1,4 @@
+import { restoreFocus } from "../services/focusRing";
 import { useEffect, useRef } from "react";
 import { Modal, Platform, Pressable, View, type ViewStyle } from "react-native";
 import { fonts, useTheme } from "../theme";
@@ -71,7 +72,7 @@ export function ConfirmDialog({
     return () => {
       clearTimeout(first);
       document.removeEventListener("keydown", onKey, true);
-      if (opener?.isConnected) opener.focus();
+      restoreFocus(opener);
     };
   }, [visible, onDismiss]);
   if (!visible) return null;

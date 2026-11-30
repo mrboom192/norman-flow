@@ -12,7 +12,13 @@ export function DataStatCard({
   detail,
   backgroundColor,
   onPress,
+  compact = false,
+  accessibilityName,
 }: {
+  /** Smaller, for a row of three (Home). */
+  compact?: boolean;
+  /** Spoken name on phones, when it says more than the label. */
+  accessibilityName?: string;
   icon: LucideIcon;
   value: string;
   label: string;
@@ -28,16 +34,16 @@ export function DataStatCard({
       onPress={onPress}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={nativeLabel(
-        `${label}: ${value}${onPress ? ". Opens details" : ""}`,
+        `${accessibilityName ?? label}: ${value}${onPress ? ". Opens details" : ""}`,
       )}
       style={({ pressed }) => ({
         opacity: pressed ? 0.8 : 1,
         flex: 1,
         minWidth: 0,
-        minHeight: 128,
-        borderRadius: 24,
-        padding: 16,
-        gap: 10,
+        minHeight: compact ? 0 : 128,
+        borderRadius: compact ? 20 : 24,
+        padding: compact ? 12 : 16,
+        gap: compact ? 6 : 10,
         backgroundColor,
       })}
     >
@@ -47,18 +53,20 @@ export function DataStatCard({
           justifyContent: "space-between",
         }}
       >
-        <Icon size={22} strokeWidth={2} color={colors.dataInk} />
-        {onPress && <ChevronRight size={18} color={colors.dataInk} />}
+        <Icon size={compact ? 18 : 22} strokeWidth={2} color={colors.dataInk} />
+        {onPress && (
+          <ChevronRight size={compact ? 16 : 18} color={colors.dataInk} />
+        )}
       </View>
       <View style={{ gap: 4 }}>
         <T
-          size={13}
+          size={compact ? 12 : 13}
           style={{ color: colors.dataMuted, fontFamily: fonts.medium }}
         >
           {label}
         </T>
         <T
-          size={30}
+          size={compact ? 26 : 30}
           style={{ color: colors.dataInk, fontFamily: fonts.number }}
         >
           {counted}

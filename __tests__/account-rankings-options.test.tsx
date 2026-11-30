@@ -69,7 +69,7 @@ beforeEach(() => {
   useFlow.setState({
     cloudAvailable: true,
     cloudUser: { id: "u1", email: "a@example.com", username: "chloe" },
-    showRoomToSpare: true,
+    showStatusLabels: true,
   });
   jest.mocked(router.push).mockClear();
 });
@@ -103,28 +103,43 @@ it("the account page changes username, email, password and name", () => {
   );
 });
 
-it("hides Room to spare pills when switched off; others always show", async () => {
+it("Show status labels hides every status pill together", async () => {
   await render(<SegmentRow segment={roomy} />);
   expect(screen.getByText(/Room to spare/)).toBeTruthy();
-  useFlow.setState({ showRoomToSpare: false });
-  await screen.rerender(<SegmentRow key="b" segment={roomy} />);
-  expect(screen.queryByText(/Room to spare/)).toBeNull();
-  await screen.rerender(
-    <SegmentRow key="c" segment={{ ...roomy, vc: 0.87 }} />,
-  );
-  expect(screen.getByText(/Watch list/)).toBeTruthy();
-  await screen.rerender(
-    <SegmentRow key="d" segment={{ ...roomy, vc: 1.06 }} />,
-  );
-  expect(screen.getByText(/Over capacity/)).toBeTruthy();
+  useFlow.setState({ showStatusLabels: false });
+  for (const vc of [0.6, 0.87, 1.06]) {
+    await screen.rerender(<SegmentRow key={vc} segment={{ ...roomy, vc }} />);
+    expect(
+      screen.queryByText(/Room to spare|Watch list|Over capacity/),
+    ).toBeNull();
+  }
 });
 
-it("saves the Room to spare choice and the summary's collapsed state", () => {
+it("saves the status labels choice; At a glance is its own page", () => {
   const store = read("src/store/useFlow.ts");
-  expect(store).toMatch(/showRoomToSpare: true,/);
-  expect(store).toMatch(/showRoomToSpare: s\.showRoomToSpare/);
-  expect(read("src/components/WardSummary.tsx")).toMatch(
-    /useSectionOpen\("ranks\.summary"\)/,
+  expect(store).toMatch(/showStatusLabels: true,/);
+  expect(store).toMatch(/showStatusLabels: s\.showStatusLabels/);
+  const ranks = read("src/app/(tabs)/ranks.tsx");
+  expect(ranks).not.toMatch(/WardSummaryCard/);
+  expect(ranks).toMatch(/router\.push\("\/glance"\)/);
+  expect(ranks).toMatch(/Show status labels/);
+  expect(read("src/app/glance.tsx")).toMatch(/<WardSummaryCard/);
+});
+
+it("Home keeps the map, three key cards and two buttons; the data cards moved to Menu", () => {
+  const home = read("src/app/(tabs)/index.tsx");
+  expect(home).toMatch(/At a glance/);
+  expect(home).toMatch(/More about this data/);
+  expect(home).not.toMatch(/dataPages|Ask me about the data|CoverageDonut/);
+  expect(read("src/app/about/data.tsx")).toMatch(/dataPages/);
+  expect(read("src/app/(tabs)/menu.tsx")).toMatch(
+    /router\.push\("\/about\/data"\)/,
+  );
+});
+
+it("Home's map preview fits the road segments, not the ward boundaries", () => {
+  expect(read("src/components/RoadMap.tsx")).toMatch(
+    /if \(!preview \|\| minLat === Infinity\)\s*data\.wards/,
   );
 });
 

@@ -126,6 +126,12 @@ input:focus-visible,
 textarea:focus-visible {
   outline: none !important;
 }
+/* After a tap or click no ring shows, even where the browser would (focus
+   handed back by a sheet); the next key press brings rings back
+   (src/services/focusRing.ts). */
+html[data-input="pointer"] :focus-visible {
+  outline: none !important;
+}
 
 /* Behind the app: the header color (syncWebChrome keeps it in sync with the
    app color; +html.tsx sets the first paint), so Safari's status-bar area and

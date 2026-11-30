@@ -18,7 +18,7 @@ export function MapPreviewCard({
 } = {}) {
   const c = useTheme();
   const desktop = useDesktopLayout();
-  const [basemap, setBasemap] = useState<BasemapStatus>("unavailable");
+  const [, setBasemap] = useState<BasemapStatus>("unavailable");
   const hasGeometry = useFlow((state) =>
     state.files.some(
       (file) =>
@@ -26,69 +26,68 @@ export function MapPreviewCard({
     ),
   );
 
+  // The legend sits under the map, not over it, so the whole city shows.
   return (
     <View
       style={{
-        minHeight: desktop ? 450 : 300,
         borderRadius: flat ? 0 : 20,
         overflow: "hidden",
         backgroundColor: c.surface,
         boxShadow: flat ? undefined : c.cardShadow,
       }}
     >
-      <View
-        style={{ flex: 1 }}
-        pointerEvents={Platform.OS === "web" ? "box-none" : "none"}
-      >
-        <RoadMap preview onBasemapStatus={setBasemap} />
-      </View>
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          top: 16,
-          left: 16,
-          backgroundColor: c.tileTint,
-          paddingHorizontal: 14,
-          paddingVertical: 8,
-          borderRadius: 12,
-        }}
-      >
-        <T heading size={13}>
-          Norman map
-        </T>
-      </View>
-      <View style={{ position: "absolute", top: 16, right: 16, gap: 10 }}>
-        <IconButton
-          icon={Maximize}
-          label="Open full map"
-          onPress={() => router.push("/search")}
-          style={{ borderRadius: 24, borderWidth: 0 }}
-        />
-        <IconButton
-          icon={Layers}
-          label="Open map layers"
-          onPress={() =>
-            router.push({ pathname: "/search", params: { panel: "layers" } })
-          }
-          style={{ borderRadius: 24, borderWidth: 0 }}
-        />
+      <View style={{ height: desktop ? 420 : 300 }}>
+        <View
+          style={{ flex: 1 }}
+          pointerEvents={Platform.OS === "web" ? "box-none" : "none"}
+        >
+          <RoadMap preview onBasemapStatus={setBasemap} />
+        </View>
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 16,
+            left: 16,
+            backgroundColor: c.tileTint,
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            borderRadius: 12,
+          }}
+        >
+          <T heading size={13}>
+            Norman map
+          </T>
+        </View>
+        <View style={{ position: "absolute", top: 16, right: 16, gap: 10 }}>
+          <IconButton
+            icon={Maximize}
+            label="Open full map"
+            onPress={() => router.push("/search")}
+            style={{ borderRadius: 24, borderWidth: 0 }}
+          />
+          <IconButton
+            icon={Layers}
+            label="Open map layers"
+            onPress={() =>
+              router.push({ pathname: "/search", params: { panel: "layers" } })
+            }
+            style={{ borderRadius: 24, borderWidth: 0 }}
+          />
+        </View>
       </View>
       {hasGeometry && (
         <View
           pointerEvents="none"
           style={{
-            position: "absolute",
-            bottom: basemap === "ready" ? 32 : 16,
-            left: 16,
-            right: 16,
             flexDirection: "row",
             flexWrap: "wrap",
             alignItems: "center",
             gap: 8,
-            borderRadius: 12,
-            backgroundColor: c.tileTint,
-            padding: 10,
+            paddingHorizontal: 16,
+            paddingVertical: 10,
+            borderTopWidth: 1,
+            borderColor: c.divider,
           }}
         >
           <SegmentLengthLegend />

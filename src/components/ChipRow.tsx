@@ -29,7 +29,12 @@ export function ChipRow({
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityLabel={label}
-      contentContainerStyle={{ gap: 6 }}
+      // Room so a focus ring is never cut off.
+      contentContainerStyle={{
+        gap: 6,
+        paddingVertical: 4,
+        paddingHorizontal: 4,
+      }}
     >
       {options.map((o) => (
         <Pressable

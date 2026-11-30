@@ -1,5 +1,12 @@
 import { router } from "expo-router";
-import { Car, type LucideIcon, MapPin, Route, X } from "lucide-react-native";
+import {
+  ArrowLeft,
+  Car,
+  type LucideIcon,
+  MapPin,
+  Route,
+  X,
+} from "lucide-react-native";
 import { type ReactNode, useRef } from "react";
 import { type ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -16,8 +23,14 @@ export function InfoPage({
   children,
   scrollRef,
   onScroll,
+  back = false,
+  headerExtra,
 }: {
   title: string;
+  /** A Back button on the left instead of the Close button on the right. */
+  back?: boolean;
+  /** Controls under the title, inside the header (e.g. a ward picker). */
+  headerExtra?: ReactNode;
   intro?: string;
   children: ReactNode;
   /** For pages that scroll to a spot (the Glossary's A–Z bar). */
@@ -41,7 +54,10 @@ export function InfoPage({
       >
         <Screen style={{ gap: 22 }} scrollRef={scroll} onScroll={onScroll}>
           <HeaderBand>
-            <Row style={{ alignItems: "flex-start" }}>
+            <Row style={{ alignItems: "flex-start", gap: 12 }}>
+              {back && (
+                <IconButton icon={ArrowLeft} label="Back" onPress={close} />
+              )}
               <View style={{ flex: 1, gap: 6 }}>
                 <T heading size={27}>
                   {title}
@@ -52,8 +68,9 @@ export function InfoPage({
                   </T>
                 )}
               </View>
-              <IconButton icon={X} label="Close" onPress={close} />
+              {!back && <IconButton icon={X} label="Close" onPress={close} />}
             </Row>
+            {headerExtra}
           </HeaderBand>
           <FocusFade style={{ gap: 22 }}>{children}</FocusFade>
         </Screen>

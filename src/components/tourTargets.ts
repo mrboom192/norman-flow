@@ -50,8 +50,6 @@ export type TourTargetId =
   | "menu-help"
   | "install-help"
   | "ranks-pdf"
-  | "ranks-summary"
-  | "ranks-room"
   | "road-share"
   | "road-compare"
   | "menu-presenting"
@@ -59,7 +57,12 @@ export type TourTargetId =
   | "account-page"
   | "home-greeting"
   | "home-help"
-  | "home-account";
+  | "home-account"
+  | "home-glance"
+  | "home-more"
+  | "ranks-glance"
+  | "glance-page"
+  | "data-cards";
 
 type Target = {
   view: TargetView | null;

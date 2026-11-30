@@ -1,3 +1,4 @@
+import { restoreFocus } from "../services/focusRing";
 import { useEffect, useId, useRef } from "react";
 import { View } from "react-native";
 import { useTheme } from "../theme";
@@ -53,7 +54,7 @@ export function Sheet({
         dialog.close();
         dialog.classList.remove("is-closing");
         dialog.style.removeProperty("--sheet-drag");
-        if (opener.current?.isConnected) opener.current.focus();
+        restoreFocus(opener.current);
         opener.current = null;
         onDismiss?.();
       },

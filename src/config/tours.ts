@@ -90,7 +90,13 @@ function presentationSteps(): TourStep[] {
       target: "home-data",
       title: "Home",
       body: (ctx) =>
-        `Data in this analysis counts the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list, then segments, wards, counts and crashes. Tap any item to open it. The banner above says which data is in use.`,
+        `Three key cards: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap one to open its list. Below them, At a glance sums up a ward or Citywide, and More about this data opens the data cards. The banner above says which data is in use.`,
+    },
+    {
+      route: "/about/data",
+      target: "data-cards",
+      title: "Data in this analysis",
+      body: "Menu → About this analysis → Data in this analysis (or Home’s More about this data): road segments, wards, lane checks, traffic counts, collisions and road types, counted from the loaded data. Each card opens its data page.",
     },
     {
       route: "/search",
@@ -135,15 +141,21 @@ function presentationSteps(): TourStep[] {
     },
     {
       route: "/ranks",
-      target: "ranks-summary",
+      target: "ranks-glance",
+      title: "At a glance",
+      body: "The At a glance button next to the filters opens a summary of the ward or Citywide list selected.",
+    },
+    {
+      route: "/glance",
+      target: "glance-page",
       title: "Ward at a glance",
-      body: "The top of each ward’s list (and Citywide) sums it up: ranked roads, over capacity, the watch list, the #1 road, the road with the most crashes and segments with no count yet. Tap any line to open it. Tap the arrow on its header to collapse or expand it; the app remembers your choice.",
+      body: "Ranked roads, over capacity, the watch list, the #1 road on the current list and segments with no traffic count yet. Tap any row to open it, pick another ward at the top, or go back to Rankings.",
     },
     {
       route: "/ranks",
-      target: "ranks-room",
-      title: "Show or hide ‘Room to spare’",
-      body: "This switch hides the green ‘Room to spare’ labels so the roads near or over capacity stand out. The red Over capacity and gold Watch list labels always show. The app remembers your choice.",
+      target: "ranks-sort",
+      title: "Status labels",
+      body: "Sort has a Show status labels switch: it turns the Over capacity, Watch list and Room to spare labels on the rows on or off together. The app remembers your choice.",
     },
     {
       route: "/ranks",
@@ -295,7 +307,7 @@ function detailedSteps(): TourStep[] {
       target: "home-data",
       title: "Welcome to Norman Flow",
       body: (ctx) =>
-        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes. Data in this analysis counts the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap any item to open that list.`,
+        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes. Home’s three key cards count the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap any card to open that list.`,
     },
     {
       route: "/",
@@ -327,9 +339,15 @@ function detailedSteps(): TourStep[] {
     },
     {
       route: "/",
-      target: "home-data",
+      target: "home-glance",
+      title: "At a glance and More about this data",
+      body: "Under the key cards: At a glance sums up the ward or Citywide list selected on Rankings, and More about this data opens Data in this analysis.",
+    },
+    {
+      route: "/about/data",
+      target: "data-cards",
       title: "Data in this analysis",
-      body: "Which data is loaded and when it was updated. Each tile opens a page about road segments, wards, lanes, traffic counts, collisions or road capacity. Analysis review and Crash reasons are below the tiles.",
+      body: "Also in Menu → About this analysis. Which data is loaded and when it was updated. Each card opens a page about road segments, wards, lane checks, traffic counts, collisions or road types. Traffic count coverage, Analysis review and Crash reasons are below the cards.",
     },
     {
       route: "/data/segments",
@@ -456,15 +474,21 @@ function detailedSteps(): TourStep[] {
     },
     {
       route: "/ranks",
-      target: "ranks-summary",
+      target: "ranks-glance",
+      title: "At a glance",
+      body: "The At a glance button next to the filters opens a summary of the ward or Citywide list selected.",
+    },
+    {
+      route: "/glance",
+      target: "glance-page",
       title: "Ward at a glance",
-      body: "The top of each ward’s list (and Citywide) sums it up: ranked roads, over capacity, the watch list, the #1 road, the road with the most crashes and segments with no count yet. Tap any line to open it. Tap the arrow on its header to collapse or expand it; the app remembers your choice.",
+      body: "Ranked roads, over capacity, the watch list, the #1 road on the current list and segments with no traffic count yet. Tap any row to open it, pick another ward at the top, or go back to Rankings.",
     },
     {
       route: "/ranks",
-      target: "ranks-room",
-      title: "Show or hide ‘Room to spare’",
-      body: "This switch hides the green ‘Room to spare’ labels so the roads near or over capacity stand out. The red Over capacity and gold Watch list labels always show. The app remembers your choice.",
+      target: "ranks-sort",
+      title: "Status labels",
+      body: "Sort has a Show status labels switch: it turns the Over capacity, Watch list and Room to spare labels on the rows on or off together. The app remembers your choice.",
     },
     {
       route: "/ranks",
@@ -691,13 +715,13 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/",
       target: "home-map",
       title: "Start on Home",
-      body: "Open the map from the preview. The tiles show what data is loaded and link to sources and key numbers.",
+      body: "Open the map from the preview. The three cards show the key numbers; At a glance sums up a ward, and More about this data opens the data cards.",
     },
     {
       route: "/ranks",
       target: "ranks-wards",
       title: "Find the rankings you need",
-      body: "Use the Ward button to choose a ward or Citywide, and the Ranking button to switch between Collisions, V/C ratio and Combined. Open a road row for its details, or use the download button for a PDF or an Excel workbook.",
+      body: "Use the Ward button to choose a ward or Citywide, and the Ranking button to switch between Collisions, V/C ratio and Combined. At a glance sums up the list. Open a road row for its details, or use the download button for a PDF or an Excel workbook.",
     },
     {
       route: "/search",
