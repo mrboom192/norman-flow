@@ -1,4 +1,6 @@
+import { roadLabel } from "../analysis/chatRoads";
 import { rankSegments } from "../analysis/rankings";
+import { displayRoad } from "../analysis/roads";
 import * as XLSX from "xlsx";
 import JSZip from "jszip";
 import { Results, SegmentResult } from "../analysis/types";
@@ -20,6 +22,8 @@ export async function exportWorkbook(
     "V/C rank",
     "Collision rank",
     "Combined score",
+    // The City's own spelling, kept for matching against City files.
+    "City segment key",
   ];
   const row = (s: SegmentResult, kind: "combined" | "vc" | "collisions") => [
     kind === "combined"
@@ -27,7 +31,8 @@ export async function exportWorkbook(
       : kind === "vc"
         ? s.vcRank
         : s.collisionRank,
-    `${s.road} · ${s.index} of ${s.of}`,
+    // One road-name style: "12th Ave NE/SE · Alameda St → Robinson St".
+    roadLabel(s),
     s.vc,
     s.collisions,
     s.maxVolume,
@@ -36,6 +41,7 @@ export async function exportWorkbook(
     s.vcRank,
     s.collisionRank,
     s.combinedScore,
+    s.id,
   ];
   for (const n of ward === "citywide"
     ? [0]
@@ -47,9 +53,9 @@ export async function exportWorkbook(
       ...(datasetHeader ? [[datasetHeader]] : []),
       [
         "Combined",
-        ...Array(10).fill(""),
+        ...Array(columns.length).fill(""),
         "V/C ratio",
-        ...Array(10).fill(""),
+        ...Array(columns.length).fill(""),
         "Collisions",
       ],
       [...columns, "", ...columns, "", ...columns],
@@ -63,15 +69,18 @@ export async function exportWorkbook(
       data.push([
         ...(lists.combined[i]
           ? row(lists.combined[i], "combined")
-          : Array(10).fill("")),
+          : Array(columns.length).fill("")),
         "",
-        ...(lists.vc[i] ? row(lists.vc[i], "vc") : Array(10).fill("")),
+        ...(lists.vc[i]
+          ? row(lists.vc[i], "vc")
+          : Array(columns.length).fill("")),
         "",
         ...(lists.collisions[i] ? row(lists.collisions[i], "collisions") : []),
       ]);
     const sheet = XLSX.utils.aoa_to_sheet(data);
-    sheet["!cols"] = Array.from({ length: 32 }, (_, i) => ({
-      wch: i % 11 === 1 ? 36 : 18,
+    const block = columns.length + 1;
+    sheet["!cols"] = Array.from({ length: block * 3 }, (_, i) => ({
+      wch: i % block === 1 ? 44 : 18,
     }));
     XLSX.utils.book_append_sheet(
       workbook,
@@ -86,14 +95,16 @@ export async function exportWorkbook(
   XLSX.utils.book_append_sheet(
     workbook,
     XLSX.utils.json_to_sheet(
-      result.segments.map((s) =>
-        Object.fromEntries(
+      result.segments.map((s) => ({
+        // Readable name first; the City's Road, From and To stay below.
+        "Road segment": roadLabel(s),
+        ...Object.fromEntries(
           Object.entries(s).map(([k, v]) => [
             plain(k),
             typeof v === "object" ? JSON.stringify(v) : v,
           ]),
         ),
-      ),
+      })),
     ),
     "All segments",
   );
@@ -103,7 +114,8 @@ export async function exportWorkbook(
       result.unmatched.map((r) => ({
         Type: r.kind,
         ID: r.id,
-        Road: r.road,
+        Road: r.road ? displayRoad(r.road) : "",
+        "Road (City)": r.road,
         "Source file": r.source,
         Reason: r.reason,
         "Original record": JSON.stringify(r.raw),
@@ -113,6 +125,7 @@ export async function exportWorkbook(
           "Type",
           "ID",
           "Road",
+          "Road (City)",
           "Source file",
           "Reason",
           "Original record",

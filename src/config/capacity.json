@@ -5,7 +5,7 @@
   },
   "3-lane arterial (2 lanes + center turn lane)": {
     "e": 18900,
-    "note": "City of Norman guidance (17,100 + 1,800), not in the ACOG table. Used by CLASSEN BLVD | 04 and GRAY ST | 01."
+    "note": "City of Norman guidance (17,100 + 1,800), not in the ACOG table. Used by Classen Blvd · Segment 4 and Gray St · Segment 1."
   },
   "4-lane arterial, undivided": {
     "c": 22000,

@@ -66,7 +66,7 @@ it("compares the tapped road with the last road opened", async () => {
   noteRoadOpened("R");
   expect(useFlow.getState().recentRoads).toEqual(["R", "L"]);
   await render(<CompareWithButton id="R" />);
-  const label = "Compare with Lindsey St (Berry Rd → Jenkins Ave)";
+  const label = "Compare with Lindsey St · Berry Rd → Jenkins Ave";
   await fireEvent.press(screen.getByText(label));
   expect(router.push).toHaveBeenCalledWith({
     pathname: "/compare",

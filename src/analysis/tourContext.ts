@@ -22,7 +22,7 @@ export type TourContext = {
   /** Median segment length in miles (about 1). */
   medianMiles: number;
   wards: number;
-  /** "Lindsey St (Berry Rd → Jenkins Ave), V/C 1.06" for each over-capacity segment. */
+  /** "Lindsey St · Berry Rd → Jenkins Ave, V/C 1.06" for each over-capacity segment. */
   overCapacity: string[];
   overCapacityId?: string;
   /** Ranked segments at the watch line or higher, over capacity included. */

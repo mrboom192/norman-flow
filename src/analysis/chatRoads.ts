@@ -11,9 +11,10 @@ type Named = Pick<Segment, "id" | "road" | "index" | "from" | "to">;
 
 /** "Classen Blvd (SH-9 → 12th Ave NE/SE)", or "Classen Blvd, segment 3". */
 export function roadLabel(s: Named) {
+  // One style everywhere: "12th Ave NE/SE · Alameda St → Robinson St".
   return s.from && s.to
-    ? `${displayRoad(s.road)} (${displayRoad(s.from)} → ${displayRoad(s.to)})`
-    : `${displayRoad(s.road)}, segment ${s.index}`;
+    ? `${displayRoad(s.road)} · ${displayRoad(s.from)} → ${displayRoad(s.to)}`
+    : `${displayRoad(s.road)} · Segment ${s.index}`;
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");

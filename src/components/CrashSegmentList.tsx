@@ -87,7 +87,7 @@ export function CrashSegmentList({ results }: { results: Results | null }) {
           const road = displayRoad(s.road);
           const ends =
             s.from && s.to
-              ? ` (${displayRoad(s.from)} → ${displayRoad(s.to)})`
+              ? ` · ${displayRoad(s.from)} → ${displayRoad(s.to)}`
               : "";
           const wardNumbers = s.wards.join(", ");
           const open = expanded === s.id;

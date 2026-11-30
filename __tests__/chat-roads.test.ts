@@ -56,7 +56,7 @@ const visible = (blocks: ReturnType<typeof answerBlocks>) =>
 
 it("labels a segment by road with From → To", () => {
   const s = results.segments.find((x) => x.id === "LINDSEY ST | 03")!;
-  expect(roadLabel(s)).toBe("Lindsey St (Berry Rd → Jenkins Ave)");
+  expect(roadLabel(s)).toBe("Lindsey St · Berry Rd → Jenkins Ave");
 });
 
 it("replaces keys in any spelling, and [[key]]", () => {
@@ -65,7 +65,7 @@ it("replaces keys in any spelling, and [[key]]", () => {
     results.segments,
   );
   expect(text).not.toMatch(keyPattern);
-  expect(text.match(/Lindsey St \(Berry Rd → Jenkins Ave\)/g)).toHaveLength(3);
+  expect(text.match(/Lindsey St · Berry Rd → Jenkins Ave/g)).toHaveLength(3);
   expect(ids).toEqual(["LINDSEY ST | 03"]);
 });
 
@@ -102,7 +102,7 @@ it("names the over-capacity road (Lindsey St, V/C 1.06)", () => {
   const blocks = ask("Which road is over capacity?");
   const roads = blocks.filter((b) => b.type === "road");
   expect(roads.map((b) => (b as { label: string }).label)).toEqual([
-    "Lindsey St (Berry Rd → Jenkins Ave)",
+    "Lindsey St · Berry Rd → Jenkins Ave",
   ]);
   expect((roads[0] as { detail?: string }).detail).toContain("V/C 1.06");
   expect(rankTarget("Which road is over capacity?")).toEqual({
@@ -151,7 +151,7 @@ it("asks the AI to write keys in [[ ]] and lists one per line", () => {
     dataset: "Data in use: Current rankings.",
   });
   expect(context).toContain("[[CLASSEN BLVD | 03]]");
-  expect(context).toContain("Lindsey St (Berry Rd → Jenkins Ave)");
+  expect(context).toContain("Lindsey St · Berry Rd → Jenkins Ave");
   expect(context).toContain("Data in use: Current rankings.");
 });
 

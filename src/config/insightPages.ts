@@ -37,7 +37,7 @@ export type Recommendation = {
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const segmentName = (s: OverCapacitySegment) =>
-  `${displayRoad(s.road)}${s.from && s.to ? ` (${displayRoad(s.from)} → ${displayRoad(s.to)})` : ""}`;
+  `${displayRoad(s.road)}${s.from && s.to ? ` · ${displayRoad(s.from)} → ${displayRoad(s.to)}` : ""}`;
 function overCapacityText(list: OverCapacitySegment[]) {
   if (!list.length) return "No ranked segment is over capacity";
   if (list.length === 1)

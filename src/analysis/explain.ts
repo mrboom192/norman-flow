@@ -14,7 +14,7 @@ const vc2 = (v?: number) => (v === undefined ? "N/A" : v.toFixed(2));
 const titleCase = displayRoad;
 
 /**
- * "Lindsey St (Berry Rd → Jenkins Ave)": the road with its From → To, never
+ * "Lindsey St · Berry Rd → Jenkins Ave": the road with its From → To, never
  * the internal key. `withEnds: false` gives the short "Lindsey St, segment 3"
  * (only for pages that show the ends next to it).
  */

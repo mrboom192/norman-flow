@@ -96,6 +96,6 @@ it("exports citywide ranks to their own sheet", async () => {
   const data = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets.Citywide, {
     header: 1,
   });
-  expect(data[2].slice(0, 2)).toEqual([1, "A · 1 of 1"]);
-  expect(data[3].slice(0, 2)).toEqual([2, "B · 1 of 1"]);
+  expect(data[2].slice(0, 2)).toEqual([1, "A · Segment 1"]);
+  expect(data[3].slice(0, 2)).toEqual([2, "B · Segment 1"]);
 });

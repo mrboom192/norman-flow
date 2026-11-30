@@ -83,7 +83,7 @@ it("preserves bundled metrics and ward memberships with official ranks and expor
   );
   const exported = XLSX.read(await exportWorkbook(results), { type: "array" });
   expect(exported.SheetNames.length).toBe(11);
-  expect(exported.Sheets["Ward 6"].B3.v).toContain("12TH AVE NE/SE");
+  expect(exported.Sheets["Ward 6"].B3.v).toContain("12th Ave NE/SE");
 });
 it("rejects inconsistent snapshot keys and does not double count case uploads", async () => {
   const inputs = combine(await load());

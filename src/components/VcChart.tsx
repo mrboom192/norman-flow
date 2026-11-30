@@ -72,7 +72,7 @@ export function VcChart({
             table={{
               columns: ["Road segment", "V/C", "Rank"],
               rows: values.map((s) => [
-                `${displayRoad(s.road)}${s.from && s.to ? ` (${displayRoad(s.from)} → ${displayRoad(s.to)})` : ""}${s.vc! >= 1 ? ", over capacity" : ""}`,
+                `${displayRoad(s.road)}${s.from && s.to ? ` · ${displayRoad(s.from)} → ${displayRoad(s.to)}` : ""}${s.vc! >= 1 ? ", over capacity" : ""}`,
                 s.vc!.toFixed(2),
                 s.vcRank === undefined
                   ? "N/A"

@@ -60,7 +60,7 @@ export const glossary: GlossaryEntry[] = [
     term: "Over capacity",
     category: "Traffic & capacity",
     definition:
-      "A V/C of 1.0 or more. Only Lindsey St (Berry Rd → Jenkins Ave, 1.06) is over capacity.",
+      "A V/C of 1.0 or more. Only Lindsey St · Berry Rd → Jenkins Ave (1.06) is over capacity.",
   },
   {
     term: `Watch line (${watchLineLabel})`,

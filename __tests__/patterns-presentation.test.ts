@@ -149,10 +149,10 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "119 ranked roads, 1 over capacity and 5 on the watch list",
   );
   expect(body("V/C explained")).toContain(
-    "Lindsey St (Berry Rd → Jenkins Ave), V/C 1.06 is the only road over capacity",
+    "Lindsey St · Berry Rd → Jenkins Ave, V/C 1.06 is the only road over capacity",
   );
   expect(body("The combined score")).toContain(
-    "12th Ave NE/SE (Alameda St → Robinson St) is #1 citywide",
+    "12th Ave NE/SE · Alameda St → Robinson St is #1 citywide",
   );
   const compare = steps.find((s) => s.title === "Compare two roads")!;
   expect(compare.params?.(ctx)).toEqual({

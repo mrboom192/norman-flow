@@ -106,7 +106,7 @@ it("fills the recommendations' numbers from the data", () => {
     "The same corridors lead on congestion and crashes, and every ward has a clear #1.",
   );
   expect(based[1]).toBe(
-    "Lindsey St (Berry Rd → Jenkins Ave) is the only segment over capacity (1.06), and 242 segments have no count.",
+    "Lindsey St · Berry Rd → Jenkins Ave is the only segment over capacity (1.06), and 242 segments have no count.",
   );
   expect(based[2]).toBe("4 more segments are between 0.80 and 0.99.");
   expect(based[3]).toBe(

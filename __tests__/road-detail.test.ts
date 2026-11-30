@@ -88,7 +88,7 @@ it("filters reasons by ward (border segments in each ward), year and segment", (
   expect(crashYears(points)[0]).toBe(2016);
 });
 
-it("gives Lindsey St (Berry Rd → Jenkins Ave) the published numbers", () => {
+it("gives Lindsey St · Berry Rd → Jenkins Ave the published numbers", () => {
   const d = roadDetail(lindsey, results, inputs.crashPoints!, rankingYears)!;
   expect(d.segment.vc!.toFixed(2)).toBe("1.06");
   expect(d.segment.collisions).toBe(485);

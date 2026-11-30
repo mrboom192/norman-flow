@@ -29,6 +29,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { safeTopCss } from "../components/safeTop";
+import { roadLabel } from "../analysis/chatRoads";
 import { DesktopNav } from "../components/DesktopNav";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { getTourStep } from "../config/tours";
@@ -754,7 +755,7 @@ export default function SearchScreen() {
                 key={s.id}
                 onPress={() => state.set({ selected: s.id })}
                 accessibilityRole="button"
-                accessibilityLabel={`${displayRoad(s.road)}, segment ${s.index} of ${s.of}`}
+                accessibilityLabel={`${roadLabel(s)}, segment ${s.index} of ${s.of}`}
                 style={({ pressed }) => ({
                   minHeight: 60,
                   flexDirection: "row",
@@ -775,7 +776,7 @@ export default function SearchScreen() {
                 />
                 <View style={{ flex: 1 }}>
                   <T size={14} style={{ fontFamily: fonts.bold }}>
-                    {displayRoad(s.road)}
+                    {roadLabel(s)}
                   </T>
                   <T muted size={12}>
                     Segment {s.index} of {s.of} · {wardLabel(s)} ·{" "}

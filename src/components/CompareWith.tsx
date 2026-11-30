@@ -1,4 +1,4 @@
-// "Compare with Lindsey St (Berry Rd → Jenkins Ave)": compares the road
+// "Compare with Lindsey St · Berry Rd → Jenkins Ave": compares the road
 // segment shown with the last other road the person opened (road page, map
 // card or an expanded ranking card). With no other road yet it reads
 // "Compare…" and opens the search picker. Hidden in presenting mode.

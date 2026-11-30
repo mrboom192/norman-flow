@@ -9,6 +9,7 @@ import {
 import { segmentMidpoint } from "./crashMap";
 import { heatColor, type HeatRange } from "./heatmap";
 import { rankSegments } from "./rankings";
+import { displayRoad } from "./roads";
 import type { Coordinate, RankKind, Results, SegmentResult } from "./types";
 
 export type MapMetric = RankKind | "crashes";
@@ -117,13 +118,13 @@ export function valueRange(rows: RankedRow[]): HeatRange | undefined {
   return { min: Math.min(...values), max: Math.max(...values) };
 }
 
-/** "#1 LINDSEY ST: 24TH AVE NE/SE to 36TH AVE NE/SE (V/C 1.06, 485 crashes)" */
+/** "#1 Lindsey St · Berry Rd → Jenkins Ave (V/C 1.06, 485 crashes)" */
 export function describeRanked(row: RankedRow) {
   const where =
     row.from && row.to
-      ? `${row.from} to ${row.to}`
-      : `segment ${row.index} of ${row.of}`;
-  return `#${row.rank} ${row.road}: ${where} (V/C ${row.vc?.toFixed(2) ?? "N/A"}, ${row.collisions ?? "N/A"} crashes)`;
+      ? `${displayRoad(row.road)} · ${displayRoad(row.from)} → ${displayRoad(row.to)}`
+      : `${displayRoad(row.road)} · Segment ${row.index} of ${row.of}`;
+  return `#${row.rank} ${where} (V/C ${row.vc?.toFixed(2) ?? "N/A"}, ${row.collisions ?? "N/A"} crashes)`;
 }
 
 /** Badges for the top segments of a view, at each segment's midpoint. */

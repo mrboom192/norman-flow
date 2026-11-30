@@ -103,7 +103,7 @@ it("B: keeps the ACOG values and adds the City's 3-lane row", () => {
   const threeLane =
     officialCapacities["3-lane arterial (2 lanes + center turn lane)"];
   expect(threeLane.e).toBe(18900);
-  expect(threeLane.note).toMatch(/CLASSEN BLVD \| 04 and GRAY ST \| 01/);
+  expect(threeLane.note).toMatch(/Classen Blvd · Segment 4 and Gray St · Segment 1/);
 });
 
 it("maps every results-file facility to the official table without changing any capacity", () => {
