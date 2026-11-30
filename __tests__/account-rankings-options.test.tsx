@@ -128,9 +128,9 @@ it("saves the Room to spare choice and the summary's collapsed state", () => {
   );
 });
 
-it("Welcome has a Close button that goes Home", () => {
+it("Welcome's Close button asks first, like Skip for now", () => {
   const welcome = read("src/app/welcome.tsx");
   expect(welcome).toMatch(
-    /<IconButton icon=\{X\} label="Close" onPress=\{\(\) => finish\(\)\} \/>/,
+    /<IconButton icon=\{X\} label="Close" onPress=\{\(\) => setSheet\("skip"\)\} \/>/,
   );
 });

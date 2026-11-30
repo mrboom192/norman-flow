@@ -46,9 +46,9 @@ export default function Welcome() {
         style={{ padding: 24, paddingTop: desktop ? 48 : 32, gap: 24 }}
       >
         {/* Close (top right): for someone who opened this by accident. It
-            does what Skip for now does, without the extra question. */}
+            asks the same "Skip the tour?" question as Skip for now. */}
         <View style={{ alignItems: "flex-end", marginBottom: -12 }}>
-          <IconButton icon={X} label="Close" onPress={() => finish()} />
+          <IconButton icon={X} label="Close" onPress={() => setSheet("skip")} />
         </View>
         {/* An illustrated Norman street with the Norman Flow pegasus. */}
         {/* The pegasus flies in the sky, clear above the rooftops (they

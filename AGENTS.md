@@ -913,7 +913,7 @@ Header layout only; colors, fonts, data and rankings unchanged.
 
 No data or ranking changes.
 
-- **Welcome / Choose a tour:** an X (`IconButton`, label "Close") at the top right goes straight Home, like Skip for now but without its "Skip the tour?" question. Skip for now stays at the bottom.
+- **Welcome / Choose a tour:** an X (`IconButton`, label "Close") at the top right asks the same "Skip the tour?" question as Skip for now (Go to Home / Choose a tour). Skip for now stays at the bottom.
 - **One account page (`src/app/account.tsx`), three ways in:** the header's initials button, Menu → Account's "Signed in as …" row, and the "Signed in as … / email" row at the top of the small account sheet. Both rows are links with a chevron; the sheet closes first. The Menu panel's separate "Open account page" button is gone. The small sheet keeps Saved versions, Change password, Sign out and Delete my account. The page now also changes the **email** (`changeEmail` in `session.ts`: `auth.updateUser({ email }, { emailRedirectTo })`; Supabase sends the confirmation link and the email changes once it's opened; "Secure email change" in Supabase Auth also emails the old address).
 - **Room to spare switch (Rankings):** "Show ‘Room to spare’ labels" sits above the ranked list (tour target `ranks-room`). Off hides the green pills in `SegmentRow`; Over capacity, Watch list and No count yet always show. `showRoomToSpare` is saved on the device, default on.
 - **Collapsible summary:** "Citywide/Ward N at a glance" (`WardSummaryCard`) has a `SectionToggle` header and `Collapsible` body, key `ranks.summary` (one saved state for every ward; default expanded; the tour shows it open).

@@ -47,7 +47,7 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [x] Home greeting ("Welcome to Norman Flow" as a guest) with the small logo and name; Rankings, Chatbot and Menu keep their titles.
 - [x] Help (?) and account buttons, both 46×46, on the right of every main header (phone and desktop); presenting mode keeps only Help. axe color-contrast: 0 failures in all 11 app colors, light and dark, and presenting mode.
 
-- [x] Welcome: the X at the top right goes Home; Skip for now still asks first.
+- [x] Welcome: the X at the top right and Skip for now both ask "Skip the tour?" before going Home.
 - [x] Rankings: "Show ‘Room to spare’ labels" off hides only the green pills and is remembered after a reload; "at a glance" collapses with its arrow and stays collapsed after a reload.
 - [ ] Real iPhone (iOS 26), Safari tab and home-screen app: scroll Welcome, Menu and Rankings; the status bar is solid header color with a hard edge, no fade.
 
