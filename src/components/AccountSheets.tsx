@@ -2,9 +2,16 @@
 // one-time link), Create account, Forgot password, Change password, the
 // username prompt for older link-only accounts, the new-password screen
 // after a reset link, and the "signed in here, not in the app" message.
+//
+// Sign-in is email or username plus a password (or a one-time email link)
+// through Supabase Auth only. There is deliberately no Google, Apple or
+// other social sign-in. Passwords are never stored by the app: not in its
+// state, device storage or Supabase tables; only Supabase Auth keeps them.
 import {
   Bookmark,
   ChevronRight,
+  Copy,
+  Sparkles,
   CircleUser,
   Eye,
   EyeOff,
@@ -17,7 +24,7 @@ import {
 } from "lucide-react-native";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, Share, View } from "react-native";
 import {
   accountText,
   identifierKind,
@@ -38,6 +45,7 @@ import {
   signInWithPassword,
   signOut,
 } from "../services/cloud/session";
+import { generatePassword } from "../services/cloud/passwordGen";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { useDeleteAccountConfirm, useSignOutConfirm } from "./AccountConfirm";
@@ -54,6 +62,8 @@ export function PasswordField({
   label,
   isNew = false,
   onSubmitEditing,
+  shown: shownProp,
+  onShownChange,
 }: {
   value: string;
   onChangeText: (value: string) => void;
@@ -61,9 +71,14 @@ export function PasswordField({
   /** True for a password being created (browsers offer to generate one). */
   isNew?: boolean;
   onSubmitEditing?: () => void;
+  /** Controlled reveal (the new-password pair shares one). */
+  shown?: boolean;
+  onShownChange?: (shown: boolean) => void;
 }) {
   const c = useTheme();
-  const [shown, setShown] = useState(false);
+  const [shownOwn, setShownOwn] = useState(false);
+  const shown = shownProp ?? shownOwn;
+  const setShown = onShownChange ?? setShownOwn;
   const Icon = shown ? EyeOff : Eye;
   return (
     <Input
@@ -95,6 +110,156 @@ export function PasswordField({
         </Pressable>
       }
     />
+  );
+}
+
+/** Shown under every new-password field (sign up, change and reset). */
+export const newPasswordNote =
+  "Use a new password you don’t use for any other account.";
+
+/**
+ * A new password and its confirmation, with the reuse note, the strength
+ * hint and "Suggest a strong password" (16 random characters from the secure
+ * generator, filled into both fields and shown, with Copy). The fields keep
+ * autoComplete "new-password" / textContentType "newPassword", so the
+ * browser, iCloud Keychain, Google Password Manager or 1Password can save
+ * it. The app never stores a password: it goes only to Supabase Auth.
+ */
+export function NewPasswordFields({
+  password,
+  confirm,
+  onPassword,
+  onConfirm,
+  onSubmit,
+  label = "Password",
+  confirmLabel = "Confirm password",
+}: {
+  password: string;
+  confirm: string;
+  onPassword: (value: string) => void;
+  onConfirm: (value: string) => void;
+  onSubmit?: () => void;
+  label?: string;
+  confirmLabel?: string;
+}) {
+  const c = useTheme();
+  const [shown, setShown] = useState(false);
+  const [suggested, setSuggested] = useState(false);
+  const [copyNote, setCopyNote] = useState("");
+  const suggest = () => {
+    try {
+      const next = generatePassword();
+      onPassword(next);
+      onConfirm(next);
+      setShown(true);
+      setSuggested(true);
+      setCopyNote("");
+    } catch (e) {
+      setCopyNote(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const copy = async () => {
+    try {
+      if (Platform.OS === "web" && navigator.clipboard) {
+        await navigator.clipboard.writeText(password);
+        setCopyNote("Copied.");
+      } else {
+        await Share.share({ message: password });
+      }
+    } catch {
+      setCopyNote("Couldn’t copy. Show the password and copy it by hand.");
+    }
+  };
+  return (
+    <>
+      <PasswordField
+        label={label}
+        isNew
+        value={password}
+        onChangeText={(value) => {
+          onPassword(value);
+          setSuggested(false);
+        }}
+        shown={shown}
+        onShownChange={setShown}
+      />
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: 8,
+          marginTop: -4,
+        }}
+      >
+        <SmallButton
+          icon={Sparkles}
+          label="Suggest a strong password"
+          onPress={suggest}
+        />
+        {suggested && <SmallButton icon={Copy} label="Copy" onPress={copy} />}
+      </View>
+      <T muted size={12}>
+        {newPasswordNote}
+      </T>
+      {(suggested || !!copyNote) && (
+        <T size={12} accessibilityLiveRegion="polite" style={{ color: c.ink }}>
+          {suggested
+            ? "A strong password is filled in both fields. Your browser or password manager can save it when you continue."
+            : ""}
+          {copyNote ? `${suggested ? " " : ""}${copyNote}` : ""}
+        </T>
+      )}
+      <StrengthHint password={password} />
+      <PasswordField
+        label={confirmLabel}
+        isNew
+        value={confirm}
+        onChangeText={onConfirm}
+        onSubmitEditing={onSubmit}
+        shown={shown}
+        onShownChange={setShown}
+      />
+      {!!confirm && confirm !== password && (
+        <T size={12} style={{ color: c.dangerText, marginTop: -4 }}>
+          The passwords don’t match.
+        </T>
+      )}
+    </>
+  );
+}
+
+function SmallButton({
+  icon: Icon,
+  label,
+  onPress,
+}: {
+  icon: typeof Copy;
+  label: string;
+  onPress: () => void;
+}) {
+  const c = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 14,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: c.inputBorder,
+        backgroundColor: c.surface,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Icon size={16} color={c.ink} />
+      <T size={13} style={{ fontFamily: fonts.bold }}>
+        {label}
+      </T>
+    </Pressable>
   );
 }
 
@@ -229,7 +394,6 @@ export function AccountSheet({
   /** Called with a message after signing in or creating an account. */
   onDone: (message: string) => void;
 }) {
-  const c = useTheme();
   const [mode, setMode] = useState<Mode>("signin");
   const [identifier, setIdentifier] = useState("");
   const [password, setPasswordValue] = useState("");
@@ -381,7 +545,7 @@ export function AccountSheet({
             onChangeText={setUsername}
             autoCapitalize="none"
             autoCorrect={false}
-            autoComplete="username-new"
+            autoComplete="username"
             textContentType="username"
             maxLength={20}
           />
@@ -405,25 +569,13 @@ export function AccountSheet({
             autoComplete="email"
             textContentType="emailAddress"
           />
-          <PasswordField
-            label="Password"
-            isNew
-            value={password}
-            onChangeText={setPasswordValue}
+          <NewPasswordFields
+            password={password}
+            confirm={confirm}
+            onPassword={setPasswordValue}
+            onConfirm={setConfirm}
+            onSubmit={create}
           />
-          <StrengthHint password={password} />
-          <PasswordField
-            label="Confirm password"
-            isNew
-            value={confirm}
-            onChangeText={setConfirm}
-            onSubmitEditing={create}
-          />
-          {!!confirm && confirm !== password && (
-            <T size={12} style={{ color: c.dangerText, marginTop: -4 }}>
-              The passwords don’t match.
-            </T>
-          )}
           <Button
             label={busy === "create" ? "Creating…" : "Create account"}
             disabled={!!busy || createProblem !== null}
@@ -470,6 +622,35 @@ export function AccountSheet({
   );
 }
 
+/** The signed-in username (or email), for password managers only. */
+function HiddenUsername() {
+  const user = useFlow((s) => s.cloudUser);
+  const value = user?.username ?? user?.email ?? "";
+  if (!value) return null;
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        position: "absolute",
+        width: 1,
+        height: 1,
+        overflow: "hidden",
+        opacity: 0,
+      }}
+    >
+      <Input
+        value={value}
+        editable={false}
+        autoComplete="username"
+        textContentType="username"
+        accessibilityLabel="Username"
+        {...({ tabIndex: -1, "aria-hidden": true } as object)}
+      />
+    </View>
+  );
+}
+
 /** New password + confirm; used for Change password and after a reset link. */
 function NewPasswordForm({
   intro,
@@ -483,7 +664,6 @@ function NewPasswordForm({
   /** Also pick a username (accounts that don't have one yet), in this same form. */
   withUsername?: boolean;
 }) {
-  const c = useTheme();
   const [password, setPasswordValue] = useState("");
   const [confirm, setConfirm] = useState("");
   const [username, setUsername] = useState("");
@@ -523,6 +703,8 @@ function NewPasswordForm({
             onChangeText={setUsername}
             autoCapitalize="none"
             autoCorrect={false}
+            autoComplete="username"
+            textContentType="username"
             maxLength={20}
           />
           <T
@@ -536,25 +718,19 @@ function NewPasswordForm({
           </T>
         </>
       )}
-      <PasswordField
+      {/* Password managers save a new password with the account's username;
+          this form has no visible username field, so a hidden, read-only one
+          carries it. */}
+      {!withUsername && <HiddenUsername />}
+      <NewPasswordFields
         label="New password"
-        isNew
-        value={password}
-        onChangeText={setPasswordValue}
+        confirmLabel="Confirm new password"
+        password={password}
+        confirm={confirm}
+        onPassword={setPasswordValue}
+        onConfirm={setConfirm}
+        onSubmit={save}
       />
-      <StrengthHint password={password} />
-      <PasswordField
-        label="Confirm new password"
-        isNew
-        value={confirm}
-        onChangeText={setConfirm}
-        onSubmitEditing={save}
-      />
-      {!!confirm && confirm !== password && (
-        <T size={12} style={{ color: c.dangerText, marginTop: -4 }}>
-          The passwords don’t match.
-        </T>
-      )}
       <Button
         label={busy ? "Saving…" : buttonLabel}
         disabled={
@@ -703,6 +879,8 @@ function UsernamePrompt({ visible }: { visible: boolean }) {
         onChangeText={setUsername}
         autoCapitalize="none"
         autoCorrect={false}
+        autoComplete="username"
+        textContentType="username"
         maxLength={20}
       />
       <T
@@ -714,25 +892,13 @@ function UsernamePrompt({ visible }: { visible: boolean }) {
         {status.text ||
           "3–20 letters, numbers or underscores. Not case-sensitive."}
       </T>
-      <PasswordField
-        label="Password"
-        isNew
-        value={password}
-        onChangeText={setPasswordValue}
+      <NewPasswordFields
+        password={password}
+        confirm={confirm}
+        onPassword={setPasswordValue}
+        onConfirm={setConfirm}
+        onSubmit={save}
       />
-      <StrengthHint password={password} />
-      <PasswordField
-        label="Confirm password"
-        isNew
-        value={confirm}
-        onChangeText={setConfirm}
-        onSubmitEditing={save}
-      />
-      {!!confirm && confirm !== password && (
-        <T size={12} style={{ color: c.dangerText, marginTop: -4 }}>
-          The passwords don’t match.
-        </T>
-      )}
       <Button
         label={busy ? "Saving…" : "Save username and password"}
         disabled={

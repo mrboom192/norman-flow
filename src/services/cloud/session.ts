@@ -1,3 +1,7 @@
+// Sign-in is email or username with a password (or a one-time email link),
+// through Supabase Auth only: there is deliberately no Google, Apple or other
+// social sign-in. Passwords pass straight to Supabase Auth and are never
+// stored by the app (state, device storage or Supabase tables).
 import * as Linking from "expo-linking";
 import { Platform } from "react-native";
 import { useFlow } from "../../store/useFlow";
@@ -192,7 +196,8 @@ export async function saveProfileNames(firstName: string, lastName: string) {
   const client = requireSupabase();
   const user = useFlow.getState().cloudUser;
   if (!user) throw new Error("Sign in first.");
-  const clean = (s: string) => s.trim().replace(/\s+/g, " ").slice(0, 40) || null;
+  const clean = (s: string) =>
+    s.trim().replace(/\s+/g, " ").slice(0, 40) || null;
   const first_name = clean(firstName),
     last_name = clean(lastName);
   const { error } = await client

@@ -54,11 +54,13 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [x] Settings: Appearance first (App color, Font, Text size dropdowns), Presenting mode last; Easy-read shows Atkinson Hyperlegible; 11 colors in the new order.
 - [x] Home map card: rounded, inside the margins, legend inside; a scroll over the map scrolls the page (browser).
 - [ ] Real iPhone: one finger over the Home map scrolls the page; a tap opens the full map.
+- [ ] Real iPhone (with and without the Dynamic Island): the full map's top controls and side column sit 12–16px below the status strip.
 - [ ] Real iPhone (iOS 26), Safari tab and home-screen app: scroll Welcome, Menu and Rankings; the status bar is solid header color with a hard edge, no fade.
 
 ## Accounts (by hand, needs real email)
 - [x] One popup at a time (automated: `account-prompts.test.tsx`): reset link → only "Set a new password" (+ username when missing); no username → only "Pick a username" with a required password.
 - [ ] Sign up with a username and password; confirm the email.
+- [ ] Suggest a strong password on sign up, change password and reset: both fields fill, Copy works, and iCloud Keychain / Google Password Manager / 1Password offer to save it with the username.
 - [ ] Sign in with the username, then with the email; wrong password shows one plain message.
 - [ ] Forgot password: the reset email arrives and Set a new password works.
 - [ ] Run the November 30 name SQL (end of `supabase/schema.sql`), then on the account page save a first and last name: Home says "Hi, <first name>" and the header shows the initials.
