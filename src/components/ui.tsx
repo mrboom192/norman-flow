@@ -126,7 +126,9 @@ export function T({
  */
 export function HeaderBand({
   children,
-  bleed = 20,
+  // Matches the screen's side and top padding (16), so the band reaches the
+  // edges and the top without being pulled past them (and clipped).
+  bleed = 16,
   top = bleed,
   style,
 }: {

@@ -54,22 +54,22 @@ export function InfoPage({
       >
         <Screen style={{ gap: 24 }} scrollRef={scroll} onScroll={onScroll}>
           <HeaderBand>
-            <Row style={{ alignItems: "flex-start", gap: 12 }}>
+            {/* Back or Close and the title share one row, centered on the
+                button; the intro runs below at full width. */}
+            <Row style={{ alignItems: "center", gap: 12 }}>
               {back && (
                 <IconButton icon={ArrowLeft} label="Back" onPress={close} />
               )}
-              <View style={{ flex: 1, gap: 6 }}>
-                <T heading size={27}>
-                  {title}
-                </T>
-                {intro && (
-                  <T muted size={14} style={{ lineHeight: 21 }}>
-                    {intro}
-                  </T>
-                )}
-              </View>
+              <T heading size={27} style={{ flex: 1 }}>
+                {title}
+              </T>
               {!back && <IconButton icon={X} label="Close" onPress={close} />}
             </Row>
+            {intro && (
+              <T muted size={14} style={{ lineHeight: 21, marginTop: 8 }}>
+                {intro}
+              </T>
+            )}
             {headerExtra}
           </HeaderBand>
           <FocusFade style={{ gap: 24 }}>{children}</FocusFade>

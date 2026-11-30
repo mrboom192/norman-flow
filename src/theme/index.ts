@@ -153,6 +153,8 @@ export const colors = {
   inputBorderFocused: "#8288CF",
   /** Lines between Menu sections: stronger than `divider` (between items). */
   sectionDivider: "#B4B9DE",
+  /** The empty part of a slider track (the filled part is the accent). */
+  sliderTrack: "#D6D8DE",
   // Lift for controls floating over the map.
   floatShadow: "0px 6px 20px rgba(23, 23, 23, 0.14)",
 };
@@ -343,6 +345,7 @@ export function buildTheme(
           inputBorder: d.border,
           inputBorderFocused: f.borderFocused,
           sectionDivider: d.sectionDivider,
+          sliderTrack: d.border,
           // The light-mode red is too dark on dark surfaces.
           dangerText: "#FF8A80",
           noticeFill: "#3A3000",

@@ -17,6 +17,7 @@ import {
   defaultLayerStyle,
   type MapLayer,
   wardLabelScale as wardLabelZoomScale,
+  wardStyle,
 } from "../analysis/mapLayers";
 import type { RankKind } from "../analysis/types";
 import { fromMercator, mercator } from "../analysis/mapProjection";
@@ -428,6 +429,7 @@ export function RoadMap({
       mapReset: s.mapReset,
       mapLayerStyles: s.mapLayerStyles,
       mapWardFills: s.mapWardFills,
+      wardOverrides: s.wardOverrides,
       presenting: s.presenting,
       selected: s.selected,
       set: s.set,
@@ -634,6 +636,16 @@ export function RoadMap({
     const style = preview ? defaultLayerStyle : state.mapLayerStyles[layer];
     return state.presenting ? { ...style, width: style.width * 1.5 } : style;
   };
+  // Ward look: the all-wards setting with any per-ward overrides (the Home
+  // preview uses them too). Presenting mode thickens the borders.
+  const wardLook = (ward: number) => {
+    const look = wardStyle(
+      state.mapLayerStyles.wards,
+      state.wardOverrides,
+      ward,
+    );
+    return state.presenting ? { ...look, width: look.width * 1.5 } : look;
+  };
   const rankLayer = (kind: RankKind) => (
     <RankLayer
       kind={kind}
@@ -658,19 +670,22 @@ export function RoadMap({
               // In a ward view, the other wards fade so the focus ward stands out.
               // Ward colors off: no shading; the boundary lines stay (the
               // Home preview always uses the default look).
+              // Each ward's own opacity and border (or the all-wards
+              // setting); ward focus fading applies on top.
               fillOpacity={
                 !preview && !state.mapWardFills
                   ? 0
-                  : wardScope && w.id !== wardScope
-                    ? c.wardFillOpacity * 0.3
-                    : c.wardFillOpacity
+                  : wardLook(w.id).opacity *
+                    (wardScope && w.id !== wardScope
+                      ? c.wardFillOpacity * 0.3
+                      : c.wardFillOpacity)
               }
               stroke={
                 wardScope && w.id !== wardScope
                   ? c.divider
                   : c.wardStrokes[(w.id - 1) % c.wardStrokes.length]
               }
-              strokeWidth={c.wardStrokeWidth * layerStyle("wards").width}
+              strokeWidth={c.wardStrokeWidth * wardLook(w.id).width}
             />
           )),
         )}
@@ -763,7 +778,8 @@ export function RoadMap({
         onZoomTo={onZoomTo}
       >
         {[...shown].reverse().map((layer) => (
-          <G key={layer} opacity={layerStyle(layer).opacity}>
+          // Wards apply their opacity to the fills only (boundaries stay).
+          <G key={layer} opacity={layer === "wards" ? 1 : layerStyle(layer).opacity}>
             {layers[layer]}
           </G>
         ))}
@@ -798,7 +814,7 @@ export function RoadMap({
             <G
               key={`ward-label-${w.id}`}
               pointerEvents="none"
-              opacity={layerStyle("wards").opacity * (faded ? 0.5 : 1)}
+              opacity={faded ? 0.5 : 1}
             >
               {[true, false].map((halo) => (
                 <SvgText

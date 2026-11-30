@@ -167,6 +167,11 @@ body {
    least 12px: Safari then paints the status bar solid header color with a
    hard edge. */
 @supports (-webkit-touch-callout: none) {
+  /* Headers pad by the same amount (safeTop reads --nf-safe-top), so the
+     strip never covers a page's first buttons or title. */
+  :root {
+    --nf-safe-top: max(env(safe-area-inset-top, 0px), 12px);
+  }
   #nf-status {
     height: max(var(--nf-safe-top, env(safe-area-inset-top, 0px)), 12px);
   }

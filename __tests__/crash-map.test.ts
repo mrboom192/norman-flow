@@ -23,6 +23,7 @@ import {
   moveMapLayer,
   normalizeLayerOrder,
   normalizeLayersVisible,
+  setLayerVisible,
   visibleLayers,
 } from "../src/analysis/mapLayers";
 import { runPipeline } from "../src/analysis/pipeline";
@@ -69,8 +70,9 @@ it("defaults to hotspots and rankings above the roads and can move a layer anywh
     "segments",
     "wards",
   ]);
+  // Default map: Combined ranking and Ward boundaries.
   expect(visibleLayers(order, defaultMapLayersVisible)).toEqual([
-    "segments",
+    "combined",
     "wards",
   ]);
   expect(moveMapLayer(order, 0, 6)).toEqual([
@@ -111,9 +113,28 @@ it("upgrades a saved three-layer order and drops unknown layers", () => {
     normalizeLayersVisible({ vc: true, wards: false, bogus: true }),
   ).toEqual({
     ...defaultMapLayersVisible,
+    combined: false,
     vc: true,
     wards: false,
   });
+  // Several ranking layers saved on: only the first stays on.
+  const both = normalizeLayersVisible({ vc: true, collisions: true });
+  expect([both.combined, both.vc, both.collisions]).toEqual([
+    false,
+    true,
+    false,
+  ]);
+});
+
+it("keeps the ranking layers pick-one", () => {
+  const on = setLayerVisible(defaultMapLayersVisible, "collisions", true);
+  expect([on.combined, on.vc, on.collisions]).toEqual([false, false, true]);
+  // Other layers aren't affected, and turning a ranking layer off is allowed.
+  expect(setLayerVisible(on, "hotspots", true)).toMatchObject({
+    hotspots: true,
+    collisions: true,
+  });
+  expect(setLayerVisible(on, "collisions", false).collisions).toBe(false);
 });
 
 it("loads all 21,153 unique observed points in lat/lon order, including off-study crashes", () => {

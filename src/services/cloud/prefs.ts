@@ -1,7 +1,14 @@
 // Preferences that follow a signed-in user across devices: the ward names and
-// ward colors switches, and the ward and ranking list last viewed. Kept in the
+// ward colors switches, ward opacity and borders (all wards and per ward),
+// and the ward and ranking list last viewed. Kept in the
 // account's auth user metadata (`prefs`), so no database table is needed.
 // Signed out, they're saved on the device only (with the app's settings).
+import {
+  type LayerStyle,
+  normalizeLayerStyles,
+  normalizeWardOverrides,
+  type WardOverrides,
+} from "../../analysis/mapLayers";
 import type { RankKind } from "../../analysis/types";
 import { useFlow } from "../../store/useFlow";
 import { getSupabase } from "./client";
@@ -12,8 +19,12 @@ export const accountPrefKeys = [
   "ward",
   "rankKind",
   "rankCitywide",
+  "wardOverrides",
 ] as const;
 export type AccountPrefs = {
+  /** Ward opacity and border for all wards, and per-ward overrides. */
+  wardAll?: LayerStyle;
+  wardOverrides?: WardOverrides;
   mapWardNames?: boolean;
   mapWardFills?: boolean;
   ward?: number;
@@ -41,25 +52,42 @@ export function readAccountPrefs(metadata: unknown): AccountPrefs {
     out.ward = p.ward;
   if (p.rankKind === "collisions" || p.rankKind === "vc" || p.rankKind === "combined")
     out.rankKind = p.rankKind;
+  if (p.wardAll && typeof p.wardAll === "object")
+    out.wardAll = normalizeLayerStyles({ wards: p.wardAll }).wards;
+  if (p.wardOverrides && typeof p.wardOverrides === "object")
+    out.wardOverrides = normalizeWardOverrides(p.wardOverrides);
   return out;
 }
 
 /** On sign-in: use the account's choices on this device. */
 export function applyAccountPrefs(metadata: unknown) {
   const prefs = readAccountPrefs(metadata);
-  if (Object.keys(prefs).length) useFlow.setState(prefs);
+  if (Object.keys(prefs).length) useFlow.setState(toState(prefs));
+}
+
+/** Account preferences as store fields (wardAll is the wards layer style). */
+function toState({ wardAll, ...rest }: AccountPrefs) {
+  return wardAll
+    ? {
+        ...rest,
+        mapLayerStyles: { ...useFlow.getState().mapLayerStyles, wards: wardAll },
+      }
+    : rest;
 }
 
 /** Sets preferences on the device and, when signed in, in the account. */
 export async function setAccountPrefs(prefs: AccountPrefs) {
-  useFlow.setState(prefs);
+  useFlow.setState(toState(prefs));
   const client = getSupabase();
   if (!client || !useFlow.getState().cloudUser) return;
   const state = useFlow.getState();
   await client.auth
     .updateUser({
       data: {
-        prefs: Object.fromEntries(accountPrefKeys.map((k) => [k, state[k]])),
+        prefs: {
+          ...Object.fromEntries(accountPrefKeys.map((k) => [k, state[k]])),
+          wardAll: state.mapLayerStyles.wards,
+        },
       },
     })
     .catch(() => {});

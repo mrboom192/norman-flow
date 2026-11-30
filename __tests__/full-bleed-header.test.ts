@@ -39,7 +39,7 @@ it("keeps the status bar area the solid header color", () => {
   expect(strip).toMatch(/background-color:\s*var\(--nf-top/);
   // iPhone Safari: at least 12px, so Safari paints a solid status bar.
   expect(css).toMatch(
-    /@supports \(-webkit-touch-callout: none\)\s*\{\s*#nf-status\s*\{\s*height:\s*max\(var\(--nf-safe-top, env\(safe-area-inset-top, 0px\)\), 12px\)/,
+    /@supports \(-webkit-touch-callout: none\)\s*\{[\s\S]*?--nf-safe-top: max\(env\(safe-area-inset-top, 0px\), 12px\);[\s\S]*?#nf-status\s*\{\s*height:\s*max\(var\(--nf-safe-top, env\(safe-area-inset-top, 0px\)\), 12px\)/,
   );
   const chrome = read("src/services/webApp.web.ts");
   expect(chrome).toMatch(/meta\.content = headerColor/);

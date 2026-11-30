@@ -5,6 +5,7 @@ import {
   defaultLayerStyle,
   type MapLayer,
   wardLabelScale as wardLabelZoomScale,
+  wardStyle,
 } from "../analysis/mapLayers";
 import { withAlpha } from "../theme/palette";
 import type { RankKind } from "../analysis/types";
@@ -49,6 +50,7 @@ export function RoadMap({
         mapReset: s.mapReset,
         mapLayerStyles: s.mapLayerStyles,
         mapWardFills: s.mapWardFills,
+        wardOverrides: s.wardOverrides,
         presenting: s.presenting,
         selected: s.selected,
         set: s.set,
@@ -260,15 +262,19 @@ export function RoadMap({
               // Ward colors off: no shading; the boundary lines stay.
               (!preview && !state.mapWardFills ? 0 : c.wardFillOpacity) *
                 (wardScope && w.id !== wardScope ? 0.3 : 1) *
-                layerStyle("wards").opacity,
+                wardStyle(state.mapLayerStyles.wards, state.wardOverrides, w.id)
+                  .opacity,
             )}
-            strokeColor={withAlpha(
+            strokeColor={
               wardScope && w.id !== wardScope
                 ? c.divider
-                : c.wardStrokes[(w.id - 1) % c.wardStrokes.length],
-              layerStyle("wards").opacity,
-            )}
-            strokeWidth={c.wardStrokeWidth * layerStyle("wards").width}
+                : c.wardStrokes[(w.id - 1) % c.wardStrokes.length]
+            }
+            strokeWidth={
+              c.wardStrokeWidth *
+              wardStyle(state.mapLayerStyles.wards, state.wardOverrides, w.id)
+                .width
+            }
             zIndex={layerZ("wards")}
             tappable={!preview && Boolean(onSelectWard)}
             onPress={() => onSelectWard?.(w.id)}

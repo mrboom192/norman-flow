@@ -1,3 +1,5 @@
+import { wardStyle } from "../analysis/mapLayers";
+import { withAlpha } from "../theme/palette";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { type MapLayer, mapLayerInfo } from "../analysis/mapLayers";
@@ -220,11 +222,15 @@ function WardSwatches({ focus }: { focus?: number }) {
   const c = useTheme();
   const names = useFlow((s) => s.mapWardNames);
   const fills = useFlow((s) => s.mapWardFills);
+  const all = useFlow((s) => s.mapLayerStyles.wards);
+  const overrides = useFlow((s) => s.wardOverrides);
   return (
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
         {c.wardFills.map((fill, index) => {
           const faded = focus !== undefined && focus !== index + 1;
+          // Each ward's own opacity and border, like the map.
+          const look = wardStyle(all, overrides, index + 1);
           return (
             <View
               key={index}
@@ -242,10 +248,12 @@ function WardSwatches({ focus }: { focus?: number }) {
                   width: 10,
                   height: 10,
                   borderRadius: 2,
-                  borderWidth: 1.5,
+                  borderWidth: Math.min(3, 1.5 * look.width),
                   borderColor: c.wardStrokes[index],
-                  // Ward colors off: outline only, like the map.
-                  backgroundColor: fills ? fill : "transparent",
+                  // Ward colors off (or 0%): outline only, like the map.
+                  backgroundColor: fills
+                    ? withAlpha(fill, look.opacity)
+                    : "transparent",
                 }}
               />
               <T muted size={11}>

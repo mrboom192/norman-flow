@@ -1,8 +1,8 @@
 import { displayRoad } from "../analysis/roads";
-import { Slider, Host } from "@expo/ui";
 import {
   ArrowDownUp,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   GripVertical,
   MapPin,
@@ -13,10 +13,10 @@ import {
   PanResponder,
   Platform,
   Pressable,
-  ScrollView,
   View,
   type ViewStyle,
 } from "react-native";
+import { RangeSlider } from "./RangeSlider";
 import { topSegmentMarkers, visibleCrashPoints } from "../analysis/crashMap";
 import {
   isRankLayer,
@@ -25,14 +25,22 @@ import {
   type MapLayer,
   mapLayerInfo,
   moveMapLayer,
+  setLayerVisible,
+  defaultLayerStyle,
+  hasWardOverride,
+  wardIds,
+  wardStyle,
+  wardStyleRange,
+  type WardStyle,
 } from "../analysis/mapLayers";
-import { describeRanked, rankedRows } from "../analysis/mapViews";
+import { rankedRows } from "../analysis/mapViews";
 import type { SegmentResult } from "../analysis/types";
 import { fileDisplayName } from "../services/displayNames";
 import { setAccountPrefs } from "../services/cloud/prefs";
 import { useFlow, visibleGeometry } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
 import { LayerThumb } from "./MapThumbs";
+import { openRoad } from "../services/roadLinks";
 import { FileBadge, Row, T, Toggle } from "./ui";
 
 const reorderRow = 60;
@@ -202,7 +210,9 @@ export function DataLayers({
                     accessibilityLabel={`Show ${info.label}`}
                     value={on}
                     onValueChange={(next) =>
-                      set({ mapLayersVisible: { ...visible, [layer]: next } })
+                      set({
+                        mapLayersVisible: setLayerVisible(visible, layer, next),
+                      })
                     }
                   />
                 </View>
@@ -215,7 +225,11 @@ export function DataLayers({
                         on the map.
                       </T>
                     )}
-                    <StyleSliders layer={layer} />
+                    {layer === "wards" ? (
+                      <WardStyleControls />
+                    ) : (
+                      <StyleSliders layer={layer} />
+                    )}
                     {layer === "wards" && (
                       <WardFocus
                         segments={roads}
@@ -235,7 +249,7 @@ export function DataLayers({
       )}
       <T muted size={12}>
         {shownCount
-          ? `${shownCount} of ${order.length} layers shown`
+          ? `${shownCount} of ${order.length} layers shown · one ranking layer at a time`
           : "No layers shown. Turn one on to see it on the map."}
       </T>
       {!reordering && <SourceFiles onAddFiles={onAddFiles} />}
@@ -403,7 +417,171 @@ function ReorderList({
   );
 }
 
-/** Opacity and (for line layers) thickness, from @expo/ui sliders. */
+/**
+ * Ward colors: opacity (0% turns the color off; the boundary stays) and
+ * border thickness for all wards, or for one ward, which then overrides the
+ * all-wards setting ("Custom"). Saved on the device and in the account.
+ */
+function WardStyleControls() {
+  const c = useTheme();
+  const all = useFlow((s) => s.mapLayerStyles.wards);
+  const overrides = useFlow((s) => s.wardOverrides);
+  const [target, setTarget] = useState<number | "all">("all");
+  const look = target === "all" ? all : wardStyle(all, overrides, target);
+  const custom = target !== "all" && hasWardOverride(overrides, target);
+  const anyCustom = wardIds.some((w) => hasWardOverride(overrides, w));
+  const save = (patch: Partial<WardStyle>) =>
+    void (target === "all"
+      ? setAccountPrefs({ wardAll: { ...all, ...patch } })
+      : setAccountPrefs({
+          wardOverrides: {
+            ...overrides,
+            [target]: { ...overrides[target], ...patch },
+          },
+        }));
+  const resetWard = () => {
+    if (target === "all") return;
+    const next = { ...overrides };
+    delete next[target];
+    void setAccountPrefs({ wardOverrides: next });
+  };
+  const resetAll = () =>
+    void setAccountPrefs({ wardAll: defaultLayerStyle, wardOverrides: {} });
+  const isDefault =
+    !anyCustom &&
+    all.opacity === defaultLayerStyle.opacity &&
+    all.width === defaultLayerStyle.width;
+  return (
+    <>
+      <View style={{ gap: 8 }}>
+        <T size={13} style={{ fontFamily: fonts.bold }}>
+          Apply to
+        </T>
+        <Pills
+          label="Apply ward settings to"
+          options={[
+            { label: "All wards", value: "all" as number | "all" },
+            ...wardIds.map((w) => ({
+              label: `Ward ${w}`,
+              value: w as number | "all",
+              tag: hasWardOverride(overrides, w) ? "Custom" : undefined,
+            })),
+          ]}
+          value={target}
+          onChange={setTarget}
+        />
+        <T muted size={11}>
+          {target === "all"
+            ? "Every ward without its own settings."
+            : `Only Ward ${target}. Its settings override All wards.`}
+        </T>
+      </View>
+      <LabeledSlider
+        label="Opacity"
+        value={look.opacity}
+        display={
+          look.opacity === 0
+            ? "0% (color off)"
+            : `${Math.round(look.opacity * 100)}%`
+        }
+        {...wardStyleRange.opacity}
+        onChange={(opacity) => save({ opacity })}
+      />
+      <LabeledSlider
+        label="Border thickness"
+        value={look.width}
+        display={`${look.width.toFixed(2).replace(/\.?0+$/, "")}×`}
+        {...wardStyleRange.width}
+        onChange={(width) => save({ width })}
+      />
+      <Row style={{ justifyContent: "flex-start", gap: 16 }}>
+        {custom && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={resetWard}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <T
+              size={13}
+              style={{ fontFamily: fonts.bold, color: c.primaryText }}
+            >
+              Reset this ward
+            </T>
+          </Pressable>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          disabled={isDefault}
+          onPress={resetAll}
+          style={({ pressed }) => ({
+            minHeight: 44,
+            paddingHorizontal: 16,
+            borderRadius: 999,
+            justifyContent: "center",
+            borderWidth: 1,
+            borderColor: c.border,
+            backgroundColor: c.surface,
+            opacity: isDefault ? 0.5 : pressed ? 0.7 : 1,
+          })}
+        >
+          <T size={13} style={{ fontFamily: fonts.bold }}>
+            Reset all
+          </T>
+        </Pressable>
+      </Row>
+    </>
+  );
+}
+
+/** A ranked road in a ward's top 5: name and ends, then V/C and crashes. */
+function TopRoad({
+  row,
+  onPress,
+}: {
+  row: SegmentResult & { rank: number };
+  onPress: () => void;
+}) {
+  const c = useTheme();
+  const ends =
+    row.from && row.to
+      ? `${displayRoad(row.from)} → ${displayRoad(row.to)}`
+      : `Segment ${row.index} of ${row.of}`;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 48,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        paddingVertical: 6,
+        borderTopWidth: 1,
+        borderColor: c.divider,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <T size={12} style={{ fontFamily: fonts.bold, width: 24 }}>
+        #{row.rank}
+      </T>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T size={13} style={{ fontFamily: fonts.bold }}>
+          {displayRoad(row.road)} · {ends}
+        </T>
+        <T muted size={12}>
+          V/C {row.vc?.toFixed(2) ?? "N/A"} ·{" "}
+          {row.collisions == null
+            ? "N/A"
+            : row.collisions.toLocaleString("en-US")}{" "}
+          crashes
+        </T>
+      </View>
+      <ChevronRight size={16} color={c.muted} />
+    </Pressable>
+  );
+}
+
+/** Opacity and (for line layers) thickness. */
 function StyleSliders({ layer }: { layer: MapLayer }) {
   const styles = useFlow((s) => s.mapLayerStyles);
   const set = useFlow((s) => s.set);
@@ -449,9 +627,8 @@ export function LabeledSlider({
   step: number;
   onChange: (value: number) => void;
 }) {
-  const c = useTheme();
   return (
-    <View style={{ gap: 2 }}>
+    <View>
       <Row>
         <T size={13} style={{ fontFamily: fonts.bold }}>
           {label}
@@ -460,19 +637,15 @@ export function LabeledSlider({
           {display}
         </T>
       </Row>
-      <Host
-        matchContents={{ vertical: true }}
-        seedColor={c.primary}
-        style={{ width: "100%", minHeight: 36, justifyContent: "center" }}
-      >
-        <Slider
-          value={value}
-          min={min}
-          max={max}
-          step={step}
-          onValueChange={(next) => onChange(Math.round(next / step) * step)}
-        />
-      </Host>
+      <RangeSlider
+        label={label}
+        value={value}
+        valueText={display}
+        min={min}
+        max={max}
+        step={step}
+        onChange={onChange}
+      />
     </View>
   );
 }
@@ -482,10 +655,10 @@ function LayerSettings({ children }: { children: React.ReactNode }) {
   return (
     <View
       style={{
-        gap: 10,
+        gap: 16,
         marginHorizontal: 12,
         marginBottom: 12,
-        padding: 12,
+        padding: 16,
         borderRadius: 14,
         backgroundColor: c.dataSurface,
       }}
@@ -603,11 +776,7 @@ function WardFocus({
           </T>
           {rows.length ? (
             rows.map((r) => (
-              <ListLine
-                key={r.id}
-                onPress={() => onSelect(r.id)}
-                text={describeRanked(r)}
-              />
+              <TopRoad key={r.id} row={r} onPress={() => openRoad(r.id)} />
             ))
           ) : (
             <T muted size={11}>
@@ -803,17 +972,16 @@ export function Pills<V>({
   onChange,
 }: {
   label: string;
-  options: { label: string; value: V }[];
+  options: { label: string; value: V; tag?: string }[];
   value: V;
   onChange: (value: V) => void;
 }) {
   const c = useTheme();
+  // Wraps onto as many rows as it needs (no sideways scrolling).
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
+    <View
       accessibilityLabel={label}
-      contentContainerStyle={{ gap: 6 }}
+      style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
     >
       {options.map((o) => {
         const active = o.value === value;
@@ -822,6 +990,7 @@ export function Pills<V>({
             key={o.label}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
+            aria-pressed={active}
             onPress={() => onChange(o.value)}
             style={{
               minHeight: 44,
@@ -841,11 +1010,12 @@ export function Pills<V>({
               }}
             >
               {o.label}
+              {o.tag ? ` · ${o.tag}` : ""}
             </T>
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 

@@ -2,7 +2,9 @@ import { router } from "expo-router";
 import { Layers, Maximize } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { wardStyle } from "../analysis/mapLayers";
 import { useFlow } from "../store/useFlow";
+import { withAlpha } from "../theme/palette";
 import { useTheme } from "../theme";
 import { RoadMap } from "./RoadMap";
 import type { BasemapStatus } from "./GoogleBasemap";
@@ -28,6 +30,8 @@ export function MapPreviewCard() {
     ),
   );
   const openMap = () => router.push("/search");
+  const wardAll = useFlow((s) => s.mapLayerStyles.wards);
+  const wardOverrides = useFlow((s) => s.wardOverrides);
 
   return (
     <View
@@ -100,7 +104,11 @@ export function MapPreviewCard() {
                   style={{
                     width: 4,
                     height: 12,
-                    backgroundColor: fill,
+                    // Each ward's own opacity (0% shows the outline only).
+                    backgroundColor: withAlpha(
+                      fill,
+                      wardStyle(wardAll, wardOverrides, index + 1).opacity,
+                    ),
                     borderWidth: 0.5,
                     borderColor: c.wardStrokes[index],
                     borderRadius: 2,

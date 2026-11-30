@@ -37,6 +37,8 @@ import {
   type BasemapType,
   type LayerStyle,
   normalizeLayerStyles,
+  normalizeWardOverrides,
+  type WardOverrides,
   defaultMapLayerOrder,
   defaultMapLayersVisible,
   type MapLayer,
@@ -192,6 +194,11 @@ type State = {
   mapLayersVisible: Record<MapLayer, boolean>;
   /** Opacity and line thickness for each data layer. */
   mapLayerStyles: Record<MapLayer, LayerStyle>;
+  /**
+   * Per-ward opacity and border thickness that override the all-wards
+   * setting (mapLayerStyles.wards). Saved, and in the account when signed in.
+   */
+  wardOverrides: WardOverrides;
   /** Ward focus from the ward layer; undefined is citywide. Not saved. */
   mapScopeWard: number | undefined;
   /** "Ward 1–8" names printed on the map (Data layers → Ward boundaries). Saved. */
@@ -338,6 +345,7 @@ type SavedState = Pick<
   | "mapLayerOrder"
   | "mapLayersVisible"
   | "mapLayerStyles"
+  | "wardOverrides"
   | "mapWardNames"
   | "mapWardFills"
   | "basemap"
@@ -413,6 +421,7 @@ export const useFlow = create<State>()(
       mapLayerOrder: [...defaultMapLayerOrder],
       mapLayersVisible: { ...defaultMapLayersVisible },
       mapLayerStyles: normalizeLayerStyles(undefined),
+      wardOverrides: {},
       mapScopeWard: undefined,
       mapWardNames: true,
       mapWardFills: true,
@@ -694,6 +703,7 @@ export const useFlow = create<State>()(
           mapLayerOrder: normalizeLayerOrder(saved.mapLayerOrder),
           mapLayersVisible: normalizeLayersVisible(saved.mapLayersVisible),
           mapLayerStyles: normalizeLayerStyles(saved.mapLayerStyles),
+          wardOverrides: normalizeWardOverrides(saved.wardOverrides),
           mapWardNames: saved.mapWardNames !== false,
           mapWardFills: saved.mapWardFills !== false,
           // Rankings and the map reopen on the ward and list last viewed.
@@ -733,6 +743,7 @@ export const useFlow = create<State>()(
         mapLayerOrder: s.mapLayerOrder,
         mapLayersVisible: s.mapLayersVisible,
         mapLayerStyles: s.mapLayerStyles,
+        wardOverrides: s.wardOverrides,
         mapWardNames: s.mapWardNames,
         mapWardFills: s.mapWardFills,
         basemap: s.basemap,

@@ -31,9 +31,12 @@ export default function LayersScreen() {
         <Row
           style={{
             justifyContent: "flex-start",
+            alignItems: "center",
             gap: 12,
             paddingHorizontal: 16,
-            paddingVertical: 8,
+            // Room below the status bar so the back button isn't cut off.
+            paddingTop: 20,
+            paddingBottom: 8,
           }}
         >
           <IconButton icon={ArrowLeft} label="Back to map" onPress={back} />

@@ -53,13 +53,14 @@ export const defaultMapLayerOrder: readonly MapLayer[] = [
   "wards",
 ];
 
+/** Default map: Combined ranking and Ward boundaries on; the rest off. */
 export const defaultMapLayersVisible: Readonly<Record<MapLayer, boolean>> = {
   hotspots: false,
-  combined: false,
+  combined: true,
   vc: false,
   collisions: false,
   gaps: false,
-  segments: true,
+  segments: false,
   wards: true,
 };
 
@@ -94,6 +95,31 @@ export function normalizeLayersVisible(
   if (saved && typeof saved === "object")
     for (const [key, value] of Object.entries(saved))
       if (isLayer(key) && typeof value === "boolean") next[key] = value;
+  // Ranking layers are pick-one: a saved choice wins over the default; if
+  // several were saved on, the first one stays.
+  const savedOn =
+    saved && typeof saved === "object"
+      ? rankLayers.filter(
+          (layer) => (saved as Record<string, unknown>)[layer] === true,
+        )
+      : [];
+  const on = savedOn.length ? savedOn : rankLayers.filter((l) => next[l]);
+  for (const layer of rankLayers) next[layer] = layer === on[0];
+  return next;
+}
+
+/**
+ * Turns a layer on or off. The ranking layers (Combined, V/C ratio,
+ * Collisions) are pick-one: turning one on turns the other two off.
+ */
+export function setLayerVisible(
+  visible: Readonly<Record<MapLayer, boolean>>,
+  layer: MapLayer,
+  on: boolean,
+): Record<MapLayer, boolean> {
+  const next = { ...visible, [layer]: on };
+  if (on && isRankLayer(layer))
+    for (const other of rankLayers) if (other !== layer) next[other] = false;
   return next;
 }
 
@@ -140,8 +166,12 @@ export function normalizeLayerStyles(
     defaultMapLayerOrder.map((layer) => [
       layer,
       {
+        // Wards: 0% turns every ward's color off (boundaries stay).
         opacity:
-          clamp(source[layer]?.opacity, layerStyleRange.opacity) ??
+          clamp(
+            source[layer]?.opacity,
+            layer === "wards" ? { min: 0, max: 1 } : layerStyleRange.opacity,
+          ) ??
           defaultLayerStyle.opacity,
         width:
           clamp(source[layer]?.width, layerStyleRange.width) ??
@@ -160,4 +190,54 @@ export function wardLabelScale(zoom: number) {
   if (!Number.isFinite(zoom) || zoom < 0.8) return 0;
   if (zoom < 1.5) return 0.85;
   return 1;
+}
+
+/**
+ * Ward look: fill opacity (0 = color off, the boundary stays) and border
+ * thickness. The all-wards setting is the Ward boundaries layer style; a
+ * ward can override either value, and its own setting wins.
+ */
+export type WardStyle = { opacity: number; width: number };
+export type WardOverrides = Partial<Record<number, Partial<WardStyle>>>;
+export const wardStyleRange = {
+  opacity: { min: 0, max: 1, step: 0.05 },
+  width: layerStyleRange.width,
+} as const;
+export const wardIds = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+
+/** The look one ward is drawn with. */
+export function wardStyle(
+  all: LayerStyle,
+  overrides: WardOverrides,
+  ward: number,
+): WardStyle {
+  const own = overrides[ward] ?? {};
+  return {
+    opacity: own.opacity ?? all.opacity,
+    width: own.width ?? all.width,
+  };
+}
+
+/** True when a ward has its own opacity or border thickness. */
+export const hasWardOverride = (overrides: WardOverrides, ward: number) =>
+  overrides[ward]?.opacity !== undefined || overrides[ward]?.width !== undefined;
+
+/** Saved per-ward settings, with unknown wards and bad values dropped. */
+export function normalizeWardOverrides(saved: unknown): WardOverrides {
+  const out: WardOverrides = {};
+  if (!saved || typeof saved !== "object") return out;
+  for (const [key, value] of Object.entries(saved)) {
+    const ward = Number(key);
+    if (!wardIds.includes(ward as (typeof wardIds)[number])) continue;
+    if (!value || typeof value !== "object") continue;
+    const v = value as Partial<WardStyle>;
+    const opacity = clamp(v.opacity, wardStyleRange.opacity);
+    const width = clamp(v.width, wardStyleRange.width);
+    if (opacity === undefined && width === undefined) continue;
+    out[ward] = {
+      ...(opacity !== undefined ? { opacity } : {}),
+      ...(width !== undefined ? { width } : {}),
+    };
+  }
+  return out;
 }
