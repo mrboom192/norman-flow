@@ -89,6 +89,11 @@ it("signs out from Menu → Account and keeps this device's versions", async () 
   await render(<AccountPanel />);
   expect(screen.getByText("Signed in as chloe_li")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
+  // Two steps: "Sign out now?" first; nothing happens until it's confirmed.
+  expect(screen.getByText("Sign out now?")).toBeTruthy();
+  expect(signOut).not.toHaveBeenCalled();
+  const buttons = screen.getAllByRole("button", { name: "Sign out" });
+  await fireEvent.press(buttons[buttons.length - 1]);
   expect(signOut).toHaveBeenCalled();
   expect(await screen.findByText("Signed out.")).toBeTruthy();
   expect(screen.getByText("Using Norman Flow as a guest")).toBeTruthy();

@@ -1,4 +1,4 @@
-// Vision options (Menu → Appearance): text size, font and bold text. Pure, so
+// Vision options (Menu → Settings): text size, font and bold text. Pure, so
 // tests can check the mapping; `T` and `Input` in src/components/ui.tsx apply
 // it through `VisionContext`.
 import { createContext, useContext } from "react";
@@ -21,12 +21,8 @@ export const fontChoices = [
   {
     id: "easyRead",
     label: "Easy-read",
-    description: "Atkinson Hyperlegible, with letters that are hard to mix up",
-  },
-  {
-    id: "dyslexic",
-    label: "Dyslexia-friendly",
-    description: "OpenDyslexic, with weighted letter bottoms",
+    description:
+      "Atkinson Hyperlegible, with letters that are hard to mix up and a little more space",
   },
 ] as const;
 export type FontChoice = (typeof fontChoices)[number]["id"];
@@ -57,16 +53,37 @@ export function inputFontSize(scale: number) {
 }
 
 /**
- * Line height for a font choice. OpenDyslexic's tall letters crowd the next
- * line at the usual spacing, so it gets at least 1.5× the font size.
+ * Line height for a font choice. Easy-read gets slightly more room between
+ * lines: at least 1.45× the font size.
  */
 export function lineHeightFor(
   font: FontChoice,
   fontSize: number,
   lineHeight: number | undefined,
 ) {
-  if (font !== "dyslexic") return lineHeight;
-  return Math.max(lineHeight ?? 0, Math.round(fontSize * 1.5));
+  if (font !== "easyRead") return lineHeight;
+  return Math.max(lineHeight ?? 0, Math.round(fontSize * 1.45));
+}
+
+/** Letter spacing for a font choice: Easy-read is slightly wider (2%). */
+export function letterSpacingFor(
+  font: FontChoice,
+  fontSize: number,
+  letterSpacing: number | undefined,
+) {
+  if (font !== "easyRead") return letterSpacing;
+  return (letterSpacing ?? 0) + Math.round(fontSize * 0.02 * 100) / 100;
+}
+
+/**
+ * A saved font choice from an older version: Dyslexia-friendly (OpenDyslexic)
+ * was replaced by Easy-read; anything unknown is the default.
+ */
+export function savedFontChoice(saved: unknown): FontChoice {
+  if (saved === "dyslexic") return "easyRead";
+  return fontChoices.some((f) => f.id === saved)
+    ? (saved as FontChoice)
+    : "default";
 }
 
 /** Bundled font files' family names (loaded by `loadVisionFont`). */
@@ -76,12 +93,6 @@ export const visionFamilies = {
     500: "AtkinsonHyperlegibleNext_500Medium",
     600: "AtkinsonHyperlegibleNext_600SemiBold",
     700: "AtkinsonHyperlegibleNext_700Bold",
-  },
-  dyslexic: {
-    400: "OpenDyslexic_Regular",
-    500: "OpenDyslexic_Regular",
-    600: "OpenDyslexic_Bold",
-    700: "OpenDyslexic_Bold",
   },
 } as const;
 

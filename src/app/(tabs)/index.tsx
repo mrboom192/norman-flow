@@ -10,15 +10,7 @@ import { HeaderButtons } from "../../components/HeaderButtons";
 import { MapPreviewCard } from "../../components/MapPreviewCard";
 import { FocusFade } from "../../components/motion";
 import { useTourTarget } from "../../components/tourTargets";
-import {
-  Button,
-  FullSection,
-  HeaderBand,
-  Logo,
-  Row,
-  Screen,
-  T,
-} from "../../components/ui";
+import { Button, HeaderBand, Logo, Row, Screen, T } from "../../components/ui";
 import { watchLineLabel } from "../../config/watchLine";
 import { greetingFor } from "../../services/cloud/accounts";
 import { useFlow } from "../../store/useFlow";
@@ -128,12 +120,10 @@ export default function Home() {
       </View>
     </View>
   );
+  // One rounded card, with the same side margins as the cards below it.
   const map = (
     <View {...mapTarget}>
-      {/* The map runs edge to edge, like the sections below it. */}
-      <FullSection style={{ paddingHorizontal: 0, paddingVertical: 0 }}>
-        <MapPreviewCard flat />
-      </FullSection>
+      <MapPreviewCard />
     </View>
   );
 

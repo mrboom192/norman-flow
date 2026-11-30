@@ -80,8 +80,14 @@ export function GoogleBasemap({
   camera,
   type,
   onStatus,
+  passive = false,
 }: {
   camera: Camera;
+  /**
+   * The Home preview: the map ignores touches and clicks, so dragging a
+   * finger over it scrolls the page (panning is in the full map).
+   */
+  passive?: boolean;
   /** Google map type id: roadmap, satellite or hybrid (imagery with labels). */
   type: string;
   onStatus: (status: BasemapStatus) => void;
@@ -148,6 +154,8 @@ export function GoogleBasemap({
         position: "absolute",
         inset: 0,
         visibility: status === "ready" ? "visible" : "hidden",
+        pointerEvents: passive ? "none" : undefined,
+        touchAction: passive ? "auto" : undefined,
       }}
     />
   );

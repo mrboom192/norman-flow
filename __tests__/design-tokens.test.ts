@@ -92,16 +92,16 @@ it("keeps dark-mode accent fills and text readable", () => {
 it("offers the brief's app colors and keeps the earlier ones", () => {
   expect(appColors.map(([name]) => name)).toEqual([
     "Navy",
-    "Green",
-    "Blue",
-    "Plum",
-    "Pink",
     "Red",
     "Orange",
     "Yellow",
+    "Green",
+    "Blue",
+    "Purple",
+    "Pink",
     "White",
-    "Black",
     "Brown",
+    "Black",
   ]);
 });
 

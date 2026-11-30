@@ -1,4 +1,4 @@
-// Presenting mode (Menu → Appearance, or the Menu header's quick switch):
+// Presenting mode (Menu → Settings, or the Menu header's quick switch):
 // larger text and map lines (VisionProvider, RoadMap), secondary controls
 // hidden, the screen kept awake where the browser or phone allows, and a
 // small "Presenting" tag in the header.

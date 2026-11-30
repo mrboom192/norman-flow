@@ -40,6 +40,7 @@ import {
 } from "../services/cloud/session";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
+import { useDeleteAccountConfirm, useSignOutConfirm } from "./AccountConfirm";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { PegasusMark } from "./Pegasus";
 import { Sheet } from "./Sheet";
@@ -929,7 +930,6 @@ function SignedInSheet({
   const c = useTheme();
   const user = useFlow((s) => s.cloudUser);
   const [changing, setChanging] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const name = user?.username ?? user?.email ?? "";
   const run = async (task: () => Promise<void>, done: string) => {
@@ -942,6 +942,17 @@ function SignedInSheet({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
+  // Sign out and Delete account ask first (src/components/AccountConfirm.tsx).
+  const signOutConfirm = useSignOutConfirm(
+    () => void run(signOut, "Signed out."),
+  );
+  const deleteConfirm = useDeleteAccountConfirm(
+    () =>
+      void run(
+        deleteAccount,
+        "Your account and its saved versions were deleted.",
+      ),
+  );
   return (
     <>
       <Sheet title="Account" visible={visible} onClose={onClose}>
@@ -990,14 +1001,14 @@ function SignedInSheet({
           outline
           icon={LogOut}
           label="Sign out"
-          onPress={() => run(signOut, "Signed out.")}
+          onPress={signOutConfirm.ask}
         />
         <Button
           outline
           danger
           icon={UserX}
-          label="Delete my account"
-          onPress={() => setDeleting(true)}
+          label="Delete account"
+          onPress={deleteConfirm.ask}
         />
         {!!error && (
           <T size={13} style={{ color: c.dangerText }}>
@@ -1010,30 +1021,8 @@ function SignedInSheet({
         onClose={() => setChanging(false)}
         onDone={onMessage}
       />
-      <ConfirmDialog
-        visible={deleting}
-        title="Delete your account?"
-        body="This permanently deletes your sign-in and every saved version in your account. Versions saved on this device stay on this device. This can’t be undone."
-        onDismiss={() => setDeleting(false)}
-        actions={[
-          {
-            label: "Cancel",
-            tone: "cancel",
-            onPress: () => setDeleting(false),
-          },
-          {
-            label: "Delete account",
-            tone: "destructive",
-            onPress: () => {
-              setDeleting(false);
-              void run(
-                deleteAccount,
-                "Your account and its saved versions were deleted.",
-              );
-            },
-          },
-        ]}
-      />
+      {signOutConfirm.dialog}
+      {deleteConfirm.dialog}
     </>
   );
 }
@@ -1127,6 +1116,18 @@ export function AccountPanel() {
     onShowSavedVersions: () => scrollToTarget("menu-saved"),
     onMessage,
   });
+  // Sign out asks first (src/components/AccountConfirm.tsx).
+  const signOutConfirm = useSignOutConfirm(async () => {
+    setBusy(true);
+    try {
+      await signOut();
+      onMessage("Signed out.");
+    } catch (e) {
+      onMessage(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  });
   if (!account.available) return null;
   return (
     <View
@@ -1183,17 +1184,7 @@ export function AccountPanel() {
           icon={LogOut}
           label="Sign out"
           disabled={busy}
-          onPress={async () => {
-            setBusy(true);
-            try {
-              await signOut();
-              onMessage("Signed out.");
-            } catch (e) {
-              onMessage(e instanceof Error ? e.message : String(e));
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onPress={signOutConfirm.ask}
           style={{ alignSelf: "flex-start" }}
         />
       ) : (
@@ -1210,6 +1201,7 @@ export function AccountPanel() {
         </T>
       )}
       {account.sheets}
+      {signOutConfirm.dialog}
     </View>
   );
 }

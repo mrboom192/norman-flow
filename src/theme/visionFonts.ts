@@ -1,4 +1,4 @@
-// Loads the Easy-read and Dyslexia-friendly fonts only when chosen. The files
+// Loads the Easy-read font only when chosen. The files
 // are bundled with the app (no download from another site), so they work
 // offline. Kept apart from vision.ts so tests never require font files.
 import { AtkinsonHyperlegibleNext_400Regular } from "@expo-google-fonts/atkinson-hyperlegible-next/400Regular";
@@ -17,10 +17,6 @@ const sources: Record<
     AtkinsonHyperlegibleNext_500Medium,
     AtkinsonHyperlegibleNext_600SemiBold,
     AtkinsonHyperlegibleNext_700Bold,
-  }),
-  dyslexic: () => ({
-    OpenDyslexic_Regular: require("../../assets/fonts/OpenDyslexic-Regular.ttf"),
-    OpenDyslexic_Bold: require("../../assets/fonts/OpenDyslexic-Bold.ttf"),
   }),
 };
 

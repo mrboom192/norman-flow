@@ -6,9 +6,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { router } from "expo-router";
 import type { SegmentResult } from "../src/analysis/types";
+import { useDeleteAccountConfirm } from "../src/components/AccountConfirm";
 import { AccountPanel } from "../src/components/AccountSheets";
 import { SegmentRow } from "../src/components/SegmentRow";
 import { useFlow } from "../src/store/useFlow";
+import { Pressable } from "react-native";
+import { T } from "../src/components/ui";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() },
@@ -147,5 +150,78 @@ it("Welcome's Close button asks first, like Skip for now", () => {
   const welcome = read("src/app/welcome.tsx");
   expect(welcome).toMatch(
     /<IconButton icon=\{X\} label="Close" onPress=\{\(\) => setSheet\("skip"\)\} \/>/,
+  );
+});
+
+it("deletes the account only after Continue and the red Delete account", async () => {
+  const onDelete = jest.fn();
+  function Probe() {
+    const confirm = useDeleteAccountConfirm(onDelete);
+    return (
+      <>
+        <Pressable accessibilityRole="button" onPress={confirm.ask}>
+          <T>Delete account</T>
+        </Pressable>
+        {confirm.dialog}
+      </>
+    );
+  }
+  await render(<Probe />);
+  await fireEvent.press(screen.getByText("Delete account"));
+  expect(
+    screen.getByText("You are about to delete your account."),
+  ).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  expect(
+    screen.getByText(
+      "Are you sure you want to delete your account? This cannot be undone.",
+    ),
+  ).toBeTruthy();
+  expect(onDelete).not.toHaveBeenCalled();
+  const buttons = screen.getAllByRole("button", { name: "Delete account" });
+  await fireEvent.press(buttons[buttons.length - 1]);
+  expect(onDelete).toHaveBeenCalledTimes(1);
+});
+
+it("Cancel at either delete step deletes nothing", async () => {
+  const onDelete = jest.fn();
+  function Probe() {
+    const confirm = useDeleteAccountConfirm(onDelete);
+    return (
+      <>
+        <Pressable accessibilityRole="button" onPress={confirm.ask}>
+          <T>Start</T>
+        </Pressable>
+        {confirm.dialog}
+      </>
+    );
+  }
+  await render(<Probe />);
+  await fireEvent.press(screen.getByText("Start"));
+  await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+  await fireEvent.press(screen.getByText("Start"));
+  await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+  expect(onDelete).not.toHaveBeenCalled();
+});
+
+it("Settings: Appearance dropdowns first, Presenting mode last; color order and Easy-read only", () => {
+  const menu = read("src/app/(tabs)/menu.tsx");
+  expect(menu).toMatch(/title: "Settings",\s*icon: SettingsIcon/);
+  expect(menu).not.toMatch(/section: "Appearance"/);
+  expect(menu).toMatch(/key: "appearance",[\s\S]*?order: 1,/);
+  expect(menu).toMatch(/key: "presenting",\s*section: "Settings",\s*order: 9,/);
+  expect(read("src/theme/vision.ts")).not.toMatch(
+    /OpenDyslexic_|label: "Dyslexia-friendly"/,
+  );
+});
+
+it("Home's map card ignores drags so the page scrolls", () => {
+  expect(read("src/components/GoogleBasemap.tsx")).toMatch(
+    /pointerEvents: passive \? "none" : undefined/,
+  );
+  expect(read("src/components/RoadMap.tsx")).toMatch(/passive=\{preview\}/);
+  expect(read("src/components/MapPreviewCard.tsx")).toMatch(
+    /<View style=\{\{ flex: 1 \}\} pointerEvents="none">/,
   );
 });

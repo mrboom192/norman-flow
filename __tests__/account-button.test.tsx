@@ -65,7 +65,7 @@ it("shows a green dot and opens the account sheet when signed in", async () => {
     "Saved versions",
     "Change password",
     "Sign out",
-    "Delete my account",
+    "Delete account",
   ])
     expect(screen.getByRole("button", { name: label })).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Saved versions" }));

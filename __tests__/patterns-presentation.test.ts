@@ -136,9 +136,10 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "Resources",
     "Updating the data",
     "Saved versions",
-    "Settings and appearance",
+    "Settings",
     "Presenting mode",
     "Your account",
+    "Sign out and delete account",
     "That’s the tour",
   ]);
   expect(body("Welcome to Norman Flow")).toContain(

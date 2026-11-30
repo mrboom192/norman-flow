@@ -524,7 +524,9 @@ export default function Rankings() {
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  style={{ flex: 1 }}
+                  // Pulled left by its padding, so the first button lines up
+                  // with the page margin (the summary line and the list).
+                  style={{ flex: 1, marginLeft: -6 }}
                   // Room around every button so a focus ring is never cut off.
                   contentContainerStyle={{
                     gap: 6,

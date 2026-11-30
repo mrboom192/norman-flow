@@ -23,6 +23,7 @@ import { fonts, useTheme } from "../theme";
 import { toggleThumb } from "../theme/palette";
 import {
   inputFontSize,
+  letterSpacingFor,
   lineHeightFor,
   resolveFontFamily,
   useVision,
@@ -95,7 +96,7 @@ export function T({
       } as TextStyle,
       style,
     ]) ?? {};
-  // Menu → Appearance: text size scales every size and line height; the
+  // Menu → Settings: text size scales every size and line height; the
   // chosen font and Bold text swap the family. The app applies the phone's
   // text size itself (see VisionProvider), so the OS doesn't scale it again.
   const fontSize = (flat.fontSize ?? size) * vision.scale;
@@ -105,6 +106,7 @@ export function T({
     ...flat,
     fontSize,
     lineHeight: lineHeightFor(vision.font, fontSize, lineHeight),
+    letterSpacing: letterSpacingFor(vision.font, fontSize, flat.letterSpacing),
     fontFamily: fixedFont
       ? flat.fontFamily
       : resolveFontFamily(flat.fontFamily, vision.font, vision.bold),

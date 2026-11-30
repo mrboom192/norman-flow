@@ -1,4 +1,4 @@
-// Vision options in Menu → Appearance: a live preview line, Text size and
+// Vision options in Menu → Settings: a live preview line, Text size and
 // Font. Bold text is a plain switch row in the Menu itself.
 import { Type, CaseSensitive } from "lucide-react-native";
 import { type ReactNode, useEffect, useState } from "react";
@@ -209,17 +209,16 @@ export function TextSizeOptions() {
 const sampleFamily: Record<FontChoice, string> = {
   default: fonts.bold,
   easyRead: visionFamilies.easyRead[600],
-  dyslexic: visionFamilies.dyslexic[600],
 };
 
 export function FontOptions() {
   const c = useTheme();
   const font = useFlow((s) => s.font);
-  // Load both bundled fonts so each option shows in its own face.
+  // Load the bundled font so each option shows in its own face.
   const [samplesReady, setSamplesReady] = useState(false);
   useEffect(() => {
     let live = true;
-    Promise.all([loadVisionFont("easyRead"), loadVisionFont("dyslexic")])
+    loadVisionFont("easyRead")
       .then(() => live && setSamplesReady(true))
       .catch(() => {});
     return () => {

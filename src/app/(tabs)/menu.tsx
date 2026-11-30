@@ -51,6 +51,8 @@ import {
   Accessibility,
   Star,
   Database,
+  ChevronDown,
+  Settings as SettingsIcon,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -77,6 +79,11 @@ import {
   useRestoreOriginal,
 } from "../../components/ResetActions";
 import { Sheet } from "../../components/Sheet";
+import {
+  useDeleteAccountConfirm,
+  useSignOutConfirm,
+} from "../../components/AccountConfirm";
+import { fontChoices, textSizes } from "../../theme/vision";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { download } from "../../services/download";
 import {
@@ -151,8 +158,10 @@ type MenuEntry = Searchable & {
   inSection?: boolean;
   /** Shown first in its section, before the A–Z items (the team video). */
   pinFirst?: boolean;
-  /** Shown last in its section, after the A–Z items (the accessibility note). */
+  /** Shown last in its section, after the A–Z items. */
   pinLast?: boolean;
+  /** A fixed position in its section instead of A–Z (Settings). */
+  order?: number;
 };
 
 export default function Menu() {
@@ -324,17 +333,21 @@ export default function Menu() {
       render: () => <SavedVersionsPanel key="versions" />,
     },
     {
-      key: "appearance-preview",
-      section: "Appearance",
-      title: "App color preview",
-      subtitle: "How the header, buttons, chips and switches look",
+      key: "appearance",
+      section: "Settings",
+      title: "Appearance",
+      subtitle: "App color, font and text size",
+      keywords:
+        "appearance look theme color font text size vision dropdown preview",
       icon: Palette,
+      order: 1,
       render: (inResults) =>
-        inResults ? undefined : <AppearancePreview key="appearance-preview" />,
+        inResults ? undefined : <AppearanceGroup key="appearance" />,
     },
     {
       key: "dark",
-      section: "Appearance",
+      section: "Settings",
+      order: 2,
       title: "Dark mode",
       keywords: "theme night black light",
       icon: Moon,
@@ -348,7 +361,8 @@ export default function Menu() {
     },
     {
       key: "presenting",
-      section: "Appearance",
+      section: "Settings",
+      order: 9,
       title: "Presenting mode",
       subtitle:
         "For big screens and projectors: larger text and map lines, fewer small controls, the screen stays on",
@@ -366,11 +380,11 @@ export default function Menu() {
     },
     {
       key: "a11y-note",
-      section: "Appearance",
+      section: "Settings",
+      order: 8,
       title: "Accessibility",
       keywords: "screen reader voiceover narrator keyboard accessible color",
       icon: Accessibility,
-      pinLast: true,
       render: () => (
         <View
           key="a11y-note"
@@ -392,7 +406,8 @@ export default function Menu() {
     },
     {
       key: "colorblind",
-      section: "Appearance",
+      section: "Settings",
+      order: 4,
       title: "Colorblind-friendly colors",
       subtitle:
         "Uses colors that people with red-green color blindness can tell apart.",
@@ -408,46 +423,41 @@ export default function Menu() {
     },
     {
       key: "color",
-      section: "Appearance",
+      section: "Settings",
       title: "App color",
       keywords:
-        "accent theme navy pink blue green plum red orange yellow white black brown header",
+        "accent theme navy red orange yellow green blue purple plum pink white brown black header",
       icon: Palette,
-      render: () => <AppColorRow key="color" />,
-    },
-    {
-      key: "text-preview",
-      section: "Appearance",
-      title: "Text preview",
-      subtitle: "How text looks with the options below",
-      keywords: "vision preview sample",
-      icon: Type,
-      render: (inResults) =>
-        inResults ? undefined : <VisionPreview key="text-preview" />,
+      // In Settings it's a dropdown inside Appearance; here for search.
+      inSection: false,
+      render: () => <SettingDropdown key="color" kind="color" />,
     },
     {
       key: "text-size",
-      section: "Appearance",
+      section: "Settings",
       title: "Text size",
       subtitle: "Small, Default, Large or Extra large",
       keywords:
         "vision font size bigger larger smaller zoom accessibility read low vision dynamic type",
       icon: Type,
-      render: () => <TextSizeOptions key="text-size" />,
+      inSection: false,
+      render: () => <SettingDropdown key="text-size" kind="size" />,
     },
     {
       key: "font",
-      section: "Appearance",
+      section: "Settings",
       title: "Font",
-      subtitle: "Default, Easy-read or Dyslexia-friendly",
+      subtitle: "Default or Easy-read",
       keywords:
-        "vision typeface dyslexia dyslexic opendyslexic atkinson hyperlegible easy read legible accessibility",
+        "vision typeface dyslexia dyslexic atkinson hyperlegible easy read legible accessibility spacing",
       icon: CaseSensitive,
-      render: () => <FontOptions key="font" />,
+      inSection: false,
+      render: () => <SettingDropdown key="font" kind="font" />,
     },
     {
       key: "bold-text",
-      section: "Appearance",
+      section: "Settings",
+      order: 3,
       title: "Bold text",
       subtitle: "Makes body text heavier.",
       keywords: "vision heavier weight thicker accessibility",
@@ -462,7 +472,8 @@ export default function Menu() {
     },
     {
       key: "reset-appearance",
-      section: "Appearance",
+      section: "Settings",
+      order: 7,
       title: "Reset appearance",
       subtitle: "Back to Navy, default text size, font and weight",
       keywords: "default navy color theme text size font bold vision",
@@ -803,7 +814,8 @@ export default function Menu() {
       )
     : [];
   // Items inside each section run A–Z (a pinned item first), so new items
-  // fall into place automatically.
+  // fall into place automatically. Settings uses a fixed order: Appearance
+  // first, Presenting mode last.
   const sectionEntries = (section: string) =>
     entries
       .filter((e) => e.section === section && e.inSection !== false)
@@ -811,6 +823,7 @@ export default function Menu() {
         (a, b) =>
           Number(Boolean(b.pinFirst)) - Number(Boolean(a.pinFirst)) ||
           Number(Boolean(a.pinLast)) - Number(Boolean(b.pinLast)) ||
+          (a.order ?? 0) - (b.order ?? 0) ||
           a.title.localeCompare(b.title, "en", { numeric: true }),
       );
   function renderEntry(entry: MenuEntry, inResults = false) {
@@ -958,8 +971,8 @@ export default function Menu() {
                     ]
                   : []),
                 {
-                  title: "Appearance",
-                  icon: Palette,
+                  title: "Settings",
+                  icon: SettingsIcon,
                   target: appearanceTarget,
                 },
                 { title: "Common questions", icon: Lightbulb },
@@ -1286,7 +1299,6 @@ function SavedVersionsPanel() {
   const [signingIn, setSigningIn] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [deletingAccount, setDeletingAccount] = useState(false);
   const [naming, setNaming] = useState<{
     mode: "save" | "rename";
     id?: string;
@@ -1305,6 +1317,21 @@ function SavedVersionsPanel() {
       setBusy(false);
     }
   };
+  // Sign out and Delete account ask first (src/components/AccountConfirm.tsx).
+  const signOutConfirm = useSignOutConfirm(
+    () =>
+      void run(async () => {
+        await signOut();
+        setMessage("Signed out.");
+      }),
+  );
+  const deleteConfirm = useDeleteAccountConfirm(
+    () =>
+      void run(async () => {
+        await deleteAccount();
+        setMessage("Your account and its saved versions were deleted.");
+      }),
+  );
   function submitName() {
     if (!naming || !name) return;
     const state = useFlow.getState();
@@ -1378,12 +1405,7 @@ function SavedVersionsPanel() {
               icon={LogOut}
               label="Sign out"
               hint={`Sign out of ${user.username ?? user.email}`}
-              onPress={() =>
-                run(async () => {
-                  await signOut();
-                  setMessage("Signed out.");
-                })
-              }
+              onPress={signOutConfirm.ask}
             />
           </View>
         </View>
@@ -1531,9 +1553,9 @@ function SavedVersionsPanel() {
       {user && (
         <MenuRow
           icon={UserX}
-          title="Delete my account and saved versions"
+          title="Delete account"
           subtitle="Removes your username, email and every version in your account"
-          onPress={() => setDeletingAccount(true)}
+          onPress={deleteConfirm.ask}
         />
       )}
 
@@ -1547,30 +1569,8 @@ function SavedVersionsPanel() {
         onClose={() => setChangingPassword(false)}
         onDone={setMessage}
       />
-      <ConfirmDialog
-        visible={deletingAccount}
-        title="Delete your account?"
-        body="This permanently deletes your sign-in and every saved version in your account. Versions saved on this device stay on this device. This can’t be undone."
-        onDismiss={() => setDeletingAccount(false)}
-        actions={[
-          {
-            label: "Cancel",
-            tone: "cancel",
-            onPress: () => setDeletingAccount(false),
-          },
-          {
-            label: "Delete account",
-            tone: "destructive",
-            onPress: () => {
-              setDeletingAccount(false);
-              void run(async () => {
-                await deleteAccount();
-                setMessage("Your account and its saved versions were deleted.");
-              });
-            },
-          },
-        ]}
-      />
+      {signOutConfirm.dialog}
+      {deleteConfirm.dialog}
 
       <Sheet
         title={
@@ -1966,5 +1966,113 @@ function SheetLabel({ title, body }: { title: string; body: string }) {
         {body}
       </T>
     </View>
+  );
+}
+
+type DropdownKind = "color" | "font" | "size";
+const dropdownTitles: Record<DropdownKind, string> = {
+  color: "App color",
+  font: "Font",
+  size: "Text size",
+};
+
+/** Settings → Appearance: App color, Font and Text size dropdowns. */
+function AppearanceGroup() {
+  const c = useTheme();
+  return (
+    <View
+      style={{
+        paddingVertical: 12,
+        gap: 4,
+        borderTopWidth: 1,
+        borderColor: c.divider,
+      }}
+    >
+      <T heading size={17} accessibilityRole="header">
+        Appearance
+      </T>
+      <SettingDropdown kind="color" />
+      <SettingDropdown kind="font" />
+      <SettingDropdown kind="size" />
+    </View>
+  );
+}
+
+/**
+ * One Appearance setting as a dropdown row (name, current value, ▾). It opens
+ * a sheet with a live preview and the choices.
+ */
+function SettingDropdown({ kind }: { kind: DropdownKind }) {
+  const c = useTheme();
+  const [open, setOpen] = useState(false);
+  const primary = useFlow((s) => s.primary);
+  const font = useFlow((s) => s.font);
+  const textSize = useFlow((s) => s.textSize);
+  const value =
+    kind === "color"
+      ? (appColors.find(
+          ([, color]) => color.toLowerCase() === primary.toLowerCase(),
+        )?.[0] ?? "Custom")
+      : kind === "font"
+        ? (fontChoices.find((f) => f.id === font)?.label ?? "Default")
+        : textSize
+          ? (textSizes.find((t) => t.id === textSize)?.label ?? "Default")
+          : "Device setting";
+  const title = dropdownTitles[kind];
+  const Icon =
+    kind === "color" ? Palette : kind === "font" ? CaseSensitive : Type;
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={nativeLabel(`${title}: ${value}`)}
+        accessibilityHint="Opens the choices"
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => ({
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        <IconTile icon={Icon} />
+        <T size={14} style={{ flex: 1, fontFamily: fonts.bold }}>
+          {title}
+        </T>
+        <View
+          style={{
+            minHeight: 40,
+            paddingHorizontal: 12,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            borderRadius: 999,
+            borderWidth: 1,
+            borderColor: c.inputBorder,
+            backgroundColor: c.surface,
+          }}
+        >
+          <T size={13} style={{ fontFamily: fonts.medium }}>
+            {value}
+          </T>
+          <ChevronDown size={16} color={c.muted} />
+        </View>
+      </Pressable>
+      <Sheet title={title} visible={open} onClose={() => setOpen(false)}>
+        {kind === "color" ? (
+          <>
+            <AppearancePreview />
+            <AppColorRow />
+          </>
+        ) : (
+          <>
+            <VisionPreview />
+            {kind === "font" ? <FontOptions /> : <TextSizeOptions />}
+          </>
+        )}
+        <Button label="Done" onPress={() => setOpen(false)} />
+      </Sheet>
+    </>
   );
 }

@@ -12,7 +12,9 @@ import {
   defaultVision,
   fontChoices,
   inputFontSize,
+  letterSpacingFor,
   lineHeightFor,
+  savedFontChoice,
   minInputFontSize,
   nearestTextSize,
   resolveFontFamily,
@@ -59,7 +61,6 @@ it("offers four text sizes at about 90%, 100%, 120% and 140%", () => {
   expect(fontChoices.map((f) => f.label)).toEqual([
     "Default",
     "Easy-read",
-    "Dyslexia-friendly",
   ]);
 });
 
@@ -89,39 +90,41 @@ it("maps every app font to the chosen font, and Bold makes body text heavier", (
   expect(resolveFontFamily(fonts.medium, "default", true)).toBe(fonts.bold);
   expect(resolveFontFamily(fonts.bold, "default", true)).toBe(fonts.extraBold);
   expect(resolveFontFamily(fonts.heading, "default", true)).toBe(fonts.heading);
-  // Easy-read and Dyslexia-friendly replace body, headings and numbers.
+  // Easy-read replaces body, headings and numbers.
   expect(resolveFontFamily(fonts.body, "easyRead", false)).toBe(
     visionFamilies.easyRead[400],
   );
   expect(resolveFontFamily(fonts.heading, "easyRead", false)).toBe(
     visionFamilies.easyRead[700],
   );
-  expect(resolveFontFamily(fonts.number, "dyslexic", false)).toBe(
-    visionFamilies.dyslexic[700],
+  expect(resolveFontFamily(fonts.number, "easyRead", false)).toBe(
+    visionFamilies.easyRead[700],
   );
-  expect(resolveFontFamily(fonts.body, "dyslexic", true)).toBe(
-    visionFamilies.dyslexic[600],
+  expect(resolveFontFamily(fonts.body, "easyRead", true)).toBe(
+    visionFamilies.easyRead[600],
   );
   // Fonts the vision options don't know about are left alone.
-  expect(resolveFontFamily("Menlo", "dyslexic", true)).toBe("Menlo");
+  expect(resolveFontFamily("Menlo", "easyRead", true)).toBe("Menlo");
 });
 
-it("gives OpenDyslexic more line spacing and leaves the others as set", () => {
+it("gives Easy-read slightly wider letter and line spacing, and replaces Dyslexia-friendly", () => {
   expect(lineHeightFor("default", 20, undefined)).toBeUndefined();
-  expect(lineHeightFor("easyRead", 20, 24)).toBe(24);
-  expect(lineHeightFor("dyslexic", 20, undefined)).toBe(30);
-  expect(lineHeightFor("dyslexic", 20, 34)).toBe(34);
+  expect(lineHeightFor("default", 20, 24)).toBe(24);
+  expect(lineHeightFor("easyRead", 20, undefined)).toBe(29);
+  expect(lineHeightFor("easyRead", 20, 34)).toBe(34);
+  expect(letterSpacingFor("default", 20, undefined)).toBeUndefined();
+  expect(letterSpacingFor("easyRead", 20, undefined)).toBe(0.4);
+  // Installs that picked Dyslexia-friendly move to Easy-read.
+  expect(savedFontChoice("dyslexic")).toBe("easyRead");
+  expect(savedFontChoice("easyRead")).toBe("easyRead");
+  expect(savedFontChoice("comic")).toBe("default");
 });
 
 it("bundles the fonts with the app instead of loading them from a website", () => {
   const loader = readFileSync(join(root, "src/theme/visionFonts.ts"), "utf8");
   expect(loader).not.toMatch(/https?:\/\//);
-  for (const file of ["OpenDyslexic-Regular.ttf", "OpenDyslexic-Bold.ttf"]) {
-    expect(statSync(join(root, "assets/fonts", file)).size).toBeGreaterThan(
-      10_000,
-    );
-    expect(loader).toContain(`assets/fonts/${file}`);
-  }
+  // OpenDyslexic was removed (too faint at the top of letters).
+  expect(loader).not.toMatch(/OpenDyslexic/);
   for (const weight of ["400Regular", "500Medium", "600SemiBold", "700Bold"])
     expect(loader).toContain(`atkinson-hyperlegible-next/${weight}`);
   // No font is fetched from a font website anywhere in the app.
@@ -190,16 +193,16 @@ it("never shrinks a text field below 16px, even at Small", async () => {
 it("shows the live preview line in the current options", async () => {
   await render(
     withVision(
-      { scale: 1.2, font: "dyslexic", bold: false },
+      { scale: 1.2, font: "easyRead", bold: false },
       <VisionPreview />,
     ),
   );
   expect(screen.getByText("Lindsey St · V/C 1.06")).toBeTruthy();
   expect(styleOf("Lindsey St · V/C 1.06").fontFamily).toBe(
-    visionFamilies.dyslexic[600],
+    visionFamilies.easyRead[600],
   );
   expect(
-    screen.getByLabelText(/Large text, Dyslexia-friendly font/),
+    screen.getByLabelText(/Large text, Easy-read font/),
   ).toBeTruthy();
 });
 
@@ -210,7 +213,7 @@ it("saves the choices on the device and Reset appearance puts them back", async 
   expect(fresh.boldText).toBe(false);
   useFlow.getState().set({
     textSize: "xlarge",
-    font: "dyslexic",
+    font: "easyRead",
     boldText: true,
   });
   const saved = useFlow.persist
@@ -218,7 +221,7 @@ it("saves the choices on the device and Reset appearance puts them back", async 
     .partialize?.(useFlow.getState()) as Record<string, unknown>;
   expect(saved).toMatchObject({
     textSize: "xlarge",
-    font: "dyslexic",
+    font: "easyRead",
     boldText: true,
   });
   // Damaged saved values fall back to the defaults.

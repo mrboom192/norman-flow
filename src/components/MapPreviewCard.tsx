@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Layers, Maximize } from "lucide-react-native";
 import { useState } from "react";
-import { Platform, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useFlow } from "../store/useFlow";
 import { useTheme } from "../theme";
 import { RoadMap } from "./RoadMap";
@@ -10,12 +10,14 @@ import { useDesktopLayout } from "./desktopLayout";
 import { SegmentLengthLegend } from "./SegmentLengthLegend";
 import { IconButton, T } from "./ui";
 
-export function MapPreviewCard({
-  flat = false,
-}: {
-  /** Edge to edge inside a full-width section: no corners or shadow. */
-  flat?: boolean;
-} = {}) {
+/**
+ * Home's map card: one rounded card with the "Norman map" label and the
+ * full-map and layers buttons in a row at the top, the map (fitted so Norman
+ * sits in the middle) and the segment-length legend at the bottom. The map
+ * ignores drags, so a finger over it scrolls the page; a tap opens the full
+ * map, where it pans and zooms.
+ */
+export function MapPreviewCard() {
   const c = useTheme();
   const desktop = useDesktopLayout();
   const [, setBasemap] = useState<BasemapStatus>("unavailable");
@@ -25,69 +27,66 @@ export function MapPreviewCard({
         file.visible && (file.data.segments.length || file.data.wards.length),
     ),
   );
+  const openMap = () => router.push("/search");
 
-  // The legend sits under the map, not over it, so the whole city shows.
   return (
     <View
       style={{
-        borderRadius: flat ? 0 : 20,
+        borderRadius: 22,
         overflow: "hidden",
         backgroundColor: c.surface,
-        boxShadow: flat ? undefined : c.cardShadow,
+        boxShadow: c.cardShadow,
       }}
     >
-      <View style={{ height: desktop ? 420 : 300 }}>
-        <View
-          style={{ flex: 1 }}
-          pointerEvents={Platform.OS === "web" ? "box-none" : "none"}
-        >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          paddingLeft: 16,
+          paddingRight: 10,
+          paddingVertical: 10,
+        }}
+      >
+        <T heading size={16} style={{ flex: 1 }} accessibilityRole="header">
+          Norman map
+        </T>
+        <IconButton
+          icon={Maximize}
+          label="Open full map"
+          onPress={openMap}
+          style={{ borderRadius: 24 }}
+        />
+        <IconButton
+          icon={Layers}
+          label="Open map layers"
+          onPress={() =>
+            router.push({ pathname: "/search", params: { panel: "layers" } })
+          }
+          style={{ borderRadius: 24 }}
+        />
+      </View>
+      <Pressable
+        // A tap on the map opens the full map; drags scroll the page. The
+        // Open full map button above is the named control.
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        onPress={openMap}
+        style={{ height: desktop ? 420 : 280 }}
+      >
+        <View style={{ flex: 1 }} pointerEvents="none">
           <RoadMap preview onBasemapStatus={setBasemap} />
         </View>
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: 16,
-            left: 16,
-            backgroundColor: c.tileTint,
-            paddingHorizontal: 14,
-            paddingVertical: 8,
-            borderRadius: 12,
-          }}
-        >
-          <T heading size={13}>
-            Norman map
-          </T>
-        </View>
-        <View style={{ position: "absolute", top: 16, right: 16, gap: 10 }}>
-          <IconButton
-            icon={Maximize}
-            label="Open full map"
-            onPress={() => router.push("/search")}
-            style={{ borderRadius: 24, borderWidth: 0 }}
-          />
-          <IconButton
-            icon={Layers}
-            label="Open map layers"
-            onPress={() =>
-              router.push({ pathname: "/search", params: { panel: "layers" } })
-            }
-            style={{ borderRadius: 24, borderWidth: 0 }}
-          />
-        </View>
-      </View>
+      </Pressable>
       {hasGeometry && (
         <View
-          pointerEvents="none"
           style={{
             flexDirection: "row",
             flexWrap: "wrap",
             alignItems: "center",
             gap: 8,
             paddingHorizontal: 16,
-            paddingVertical: 10,
-            borderTopWidth: 1,
-            borderColor: c.divider,
+            paddingVertical: 12,
           }}
         >
           <SegmentLengthLegend />

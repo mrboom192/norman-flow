@@ -1,5 +1,19 @@
 // Wording for confirmation dialogs, kept in one place so the team can edit it.
 export const dialogs = {
+  // Sign out takes 2 steps: this question, then Sign out.
+  signOut: {
+    title: "Sign out now?",
+    confirm: "Sign out",
+  },
+  // Delete account takes 3 taps: Delete account, Continue, then the red
+  // Delete account in the second question.
+  deleteAccount: {
+    first: "You are about to delete your account.",
+    next: "Continue",
+    second:
+      "Are you sure you want to delete your account? This cannot be undone.",
+    confirm: "Delete account",
+  },
   restoreOriginal: {
     title: "Save your current rankings first?",
     body: "Restoring goes back to the FY26 rankings that came with the app. Imported files will be removed. Saved versions are kept.",

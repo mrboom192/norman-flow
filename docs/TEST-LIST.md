@@ -51,6 +51,9 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [x] Home: greeting, dataset line, centered map with the legend below it, three key cards (119 / 1 / 5), At a glance and More about this data; Data in this analysis (Menu) shows the six cards with the same numbers.
 - [x] Rankings: At a glance opens the summary page for the selected scope (back button, ward picker, tappable rows); Sort → Show status labels hides all pills and is remembered.
 - [x] Focus rings: none after a tap; Tab shows a full ring on the filter buttons (not clipped).
+- [x] Settings: Appearance first (App color, Font, Text size dropdowns), Presenting mode last; Easy-read shows Atkinson Hyperlegible; 11 colors in the new order.
+- [x] Home map card: rounded, inside the margins, legend inside; a scroll over the map scrolls the page (browser).
+- [ ] Real iPhone: one finger over the Home map scrolls the page; a tap opens the full map.
 - [ ] Real iPhone (iOS 26), Safari tab and home-screen app: scroll Welcome, Menu and Rankings; the status bar is solid header color with a hard edge, no fade.
 
 ## Accounts (by hand, needs real email)
@@ -62,6 +65,7 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [ ] Open the account page from the "Signed in as" row in Menu → Account and in the account sheet (chevron).
 - [ ] Change the email on the account page: the confirmation email arrives, and after opening it the page shows the new email.
 - [ ] Change the username on the account page: a name another account uses shows "Username taken" (any letter case).
+- [x] Sign out asks "Sign out now?"; Delete account asks twice and only the red Delete account deletes (automated: `account-rankings-options.test.tsx`, `guest-signout.test.tsx`).
 - [ ] Sign out shows "Signed out."; device versions stay; signing back in brings back account versions, the ward and ranking, ward names and colors.
 
 ## Install (by hand)

@@ -418,6 +418,21 @@ export function appColorSet(primary: string) {
       tabPill: "#E6E6E6",
       onTabPill: colors.ink,
     };
+  // Orange is soft and light: a light orange header with dark text and icons.
+  if (key === themeColors.orange.toLowerCase())
+    return {
+      header: primary,
+      statusBar: primary,
+      headerStrip: primary,
+      headerStripWidth: 0,
+      onHeader: colors.ink,
+      onHeaderMuted: "#4A2A0C",
+      primaryTint: "#FDEBDC",
+      accent: "#9A4A0E",
+      onAccent: colors.white,
+      tabPill: "#9A4A0E",
+      onTabPill: colors.white,
+    };
   // Pink is light: a light pink header with dark text and icons.
   if (key === "#f6b0e8")
     return {

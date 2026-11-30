@@ -7,6 +7,6 @@ export const fonts = {
   body: "Inter_400Regular",
   medium: "Inter_500Medium",
   bold: "Inter_600SemiBold",
-  /** Only for Bold text (Menu → Appearance): semibold text one step heavier. */
+  /** Only for Bold text (Menu → Settings): semibold text one step heavier. */
   extraBold: "Inter_700Bold",
 };

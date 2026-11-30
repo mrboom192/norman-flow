@@ -250,6 +250,7 @@ function MapSurface({
           camera={camera}
           type={basemap}
           onStatus={setBasemapStatus}
+          passive={preview}
         />
       )}
       <div
@@ -455,7 +456,7 @@ export function RoadMap({
     crashSegmentIds,
   });
   const crashDots = crashHeat && state.crashPointsVisible;
-  // Map labels follow Menu → Appearance text size and font.
+  // Map labels follow Menu → Settings text size and font.
   const vision = useVision();
   const ls = vision.scale;
   // Small wards sit close together, so ward names stop growing at 120%.

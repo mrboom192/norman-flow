@@ -21,7 +21,7 @@ const noSubscribe = () => () => {};
 export const presentingScale = 1.35;
 
 /**
- * Text size, font and Bold text from Menu → Appearance, for every `T` and
+ * Text size, font and Bold text from Menu → Settings, for every `T` and
  * `Input` below it. Until the person picks a text size, it follows the phone's
  * (or browser's) text size, rounded to the nearest preset. A chosen font is
  * used once its bundled file has loaded; the default font shows meanwhile.

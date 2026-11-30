@@ -61,7 +61,7 @@ function presentationSteps(): TourStep[] {
       target: "home-map",
       title: "Welcome to Norman Flow",
       body: (ctx) =>
-        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes, so the City can see which roads to review first.`,
+        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes, so the City can see which roads to review first. The Norman map card opens the full map when tapped.`,
     },
     {
       route: "/",
@@ -272,20 +272,26 @@ function presentationSteps(): TourStep[] {
     {
       route: "/menu",
       target: "menu-appearance",
-      title: "Settings and appearance",
-      body: "App color, dark mode, colorblind-friendly colors, text size and font.",
+      title: "Settings",
+      body: "Menu → Settings starts with Appearance: dropdowns for App color, Font (Default or Easy-read) and Text size. Then Dark mode, Bold text, Colorblind-friendly colors and Reset appearance; Presenting mode is at the bottom.",
     },
     {
       route: "/menu",
       target: "menu-presenting",
       title: "Presenting mode",
-      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it in Appearance or from the Menu header.",
+      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it at the bottom of Settings or from the Menu header.",
     },
     {
       route: "/account",
       target: "account-page",
       title: "Your account",
       body: "The account page (your initials, Menu → Account, or “Signed in as…” in the account sheet): change your username (checked as you type), your email (confirmed by email) and your password, add an optional first and last name for the greeting, see your saved versions, and sign out. Your saved versions stay in your account.",
+    },
+    {
+      route: "/account",
+      target: "account-page",
+      title: "Sign out and delete account",
+      body: "Sign out asks “Sign out now?” first. Delete account asks twice: “You are about to delete your account.” (Continue), then “Are you sure…? This cannot be undone.” Only the red Delete account button in the second question deletes it.",
     },
     {
       route: "/",
@@ -334,8 +340,8 @@ function detailedSteps(): TourStep[] {
     {
       route: "/",
       target: "home-map",
-      title: "The map preview",
-      body: "The preview shows the study roads and ward boundaries. The expand button opens the full map; the layers button opens Data layers.",
+      title: "The map card",
+      body: "The Norman map card shows the study roads and ward boundaries, centered on the city, with the segment-length legend at the bottom. Dragging over it scrolls the page; tap the map or the expand button for the full map, where it pans and zooms. The layers button opens Data layers.",
     },
     {
       route: "/",
@@ -685,20 +691,26 @@ function detailedSteps(): TourStep[] {
     {
       route: "/menu",
       target: "menu-appearance",
-      title: "Appearance",
-      body: "App color, dark mode, colorblind-friendly colors, text size, font and bold text. Reset appearance puts the defaults back.",
+      title: "Settings",
+      body: "Menu → Settings. Appearance comes first, with three dropdowns: App color (11 colors, Navy first), Font (Default, or Easy-read: Atkinson Hyperlegible with a little more space) and Text size. Each opens a preview and the choices. Below: Dark mode, Bold text, Colorblind-friendly colors and Reset appearance. Presenting mode is at the very bottom.",
     },
     {
       route: "/menu",
       target: "menu-presenting",
       title: "Presenting mode",
-      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it in Appearance or from the Menu header.",
+      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it at the bottom of Settings or from the Menu header.",
     },
     {
       route: "/account",
       target: "account-page",
       title: "Your account page",
-      body: "Open it from your initials, Menu → Account or the “Signed in as…” row at the top of the account sheet: username (changeable, checked as you type; no two accounts share one), email (changeable; we send a confirmation link), optional first and last name (only for your greeting and initials), Change password or Reset password by email, your saved versions, Sign out and Delete my account.",
+      body: "Open it from your initials, Menu → Account or the “Signed in as…” row at the top of the account sheet: username (changeable, checked as you type; no two accounts share one), email (changeable; we send a confirmation link), optional first and last name (only for your greeting and initials), Change password or Reset password by email, your saved versions, Sign out and Delete account.",
+    },
+    {
+      route: "/account",
+      target: "account-page",
+      title: "Sign out and delete account",
+      body: "Sign out asks “Sign out now?” first. Delete account asks twice: “You are about to delete your account.” (Continue), then “Are you sure…? This cannot be undone.” Only the red Delete account button in the second question deletes it.",
     },
     {
       route: "/",
@@ -715,7 +727,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/",
       target: "home-map",
       title: "Start on Home",
-      body: "Open the map from the preview. The three cards show the key numbers; At a glance sums up a ward, and More about this data opens the data cards.",
+      body: "Tap the Norman map card for the full map. The three cards show the key numbers; At a glance sums up a ward, and More about this data opens the data cards.",
     },
     {
       route: "/ranks",
@@ -739,7 +751,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/menu",
       target: "menu-data",
       title: "Update the results",
-      body: "Run the Norman Flow Excel tool or Colab notebook, then use Add new data & re-rank to import its results. Find files, settings and Replay tutorial here in Menu.",
+      body: "Run the Norman Flow Excel tool or Colab notebook, then use Add new data & re-rank to import its results. Files, Settings (app color, font, text size, presenting mode) and Replay tutorial are here in Menu.",
     },
   ],
   detailed: detailedSteps(),

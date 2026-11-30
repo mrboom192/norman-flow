@@ -26,7 +26,9 @@ export const linggo = {
  */
 export const themeColors = {
   red: "#B3261E",
-  orange: "#C2410C",
+  // A lighter, softer orange (was #C2410C), drawn as a light header with
+  // dark text, like Pink.
+  orange: "#F4A261",
   yellow: "#E9B824",
   white: "#FFFFFF",
   black: "#111111",
@@ -35,18 +37,20 @@ export const themeColors = {
 /** App color swatches, in Menu order: [name, saved value]. */
 export const appColors = [
   ["Navy", linggo.navy],
-  // Darkened from #1a8f26 so white button text passes 4.5:1 (4.75).
-  ["Green", "#188523"],
-  ["Blue", "#1056c7"],
-  ["Plum", "#C96FF2"],
-  ["Pink", "#f6b0e8"],
   ["Red", themeColors.red],
   ["Orange", themeColors.orange],
   ["Yellow", themeColors.yellow],
+  // Darkened from #1a8f26 so white button text passes 4.5:1 (4.75).
+  ["Green", "#188523"],
+  ["Blue", "#1056c7"],
+  ["Purple", "#C96FF2"],
+  ["Pink", "#f6b0e8"],
   ["White", themeColors.white],
-  ["Black", themeColors.black],
   ["Brown", themeColors.brown],
+  ["Black", themeColors.black],
 ] as const;
+/** The former Orange; saved installs on it move to the softer one. */
+export const formerOrange = "#C2410C";
 export const defaultPrimary = linggo.navy;
 /** The previous default (light pink); saved installs on it move to LINGGO. */
 export const formerDefaultPrimary = "#f6b0e8";

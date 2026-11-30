@@ -13,7 +13,10 @@ import {
   useAccountSheets,
   useUsernameStatus,
 } from "../components/AccountSheets";
-import { ConfirmDialog } from "../components/ConfirmDialog";
+import {
+  useDeleteAccountConfirm,
+  useSignOutConfirm,
+} from "../components/AccountConfirm";
 import { InfoPage, InfoSection } from "../components/InfoPage";
 import { TourSpot } from "../components/TourSpot";
 import { scrollToTarget } from "../components/tourTargets";
@@ -55,7 +58,6 @@ export default function AccountPage() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [changing, setChanging] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const status = useUsernameStatus(username, user?.username);
   const run = async (task: () => Promise<void>, done: string) => {
     setBusy(true);
@@ -69,6 +71,13 @@ export default function AccountPage() {
       setBusy(false);
     }
   };
+  // Sign out and Delete account ask first (src/components/AccountConfirm.tsx).
+  const signOutConfirm = useSignOutConfirm(
+    () => void run(async () => void (await signOut()), "Signed out."),
+  );
+  const deleteConfirm = useDeleteAccountConfirm(
+    () => void run(deleteAccount, "Your account was deleted."),
+  );
   const openSaved = () => {
     router.navigate("/menu");
     setTimeout(() => {
@@ -282,18 +291,14 @@ export default function AccountPage() {
             icon={LogOut}
             label="Sign out"
             disabled={busy}
-            onPress={() =>
-              run(async () => {
-                await signOut();
-              }, "Signed out.")
-            }
+            onPress={signOutConfirm.ask}
           />
           <Button
             outline
             danger
             icon={UserX}
-            label="Delete my account"
-            onPress={() => setDeleting(true)}
+            label="Delete account"
+            onPress={deleteConfirm.ask}
           />
         </InfoSection>
         {!!note && (
@@ -314,27 +319,8 @@ export default function AccountPage() {
           setNote(m);
         }}
       />
-      <ConfirmDialog
-        visible={deleting}
-        title="Delete your account?"
-        body="This deletes your account and the versions saved in it, on every device. Versions saved only on this device stay."
-        onDismiss={() => setDeleting(false)}
-        actions={[
-          {
-            label: "Cancel",
-            tone: "cancel",
-            onPress: () => setDeleting(false),
-          },
-          {
-            label: "Delete",
-            tone: "destructive",
-            onPress: () => {
-              setDeleting(false);
-              void run(deleteAccount, "Your account was deleted.");
-            },
-          },
-        ]}
-      />
+      {signOutConfirm.dialog}
+      {deleteConfirm.dialog}
     </InfoPage>
   );
 }
