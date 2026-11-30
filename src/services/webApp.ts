@@ -5,4 +5,6 @@ export function syncWebChrome(
   _themeColor: string,
   _background: string,
   _dark: boolean,
+  _topColor?: string,
+  _topColorInstalled?: string,
 ) {}

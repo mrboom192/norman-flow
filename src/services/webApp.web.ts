@@ -70,6 +70,10 @@ export function syncWebChrome(
   themeColor: string,
   background: string,
   dark: boolean,
+  /** The header color, shown behind the iOS status bar in Safari. */
+  topColor: string = themeColor,
+  /** Behind the installed app's always-white status bar icons. */
+  topColorInstalled: string = topColor,
 ) {
   if (typeof document === "undefined") return;
   const metas = document.querySelectorAll<HTMLMetaElement>(
@@ -90,6 +94,9 @@ export function syncWebChrome(
   const root = document.documentElement;
   root.style.backgroundColor = background;
   root.style.colorScheme = dark ? "dark" : "light";
+  // Full-bleed header: the fixed strip behind the status bar (webApp.css).
+  root.style.setProperty("--nf-top", topColor);
+  root.style.setProperty("--nf-top-installed", topColorInstalled);
   // Keyboard focus outline: 3:1 or more on the page in either mode.
   root.style.setProperty("--nf-focus", dark ? "#A8C1FF" : "#1D4ED8");
   document.body.style.backgroundColor = background;

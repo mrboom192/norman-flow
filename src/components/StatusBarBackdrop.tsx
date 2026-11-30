@@ -1,6 +1,7 @@
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme";
+import { safeTop } from "./safeTop";
 
 /**
  * A strip in the header color exactly as tall as the top safe area (the
@@ -12,7 +13,8 @@ import { useTheme } from "../theme";
 export function StatusBarBackdrop() {
   const c = useTheme();
   const { top } = useSafeAreaInsets();
-  if (!top) return null;
+  // Native: only when there's an inset. Web: always, sized by CSS env().
+  if (!top && Platform.OS !== "web") return null;
   return (
     <View
       testID="status-bar-backdrop"
@@ -22,14 +24,23 @@ export function StatusBarBackdrop() {
         top: 0,
         left: 0,
         right: 0,
-        height: top,
+        height: safeTop(top),
         zIndex: 1000,
         // The installed web app's status bar icons are always white, so light
-        // headers (Yellow, White) get a dark shade behind the clock there.
-        // Native apps switch to dark icons instead (root layout).
+        // headers (Yellow, White) get a dark shade behind the clock there;
+        // Safari and native apps pick dark icons, so they keep the header.
         backgroundColor:
-          Platform.OS === "web" && c.onHeader !== c.white ? c.accent : c.header,
+          installedWebApp() && c.onHeader !== c.white ? c.accent : c.header,
       }}
     />
+  );
+}
+
+/** True in the installed web app (home-screen), where status bar icons are white. */
+function installedWebApp() {
+  if (Platform.OS !== "web" || typeof window === "undefined") return false;
+  return (
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    (navigator as { standalone?: boolean }).standalone === true
   );
 }

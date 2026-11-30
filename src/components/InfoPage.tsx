@@ -1,8 +1,12 @@
 import { router } from "expo-router";
 import { Car, type LucideIcon, MapPin, Route, X } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
 import { type ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaInsetsContext,
+  SafeAreaView,
+} from "react-native-safe-area-context";
+import { safeTop } from "./safeTop";
 import { fonts, useTheme } from "../theme";
 import { useDesktopLayout } from "./desktopLayout";
 import { FocusFade } from "./motion";
@@ -28,13 +32,20 @@ export function InfoPage({
 }) {
   const c = useTheme();
   const desktop = useDesktopLayout();
+  // Null outside a SafeAreaProvider (component tests): no inset then.
+  const insets = useContext(SafeAreaInsetsContext);
   const close = () =>
     router.canGoBack() ? router.back() : router.replace("/");
   return (
     <SafeAreaView
-      edges={["top", "left", "right"]}
-      // The status bar area matches the header band on phones.
-      style={{ flex: 1, backgroundColor: desktop ? c.background : c.header }}
+      // Top padding comes from safeTop (CSS env() on the web), so the header
+      // color reaches the top edge behind the status bar.
+      edges={["left", "right"]}
+      style={{
+        flex: 1,
+        backgroundColor: desktop ? c.background : c.header,
+        paddingTop: safeTop(insets?.top ?? 0),
+      }}
     >
       <Screen
         style={{ gap: 22 }}

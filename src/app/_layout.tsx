@@ -70,8 +70,17 @@ export default function Layout() {
   // The browser's top bar continues the app header; the page behind the app
   // follows the theme background.
   useEffect(
-    () => syncWebChrome(c.statusBar, c.background, dark),
-    [c.statusBar, c.background, dark],
+    () =>
+      syncWebChrome(
+        c.statusBar,
+        c.background,
+        dark,
+        // Safari: the header color runs behind the status bar.
+        c.header,
+        // Installed app (always-white icons): a dark shade on light headers.
+        c.onHeader !== c.white ? c.accent : c.header,
+      ),
+    [c.statusBar, c.background, dark, c.onHeader, c.white, c.accent, c.header],
   );
   useEffect(() => {
     initializeData(setProgress)

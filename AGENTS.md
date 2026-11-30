@@ -753,3 +753,12 @@ No data or ranking changes.
 - **Segment card:** tapping a road highlights it and shows `SegmentCard` (road, from → to, wards, V/C, crashes, citywide ranks or "Not ranked: …", View details → road page); zoom and pan are unchanged. The big road sheet still opens from the road list. An invisible, wider stroke over every road (`HitLines`, ~18px at any zoom; native: 22px near-transparent tappable polylines) makes roads easy to hit.
 - **Web map clicks:** react-native-svg's web build sets a shape's click handler from `onPress` (an `onClick` prop was silently dropped, so road and ward clicks never worked on the web), and `onPress` adds touch-responder props React warns about. Map shapes use `svgClick(handler)` (`onClick` with `onPress: null`).
 - **Header logo:** the Pegasus logo and "Norman Flow" (desktop header, phone Home header) open Sign in or the account sheet (`LogoAccountButton`, `useAccountSheets` in `AccountSheets.tsx`), labeled "Norman Flow. Sign in" / "Norman Flow. Account, signed in as <username>". Without sign-in the desktop logo goes Home.
+
+### Full-bleed header (November 29, 2026)
+
+The header color must reach the top edge behind the iPhone status bar, in Safari and in the installed app. Keep all of this; `__tests__/full-bleed-header.test.ts` checks it.
+
+- `+html.tsx`: `viewport-fit=cover`, `apple-mobile-web-app-status-bar-style` `black-translucent`, one `theme-color` meta (kept in sync with the app color by `syncWebChrome`).
+- `webApp.css` `body::before`: a fixed, solid strip `height: env(safe-area-inset-top)` in `--nf-top` (the header color; Safari picks dark or light icons itself), and `--nf-top-installed` in `display-mode: standalone` (a dark shade on light headers, because the installed app's icons are always white). Both are set by `syncWebChrome` from the root layout. iOS 26 Safari tints its status-bar area from fixed elements at the top edge and otherwise from the page background, which showed a light gray gradient above the navy header when the only header-colored strip was an absolutely positioned view sized by JavaScript.
+- Headers pad the top with `safeTop()` (`src/components/safeTop.ts`: CSS `env(safe-area-inset-top)` on the web, the measured inset on native): the tab layout, `InfoPage` and `StatusBarBackdrop`. New full-screen pages with a header should do the same.
+- No blur, gradient, translucent or `backdrop-filter` layer at the top (the test fails on any `backdrop-filter`, `BlurView` or `linear-gradient` in `src/`).

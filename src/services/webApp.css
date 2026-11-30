@@ -126,3 +126,29 @@ input:focus-visible,
 textarea:focus-visible {
   outline: none !important;
 }
+
+/* Full-bleed header (see AGENTS.md): behind the iPhone's status bar the page
+   is always the header color, as a fixed strip sized by the safe area, so it
+   never depends on JavaScript measuring the inset. iOS 26 Safari also tints
+   its status-bar area from fixed elements at the top edge; without one it
+   used the light page background and showed a gray gradient. No blur,
+   gradient or translucent layer may sit here. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background-color: var(--nf-top, #263577);
+  z-index: 2147483000;
+  pointer-events: none;
+}
+/* The installed app's status bar icons are always white (black-translucent),
+   so light headers (Yellow, White) get a darker shade behind the clock there.
+   Safari picks dark or light icons itself, so it keeps the header color. */
+@media (display-mode: standalone) {
+  body::before {
+    background-color: var(--nf-top-installed, var(--nf-top, #263577));
+  }
+}
