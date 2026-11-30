@@ -1,4 +1,4 @@
-// Glossary (Menu → About this analysis → Glossary, and Menu search).
+// Glossary (Menu → Data → Glossary, and Menu search).
 import { watchLineLabel } from "./watchLine";
 // Plain-language definitions for readers with no data background. Numbers
 // here match the bundled FY26 results; edit the wording here.

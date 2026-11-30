@@ -133,7 +133,7 @@ export function buildChatContext({
   }
   lines.push(
     "",
-    "EXCEL TOOL (Menu → Resources → Excel tool, file Norman_Flow_Macro_Enabled.xlsm)",
+    "EXCEL TOOL (Menu → Update data → Excel tool, file Norman_Flow_Macro_Enabled.xlsm)",
     excelToolAbout,
     ...excelToolSheets.map((x) => `- ${x.name}: ${x.about}`),
     "Steps: " + excelToolSteps.map((x, i) => `${i + 1}. ${x}`).join(" "),

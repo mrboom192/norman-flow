@@ -15,7 +15,7 @@ export default function Sources() {
       title="Sources"
       intro="Every source behind the map and the rankings, where it came from and how we used it."
     >
-      <TourSpot id="sources-list" style={{ gap: 22 }}>
+      <TourSpot id="sources-list" style={{ gap: 24 }}>
         {sources.map((s, i) => (
           <FullSection key={s.id} style={{ gap: 12 }}>
             <View

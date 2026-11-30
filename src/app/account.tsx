@@ -120,7 +120,7 @@ export default function AccountPage() {
 
   return (
     <InfoPage title="Account" intro={greetingFor(user)}>
-      <TourSpot id="account-page" style={{ gap: 22 }}>
+      <TourSpot id="account-page" style={{ gap: 24 }}>
         <InfoSection title="Your account" icon={null}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
             <View

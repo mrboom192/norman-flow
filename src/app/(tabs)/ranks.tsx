@@ -488,7 +488,7 @@ export default function Rankings() {
           }}
         >
           <HeaderBand bleed={0} top={0} style={{ paddingTop: 20 }}>
-            <View style={{ paddingHorizontal: desktop ? 0 : 20, gap: 8 }}>
+            <View style={{ paddingHorizontal: desktop ? 0 : 16, gap: 8 }}>
               <Row style={{ gap: 12 }}>
                 <T heading size={30} style={{ flex: 1 }}>
                   Rankings
@@ -501,7 +501,7 @@ export default function Rankings() {
           <View
             {...wardsTarget}
             style={{
-              paddingHorizontal: desktop ? 0 : 20,
+              paddingHorizontal: desktop ? 0 : 16,
               paddingTop: 10,
               paddingBottom: 6,
               gap: 6,
@@ -509,131 +509,150 @@ export default function Rankings() {
               borderColor: c.divider,
             }}
           >
-            {searchOpen ? (
-              <Input
-                search
-                autoFocus
-                placeholder="Search roads"
-                accessibilityLabel="Search roads"
-                value={query}
-                onChangeText={(value) => {
-                  setQuery(value);
-                  setLimit(20);
-                }}
-                returnKeyType="search"
-                autoCorrect={false}
-                style={{ minHeight: 48 }}
-                trailing={
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Close search"
-                    onPress={closeSearch}
-                    style={{
-                      width: 44,
-                      height: 44,
-                      marginRight: -10,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <X size={20} color={c.muted} />
-                  </Pressable>
-                }
-              />
-            ) : (
-              <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-              >
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  // Pulled left by its padding, so the first button lines up
-                  // with the page margin (the summary line and the list).
-                  style={{ flex: 1, marginLeft: -6 }}
-                  // Room around every button so a focus ring is never cut off.
-                  contentContainerStyle={{
-                    gap: 6,
-                    alignItems: "center",
-                    paddingVertical: 6,
-                    paddingHorizontal: 6,
-                  }}
-                  accessibilityLabel="Ranking options"
+            {/* No sideways scrolling: two rows that always fit (one on
+                desktop when there's room). Every button is 44px tall with
+                the same border, and the rows leave room for focus rings. */}
+            <View
+              accessibilityLabel="Ranking options"
+              style={{
+                flexDirection: desktop ? "row" : "column",
+                flexWrap: desktop ? "wrap" : undefined,
+                alignItems: desktop ? "center" : "stretch",
+                gap: 8,
+                paddingVertical: 4,
+              }}
+            >
+              {/* Row 1: the ranking and ward dropdowns, or the search box. */}
+              {searchOpen ? (
+                <View
+                  style={desktop ? { flexGrow: 1, minWidth: 280 } : undefined}
                 >
-                  <View {...metricsTarget}>
+                  <Input
+                    search
+                    autoFocus
+                    placeholder="Search roads"
+                    accessibilityLabel="Search roads"
+                    value={query}
+                    onChangeText={(value) => {
+                      setQuery(value);
+                      setLimit(20);
+                    }}
+                    returnKeyType="search"
+                    autoCorrect={false}
+                    style={{ minHeight: 48 }}
+                    trailing={
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Close search"
+                        onPress={closeSearch}
+                        style={{
+                          width: 44,
+                          height: 44,
+                          marginRight: -10,
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <X size={20} color={c.muted} />
+                      </Pressable>
+                    }
+                  />
+                </View>
+              ) : (
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <View
+                    {...metricsTarget}
+                    style={desktop ? undefined : { flex: 1, minWidth: 0 }}
+                  >
                     <ToolButton
                       label={kindInfo.label}
                       accessibilityLabel={`Ranking: ${kindInfo.label}`}
                       changed={changed.kind}
                       onPress={() => setSheet("kind")}
+                      fill={!desktop}
                     />
                   </View>
-                  <ToolButton
-                    label={scope}
-                    accessibilityLabel={`Ward: ${scope}`}
-                    changed={changed.ward}
-                    onPress={() => setSheet("ward")}
-                  />
+                  <View style={desktop ? undefined : { flex: 1, minWidth: 0 }}>
+                    <ToolButton
+                      label={scope}
+                      accessibilityLabel={`Ward: ${scope}`}
+                      changed={changed.ward}
+                      onPress={() => setSheet("ward")}
+                      fill={!desktop}
+                    />
+                  </View>
+                </View>
+              )}
+              {/* Row 2: what's showing on the left; sort, search, report,
+                  download and At a glance on the right. At a glance wraps
+                  to its own line on the left when it doesn't fit. */}
+              <View
+                style={{
+                  flexGrow: 1,
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  columnGap: 8,
+                  rowGap: 8,
+                }}
+              >
+                <T
+                  muted
+                  size={12}
+                  accessibilityLiveRegion="polite"
+                  style={{ flexGrow: 1, flexBasis: 110, flexShrink: 1 }}
+                >
+                  {summary}
+                </T>
+                <View style={{ flexDirection: "row", gap: 8 }}>
                   <View {...sortTarget}>
                     <ToolButton
                       icon={ArrowUpDown}
-                      // Phones show the icon only, so the row fits at 390 px.
                       label={desktop ? "Sort" : undefined}
                       accessibilityLabel={`Sort: ${sorts[sort]}, ${orderLabels[order]}`}
                       changed={changed.sort}
                       onPress={() => setSheet("sort")}
                     />
                   </View>
-                </ScrollView>
-                <ToolButton
-                  icon={Search}
-                  accessibilityLabel={
-                    query ? `Search roads: ${query}` : "Search roads"
-                  }
-                  changed={!!query}
-                  onPress={() => setSearchOpen(true)}
-                />
-                {/* Save as PDF: the ward and ranking showing, every row.
-                    Presenting mode hides it and Download. */}
-                {!presenting && (
-                  <View {...pdfTarget}>
+                  {/* Hidden while the search box is open in row 1. */}
+                  {!searchOpen && (
                     <ToolButton
-                      icon={FileText}
-                      accessibilityLabel="Save as PDF"
-                      onPress={() => void savePdf()}
+                      icon={Search}
+                      accessibilityLabel={
+                        query ? `Search roads: ${query}` : "Search roads"
+                      }
+                      changed={!!query}
+                      onPress={() => setSearchOpen(true)}
                     />
-                  </View>
-                )}
-                {!presenting && (
-                  <View {...exportTarget}>
-                    <ToolButton
-                      icon={Download}
-                      accessibilityLabel="Download rankings"
-                      onPress={() => setSheet("download")}
-                    />
-                  </View>
-                )}
-              </View>
-            )}
-            {/* What's showing, and At a glance: the summary page for the
-                scope selected here. */}
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
-            >
-              <T
-                muted
-                size={12}
-                accessibilityLiveRegion="polite"
-                style={{ flex: 1 }}
-              >
-                {summary}
-              </T>
-              <View {...glanceTarget}>
-                <ToolButton
-                  icon={Gauge}
-                  label="At a glance"
-                  accessibilityLabel={`At a glance: ${scope}`}
-                  onPress={() => router.push("/glance")}
-                />
+                  )}
+                  {/* Save as PDF and Download: hidden in presenting mode. */}
+                  {!presenting && (
+                    <View {...pdfTarget}>
+                      <ToolButton
+                        icon={FileText}
+                        accessibilityLabel="Save as PDF"
+                        onPress={() => void savePdf()}
+                      />
+                    </View>
+                  )}
+                  {!presenting && (
+                    <View {...exportTarget}>
+                      <ToolButton
+                        icon={Download}
+                        accessibilityLabel="Download rankings"
+                        onPress={() => setSheet("download")}
+                      />
+                    </View>
+                  )}
+                </View>
+                <View {...glanceTarget}>
+                  <ToolButton
+                    icon={Gauge}
+                    label="At a glance"
+                    accessibilityLabel={`At a glance: ${scope}`}
+                    onPress={() => router.push("/glance")}
+                  />
+                </View>
               </View>
             </View>
             {showMoves && !presenting && (
@@ -686,7 +705,7 @@ export default function Rankings() {
           }}
         >
           {kind === "vc" && (
-            <View style={{ paddingHorizontal: 20 }}>
+            <View style={{ paddingHorizontal: 16 }}>
               <VcChart
                 rows={scopeLists?.vc ?? []}
                 ties={ties.vc}
@@ -705,7 +724,7 @@ export default function Rankings() {
             style={desktop ? listBox("top") : undefined}
           >
             {/* Rows run edge to edge; the header and notes keep the padding. */}
-            <View style={{ paddingHorizontal: 20 }}>{listHeaderToggle}</View>
+            <View style={{ paddingHorizontal: 16 }}>{listHeaderToggle}</View>
             <Collapsible open={listOpen}>
               {!!notice && (
                 <T
@@ -714,7 +733,7 @@ export default function Rankings() {
                   style={{
                     padding: 12,
                     marginBottom: 6,
-                    marginHorizontal: 20,
+                    marginHorizontal: 16,
                     borderRadius: 14,
                     color: c.primaryDeep,
                     backgroundColor: c.chipTint,
@@ -724,7 +743,7 @@ export default function Rankings() {
                 </T>
               )}
               {desktop && rows.length > 0 && (
-                <View style={{ paddingHorizontal: 20 }}>
+                <View style={{ paddingHorizontal: 16 }}>
                   <SegmentColumns />
                 </View>
               )}
@@ -807,7 +826,7 @@ export default function Rankings() {
                   outline
                   label={`Show more (${rows.length - limit} left)`}
                   onPress={() => setLimit((n) => n + 20)}
-                  style={{ marginTop: 12, marginHorizontal: 20 }}
+                  style={{ marginTop: 12, marginHorizontal: 16 }}
                 />
               )}
               {Boolean(status) && (
@@ -815,7 +834,7 @@ export default function Rankings() {
                   muted
                   size={12}
                   accessibilityLiveRegion="polite"
-                  style={{ marginTop: 8, marginHorizontal: 20 }}
+                  style={{ marginTop: 8, marginHorizontal: 16 }}
                 >
                   {status}
                 </T>
@@ -1039,6 +1058,7 @@ function ToolButton({
   label,
   accessibilityLabel,
   onPress,
+  fill = false,
 }: {
   icon?: LucideIcon;
   label?: string;
@@ -1046,6 +1066,8 @@ function ToolButton({
   /** Unused: no dot marks a changed setting (the label says it). */
   changed?: boolean;
   onPress: () => void;
+  /** Stretch to the parent's width (the phone dropdowns), label left, ▾ right. */
+  fill?: boolean;
 }) {
   const c = useTheme();
   return (
@@ -1058,9 +1080,9 @@ function ToolButton({
         minWidth: 44,
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
+        justifyContent: fill ? "space-between" : "center",
         gap: 5,
-        paddingHorizontal: label ? 10 : 0,
+        paddingHorizontal: label ? (fill ? 16 : 12) : 0,
         borderRadius: 22,
         borderWidth: 1,
         borderColor: c.inputBorder,

@@ -3,6 +3,7 @@ import { Database, Eye, Gauge, ListOrdered } from "lucide-react-native";
 import { useMemo, useRef } from "react";
 import { type ScrollView, View } from "react-native";
 import { homeStats } from "../../analysis/homeStats";
+import { dataChipText } from "../../services/dataset";
 import { DatasetBanner } from "../../components/DatasetBanner";
 import { DataStatCard } from "../../components/DataStatCard";
 import { useDesktopLayout } from "../../components/desktopLayout";
@@ -20,12 +21,18 @@ import { useVision } from "../../theme/vision";
 /**
  * Home: the greeting, the dataset line, the Norman map, three key cards
  * (ranked roads, over capacity, watch list) and two buttons: At a glance and
- * More about this data (Menu → About this analysis → Data in this analysis).
+ * More about this data (Menu → Data → Data in this analysis).
  */
 export default function Home() {
   const desktop = useDesktopLayout();
   const c = useTheme();
   const results = useFlow((s) => s.results);
+  // The small "FY26 data" line under the desktop title.
+  const dataEvent = useFlow((s) => s.dataEvent);
+  const uploads = useFlow(
+    (s) =>
+      s.files.filter((f) => f.source !== "base" && !f.referenceOnly).length,
+  );
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const mapTarget = useTourTarget("home-map", scroll);
   const dataTarget = useTourTarget("home-data", scroll);
@@ -128,7 +135,7 @@ export default function Home() {
   );
 
   return (
-    <Screen wide scrollRef={scroll} style={{ gap: 26 }}>
+    <Screen wide scrollRef={scroll} style={{ gap: 24 }}>
       <HeaderBand>
         <Row style={{ gap: 12 }}>
           {/* The greeting, with the small logo and app name above it. */}
@@ -138,12 +145,18 @@ export default function Home() {
             >
               <Logo size={desktop ? 26 : 24} />
               <T muted size={13} style={{ fontFamily: fonts.bold }}>
-                Norman Flow
+                {/* Desktop shows the greeting here, above the page title. */}
+                {desktop && user ? greetingFor(user) : "Norman Flow"}
               </T>
             </View>
             <T heading size={desktop ? 32 : 26} accessibilityRole="header">
-              {greetingFor(user)}
+              {desktop ? "Norman road rankings" : greetingFor(user)}
             </T>
+            {desktop && (
+              <T muted size={13}>
+                {dataChipText(dataEvent, uploads)}
+              </T>
+            )}
           </View>
           <HeaderButtons
             onHeader={!desktop}
@@ -152,7 +165,7 @@ export default function Home() {
           />
         </Row>
       </HeaderBand>
-      <FocusFade style={{ gap: 26 }}>
+      <FocusFade style={{ gap: 24 }}>
         <DatasetBanner style={{ marginTop: -12 }} />
         {map}
         {keyCards}

@@ -70,10 +70,10 @@ export function StartupScreen({
       </View>
       <View
         style={{
-          padding: 20,
+          padding: 16,
           borderRadius: 22,
           backgroundColor: c.chipTint,
-          gap: 22,
+          gap: 24,
         }}
       >
         {startupSteps.map((label, index) => {

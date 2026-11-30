@@ -868,7 +868,7 @@ export default function SearchScreen() {
               minHeight: 0,
               flexDirection: "row",
               gap: 20,
-              padding: 20,
+              padding: 16,
             }}
           >
             <View

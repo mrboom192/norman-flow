@@ -38,7 +38,7 @@ const tileIcons: Record<string, LucideIcon> = {
 };
 
 /**
- * Data in this analysis (Menu → About this analysis, and Home's "More about
+ * Data in this analysis (Menu → Data, and Home's "More about
  * this data"): the six data cards (segments, wards, lane checks, traffic
  * counts, collisions, road types), each opening its data page, the traffic
  * count coverage, diagnostics and crash reasons. Counted from the loaded data.

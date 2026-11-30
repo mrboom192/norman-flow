@@ -94,7 +94,7 @@ export const colab = {
 };
 
 /**
- * About Norman Flow (Menu → About this analysis). Each member's email opens
+ * About Norman Flow (Menu → About). Each member's email opens
  * mail (mailto:) and phone opens the dialer (tel:); leave one blank ("") to
  * hide it.
  */

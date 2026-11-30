@@ -135,7 +135,7 @@ export function Sheet({
           <DialogTitle title={title} titleId={titleId} onClose={onClose} />
         </div>
         <div className="desktop-sheet-content">
-          <View style={{ gap: 14, paddingHorizontal: 20, paddingBottom: 24 }}>
+          <View style={{ gap: 14, paddingHorizontal: 16, paddingBottom: 24 }}>
             {children}
           </View>
         </div>

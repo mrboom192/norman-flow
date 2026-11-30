@@ -115,7 +115,7 @@ export function MapFiltersPanel({
   const active = activeFilterCount(f);
   const years = f.crashYears ?? yearBounds;
   return (
-    <View style={{ gap: 18 }}>
+    <View style={{ gap: 16 }}>
       <Row>
         <T size={13} accessibilityLiveRegion="polite" style={{ flex: 1 }}>
           Showing {shown.toLocaleString()} of {total.toLocaleString()} segments

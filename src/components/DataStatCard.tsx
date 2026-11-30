@@ -59,9 +59,10 @@ export function DataStatCard({
         )}
       </View>
       <View style={{ gap: 4 }}>
+        {/* Labels are small and gray; the number carries the card. */}
         <T
-          size={compact ? 12 : 13}
-          style={{ color: colors.dataMuted, fontFamily: fonts.medium }}
+          size={compact ? 11 : 12}
+          style={{ color: colors.muted, fontFamily: fonts.medium }}
         >
           {label}
         </T>

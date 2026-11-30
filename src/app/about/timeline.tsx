@@ -48,7 +48,7 @@ export default function Timeline() {
                     )}
                   </View>
                   <View
-                    style={{ flex: 1, gap: 4, paddingBottom: last ? 0 : 20 }}
+                    style={{ flex: 1, gap: 4, paddingBottom: last ? 0 : 16 }}
                   >
                     <T
                       size={12}

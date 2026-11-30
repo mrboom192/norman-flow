@@ -103,6 +103,8 @@ export function T({
   const lineHeight =
     flat.lineHeight == null ? undefined : flat.lineHeight * vision.scale;
   const styled: TextStyle = {
+    // Tabular numbers everywhere, so digits line up in lists and tables.
+    fontVariant: ["tabular-nums"],
     ...flat,
     fontSize,
     lineHeight: lineHeightFor(vision.font, fontSize, lineHeight),
@@ -202,7 +204,7 @@ export function Screen({
   const desktop = useDesktopLayout();
   const insets = useContext(SafeAreaInsetsContext);
   const content = [
-    { padding: 20, gap: 16, paddingBottom: 32 },
+    { padding: 16, gap: 16, paddingBottom: 32 },
     desktop && {
       width: "100%" as const,
       maxWidth: wide ? desktopContentWidth : 760,
@@ -214,7 +216,7 @@ export function Screen({
   ];
   // The side padding, for FullSection to bleed to the screen edges.
   const flat = StyleSheet.flatten(content.filter(Boolean) as ViewStyle[]);
-  const inset = Number(flat?.paddingHorizontal ?? flat?.padding ?? 20) || 0;
+  const inset = Number(flat?.paddingHorizontal ?? flat?.padding ?? 16) || 0;
   // Nothing is drawn over the scroll area: no pinned headers or bars.
   return (
     <ScreenInset.Provider value={inset}>
@@ -255,7 +257,7 @@ export function Screen({
  * the screen edges. Screen provides it; 0 inside layouts that place sections
  * side by side (desktop columns).
  */
-export const ScreenInset = React.createContext(20);
+export const ScreenInset = React.createContext(16);
 
 /**
  * A full-width white section: edge to edge across the screen, with straight
@@ -294,7 +296,7 @@ export function FullSection({
             }
           : {
               marginHorizontal: -inset,
-              paddingHorizontal: Math.max(inset, 20),
+              paddingHorizontal: Math.max(inset, 16),
               paddingVertical: 24,
               gap: 16,
               backgroundColor: c.surface,
@@ -330,7 +332,7 @@ export function Card({
 }) {
   const c = useTheme();
   return (
-    <View style={[cardStyle(c), { padding: 20, gap: 14 }, style]}>
+    <View style={[cardStyle(c), { padding: 16, gap: 14 }, style]}>
       {children}
     </View>
   );
@@ -422,7 +424,7 @@ export function Button({
         {
           minHeight: 46,
           borderRadius: 999,
-          paddingHorizontal: 18,
+          paddingHorizontal: 16,
           alignItems: "center",
           justifyContent: "center",
           flexDirection: "row",

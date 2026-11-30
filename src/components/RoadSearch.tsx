@@ -247,7 +247,7 @@ export function RoadSearch({
             style={({ pressed }) => ({
               alignSelf: "flex-start",
               minHeight: 44,
-              paddingHorizontal: 18,
+              paddingHorizontal: 16,
               borderRadius: 999,
               justifyContent: "center",
               backgroundColor: c.primary,

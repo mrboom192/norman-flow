@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { Compass, Map, Presentation, X } from "lucide-react-native";
 import {
   Button,
+  boxRadius,
   FullSection,
   IconButton,
   IconTile,
@@ -50,31 +51,33 @@ export default function Welcome() {
         <View style={{ alignItems: "flex-end", marginBottom: -12 }}>
           <IconButton icon={X} label="Close" onPress={() => setSheet("skip")} />
         </View>
-        {/* An illustrated Norman street with the Norman Flow pegasus. */}
-        {/* The pegasus flies in the sky, clear above the rooftops (they
-            start 82/190 of the way down; the box keeps that proportion). */}
+        {/* An illustrated Norman street with the Norman Flow pegasus. The
+            box keeps the drawing's 400 × 190 proportions on every screen, so
+            it scales as one picture; the pegasus sits centered, high in the
+            sky, clear of the clouds and rooftops. */}
         <View
           style={{
             width: "100%",
-            maxWidth: desktop ? 480 : undefined,
+            maxWidth: 480,
+            aspectRatio: 400 / 190,
             alignSelf: "center",
-            borderRadius: 26,
+            borderRadius: boxRadius,
             overflow: "hidden",
             backgroundColor: c.tileTint,
           }}
         >
-          <WelcomeScene height={desktop ? 228 : 190} />
+          <WelcomeScene />
           <View
             pointerEvents="none"
             style={{
               position: "absolute",
-              top: 8,
+              top: "1%",
               left: 0,
               right: 0,
               alignItems: "center",
             }}
           >
-            <Logo size={desktop ? 80 : 66} />
+            <Logo size={desktop ? 76 : 60} />
           </View>
         </View>
         <View style={{ alignItems: "center", gap: 10 }}>

@@ -607,7 +607,7 @@ export function RoadMap({
           <Rect width="100%" height="100%" fill="url(#grid)" />
         </Svg>
         <View
-          style={{ padding: 20, maxWidth: 300, alignItems: "center", gap: 6 }}
+          style={{ padding: 16, maxWidth: 300, alignItems: "center", gap: 6 }}
         >
           <T heading size={preview ? 18 : 22}>
             Your map will appear here

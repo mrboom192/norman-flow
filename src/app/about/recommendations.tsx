@@ -37,7 +37,7 @@ export default function Recommendations() {
       intro="What our rankings suggest the City do next. Numbers are counted from the loaded data."
     >
       <Paragraph>{cityRulesNote}</Paragraph>
-      <TourSpot id="recommendations-list" style={{ gap: 22 }}>
+      <TourSpot id="recommendations-list" style={{ gap: 24 }}>
         {recommendationDetails.map((r, i) => (
           <InfoSection key={r.title} title={`${i + 1}. ${r.title}`}>
             <View

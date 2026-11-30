@@ -41,7 +41,7 @@ export default function LayersScreen() {
             Data layers
           </T>
         </Row>
-        <View style={{ paddingHorizontal: 20, paddingTop: 8 }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
           <DataLayers
             desktop={false}
             onDragging={setDragging}

@@ -253,7 +253,7 @@ export default function Chat() {
             <HeaderBand bleed={0} top={0} style={{ paddingBottom: 0 }}>
               <Row
                 style={{
-                  paddingHorizontal: 20,
+                  paddingHorizontal: 16,
                   paddingTop: 20,
                   paddingBottom: 10,
                 }}
@@ -323,7 +323,7 @@ export default function Chat() {
                 style={{
                   justifyContent: "flex-start",
                   gap: 8,
-                  paddingHorizontal: 20,
+                  paddingHorizontal: 16,
                   paddingBottom: 12,
                 }}
               >
@@ -380,7 +380,7 @@ export default function Chat() {
             </HeaderBand>
             <FocusFade
               // 20px between the header and the first bubble.
-              style={{ paddingHorizontal: 20, paddingTop: 20, gap: 12 }}
+              style={{ paddingHorizontal: 16, paddingTop: 20, gap: 12 }}
             >
               {messages.map((m, i) => (
                 <Bubble key={i} message={m} />
@@ -394,7 +394,7 @@ export default function Chat() {
               muted
               size={12}
               accessibilityLiveRegion="polite"
-              style={{ paddingHorizontal: 20, paddingBottom: 8 }}
+              style={{ paddingHorizontal: 16, paddingBottom: 8 }}
             >
               AI unavailable, showing basic answers.
             </T>
@@ -436,7 +436,7 @@ export default function Chat() {
                       justifyContent: "center",
                       borderWidth: 1,
                       borderColor: c.inputBorder,
-                      backgroundColor: c.dataSurface,
+                      backgroundColor: c.surface,
                       opacity: pressed ? 0.7 : 1,
                     })}
                   >
@@ -526,7 +526,10 @@ function Bubble({ message: m }: { message: Message }) {
           borderRadius: 22,
           borderBottomLeftRadius: user ? 22 : 6,
           borderBottomRightRadius: user ? 6 : 22,
-          backgroundColor: user ? c.primary : c.dataSurface,
+          // Bot answers: white with a thin border (no tinted fill).
+          backgroundColor: user ? c.primary : c.surface,
+          borderWidth: user ? 0 : 1,
+          borderColor: c.divider,
         }}
       >
         {m.blocks ? (
@@ -790,7 +793,9 @@ function Thinking() {
         paddingVertical: 12,
         borderRadius: 22,
         borderBottomLeftRadius: 6,
-        backgroundColor: c.dataSurface,
+        backgroundColor: c.surface,
+        borderWidth: 1,
+        borderColor: c.divider,
       }}
     >
       {[0, 1, 2].map((i) => (

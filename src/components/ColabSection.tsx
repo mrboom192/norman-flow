@@ -21,12 +21,12 @@ function openNotebook() {
  * Google Colab: how the rankings, maps and files were built (the City
  * doesn't need it), the files used in those steps, open the notebook in
  * Colab, download it, and the step-by-step guide. Shown on Downloads and on
- * Menu → About this analysis → Google Colab.
+ * Menu → Update data → Google Colab.
  */
 export function ColabSection() {
   const c = useTheme();
   return (
-    <View style={{ gap: 18 }}>
+    <View style={{ gap: 16 }}>
       <T size={14} style={{ lineHeight: 22 }}>
         {colab.description}
       </T>

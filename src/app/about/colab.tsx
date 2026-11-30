@@ -3,7 +3,7 @@ import { ColabSection } from "../../components/ColabSection";
 import { InfoPage } from "../../components/InfoPage";
 import { colab } from "../../config/insightPages";
 
-/** Google Colab on its own page (Menu → Resources). */
+/** Google Colab on its own page (Menu → Update data). */
 export default function ColabTool() {
   return (
     <InfoPage title={colab.title}>

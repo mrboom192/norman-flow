@@ -83,7 +83,7 @@ export default function ScoreExplainer() {
             <View
               style={{
                 gap: 12,
-                padding: 18,
+                padding: 16,
                 borderRadius: 22,
                 backgroundColor: c.dataSurface,
               }}

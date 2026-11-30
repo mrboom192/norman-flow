@@ -114,7 +114,7 @@ export function InstallSheet() {
 
   return (
     <Sheet title="Install Norman Flow" visible={open} onClose={close}>
-      <View style={{ gap: 18, paddingBottom: 8 }}>
+      <View style={{ gap: 16, paddingBottom: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Logo size={52} />
           <View style={{ flex: 1, gap: 2 }}>

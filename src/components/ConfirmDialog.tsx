@@ -99,7 +99,7 @@ export function ConfirmDialog({
             width: "100%",
             maxWidth: 380,
             gap: 10,
-            padding: 20,
+            padding: 16,
             borderRadius: 22,
             backgroundColor: c.surface,
           }}
@@ -136,7 +136,7 @@ export function ConfirmDialog({
                   onPress={a.onPress}
                   style={({ pressed }) => ({
                     minHeight: 44,
-                    paddingHorizontal: 18,
+                    paddingHorizontal: 16,
                     borderRadius: 999,
                     justifyContent: "center",
                     alignItems: "center",

@@ -52,6 +52,7 @@ import {
   Star,
   Database,
   ChevronDown,
+  Compass,
   Settings as SettingsIcon,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
@@ -100,14 +101,13 @@ import {
   versionFileName,
   versionToFile,
 } from "../../services/savedVersions";
-import { credits } from "../../config/credits";
+import { creditsLine } from "../../config/credits";
 import { useTourTarget } from "../../components/tourTargets";
 import {
   Button,
   Chip,
   FullSection,
   FileBadge,
-  IconTile,
   IconButton,
   Input,
   Row,
@@ -160,8 +160,10 @@ type MenuEntry = Searchable & {
   pinFirst?: boolean;
   /** Shown last in its section, after the A–Z items. */
   pinLast?: boolean;
-  /** A fixed position in its section instead of A–Z (Settings). */
+  /** A fixed position in its section instead of A–Z. */
   order?: number;
+  /** Opens a new page: the row shows a chevron (sheets and switches don't). */
+  page?: boolean;
 };
 
 export default function Menu() {
@@ -241,10 +243,10 @@ export default function Menu() {
   const entries: MenuEntry[] = [
     {
       key: "import",
-      section: "Data",
+      page: true,
+      section: "Update data",
+      order: 1,
       title: "Add new data & re-rank",
-      subtitle:
-        "Choose the results file from the Excel tool. You’ll see a preview before anything is saved.",
       keywords: "upload import results csv update new year",
       icon: Upload,
       onPress: () => router.push("/import"),
@@ -267,7 +269,8 @@ export default function Menu() {
     },
     {
       key: "files",
-      section: "Data",
+      section: "Update data",
+      order: 3,
       title: "Data files",
       subtitle: state.files.length
         ? `${state.files.length} in use${uploadedCount ? ` · ${uploadedCount} uploaded` : ""}`
@@ -278,7 +281,8 @@ export default function Menu() {
     },
     {
       key: "what-changed",
-      section: "Data",
+      section: "Update data",
+      order: 4,
       title: "What changed last update",
       subtitle: state.lastChange
         ? `${state.lastChange.label} · ${describeWhen(state.lastChange.at)}`
@@ -289,9 +293,10 @@ export default function Menu() {
     },
     {
       key: "restore",
-      section: "Data",
+      section: "Update data",
+      order: 5,
       title: "Restore original rankings",
-      subtitle: "Go back to the FY26 rankings that came with the app",
+      subtitle: "Back to the FY26 rankings",
       keywords:
         "reset map official base data our 2026 results clear uploads start over",
       icon: ShieldCheck,
@@ -303,9 +308,10 @@ export default function Menu() {
       ? [
           {
             key: "undo",
-            section: "Data",
+            section: "Update data",
+            order: 6,
             title: "Undo last analysis run",
-            subtitle: "Restore the previous files and results",
+            subtitle: "Previous files and results",
             keywords: "revert back previous",
             icon: Undo2,
             onPress: () => setSheet("undo"),
@@ -314,7 +320,8 @@ export default function Menu() {
       : []),
     {
       key: "analysis",
-      section: "Data",
+      section: "Update data",
+      order: 7,
       title: "Analysis settings",
       subtitle: `Match distance ${state.settings.matchDistance} m${overrideCount ? ` · ${overrideCount} lane override${overrideCount === 1 ? "" : "s"}` : ""}`,
       keywords:
@@ -324,13 +331,18 @@ export default function Menu() {
     },
     {
       key: "versions",
-      section: "Saved versions",
+      section: "Update data",
+      order: 2,
       title: "Saved versions",
-      subtitle: "Save current rankings, open a saved file",
+      subtitle: "Save or open rankings",
       keywords:
         "save load rename delete download json file version draft backup snapshot sign in sign out log in account username password create account forgot password sync",
       icon: Bookmark,
-      render: () => <SavedVersionsPanel key="versions" />,
+      render: () => (
+        <View key="versions" {...savedTarget}>
+          <SavedVersionsPanel />
+        </View>
+      ),
     },
     {
       key: "appearance",
@@ -364,8 +376,7 @@ export default function Menu() {
       section: "Settings",
       order: 9,
       title: "Presenting mode",
-      subtitle:
-        "For big screens and projectors: larger text and map lines, fewer small controls, the screen stays on",
+      subtitle: "For projectors and big screens",
       keywords: "projector big screen present demo larger",
       icon: Presentation,
       trailing: (
@@ -409,8 +420,7 @@ export default function Menu() {
       section: "Settings",
       order: 4,
       title: "Colorblind-friendly colors",
-      subtitle:
-        "Uses colors that people with red-green color blindness can tell apart.",
+      subtitle: "Safe for red-green color blindness",
       keywords: "color blind accessibility accessible palette contrast",
       icon: Eye,
       trailing: (
@@ -459,7 +469,6 @@ export default function Menu() {
       section: "Settings",
       order: 3,
       title: "Bold text",
-      subtitle: "Makes body text heavier.",
       keywords: "vision heavier weight thicker accessibility",
       icon: Bold,
       trailing: (
@@ -475,7 +484,6 @@ export default function Menu() {
       section: "Settings",
       order: 7,
       title: "Reset appearance",
-      subtitle: "Back to Navy, default text size, font and weight",
       keywords: "default navy color theme text size font bold vision",
       icon: RotateCcw,
       onPress: resetAppearance,
@@ -497,28 +505,31 @@ export default function Menu() {
     },
     {
       key: "score",
-      section: "About this analysis",
+      page: true,
+      section: "Explore",
+      order: 2,
       title: "How a score is calculated",
-      subtitle: "V/C rank + collision rank, with a real example",
       keywords: "combined ranking method formula",
       icon: Calculator,
       onPress: () => router.push("/about/score"),
     },
     {
       key: "crashes",
-      section: "About this analysis",
+      page: true,
+      section: "Explore",
+      order: 3,
       title: "Crash data",
-      subtitle: "By segment, ward and year; intersection or along the road",
+      subtitle: "By segment, ward and year",
       keywords: "collisions accidents police factors",
       icon: ChartColumn,
       onPress: () => router.push("/about/crashes"),
     },
     {
       key: "data-in-analysis",
-      section: "About this analysis",
+      page: true,
+      section: "Data",
+      order: 1,
       title: "Data in this analysis",
-      subtitle:
-        "Road segments, wards, lane checks, traffic counts, collisions and road types",
       keywords:
         "data cards segments wards lanes traffic counts collisions road types capacity coverage diagnostics 383 119",
       icon: Database,
@@ -526,10 +537,10 @@ export default function Menu() {
     },
     {
       key: "findings",
-      section: "About this analysis",
+      page: true,
+      section: "Explore",
+      order: 1,
       title: "Key findings",
-      subtitle:
-        "Over capacity, the watch list, #1 citywide and each ward’s top road",
       keywords:
         "results headline summary top road over capacity watch list lindsey",
       icon: Star,
@@ -537,9 +548,10 @@ export default function Menu() {
     },
     {
       key: "patterns",
-      section: "About this analysis",
+      page: true,
+      section: "Explore",
+      order: 5,
       title: "How crashes happen",
-      subtitle: "Police-recorded reasons, time of day, day, month and location",
       keywords:
         "crash patterns police-recorded time hour weekday day of week month season intersection along road trend reasons",
       icon: Clock,
@@ -547,9 +559,11 @@ export default function Menu() {
     },
     {
       key: "reasons",
-      section: "About this analysis",
+      page: true,
+      section: "Explore",
+      order: 4,
       title: "Crash reasons",
-      subtitle: "Police-recorded cause codes, by ward and year",
+      subtitle: "From police crash reports",
       keywords:
         "cause code reason police report factor accident why vscodebook",
       icon: ClipboardList,
@@ -557,63 +571,72 @@ export default function Menu() {
     },
     {
       key: "strengths",
-      section: "About this analysis",
+      page: true,
+      section: "About",
+      order: 3,
       title: "What’s strong / what’s missing",
-      subtitle: "Strengths, data gaps and our recommendations",
       keywords: "limitations gaps",
       icon: Scale,
       onPress: () => router.push("/about/strengths"),
     },
     {
       key: "sources",
-      section: "About this analysis",
+      page: true,
+      section: "Data",
+      order: 2,
       title: "Sources",
-      subtitle: "Every data source behind the map",
       keywords: "data origin city acog",
       icon: BookOpen,
       onPress: () => router.push("/about/sources"),
     },
     {
       key: "timeline",
-      section: "About this analysis",
+      page: true,
+      section: "About",
+      order: 4,
       title: "Timeline & lessons learned",
-      subtitle: "How the project went and what we learned",
       keywords: "history",
       icon: History,
       onPress: () => router.push("/about/timeline"),
     },
     {
       key: "watch",
-      section: "About this analysis",
+      page: true,
+      section: "Explore",
+      order: 6,
       title: "Watch list",
-      subtitle: `Segments at or near capacity (V/C ${watchLineLabel} and up)`,
+      subtitle: `Roads at V/C ${watchLineLabel} or higher`,
       keywords: `over capacity congestion watch line ${watchLineLabel}`,
       icon: TriangleAlert,
       onPress: () => router.push("/about/watch"),
     },
     {
       key: "yearly",
-      section: "About this analysis",
+      page: true,
+      section: "Explore",
+      order: 7,
       title: "Year by year",
-      subtitle: "#1 segment each count year, and each year’s top 20",
+      subtitle: "Each count year ranked alone",
       keywords: "fy19 fy21 fy23 fy25 fy26 history trend",
       icon: CalendarRange,
       onPress: () => router.push("/about/yearly"),
     },
     {
       key: "recommendations",
-      section: "About this analysis",
+      page: true,
+      section: "About",
+      order: 1,
       title: "Recommendations",
-      subtitle: "Our 4 recommendations: based on, and what to do",
       keywords: "next steps advice",
       icon: Lightbulb,
       onPress: () => router.push("/about/recommendations"),
     },
     {
       key: "glossary",
-      section: "About this analysis",
+      page: true,
+      section: "Data",
+      order: 4,
       title: "Glossary",
-      subtitle: "V/C, capacity, LOS E and other terms in plain English",
       // Every term name, so searching "V/C" or "LOS E" finds the Glossary.
       keywords: `definitions terms words meaning ${glossary.map((g) => g.term).join(" ")}`,
       icon: BookA,
@@ -626,27 +649,32 @@ export default function Menu() {
     },
     {
       key: "colab",
-      section: "Resources",
+      page: true,
+      section: "Update data",
+      order: 9,
       title: colab.title,
-      subtitle: "How the work was built from the City’s data",
+      subtitle: "Rerun the analysis in a notebook",
       keywords: "google colab tool notebook python ipynb steps how built",
       icon: SquareTerminal,
       onPress: () => router.push("/about/colab"),
     },
     {
       key: "downloads",
-      section: "About this analysis",
+      page: true,
+      section: "Data",
+      order: 3,
       title: "Downloads",
-      subtitle: "City count files, our results and tools",
       keywords: "files excel xlsm csv kmz guide acog",
       icon: Download,
       onPress: () => router.push("/about/downloads"),
     },
     {
       key: "team",
-      section: "About this analysis",
+      page: true,
+      section: "About",
+      order: 2,
       title: "About Norman Flow",
-      subtitle: "Team contacts, course and app version",
+      subtitle: "Team, course and version",
       keywords: "credits version mis 3213 group team email phone contact",
       icon: Info,
       onPress: () => router.push("/about/team"),
@@ -656,8 +684,8 @@ export default function Menu() {
           {
             key: "install",
             section: "Help",
+            order: 4,
             title: "Install app",
-            subtitle: "Add Norman Flow to your home screen or desktop",
             keywords: "pwa home screen offline",
             icon: Download,
             onPress: openInstall,
@@ -670,7 +698,7 @@ export default function Menu() {
       ? [
           {
             key: "team-video",
-            section: "Resources",
+            section: "About",
             title: teamWalkthrough.title,
             keywords: "video walkthrough team watch",
             icon: Clapperboard,
@@ -685,7 +713,9 @@ export default function Menu() {
       : []),
     {
       key: "tutorial",
+      page: true,
       section: "Help",
+      order: 1,
       title: "Replay tutorial",
       keywords: "tour welcome walkthrough help",
       icon: CirclePlay,
@@ -715,7 +745,7 @@ export default function Menu() {
       key: "account",
       section: "Account",
       title: "Account",
-      subtitle: "Sign in or sign out",
+      subtitle: "Sign in or out",
       keywords: "sign in sign out log in log out login logout guest account",
       icon: CircleUser,
       render: () => <AccountPanel key="account" />,
@@ -726,8 +756,9 @@ export default function Menu() {
           {
             key: "resume-tour",
             section: "Help",
+            order: 2,
             title: "Resume tour",
-            subtitle: `${tourNames[tourResume.mode]} · step ${tourResume.step + 1} of ${tourSteps[tourResume.mode].length}: ${tourSteps[tourResume.mode][tourResume.step].title}`,
+            subtitle: `${tourNames[tourResume.mode]} · step ${tourResume.step + 1} of ${tourSteps[tourResume.mode].length}`,
             keywords: "tour continue tutorial walkthrough",
             icon: Play,
             onPress: () =>
@@ -737,28 +768,41 @@ export default function Menu() {
       : []),
     {
       key: "questions",
-      section: "Common questions",
+      page: true,
+      section: "Help",
+      order: 3,
       title: "Common questions",
-      subtitle:
-        "Questions about the data and the app; tap one to ask the Chatbot",
       keywords: "faq chatbot ask help rankings data map using the app",
       icon: Lightbulb,
       onPress: () => router.navigate("/chat"),
       // In the Menu it's the full list; in search results, a row that opens the Chatbot.
       render: (inResults) =>
         inResults ? undefined : (
-          <View key="questions" style={{ paddingTop: 15, paddingBottom: 14 }}>
+          <View
+            key="questions"
+            style={{
+              paddingTop: 16,
+              paddingBottom: 16,
+              gap: 8,
+              borderTopWidth: 1,
+              borderColor: c.divider,
+            }}
+          >
+            <T size={15} style={{ fontFamily: fonts.medium }}>
+              Common questions
+            </T>
             <QuestionList onAsk={askInChat} />
           </View>
         ),
     },
     {
       key: "capacity",
-      section: "Resources",
+      section: "Data",
+      order: 5,
       title: "ACOG network capacities",
       subtitle: state.settings.capacityPreset
-        ? `What-if preset in use: ${state.settings.capacityPreset.name}`
-        : "LOS E capacity used for V/C · PDF and presets",
+        ? `What-if: ${state.settings.capacityPreset.name}`
+        : "Daily capacity by road type",
       keywords: "capacity table los e presets what if pdf",
       icon: Gauge,
       onPress: () => {
@@ -768,10 +812,11 @@ export default function Menu() {
     },
     {
       key: "excel",
-      section: "Resources",
+      page: true,
+      section: "Update data",
+      order: 8,
       title: "Excel tool",
-      subtitle:
-        "Download or view the workbook · updating needs Excel on a computer",
+      subtitle: "Rerun the rankings in Excel",
       keywords:
         "xlsm macro workbook update rankings import spreadsheet start here ward view watch list top 20",
       icon: FileSpreadsheet,
@@ -779,9 +824,9 @@ export default function Menu() {
     },
     {
       key: "city-map",
-      section: "Resources",
+      section: "Data",
+      order: 6,
       title: "City of Norman interactive map",
-      subtitle: "Aerials for counting lanes",
       keywords: "gis aerial website",
       icon: Globe,
       external: true,
@@ -789,9 +834,9 @@ export default function Menu() {
     },
     {
       key: "ward-map",
-      section: "Resources",
+      section: "Data",
+      order: 7,
       title: "City Council ward map",
-      subtitle: "All 8 wards",
       keywords: "council wards boundaries website",
       icon: MapIcon,
       external: true,
@@ -838,6 +883,7 @@ export default function Menu() {
         trailing={entry.trailing}
         external={entry.external}
         danger={entry.danger}
+        page={entry.page}
         onPress={entry.onPress}
       />
     );
@@ -956,11 +1002,28 @@ export default function Menu() {
           ) : (
             // Sections A–Z, one column, each a full-width white section.
             <View style={{ gap: 16 }}>
+              {/* Groups, in this order: Explore, Data, Update data, About,
+                  Settings, Help and Account. */}
               {[
+                { title: "Explore", icon: Compass },
+                { title: "Data", icon: Globe, target: resourcesTarget },
                 {
-                  title: "About this analysis",
-                  icon: BookOpen,
+                  title: "Update data",
+                  icon: FolderOpen,
+                  target: dataTarget,
+                  lead: (
+                    <View style={{ marginTop: 4, marginBottom: 16 }}>
+                      <OfficialNote title="Current rankings · City of Norman data through FY26" />
+                    </View>
+                  ),
                 },
+                { title: "About", icon: BookOpen },
+                {
+                  title: "Settings",
+                  icon: SettingsIcon,
+                  target: appearanceTarget,
+                },
+                { title: "Help", icon: CirclePlay, target: helpTarget },
                 ...(cloudAvailable
                   ? [
                       {
@@ -970,55 +1033,26 @@ export default function Menu() {
                       },
                     ]
                   : []),
-                {
-                  title: "Settings",
-                  icon: SettingsIcon,
-                  target: appearanceTarget,
-                },
-                { title: "Common questions", icon: Lightbulb },
-                {
-                  title: "Data",
-                  icon: FolderOpen,
-                  target: dataTarget,
-                  lead: (
-                    <View style={{ marginTop: 4, marginBottom: 12 }}>
-                      <OfficialNote title="Current rankings · City of Norman data through FY26" />
-                    </View>
-                  ),
-                },
-                { title: "Help", icon: CirclePlay, target: helpTarget },
-                {
-                  title: "Resources",
-                  icon: Globe,
-                  target: resourcesTarget,
-                },
-                {
-                  title: "Saved versions",
-                  icon: Bookmark,
-                  target: savedTarget,
-                },
-              ]
-                .sort((a, b) => a.title.localeCompare(b.title))
-                .map(
-                  ({
-                    title,
-                    icon,
-                    target,
-                    lead,
-                  }: {
-                    title: string;
-                    icon: LucideIcon;
-                    target?: object;
-                    lead?: ReactNode;
-                  }) => (
-                    <View key={title} {...target}>
-                      <Section title={title} desktop={desktop} icon={icon}>
-                        {lead}
-                        {sectionEntries(title).map((e) => renderEntry(e))}
-                      </Section>
-                    </View>
-                  ),
-                )}
+              ].map(
+                ({
+                  title,
+                  icon,
+                  target,
+                  lead,
+                }: {
+                  title: string;
+                  icon: LucideIcon;
+                  target?: object;
+                  lead?: ReactNode;
+                }) => (
+                  <View key={title} {...target}>
+                    <Section title={title} desktop={desktop} icon={icon}>
+                      {lead}
+                      {sectionEntries(title).map((e) => renderEntry(e))}
+                    </Section>
+                  </View>
+                ),
+              )}
             </View>
           )}
 
@@ -1029,16 +1063,10 @@ export default function Menu() {
             </T>
           )}
 
-          <View style={{ alignItems: "center", gap: 4, paddingTop: 4 }}>
-            <T heading size={15}>
-              Norman Flow
-            </T>
-            {credits.map((line) => (
-              <T key={line} muted size={12} style={{ textAlign: "center" }}>
-                {line}
-              </T>
-            ))}
-          </View>
+          {/* One-line credits footer. */}
+          <T muted size={12} style={{ textAlign: "center", paddingTop: 8 }}>
+            {creditsLine}
+          </T>
         </FocusFade>
       </Screen>
 
@@ -1384,7 +1412,7 @@ function SavedVersionsPanel() {
           }}
         >
           <Row style={{ justifyContent: "flex-start", gap: 12 }}>
-            <IconTile icon={CircleUser} />
+            <CircleUser size={20} strokeWidth={2} color={c.ink} />
             <View style={{ flex: 1 }}>
               <T size={14} style={{ fontFamily: fonts.bold }}>
                 {user.username ? `Signed in as ${user.username}` : "Signed in"}
@@ -1686,7 +1714,7 @@ function AppColorRow() {
       }}
     >
       <Row style={{ justifyContent: "flex-start", gap: 12 }}>
-        <IconTile icon={Palette} />
+        <Palette size={20} strokeWidth={2} color={c.ink} />
         <View style={{ flex: 1 }}>
           <T size={14} style={{ fontFamily: fonts.bold }}>
             App color
@@ -1864,30 +1892,33 @@ function AppearancePreview() {
 function Section({
   title,
   children,
-  desktop,
-  icon: Icon,
 }: {
   title: string;
   children: ReactNode;
   desktop?: boolean;
-  icon: LucideIcon;
+  icon?: LucideIcon;
 }) {
-  const c = useTheme();
   const [open, toggle] = useSectionOpen(`menu.${title}`);
+  // A small gray heading above a plain white list with thin dividers. The
+  // heading still collapses the group.
   return (
-    <FullSection style={{ gap: 6, paddingBottom: open ? 16 : 24 }}>
+    <View style={{ gap: 8 }}>
       <SectionToggle open={open} onToggle={toggle} label={title}>
-        <Row style={{ justifyContent: "flex-start", gap: 8 }}>
-          <Icon size={18} strokeWidth={2} color={c.primaryText} />
-          <T heading size={desktop ? 21 : 19}>
-            {title}
-          </T>
-        </Row>
+        <T
+          muted
+          size={13}
+          accessibilityRole="header"
+          style={{ fontFamily: fonts.bold, letterSpacing: 0.2 }}
+        >
+          {title}
+        </T>
       </SectionToggle>
       <Collapsible open={open}>
-        <View>{children}</View>
+        <FullSection style={{ paddingVertical: 8, gap: 0 }}>
+          <View style={{ marginTop: -9 }}>{children}</View>
+        </FullSection>
       </Collapsible>
-    </FullSection>
+    </View>
   );
 }
 
@@ -1899,6 +1930,7 @@ function MenuRow({
   trailing,
   external = false,
   danger = false,
+  page = false,
 }: {
   icon: LucideIcon;
   title: string;
@@ -1906,6 +1938,8 @@ function MenuRow({
   onPress?: () => void;
   trailing?: ReactNode;
   external?: boolean;
+  /** Opens a new page: shows a chevron. */
+  page?: boolean;
   /** Reset/warning action: red icon and title; the subtitle stays muted. */
   danger?: boolean;
 }) {
@@ -1919,21 +1953,23 @@ function MenuRow({
         subtitle ? `${title}, ${subtitle}` : title,
       )}
       style={({ pressed }) => ({
-        minHeight: 64,
+        minHeight: 52,
         flexDirection: "row",
         alignItems: "center",
-        gap: 12,
+        gap: 16,
+        paddingVertical: 8,
         borderTopWidth: 1,
         borderColor: c.divider,
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <IconTile icon={Icon} color={danger ? c.dangerText : undefined} />
+      {/* A plain 20px icon in the text color (no tinted tile). */}
+      <Icon size={20} strokeWidth={2} color={danger ? c.dangerText : c.ink} />
       <View style={{ flex: 1 }}>
         <T
-          size={14}
+          size={15}
           style={{
-            fontFamily: fonts.bold,
+            fontFamily: fonts.medium,
             ...(danger ? { color: c.dangerText } : {}),
           }}
         >
@@ -1946,12 +1982,11 @@ function MenuRow({
         )}
       </View>
       {trailing ??
-        (onPress &&
-          (external ? (
-            <ExternalLink size={17} color={c.muted} />
-          ) : (
-            <ChevronRight size={18} color={c.muted} />
-          )))}
+        (external ? (
+          <ExternalLink size={17} color={c.muted} />
+        ) : page ? (
+          <ChevronRight size={18} color={c.muted} />
+        ) : null)}
     </Pressable>
   );
 }
@@ -2036,7 +2071,7 @@ function SettingDropdown({ kind }: { kind: DropdownKind }) {
           opacity: pressed ? 0.7 : 1,
         })}
       >
-        <IconTile icon={Icon} />
+        <Icon size={20} strokeWidth={2} color={c.ink} />
         <T size={14} style={{ flex: 1, fontFamily: fonts.bold }}>
           {title}
         </T>

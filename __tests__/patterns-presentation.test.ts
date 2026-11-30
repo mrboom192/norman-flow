@@ -133,7 +133,7 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "The chatbot",
     "Search",
     "Glossary, Sources and Timeline",
-    "Resources",
+    "Excel tool and Colab",
     "Updating the data",
     "Saved versions",
     "Settings",

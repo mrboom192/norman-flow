@@ -1,4 +1,4 @@
-// City of Norman pages opened from Menu → Resources. Both are the exact maps
+// City of Norman pages opened from Menu → Data. Both are the exact maps
 // linked from normanok.gov/residents-visitors/city-maps ("Open Interactive
 // Map" and "Explore Ward Map"), checked November 29, 2026.
 export const cityLinks = {

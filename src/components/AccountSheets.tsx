@@ -1152,18 +1152,7 @@ export function AccountPanel() {
           opacity: pressed ? 0.6 : 1,
         })}
       >
-        <View
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: 12,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: c.tileTint,
-          }}
-        >
-          <CircleUser size={19} color={c.onTileTint} />
-        </View>
+        <CircleUser size={20} strokeWidth={2} color={c.ink} />
         <View style={{ flex: 1 }}>
           <T size={14} style={{ fontFamily: fonts.bold }}>
             {user

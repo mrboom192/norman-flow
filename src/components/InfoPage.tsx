@@ -52,7 +52,7 @@ export function InfoPage({
         edges={["left", "right"]}
         style={{ flex: 1, backgroundColor: c.background }}
       >
-        <Screen style={{ gap: 22 }} scrollRef={scroll} onScroll={onScroll}>
+        <Screen style={{ gap: 24 }} scrollRef={scroll} onScroll={onScroll}>
           <HeaderBand>
             <Row style={{ alignItems: "flex-start", gap: 12 }}>
               {back && (
@@ -72,7 +72,7 @@ export function InfoPage({
             </Row>
             {headerExtra}
           </HeaderBand>
-          <FocusFade style={{ gap: 22 }}>{children}</FocusFade>
+          <FocusFade style={{ gap: 24 }}>{children}</FocusFade>
         </Screen>
       </SafeAreaView>
     </TourScrollContext.Provider>

@@ -6,7 +6,7 @@ import { T } from "../../components/ui";
 import { excelToolSheets, excelToolSteps } from "../../config/excelTool";
 import { fonts } from "../../theme";
 
-/** The Excel tool on its own page (Menu → Resources). */
+/** The Excel tool on its own page (Menu → Update data). */
 export default function ExcelTool() {
   return (
     <InfoPage

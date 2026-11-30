@@ -55,7 +55,7 @@ export default function DataPage() {
       edges={["left", "right", "bottom"]}
       style={{ flex: 1, backgroundColor: c.background }}
     >
-      <Screen topBand scrollRef={scroll} style={{ gap: 22 }}>
+      <Screen topBand scrollRef={scroll} style={{ gap: 24 }}>
         <Row>
           <T heading size={27} style={{ flex: 1 }}>
             {page.title}

@@ -19,10 +19,18 @@ import {
 } from "../config/tours";
 import { combine, useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
+import Svg, { Path } from "react-native-svg";
 import { getTourTarget } from "./tourTargets";
 import { Button, Card, Row, T } from "./ui";
 
-type Bounds = { x: number; y: number; width: number; height: number };
+type Bounds = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** The item's corner radius, for a matching spotlight. */
+  radius?: number;
+};
 
 export function CoachTour() {
   const tour = useFlow((s) => s.tour);
@@ -92,12 +100,21 @@ function TourCallout({
       timers.push(setTimeout(callback, delay));
     const measure = () => {
       if (!current.target) return;
-      getTourTarget(current.target)?.view?.measureInWindow(
-        (x, y, width, height) => {
-          if (!cancelled)
-            setBounds(width && height ? { x, y, width, height } : null);
-        },
-      );
+      const view = getTourTarget(current.target)?.view;
+      view?.measureInWindow((x, y, width, height) => {
+        if (!cancelled)
+          setBounds(
+            width && height
+              ? {
+                  x,
+                  y,
+                  width,
+                  height,
+                  radius: targetRadius(view, width, height),
+                }
+              : null,
+          );
+      });
     };
     let tries = 0;
     const find = () => {
@@ -152,15 +169,24 @@ function TourCallout({
     bottom: number;
     left: number;
     right: number;
+    radius: number;
   } | null = null;
 
   if (bounds) {
-    const top = Math.max(0, bounds.y);
-    const bottom = Math.min(height, bounds.y + bounds.height);
-    const left = Math.max(0, bounds.x);
-    const right = Math.min(width, bounds.x + bounds.width);
+    // Even padding around the item; the cutout's corners follow the item's
+    // own radius (pill buttons, round buttons, 20px cards), plus the padding.
+    const pad = 6;
+    const top = Math.max(0, bounds.y - pad);
+    const bottom = Math.min(height, bounds.y + bounds.height + pad);
+    const left = Math.max(0, bounds.x - pad);
+    const right = Math.min(width, bounds.x + bounds.width + pad);
     if (bottom > top && right > left) {
-      hole = { top, bottom, left, right };
+      const radius = Math.min(
+        (bounds.radius ?? 12) + pad,
+        (bottom - top) / 2,
+        (right - left) / 2,
+      );
+      hole = { top, bottom, left, right, radius };
       calloutLeft = Math.max(16, Math.min(left, width - calloutWidth - 16));
       if (bottom + 12 <= bottomLimit) calloutTop = bottom + 12;
       else if (top - cardHeight - 12 >= topLimit)
@@ -173,56 +199,37 @@ function TourCallout({
       <View style={{ flex: 1 }}>
         {hole ? (
           <>
+            {/* The shade with a rounded cutout (even-odd fill). */}
+            <Svg
+              width={width}
+              height={height}
+              style={{ position: "absolute", top: 0, left: 0 }}
+              pointerEvents="none"
+            >
+              <Path
+                fillRule="evenodd"
+                fill={shade}
+                d={`M0 0H${width}V${height}H0Z ${roundedRect(
+                  hole.left,
+                  hole.top,
+                  hole.right - hole.left,
+                  hole.bottom - hole.top,
+                  hole.radius,
+                )}`}
+              />
+            </Svg>
+            {/* The outline, just outside the cutout, with matching corners. */}
             <View
+              pointerEvents="none"
               style={{
                 position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                height: hole.top,
-                backgroundColor: shade,
-              }}
-            />
-            <View
-              style={{
-                position: "absolute",
-                top: hole.bottom,
-                bottom: 0,
-                left: 0,
-                right: 0,
-                backgroundColor: shade,
-              }}
-            />
-            <View
-              style={{
-                position: "absolute",
-                top: hole.top,
-                left: 0,
-                width: hole.left,
-                height: hole.bottom - hole.top,
-                backgroundColor: shade,
-              }}
-            />
-            <View
-              style={{
-                position: "absolute",
-                top: hole.top,
-                left: hole.right,
-                right: 0,
-                height: hole.bottom - hole.top,
-                backgroundColor: shade,
-              }}
-            />
-            <View
-              style={{
-                position: "absolute",
-                top: hole.top - 4,
-                left: hole.left - 4,
-                width: hole.right - hole.left + 8,
-                height: hole.bottom - hole.top + 8,
+                top: hole.top - 3,
+                left: hole.left - 3,
+                width: hole.right - hole.left + 6,
+                height: hole.bottom - hole.top + 6,
                 borderWidth: 3,
                 borderColor: c.primaryOutline,
-                borderRadius: 20,
+                borderRadius: hole.radius + 3,
               }}
             />
           </>
@@ -374,4 +381,38 @@ function TourCallout({
       </View>
     </Modal>
   );
+}
+
+/** An SVG path for a rounded rectangle. */
+function roundedRect(x: number, y: number, w: number, h: number, r: number) {
+  return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+}
+
+/**
+ * The highlighted item's corner radius. On the web, the largest radius of the
+ * target or a descendant that fills it (the wrapper is often plain while the
+ * card or button inside is rounded); a radius of half the height or more is
+ * a pill or circle. Phones: 12.
+ */
+function targetRadius(view: unknown, width: number, height: number) {
+  if (
+    typeof HTMLElement === "undefined" ||
+    typeof getComputedStyle === "undefined" ||
+    !(view instanceof HTMLElement)
+  )
+    return 12;
+  let best = 0;
+  const queue: [HTMLElement, number][] = [[view, 0]];
+  while (queue.length) {
+    const [el, depth] = queue.shift()!;
+    const r = el.getBoundingClientRect();
+    if (Math.abs(r.width - width) <= 6 && Math.abs(r.height - height) <= 6) {
+      const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+      best = Math.max(best, radius);
+    }
+    if (depth < 4)
+      for (const child of Array.from(el.children))
+        if (child instanceof HTMLElement) queue.push([child, depth + 1]);
+  }
+  return Math.min(best, Math.min(width, height) / 2);
 }

@@ -41,7 +41,7 @@ export function Sheet({
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={{
             flex: 1,
-            padding: 20,
+            padding: 16,
             justifyContent: "center",
             alignItems: "center",
             backgroundColor: "rgba(24,12,20,0.55)",
@@ -69,7 +69,7 @@ export function Sheet({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{
                 gap: 14,
-                paddingHorizontal: 20,
+                paddingHorizontal: 16,
                 paddingBottom: 24,
               }}
             >

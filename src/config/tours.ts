@@ -61,7 +61,7 @@ function presentationSteps(): TourStep[] {
       target: "home-map",
       title: "Welcome to Norman Flow",
       body: (ctx) =>
-        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes, so the City can see which roads to review first. The Norman map card opens the full map when tapped.`,
+        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes. Tap the map card for the full map.`,
     },
     {
       route: "/",
@@ -83,26 +83,26 @@ function presentationSteps(): TourStep[] {
       route: "/",
       target: "home-account",
       title: "Sign in, or use it as a guest",
-      body: "The account button at the top right of every main screen opens Sign in or Create account (a username or email and a password; Forgot password? is on the sign-in screen). Signed in, it shows your initials. An account keeps saved versions across devices; everything else works as a guest.",
+      body: "The account button, top right, opens Sign in or Create account. Signed in, it shows your initials. Accounts only sync saved versions; everything else works as a guest.",
     },
     {
       route: "/",
       target: "home-data",
       title: "Home",
       body: (ctx) =>
-        `Three key cards: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap one to open its list. Below them, At a glance sums up a ward or Citywide, and More about this data opens the data cards. The banner above says which data is in use.`,
+        `Three key cards: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap one for its list. At a glance and More about this data are below.`,
     },
     {
       route: "/about/data",
       target: "data-cards",
       title: "Data in this analysis",
-      body: "Menu → About this analysis → Data in this analysis (or Home’s More about this data): road segments, wards, lane checks, traffic counts, collisions and road types, counted from the loaded data. Each card opens its data page.",
+      body: "Menu → Data → Data in this analysis: segments, wards, lane checks, counts, collisions and road types. Each card opens its page.",
     },
     {
       route: "/search",
       target: "map-tools",
       title: "The map",
-      body: "The full-screen map: zoom, tap a segment for its card, and use Data layers and Filters. On the Ward boundaries card, Ward names and Ward colors turn on and off. Heat layers color the ranked roads, and the legend explains segment lengths and colors.",
+      body: "Zoom, tap a segment for its card, and use Data layers and Filters. Heat layers color the ranked roads; the legend explains the colors.",
       mapView: { layers: { combined: true } },
     },
     {
@@ -191,7 +191,7 @@ function presentationSteps(): TourStep[] {
           : undefined,
       target: "road-compare",
       title: "Compare two roads",
-      body: "Open one road, then tap another on the map or a ranking card: “Compare with …” names the road you opened before and puts the two side by side (V/C and status, traffic, capacity, lanes, police-recorded crashes, ranks and a crash trend), with one line on why one ranks higher. With no earlier road, “Compare…” lets you search for one.",
+      body: "Open one road, then another: “Compare with …” puts the two side by side, with one line on why one ranks higher. “Compare…” lets you search.",
     },
     {
       route: "/about/watch",
@@ -204,7 +204,7 @@ function presentationSteps(): TourStep[] {
       route: "/about/findings",
       target: "findings-list",
       title: "Key findings",
-      body: "Menu → About this analysis → Key findings: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward, each linking to its page.",
+      body: "Menu → Explore → Key findings: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward, each linking to its page.",
     },
     {
       route: "/about/yearly",
@@ -222,7 +222,7 @@ function presentationSteps(): TourStep[] {
       route: "/about/patterns",
       target: "patterns-filters",
       title: "Crash data, How crashes happen and Crash reasons",
-      body: "What police recorded on the reports: police-recorded reasons, time of day, day of week, month, intersection or along the road, and the trend by year. They describe what was reported, not why it happened.",
+      body: "What police recorded: police-recorded reasons, time of day, day, month and place on the road, by year. Not why crashes happened.",
     },
     {
       route: "/about/recommendations",
@@ -249,13 +249,13 @@ function presentationSteps(): TourStep[] {
       route: "/about/glossary",
       target: "glossary-search",
       title: "Glossary, Sources and Timeline",
-      body: "Every term A to Z, every data source, and the timeline with lessons learned, all under Menu → About this analysis.",
+      body: "Every term A to Z, every data source, and the timeline with lessons learned, all under Menu → Data.",
     },
     {
       route: "/about/excel",
       target: "excel-tool",
-      title: "Resources",
-      body: "The Excel tool (open or download; updating needs Excel on a computer) with the Excel walkthrough video, Google Colab (how the work was built), downloads, and the segment map for Google Earth and My Maps.",
+      title: "Excel tool and Colab",
+      body: "Menu → Update data has the Excel tool (needs Excel on a computer) and Google Colab. Downloads are in Menu → Data.",
     },
     {
       route: "/import",
@@ -273,7 +273,7 @@ function presentationSteps(): TourStep[] {
       route: "/menu",
       target: "menu-appearance",
       title: "Settings",
-      body: "Menu → Settings starts with Appearance: dropdowns for App color, Font (Default or Easy-read) and Text size. Then Dark mode, Bold text, Colorblind-friendly colors and Reset appearance; Presenting mode is at the bottom.",
+      body: "Appearance first (App color, Font, Text size), then Dark mode, Bold text and Colorblind colors. Presenting mode is at the bottom.",
     },
     {
       route: "/menu",
@@ -285,13 +285,13 @@ function presentationSteps(): TourStep[] {
       route: "/account",
       target: "account-page",
       title: "Your account",
-      body: "The account page (your initials, Menu → Account, or “Signed in as…” in the account sheet): change your username (checked as you type), your email (confirmed by email) and your password, add an optional first and last name for the greeting, see your saved versions, and sign out. Your saved versions stay in your account.",
+      body: "Change your username, email, password and optional name, see saved versions, and sign out. Open it from your initials or Menu → Account.",
     },
     {
       route: "/account",
       target: "account-page",
       title: "Sign out and delete account",
-      body: "Sign out asks “Sign out now?” first. Delete account asks twice: “You are about to delete your account.” (Continue), then “Are you sure…? This cannot be undone.” Only the red Delete account button in the second question deletes it.",
+      body: "Sign out asks once. Delete account asks twice; only the red Delete account button deletes it.",
     },
     {
       route: "/",
@@ -313,7 +313,7 @@ function detailedSteps(): TourStep[] {
       target: "home-data",
       title: "Welcome to Norman Flow",
       body: (ctx) =>
-        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes. Home’s three key cards count the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap any card to open that list.`,
+        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes. Home’s three cards: ${n(ctx.ranked)} ranked, ${ctx.overCapacity.length} over capacity, ${ctx.watchList} on the watch list.`,
     },
     {
       route: "/",
@@ -341,7 +341,7 @@ function detailedSteps(): TourStep[] {
       route: "/",
       target: "home-map",
       title: "The map card",
-      body: "The Norman map card shows the study roads and ward boundaries, centered on the city, with the segment-length legend at the bottom. Dragging over it scrolls the page; tap the map or the expand button for the full map, where it pans and zooms. The layers button opens Data layers.",
+      body: "Study roads and wards, centered on Norman. Dragging scrolls the page; tap the map or expand for the full map. Layers opens Data layers.",
     },
     {
       route: "/",
@@ -353,7 +353,7 @@ function detailedSteps(): TourStep[] {
       route: "/about/data",
       target: "data-cards",
       title: "Data in this analysis",
-      body: "Also in Menu → About this analysis. Which data is loaded and when it was updated. Each card opens a page about road segments, wards, lane checks, traffic counts, collisions or road types. Traffic count coverage, Analysis review and Crash reasons are below the cards.",
+      body: "Also in Menu → Data. Each card opens a page; coverage, Analysis review and Crash reasons are below.",
     },
     {
       route: "/data/segments",
@@ -395,7 +395,7 @@ function detailedSteps(): TourStep[] {
       route: "/search",
       target: "map-tools",
       title: "Ward names and ward colors",
-      body: "On the Ward boundaries card, Ward names turns the “Ward 1” to “Ward 8” labels on or off, and Ward colors turns the shading on or off. Boundaries and roads stay. Labels also shrink or hide when you zoom far out.",
+      body: "Ward names and Ward colors switch the labels and shading. Boundaries and roads stay.",
     },
     {
       route: "/search",
@@ -440,7 +440,7 @@ function detailedSteps(): TourStep[] {
       route: "/search",
       target: "map-summary",
       title: "Tap a segment or a ward",
-      body: "Tap a road for a card with its wards, V/C, crashes and ranks, View details for its road page, and Compare with the last road you opened. Tap inside a ward for its counts and a shortcut to its rankings. The segment length legend explains the road colors.",
+      body: "Tap a road for its card (V/C, crashes, ranks, View details, Compare). Tap inside a ward for its counts and rankings.",
     },
     {
       route: "/ranks",
@@ -458,7 +458,7 @@ function detailedSteps(): TourStep[] {
       route: "/ranks",
       target: "ranks-sort",
       title: "Sort",
-      body: "Sort changes the display order (final rank, V/C, collisions, road name, traffic, lanes or combined score) and direction without changing anyone’s rank. A dot marks a changed setting; each sheet has Reset.",
+      body: "Sort changes the order and direction, never anyone’s rank. Show status labels is here too.",
     },
     {
       route: "/ranks",
@@ -553,7 +553,7 @@ function detailedSteps(): TourStep[] {
           : undefined,
       target: "road-compare",
       title: "Compare two roads",
-      body: "Open one road, then tap another on the map or a ranking card: “Compare with …” names the road you opened before and puts the two side by side (V/C and status, traffic, capacity, lanes, police-recorded crashes, ranks and a crash trend), with one line on why one ranks higher. With no earlier road, “Compare…” lets you search for one.",
+      body: "Open one road, then another: “Compare with …” puts the two side by side, with one line on why one ranks higher. “Compare…” lets you search.",
     },
     {
       route: "/about/watch",
@@ -566,7 +566,7 @@ function detailedSteps(): TourStep[] {
       route: "/about/findings",
       target: "findings-list",
       title: "Key findings",
-      body: "Menu → About this analysis → Key findings: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward, each linking to its page.",
+      body: "Menu → Explore → Key findings: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward, each linking to its page.",
     },
     {
       route: "/about/yearly",
@@ -649,8 +649,8 @@ function detailedSteps(): TourStep[] {
     {
       route: "/menu",
       target: "menu-resources",
-      title: "Resources",
-      body: "The Excel tool, ACOG capacities, Google Colab, downloads and the City maps.",
+      title: "Data",
+      body: "Menu → Data: Data in this analysis, Sources, Downloads, Glossary, ACOG capacities and the City maps.",
     },
     {
       route: "/about/excel",
@@ -692,7 +692,7 @@ function detailedSteps(): TourStep[] {
       route: "/menu",
       target: "menu-appearance",
       title: "Settings",
-      body: "Menu → Settings. Appearance comes first, with three dropdowns: App color (11 colors, Navy first), Font (Default, or Easy-read: Atkinson Hyperlegible with a little more space) and Text size. Each opens a preview and the choices. Below: Dark mode, Bold text, Colorblind-friendly colors and Reset appearance. Presenting mode is at the very bottom.",
+      body: "Appearance first: App color, Font (Default or Easy-read) and Text size, each with a preview. Then Dark mode, Bold text, Colorblind colors and Reset. Presenting mode is last.",
     },
     {
       route: "/menu",
@@ -704,13 +704,13 @@ function detailedSteps(): TourStep[] {
       route: "/account",
       target: "account-page",
       title: "Your account page",
-      body: "Open it from your initials, Menu → Account or the “Signed in as…” row at the top of the account sheet: username (changeable, checked as you type; no two accounts share one), email (changeable; we send a confirmation link), optional first and last name (only for your greeting and initials), Change password or Reset password by email, your saved versions, Sign out and Delete account.",
+      body: "From your initials or Menu → Account: username (unique, checked as you type), email, password, optional name, saved versions, Sign out and Delete account.",
     },
     {
       route: "/account",
       target: "account-page",
       title: "Sign out and delete account",
-      body: "Sign out asks “Sign out now?” first. Delete account asks twice: “You are about to delete your account.” (Continue), then “Are you sure…? This cannot be undone.” Only the red Delete account button in the second question deletes it.",
+      body: "Sign out asks once. Delete account asks twice; only the red Delete account button deletes it.",
     },
     {
       route: "/",
@@ -733,7 +733,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/ranks",
       target: "ranks-wards",
       title: "Find the rankings you need",
-      body: "Use the Ward button to choose a ward or Citywide, and the Ranking button to switch between Collisions, V/C ratio and Combined. At a glance sums up the list. Open a road row for its details, or use the download button for a PDF or an Excel workbook.",
+      body: "Pick a ranking and a ward or Citywide. At a glance sums up the list. Tap a row for details; download a PDF or Excel workbook.",
     },
     {
       route: "/search",
@@ -751,7 +751,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/menu",
       target: "menu-data",
       title: "Update the results",
-      body: "Run the Norman Flow Excel tool or Colab notebook, then use Add new data & re-rank to import its results. Files, Settings (app color, font, text size, presenting mode) and Replay tutorial are here in Menu.",
+      body: "Run the Excel tool or Colab, then Add new data & re-rank to import the results. Settings and Replay tutorial are in Menu too.",
     },
   ],
   detailed: detailedSteps(),

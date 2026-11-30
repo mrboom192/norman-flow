@@ -18,7 +18,7 @@ export function DialogTitle({
   onClose: () => void;
 }) {
   return (
-    <Row style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+    <Row style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
       <T nativeID={titleId} heading size={22} style={{ flex: 1 }}>
         {title}
       </T>

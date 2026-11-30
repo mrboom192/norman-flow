@@ -20,7 +20,7 @@ export const excelWalkthrough: VideoInfo = {
 };
 
 /**
- * The walkthrough with our team, near the top of Menu → Resources. Hidden
+ * The walkthrough with our team, at the top of Menu → About. Hidden
  * while null. To add it: put the .mp4 (fast-start) and a first-frame .jpg in
  * assets/, then set this to
  *   { ...info, source: require("../../assets/videos/team-walkthrough.mp4"),

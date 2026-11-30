@@ -19,7 +19,7 @@ import { useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 
 /**
- * Key findings (Menu → About this analysis): the over-capacity road(s), the
+ * Key findings (Menu → Explore): the over-capacity road(s), the
  * watch list, the #1 road citywide and the top road in each ward, each
  * linking to its road page or list. Counted from the loaded results.
  */
@@ -51,7 +51,7 @@ export default function KeyFindings() {
       {!f ? (
         <Paragraph>Load a rankings file to see the key findings.</Paragraph>
       ) : (
-        <TourSpot id="findings-list" style={{ gap: 22 }}>
+        <TourSpot id="findings-list" style={{ gap: 24 }}>
           <InfoSection title="Over capacity (V/C 1.0 or more)">
             {f.over.length ? (
               f.over.map((s) => <RoadLink key={s.id} s={s} pill />)

@@ -105,9 +105,9 @@ function Line({
         paddingRight: action ? 4 : 12,
         minHeight: 36,
         borderRadius: 14,
-        backgroundColor: tone === "warn" ? c.chipTint : c.dataSurface,
-        borderWidth: tone === "warn" ? 1 : 0,
-        borderColor: c.border,
+        backgroundColor: tone === "warn" ? c.chipTint : c.surface,
+        borderWidth: 1,
+        borderColor: tone === "warn" ? c.border : c.divider,
       }}
     >
       <Icon size={15} color={ink} />

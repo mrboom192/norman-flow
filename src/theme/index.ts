@@ -157,7 +157,7 @@ export const colors = {
   floatShadow: "0px 6px 20px rgba(23, 23, 23, 0.14)",
 };
 export { fonts } from "./fonts";
-export const shape = { card: 20, pill: 999, padding: 20, gap: 22 };
+export const shape = { card: 20, pill: 999, padding: 16, gap: 24 };
 /**
  * The colorblind-safe palette (Okabe-Ito). Every color the colorblind setting
  * uses comes from these eight.
@@ -267,10 +267,13 @@ export function buildTheme(
   const family = {
     background: f.page,
     muted: f.muted,
-    dataSurface: f.tint,
+    // Less pastel: grouped lists and controls use the page color (a faint
+    // fill on white cards); the tint is kept for Home's stat cards, icon
+    // tiles and selected items.
+    dataSurface: f.page,
     tileTint: f.tint,
     onTileTint: f.deep,
-    controlsCard: f.tint,
+    controlsCard: f.page,
     controlsBorder: f.border,
     inputBorder: f.border,
     inputBorderFocused: f.borderFocused,

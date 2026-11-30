@@ -64,7 +64,7 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords:
       /\b(?:excel tool|xlsm|macro(?:-enabled)? workbook|excel workbook|start here sheet|ward view|citywide top 20)\b|\btake me to (?:the )?excel\b/i,
-    answer: `Open Menu → Resources → Excel tool to download it (${excelToolDetails()}) or view it on the web. ${excelToolAbout} To update: on Start Here, click 1. Import data files, then 2. Update Rankings, save, and choose the workbook in Add new data & re-rank. ${excelToolNotice.text}`,
+    answer: `Open Menu → Update data → Excel tool to download it (${excelToolDetails()}) or view it on the web. ${excelToolAbout} To update: on Start Here, click 1. Import data files, then 2. Update Rankings, save, and choose the workbook in Add new data & re-rank. ${excelToolNotice.text}`,
   },
   {
     question: "How are ties ranked?",
@@ -225,7 +225,7 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords: /video|walkthrough|tutorial|watch/i,
     answer:
-      "Yes: the Excel walkthrough plays in Menu → Resources → Excel tool, and on Downloads. It shows importing the data files and updating the rankings. The guided tours (Menu → Help → Replay tutorial) walk through the app itself.",
+      "Yes: the Excel walkthrough plays in Menu → Update data → Excel tool, and on Downloads. It shows importing the data files and updating the rankings. The guided tours (Menu → Help → Replay tutorial) walk through the app itself.",
   },
   {
     question: "Does the app recommend projects?",
