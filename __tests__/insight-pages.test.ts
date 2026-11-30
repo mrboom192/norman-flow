@@ -23,7 +23,6 @@ import {
 import { recommendationDetails } from "../src/config/insightPages";
 import {
   isCloseToCapacity,
-  isEarlyWarning,
   isOverCapacity,
   watchLevels,
 } from "../src/config/watchLine";
@@ -69,12 +68,10 @@ it("shows Lindsey St over capacity and 4 segments from 0.80 to 0.99 on the watch
   expect(watchLevels).toEqual({
     overCapacity: 1,
     watchLine: 0.8,
-    earlyWarning: 0.75,
   });
   const vc = rankSegments(results.segments).vc;
   const over = vc.filter((s) => isOverCapacity(s.vc!));
   const close = vc.filter((s) => isCloseToCapacity(s.vc!));
-  const early = vc.filter((s) => isEarlyWarning(s.vc!));
   expect(over.map((s) => [s.id, s.vc!.toFixed(2)])).toEqual([
     ["LINDSEY ST | 03", "1.06"],
   ]);
@@ -88,8 +85,10 @@ it("shows Lindsey St over capacity and 4 segments from 0.80 to 0.99 on the watch
     expect(s.vc!).toBeGreaterThanOrEqual(0.8);
     expect(s.vc!).toBeLessThan(1);
   }
-  // 0.797 rounds to "0.80" but is under the line, so it's early warning.
-  expect(early.map((s) => s.id)).toEqual(["12TH AVE NE/SE | 03"]);
+  // 0.797 rounds to "0.80" but is under the line, so it's not on the list.
+  expect(
+    [...over, ...close].some((s) => s.id === "12TH AVE NE/SE | 03"),
+  ).toBe(false);
 });
 
 it("fills the recommendations' numbers from the data", () => {

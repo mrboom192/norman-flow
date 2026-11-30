@@ -63,6 +63,9 @@ export default function TabLayout() {
                 // The header color; the selected tab gets a pill in a tint of
                 // the app color.
                 backgroundColor: c.header,
+                // White: a thin gray line so the bar shows on the light page.
+                borderTopWidth: c.tabBarLine === "transparent" ? 0 : 1,
+                borderColor: c.tabBarLine,
                 borderTopLeftRadius: 22,
                 borderTopRightRadius: 22,
               }}
@@ -88,6 +91,8 @@ export default function TabLayout() {
                         // The pill follows the app color (light tint on dark
                         // headers, dark tint on light ones), always readable.
                         backgroundColor: active ? c.tabPill : "transparent",
+                        borderWidth: active ? 1 : 0,
+                        borderColor: c.tabPillBorder,
                       }}
                     >
                       <Icon

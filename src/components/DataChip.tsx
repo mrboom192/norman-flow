@@ -3,10 +3,19 @@
 import { CalendarCheck } from "lucide-react-native";
 import { useContext } from "react";
 import { View } from "react-native";
-import { dataChipText } from "../services/dataset";
+import { dataChipText, dataUpdatedDate } from "../services/dataset";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { OnHeader, T } from "./ui";
+
+/** The shared "updated" date (see dataUpdatedDate), for any screen. */
+export function useDataDate() {
+  const event = useFlow((s) => s.dataEvent);
+  const uploads = useFlow(
+    (s) => s.files.filter((f) => f.source !== "base" && !f.referenceOnly).length,
+  );
+  return dataUpdatedDate(event, uploads);
+}
 
 export function DataChip() {
   const c = useTheme();

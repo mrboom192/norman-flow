@@ -14,9 +14,12 @@ export const rankingYears: RankingYear[] = yearly.years;
 export const yearLeaders = (year: RankingYear) =>
   year.rows.filter((r) => r.rank === 1);
 
-/** Segments ranked 10th or better (more than 10 rows when ranks tie). */
-export const yearTopTen = (year: RankingYear) =>
-  year.rows.filter((r) => r.rank <= 10);
+/** How many each year lists: the top 20, like the Excel tool and booklet. */
+export const yearTopCount = 20;
+
+/** Segments ranked 20th or better (more than 20 rows when ranks tie). */
+export const yearTop = (year: RankingYear) =>
+  year.rows.filter((r) => r.rank <= yearTopCount);
 
 /** Ranks two or more segments share in a year. */
 export function yearTies(year: RankingYear) {

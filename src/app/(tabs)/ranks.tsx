@@ -20,7 +20,6 @@ import {
 } from "../../analysis/rankings";
 import { RankKind } from "../../analysis/types";
 import { DataChip } from "../../components/DataChip";
-import { DatasetBanner } from "../../components/DatasetBanner";
 import { SegmentColumns, SegmentRow } from "../../components/SegmentRow";
 import { VcChart } from "../../components/VcChart";
 import {
@@ -536,7 +535,6 @@ export default function Rankings() {
             contentY.current = e.nativeEvent.layout.y;
           }}
         >
-          <DatasetBanner style={{ paddingHorizontal: 20 }} />
           {kind === "vc" && (
             <View style={{ paddingHorizontal: 20 }}>
               <VcChart

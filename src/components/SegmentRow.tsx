@@ -188,7 +188,7 @@ export function SegmentRow({
               {s.lengthMi.toFixed(2)} mi
             </T>
             {/* Status in words: Over capacity, Watch list or Room to spare. */}
-            <StatusPill vc={s.vc} style={{ marginTop: 5 }} />
+            <StatusPill vc={s.vc} showValue missing style={{ marginTop: 6 }} />
           </View>
           {desktop ? (
             desktopValues.map((metric, i) => (

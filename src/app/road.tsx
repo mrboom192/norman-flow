@@ -111,7 +111,7 @@ export default function RoadPage() {
       {(s.vc != null || !detail.ranked) && (
         <View style={{ gap: 8 }}>
           {/* Over capacity, Watch list or Room to spare, in words. */}
-          {s.vc != null && <StatusPill vc={s.vc} size={13} />}
+          {s.vc != null && <StatusPill vc={s.vc} size={13} showValue />}
           {!detail.ranked && (
             <T
               size={14}

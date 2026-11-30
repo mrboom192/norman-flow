@@ -7,7 +7,7 @@ import {
   rankingYears,
   yearLeaders,
   yearTies,
-  yearTopTen,
+  yearTop,
 } from "../src/analysis/yearly";
 
 const csv = XLSX.utils.sheet_to_json<Record<string, string>>(
@@ -59,11 +59,11 @@ it("names the #1 combined segment each year, both when tied", () => {
   expect(yearTies(fy21).has(1)).toBe(true);
 });
 
-it("shows each year's top 10, including ties at 10th", () => {
+it("shows each year's top 20, including ties at 20th", () => {
   for (const y of rankingYears) {
-    const top = yearTopTen(y);
-    expect(top.length).toBeGreaterThanOrEqual(10);
-    expect(top.every((r) => r.rank <= 10)).toBe(true);
-    expect(y.rows.filter((r) => r.rank <= 10)).toHaveLength(top.length);
+    const top = yearTop(y);
+    expect(top.length).toBeGreaterThanOrEqual(20);
+    expect(top.every((r) => r.rank <= 20)).toBe(true);
+    expect(y.rows.filter((r) => r.rank <= 20)).toHaveLength(top.length);
   }
 });

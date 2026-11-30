@@ -1,11 +1,22 @@
 import { View } from "react-native";
-import { useTheme } from "../theme";
+import { fonts, useTheme } from "../theme";
 import { T } from "./ui";
 
 export function SegmentLengthLegend() {
   const c = useTheme();
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+    <View
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: 12,
+      }}
+    >
+      {/* Labeled so it isn't read as a ranking scale. */}
+      <T size={11} style={{ color: c.ink, fontFamily: fonts.bold }}>
+        Segment length:
+      </T>
       {[
         ["< 1 mi", c.segmentShort],
         ["1 mi", c.segmentOneMile],

@@ -7,7 +7,7 @@ import {
   type YearRow,
   yearLeaders,
   yearTies,
-  yearTopTen,
+  yearTop,
 } from "../../analysis/yearly";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { OpenFileButton } from "../../components/OpenFileButton";
@@ -19,7 +19,7 @@ import { fonts, useTheme } from "../../theme";
 const crashWindow = (text: string) => text.replace(/\s-\s/, "–");
 const ends = (r: YearRow) => `${displayRoad(r.from)} → ${displayRoad(r.to)}`;
 
-/** The #1 combined segment for each count year, and any year's top 10. */
+/** The #1 combined segment for each count year, and any year's top 20. */
 export default function YearByYear() {
   const c = useTheme();
   const [selected, setSelected] = useState(
@@ -31,7 +31,7 @@ export default function YearByYear() {
   return (
     <InfoPage
       title="Year by year"
-      intro="Each count year ranked on its own, citywide: that year’s traffic count and that year’s crashes (July to June)."
+      intro="The top 20 roads in each count year, ranked on their own, citywide: that year’s traffic count and that year’s crashes (July to June). The same lists as the Excel tool’s Yearly Top 20 and our booklet."
     >
       <Paragraph>
         These yearly lists are for comparing years. The main rankings use each
@@ -54,7 +54,7 @@ export default function YearByYear() {
                 <Pressable
                   key={y.fiscalYear}
                   accessibilityRole="button"
-                  accessibilityLabel={`${y.fiscalYear}: ${leaders.map((r) => `${displayRoad(r.road)}, ${ends(r)}`).join(" and ")}${leaders.length > 1 ? " (tie)" : ""}. Show ${y.fiscalYear} top 10`}
+                  accessibilityLabel={`${y.fiscalYear}: ${leaders.map((r) => `${displayRoad(r.road)}, ${ends(r)}`).join(" and ")}${leaders.length > 1 ? " (tie)" : ""}. Show ${y.fiscalYear} top 20`}
                   onPress={() => setSelected(y.fiscalYear)}
                   style={({ pressed }) => ({
                     flexDirection: "row",
@@ -90,7 +90,7 @@ export default function YearByYear() {
       </TourSpot>
 
       <InfoSection
-        title="Top 10 by year"
+        title="Top 20 by year"
         note={
           year
             ? `${year.fiscalYear}: ${year.segmentsCounted} segments had a count. Crashes ${crashWindow(year.crashWindow)}. Score = V/C rank + collision rank; ties share a rank.`
@@ -138,7 +138,7 @@ export default function YearByYear() {
               paddingHorizontal: 12,
             }}
           >
-            {yearTopTen(year).map((r, i) => {
+            {yearTop(year).map((r, i) => {
               const tied = ties.has(r.rank);
               return (
                 <View

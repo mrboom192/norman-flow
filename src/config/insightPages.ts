@@ -5,7 +5,6 @@
 // severity analysis.
 import { displayRoad } from "../analysis/roads";
 import {
-  earlyWarningLabel,
   watchLineLabel,
   watchLineRecommendation,
 } from "./watchLine";
@@ -65,7 +64,7 @@ export const recommendationDetails: Recommendation[] = [
     title: watchLineRecommendation,
     basedOn: (n) =>
       `${fmt(n.nearCapacity)} more segment${n.nearCapacity === 1 ? " is" : "s are"} between ${watchLineLabel} and 0.99.`,
-    whatToDo: `After each year’s counts, rerun the rankings and check the Watch list: segments at or above ${watchLineLabel}, and the early-warning group from ${earlyWarningLabel} to ${watchLineLabel}.`,
+    whatToDo: `After each year’s counts, rerun the rankings and check the Watch list: segments at V/C ${watchLineLabel} and up.`,
   },
   {
     title: "Improve data at the source",

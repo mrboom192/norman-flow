@@ -23,7 +23,18 @@ it.each(appColors.map(([name, color]) => [name, color]))(
           true,
         ]);
       check("pill text", ratio(t.onTabPill, t.tabPill), 4.5);
-      check("pill on header", ratio(t.tabPill, t.header), 3);
+      // Visible by its fill, or (White) by its outline.
+      check(
+        "pill on header",
+        Math.max(
+          ratio(t.tabPill, t.header),
+          t.tabPillBorder === "transparent"
+            ? 0
+            : ratio(t.tabPillBorder, t.header),
+        ),
+        3,
+      );
+      check("no-count pill", ratio(t.onPillNone, t.pillNone), 4.5);
       check("tab labels", ratio(t.onHeaderMuted, t.header), 4.5);
       check("header text", ratio(t.onHeader, t.header), 4.5);
       check("selected chip text", ratio(t.onPrimary, t.primary), 4.5);

@@ -113,6 +113,20 @@ const shortDate = (iso: string) => {
  * data, "Restored · <date>" after Restore original rankings, and
  * "Updated · <date>" after an import or a loaded saved version.
  */
+/**
+ * The one date the app shows for "updated", from the same source everywhere
+ * (Home, Rankings, PDFs): the bundled data's date, or the last data change.
+ * Always "Nov 24, 2026" style.
+ */
+export function dataUpdatedDate(
+  event: { kind: "updated" | "restored"; at: string } | null,
+  uploads: number,
+) {
+  if (event?.kind === "restored" || (event?.kind === "updated" && uploads))
+    return shortDate(event.at);
+  return shortDate(baseDataDate);
+}
+
 export function dataChipText(
   event: { kind: "updated" | "restored"; at: string } | null,
   uploads: number,

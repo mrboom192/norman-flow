@@ -13,9 +13,7 @@ import { openRoad } from "../../services/roadLinks";
 import { useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import {
-  earlyWarningLabel,
   isCloseToCapacity,
-  isEarlyWarning,
   isOverCapacity,
   overCapacityLabel,
   watchLineLabel,
@@ -23,7 +21,7 @@ import {
 
 /**
  * Segments at or near capacity, citywide, from the results file's V/C:
- * over capacity, close to it (the watch line and up), and an early-warning group.
+ * over capacity and close to it (the watch line, V/C 0.80, and up).
  */
 export default function WatchList() {
   const results = useFlow((s) => s.results);
@@ -33,14 +31,13 @@ export default function WatchList() {
     return {
       over: vc.filter((s) => isOverCapacity(s.vc!)),
       close: vc.filter((s) => isCloseToCapacity(s.vc!)),
-      early: vc.filter((s) => isEarlyWarning(s.vc!)),
     };
   }, [results]);
 
   return (
     <InfoPage
       title="Watch list"
-      intro="Ranked segments at or close to capacity, citywide. V/C is the highest daily traffic count divided by the road’s LOS E capacity."
+      intro="Ranked segments at V/C 0.80 and up, citywide. V/C is the highest daily traffic count divided by the road’s LOS E capacity."
     >
       <Paragraph>{watchNote}</Paragraph>
       <TourSpot id="watch-over">
@@ -55,12 +52,6 @@ export default function WatchList() {
         title={`Close to capacity (V/C ${watchLineLabel} to ${overCapacityLabel})`}
         empty={`No ranked segment is between ${watchLineLabel} and ${overCapacityLabel}.`}
         rows={groups.close}
-      />
-      <Group
-        title={`Early warning (V/C ${earlyWarningLabel} to ${watchLineLabel})`}
-        empty={`No ranked segment is between ${earlyWarningLabel} and ${watchLineLabel}.`}
-        rows={groups.early}
-        note={`Below our ${watchLineLabel} line, but worth checking when new counts arrive.`}
       />
       {!results && (
         <Paragraph>Load a rankings file to see the watch list.</Paragraph>

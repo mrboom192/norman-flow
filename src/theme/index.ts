@@ -115,6 +115,10 @@ export const colors = {
   // "Over capacity" caution stripes.
   cautionYellow: "#F2C230",
   cautionNavy: linggo.navy,
+  /** A line above the tab bar (White only, so it shows on the light page). */
+  tabBarLine: "transparent",
+  /** An outline on the selected-tab pill (White only). */
+  tabPillBorder: "transparent",
   /** Icon tiles beside list rows (a small rounded lavender square). */
   tileTint: linggo.tint,
   onTileTint: linggo.header,
@@ -130,6 +134,10 @@ export const colors = {
   pillRoom: "#DDF3E4",
   onPillRoom: "#1F6B3A",
   pillRoomBorder: "#8FD0A5",
+  // "No count yet": gray.
+  pillNone: "#ECEDF2",
+  onPillNone: "#464A5A",
+  pillNoneBorder: "#B9BCC8",
   // Two-tone lavender bars (crashes per year): full years, partial year.
   barFull: "#6E75C7",
   barPartial: "#BFC3EC",
@@ -287,6 +295,9 @@ export function buildTheme(
           pillRoom: "#143322",
           onPillRoom: "#BDEBCB",
           pillRoomBorder: "#3E8E5C",
+          pillNone: "#2A2F4A",
+          onPillNone: "#D5D8E4",
+          pillNoneBorder: "#5A6080",
           barFull: "#9AA0E0",
           barPartial: "#4A5290",
           donutCounted: "#9AA0E0",
@@ -376,16 +387,20 @@ export function appColorSet(primary: string) {
     return {
       header: colors.white,
       statusBar: colors.white,
-      // A thin line so the white header doesn't blend into the page.
-      headerStrip: "#D3D6E2",
+      // A thin gray line so the white header (and the white tab bar, see
+      // tabBarLine) stand out from the light page.
+      headerStrip: "#C4C7D2",
       headerStripWidth: 1,
+      tabBarLine: "#C4C7D2",
       onHeader: colors.ink,
       onHeaderMuted: colors.muted,
       primaryTint: "#E8E9EF",
       accent: "#2B2F3A",
       onAccent: colors.white,
-      tabPill: "#2B2F3A",
-      onTabPill: colors.white,
+      // Light gray with black icons, outlined so it shows on white.
+      tabPill: "#E4E6EC",
+      onTabPill: colors.ink,
+      tabPillBorder: "#80869A",
     };
   if (key === themeColors.black.toLowerCase())
     return {

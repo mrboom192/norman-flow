@@ -29,6 +29,7 @@ import { useDatasetLabel } from "../../components/OfficialNote";
 import { useTourTarget } from "../../components/tourTargets";
 import { PegasusGlyph } from "../../components/Pegasus";
 import { CoverageDonut, HomeStatTiles } from "../../components/HomeStats";
+import { useDataDate } from "../../components/DataChip";
 import {
   FullSection,
   HeaderBand,
@@ -50,6 +51,8 @@ export default function Home() {
   const state = useFlow(),
     data = useMemo(() => combine(state.files), [state.files]);
   const dataset = useDatasetLabel();
+  // The same date as Rankings' data chip.
+  const dataDate = useDataDate();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const mapTarget = useTourTarget("home-map", scroll);
   const dataTarget = useTourTarget("home-data", scroll);
@@ -78,11 +81,7 @@ export default function Home() {
       <FullSection style={{ gap: 14 }}>
       <SectionHeader
         title="Data in this analysis"
-        subtitle={`${dataset.label} · updated ${
-          state.results?.runAt
-            ? new Date(state.results.runAt).toLocaleDateString()
-            : "N/A"
-        }`}
+        subtitle={`${dataset.label} · Updated ${dataDate}`}
       />
       {/* Each tile opens its detail page (wording in src/config/dataPages.ts). */}
       {/* Two tiles per row; one per row at Large text and up on phones, so

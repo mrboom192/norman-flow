@@ -1,5 +1,9 @@
 import { View, type ViewStyle } from "react-native";
-import { isCloseToCapacity, isOverCapacity } from "../config/watchLine";
+import {
+  isCloseToCapacity,
+  isOverCapacity,
+  watchLevels,
+} from "../config/watchLine";
 import { fonts, useTheme } from "../theme";
 import { withAlpha } from "../theme/palette";
 import { T } from "./ui";
@@ -51,7 +55,19 @@ export function VcChip({
   );
 }
 
-export type CapacityStatus = "over" | "watch" | "room";
+export type CapacityStatus = "over" | "watch" | "room" | "none";
+
+/**
+ * A V/C value for a pill: 2 decimals, or 3 when 2 would round onto a line
+ * (0.797 shows "0.797", not "0.80", so it never reads as on the watch list).
+ */
+export function vcLabel(vc: number) {
+  const two = vc.toFixed(2);
+  const crosses = [watchLevels.watchLine, watchLevels.overCapacity].some(
+    (line) => vc < line && Number(two) >= line,
+  );
+  return crosses ? vc.toFixed(3) : two;
+}
 
 /** Over capacity (V/C 1.0+), watch list (the watch line up to 1.0), or room to spare. */
 export function capacityStatus(vc: number): CapacityStatus {
@@ -62,6 +78,7 @@ export const statusLabels: Record<CapacityStatus, string> = {
   over: "Over capacity",
   watch: "Watch list",
   room: "Room to spare",
+  none: "No count yet",
 };
 
 /**
@@ -74,20 +91,33 @@ export function StatusPill({
   status,
   style,
   size = 11,
+  showValue = false,
+  missing = false,
 }: {
   vc?: number | null;
   status?: CapacityStatus;
   style?: ViewStyle;
   size?: number;
+  /** "Watch list · 0.87": the V/C beside the status (ranking cards). */
+  showValue?: boolean;
+  /** No V/C: show a gray "No count yet" pill instead of nothing. */
+  missing?: boolean;
 }) {
   const c = useTheme();
-  const kind = status ?? (vc == null ? undefined : capacityStatus(vc));
+  const kind =
+    status ??
+    (vc == null ? (missing ? "none" : undefined) : capacityStatus(vc));
   if (!kind) return null;
   const look = {
     over: [c.pillOver, c.onPillOver, c.pillOverBorder],
     watch: [c.pillWatch, c.onPillWatch, c.pillWatchBorder],
     room: [c.pillRoom, c.onPillRoom, c.pillRoomBorder],
+    none: [c.pillNone, c.onPillNone, c.pillNoneBorder],
   }[kind];
+  const text =
+    showValue && vc != null
+      ? `${statusLabels[kind]} · ${vcLabel(vc)}`
+      : statusLabels[kind];
   return (
     <View
       style={[
@@ -115,7 +145,7 @@ export function StatusPill({
         }}
       />
       <T size={size} style={{ fontFamily: fonts.bold, color: look[1] }}>
-        {statusLabels[kind]}
+        {text}
       </T>
     </View>
   );

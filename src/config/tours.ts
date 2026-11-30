@@ -396,13 +396,13 @@ function detailedSteps(): TourStep[] {
       target: "watch-over",
       title: "The watch list",
       body: (ctx) =>
-        `Roads at V/C ${watchLineLabel} and up (${ctx.watchList} right now), with over capacity marked by a red pill and an early-warning group just below.`,
+        `Roads at V/C ${watchLineLabel} and up (${ctx.watchList} right now), with over capacity marked by a red pill.`,
     },
     {
       route: "/about/yearly",
       target: "yearly-top",
       title: "Year by year",
-      body: "Each count year ranked on its own counts and crashes, with a year picker for its top 10. It’s for comparing years only.",
+      body: "Each count year ranked on its own counts and crashes, with a year picker for its top 20. It’s for comparing years only.",
     },
     {
       route: "/about/score",
