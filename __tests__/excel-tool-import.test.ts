@@ -26,7 +26,14 @@ jest.mock("../src/store/storage", () => ({
 
 const read = (path: string) =>
   new Uint8Array(readFileSync(join(__dirname, "..", path)));
-const toolPath = "assets/data/downloads/Norman_Flow_Macro_Enabled.xlsm";
+// The Excel tool after Update Rankings and Save in Excel: its Segments and
+// ranking sheets (the only sheets the import reads), taken from the Excel-saved
+// workbook bundled before November 30, 2026, which has the same columns.
+const toolPath = "__tests__/fixtures/excel-tool-calculated.xlsx";
+// The bundled download is saved without calculated values (Excel works them
+// out when it opens the file), so it can only be imported after Update
+// Rankings and Save.
+const bundledTool = "assets/data/downloads/Norman_Flow_Macro_Enabled.xlsm";
 let fromTool: DatasetFile;
 let fromCsv: DatasetFile;
 let layers: DatasetFile[];
@@ -126,6 +133,14 @@ it("gives the same rankings as the CSV, including the spot checks", () => {
     to: "ROBINSON ST",
     combinedRank: 1,
   });
+});
+
+it("asks for Update Rankings and Save before importing the bundled download", () => {
+  const bytes = read(bundledTool);
+  expect(isExcelToolWorkbook(bytes)).toBe(true);
+  expect(() => excelToolRankingRows(bytes)).toThrow(
+    /click Update Rankings, save it/,
+  );
 });
 
 it("explains a workbook that isn't ready", () => {

@@ -204,25 +204,25 @@ export const glossary: GlossaryEntry[] = [
     term: "Excel tool",
     category: "Tools & files",
     definition:
-      "The City’s yearly tool (Norman_Flow_Macro_Enabled.xlsm). On Start Here, click 1. Import data files, then 2. Update Rankings to re-rank every road. The buttons need Excel on a computer; the web and phones can only view it.",
+      "The City’s yearly tool (Norman_Flow_Macro_Enabled.xlsm). On Start Here, click 1. Import data files, then 2. Update Rankings to re-rank every road; Restore original rankings puts back the FY26 data that came with the tool. The buttons need Excel on a computer; the web and phones can only view it.",
   },
   {
     term: "Start Here",
     category: "Tools & files",
     definition:
-      "The Excel tool’s first sheet: the two buttons (1. Import data files, 2. Update Rankings), the key numbers at a glance and links to every other sheet.",
+      "The Excel tool’s first sheet: the buttons 1. Import data files, 2. Update Rankings and Restore original rankings, which data is in use and which count years are loaded, the key numbers at a glance and links to every other sheet.",
   },
   {
     term: "Import data files / Update Rankings",
     category: "Tools & files",
     definition:
-      "The two buttons on the Excel tool’s Start Here sheet. Import data files reads all the ACOG FY##.xlsx count files and the police crash workbook; Update Rankings re-ranks every road (about a minute).",
+      "The first two buttons on the Excel tool’s Start Here sheet. Import data files reads all the ACOG FY##.xlsx count files and the police crash workbook; Update Rankings offers to save a backup copy first, then re-ranks every road (about a minute).",
   },
   {
     term: "Ward View",
     category: "Tools & files",
     definition:
-      "An Excel tool sheet: pick a ward and a ranking (Combined, V/C or Collisions) from the dropdowns to see that list.",
+      "An Excel tool sheet: pick a ward and a ranking (Combined, V/C or Collisions) from the dropdowns to see that list. Save this list as PDF prints or emails it.",
   },
   {
     term: "Watch List",

@@ -6,14 +6,14 @@ import { watchLineLabel } from "./watchLine";
 export const excelToolFile = {
   name: "Norman_Flow_Macro_Enabled.xlsm",
   /** Bytes; __tests__/excel-tool-file.test.ts checks it against the file. */
-  bytes: 4817245,
+  bytes: 6676712,
   /** When this version was added to the app. */
-  updated: "2026-11-29",
+  updated: "2026-11-30",
   /** Where the file lives in the public repository (for the web viewer). */
   repoPath: "assets/data/downloads/Norman_Flow_Macro_Enabled.xlsm",
 };
 
-/** "4.6 MB · last updated Nov 29, 2026" */
+/** "6.4 MB · last updated Nov 30, 2026" */
 export function excelToolDetails() {
   const mb = (excelToolFile.bytes / 1024 / 1024).toFixed(1);
   const [y, m, d] = excelToolFile.updated.split("-").map(Number);
@@ -39,12 +39,12 @@ export const excelToolSheets = [
   {
     name: "Start Here",
     about:
-      "The dashboard with the two buttons, 1. Import data files and 2. Update Rankings, the key numbers at a glance and links to every sheet.",
+      "The dashboard with the buttons 1. Import data files, 2. Update Rankings and Restore original rankings, which data is in use, which count years are loaded, the key numbers at a glance and links to every sheet.",
   },
   {
     name: "Ward View",
     about:
-      "Pick a ward and a ranking (Combined, V/C or Collisions) from the dropdowns to see that list.",
+      "Pick a ward and a ranking (Combined, V/C or Collisions) from the dropdowns to see that list. Save this list as PDF prints or emails it.",
   },
   {
     name: "Watch List",
@@ -75,7 +75,7 @@ export const excelToolSheets = [
 export const excelToolSteps = [
   "Open the workbook in Excel on a computer (Windows or Mac). If a yellow bar appears, click Enable Content.",
   "On Start Here, click 1. Import data files and select all the ACOG FY##.xlsx count files plus the full police crash workbook.",
-  "Click 2. Update Rankings and wait about a minute. A message says when it’s done.",
+  "Click 2. Update Rankings. It offers to save a backup copy first, then takes about a minute. A message says when it’s done.",
   "Check Ward View, Watch List or Citywide Top 20, then save the workbook.",
   "In Norman Flow, choose Add new data & re-rank and pick the saved workbook.",
 ];
@@ -94,5 +94,9 @@ export const excelToolNotice = {
   path: "/about/excel",
 };
 
+/** What the workbook's buttons do, shown in the Excel tool section. */
+export const excelToolFeatures =
+  "Import data files, Update Rankings (offers to save a backup copy first), Restore original rankings (puts back the FY26 data that came with the tool), and Save this list as PDF on Ward View. Start Here shows which data is in use and which count years are loaded.";
+
 /** One line about the tool, for Downloads, the Videos page and the chatbot. */
-export const excelToolAbout = `The team’s macro-enabled workbook that reruns the rankings when new counts or crash reports arrive. Start Here has the two buttons (1. Import data files, 2. Update Rankings); Ward View, Watch List, Citywide Top 20, Yearly Top 20, the full ranking sheets and Help & Glossary show the results. Raw data sheets are hidden.`;
+export const excelToolAbout = `The team’s macro-enabled workbook that reruns the rankings when new counts or crash reports arrive. ${excelToolFeatures} Ward View, Watch List, Citywide Top 20, Yearly Top 20, the full ranking sheets and Help & Glossary show the results. Raw data sheets are hidden.`;

@@ -9,6 +9,7 @@ import { Platform, Pressable, Share, View } from "react-native";
 import { siteUrl } from "../config/cityLinks";
 import {
   excelToolDetails,
+  excelToolFeatures,
   excelToolNotice as notice,
   excelToolViewerUrl,
 } from "../config/excelTool";
@@ -103,7 +104,11 @@ export function ExcelToolNotice({
  * Notice, file size and date, Download for Excel (asks first on phones and
  * tablets), Open on the web (view only) and status.
  */
-export function ExcelToolSection({ about }: { about?: string }) {
+export function ExcelToolSection({
+  about = excelToolFeatures,
+}: {
+  about?: string;
+}) {
   const mobile = useIsPhoneOrTablet();
   const [status, setStatus] = useState("");
   const copy = async () => {
