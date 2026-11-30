@@ -933,3 +933,11 @@ No data or ranking changes; every number still comes from the loaded results.
 - **Focus rings:** keyboard only. `src/services/focusRing.ts` keeps the last input on `<html data-input>` (`trackInputModality`, from `setupWebApp`) and `webApp.css` hides `:focus-visible` rings while it's `pointer`; sheets and `ConfirmDialog` hand focus back with `restoreFocus` (no ring after a tap). The filter row's horizontal scroller and `ChipRow` have padding so a ring is never clipped; every filter button is 44px tall with a 1px border.
 - **Chatbot:** 20px between the header and the first bubble. **Welcome picture:** the water tower moved down 8px so its legs stand on the ground line; the sun stays behind it.
 - Tours: Home and short tour mention the key cards and the two buttons; new steps "Data in this analysis", "At a glance", "Ward at a glance" (the page) and "Status labels" (Sort) in the presentation and detailed tours; the Room to spare and collapsible summary steps are gone. Tests: `__tests__/account-rankings-options.test.tsx`.
+
+### Shorter loading screen (November 30, 2026)
+
+Supersedes the 3-second minimum, the tap-to-skip and "Ready. Tap anywhere to continue." in the November 29 loading screen notes.
+
+- The loading screen stays up for one full wing flap (`fullFlapMs` = 2 × `FLAP_MS` = 1,040 ms, in `src/components/flapTiming.ts` so the layout and tests don't load Reanimated), then opens the app as soon as the data is ready, with a 250 ms fade. No extra wait and no tap-to-skip.
+- Reduce motion: the still horse for 600 ms (`splashReducedMs`), no fade.
+- Slow loads keep the screen up until the data is ready, as before; the error screen still waits for Continue. Test: `__tests__/loading-screen.test.ts`.

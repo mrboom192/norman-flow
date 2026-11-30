@@ -1,3 +1,4 @@
+import { FLAP_MS } from "./flapTiming";
 import { useEffect } from "react";
 import { View } from "react-native";
 import Svg, { ClipPath, Defs, G, Path } from "react-native-svg";
@@ -10,8 +11,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { BodyLayer, useSvgId, WING, WING_CUTS } from "./Pegasus";
-
-const FLAP_MS = 520;
 
 /**
  * Loading animation: the pegasus glyph with its wing flapping around the

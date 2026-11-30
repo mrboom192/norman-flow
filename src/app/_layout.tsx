@@ -8,7 +8,8 @@ import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { Animated, Platform, Pressable, View } from "react-native";
+import { Animated, Platform, View } from "react-native";
+import { fullFlapMs } from "../components/flapTiming";
 import { useEffect, useState } from "react";
 import { CoachTour } from "../components/CoachTour";
 import { InstallSheet } from "../components/Install";
@@ -49,8 +50,15 @@ const aboutRoutes = [
   "about/colab",
   "about/reasons",
 ];
-/** How long the loading screen shows at least, on every open. */
-const splashMinimumMs = 3000;
+/**
+ * How long the loading screen shows at least: one full wing flap, so people
+ * see it; with Reduce motion, the still horse briefly. After that the app
+ * opens as soon as the data is ready.
+ */
+const splashMinimumMs = fullFlapMs;
+const splashReducedMs = 600;
+/** The fade from the loading screen into the app. */
+const splashFadeMs = 250;
 export default function Layout() {
   const desktop = useDesktopLayout();
   const [fonts, error] = useFonts({
@@ -92,25 +100,24 @@ export default function Layout() {
   }, []);
   const fontsReady = Boolean(fonts || error);
   const appReady = fontsReady && ready;
-  // The loading screen stays up for at least 3 seconds on every open, then
-  // fades into the app. A tap anywhere skips the rest of the wait.
+  // The loading screen stays up for one full wing flap (or briefly, still,
+  // with Reduce motion), then opens the app as soon as the data is ready.
   const [minimumShown, setMinimumShown] = useState(false);
-  const [skipped, setSkipped] = useState(false);
   const [splashGone, setSplashGone] = useState(false);
   const [fade] = useState(() => new Animated.Value(1));
-  // Reduce motion: no minimum wait and no fade on the loading screen.
+  // Reduce motion: the still horse briefly, and no fade.
   const reducedMotion = useReducedMotion();
   useEffect(() => {
     const timer = setTimeout(
       () => setMinimumShown(true),
-      reducedMotion ? 0 : splashMinimumMs,
+      reducedMotion ? splashReducedMs : splashMinimumMs,
     );
     return () => clearTimeout(timer);
   }, [reducedMotion]);
-  const holdSplash = !appReady || (!minimumShown && !skipped);
+  const holdSplash = !appReady || !minimumShown;
   useEffect(() => {
     if (holdSplash) return;
-    const duration = reducedMotion ? 0 : 450;
+    const duration = reducedMotion ? 0 : splashFadeMs;
     Animated.timing(fade, {
       toValue: 0,
       duration,
@@ -137,26 +144,13 @@ export default function Layout() {
         fontsReady={fontsReady}
         issues={issues}
         onContinue={() => setReady(true)}
-        skipHint={appReady && holdSplash}
       />
     </SafeAreaView>
   );
   if (!appReady)
     return (
       <SafeAreaProvider>
-        {issues ? (
-          splash
-        ) : (
-          <Pressable
-            // A tap anywhere skips the wait; the screen's own text says so,
-            // so it isn't a separately named button for screen readers.
-            accessible={false}
-            onPress={() => setSkipped(true)}
-            style={{ flex: 1, backgroundColor: c.background }}
-          >
-            {splash}
-          </Pressable>
-        )}
+        <View style={{ flex: 1, backgroundColor: c.background }}>{splash}</View>
       </SafeAreaProvider>
     );
   return (
@@ -252,13 +246,7 @@ export default function Layout() {
                 backgroundColor: c.background,
               }}
             >
-              <Pressable
-                accessible={false}
-                onPress={() => setSkipped(true)}
-                style={{ flex: 1 }}
-              >
-                {splash}
-              </Pressable>
+              {splash}
             </Animated.View>
           )}
         </View>
