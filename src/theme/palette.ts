@@ -28,8 +28,8 @@ export const themeColors = {
   red: "#B3261E",
   // A lighter, softer orange (was #C2410C), drawn as a light header with
   // dark text, like Pink.
-  orange: "#F4A261",
-  yellow: "#E9B824",
+  orange: "#ef985e",
+  yellow: "#f0ce5c",
   white: "#FFFFFF",
   black: "#111111",
   brown: "#6D4C41",
@@ -41,10 +41,10 @@ export const appColors = [
   ["Orange", themeColors.orange],
   ["Yellow", themeColors.yellow],
   // Darkened from #1a8f26 so white button text passes 4.5:1 (4.75).
-  ["Green", "#188523"],
+  ["Green", "#0d7719"],
   ["Blue", "#1056c7"],
-  ["Purple", "#C96FF2"],
-  ["Pink", "#f6b0e8"],
+  ["Purple", "#de9bfd"],
+  ["Pink", "#fa8abb"],
   ["White", themeColors.white],
   ["Brown", themeColors.brown],
   ["Black", themeColors.black],
