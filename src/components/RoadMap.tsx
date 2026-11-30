@@ -95,6 +95,24 @@ function MapSurface({
 }) {
   const [center, setCenter] = useState({ x: 0, y: 0 });
   const surface = useRef<HTMLDivElement>(null);
+  // Smooth zoom: while a pinch, wheel, double-tap or button zoom is moving,
+  // only the SVG viewBox (and the Google camera) follow `liveZoom`; the road
+  // and ward layers stay drawn at the committed `zoom` and are redrawn once,
+  // when the zoom settles. A zoom change from outside (the + / − buttons, a
+  // road zoomed to fit) animates from the old zoom to the new one.
+  const [liveZoom, setLiveZoom] = useState<number | null>(null);
+  const shownZoom = liveZoom ?? zoom;
+  const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animation = useRef<number | null>(null);
+  const [committing, setCommitting] = useState<number | null>(null);
+  const [lastZoom, setLastZoom] = useState(zoom);
+  const [animateFrom, setAnimateFrom] = useState<number | null>(null);
+  if (zoom !== lastZoom) {
+    setLastZoom(zoom);
+    // Our own commit: nothing to animate. Anything else: glide to it.
+    if (committing === zoom) setCommitting(null);
+    else if (liveZoom === null) setAnimateFrom(lastZoom);
+  }
   const [size, setSize] = useState({ width: 360, height: 360 });
   const [lastFocus, setLastFocus] = useState(focus);
   const [lastReset, setLastReset] = useState(resetKey);
@@ -140,16 +158,32 @@ function MapSurface({
   // between renders build on each other instead of on stale props.
   const live = useRef({ zoom, center, onZoomTo });
   useEffect(() => {
-    live.current = { zoom, center, onZoomTo };
-  }, [zoom, center, onZoomTo]);
+    live.current = { zoom: shownZoom, center, onZoomTo };
+  }, [shownZoom, center, onZoomTo]);
+  /** Hands the settled zoom to the parent, which redraws the layers once. */
+  const commit = useCallback(() => {
+    if (commitTimer.current) clearTimeout(commitTimer.current);
+    commitTimer.current = null;
+    const { zoom: z, onZoomTo: setZoom } = live.current;
+    setCommitting(z);
+    setZoom?.(z);
+    setLiveZoom(null);
+  }, []);
   /** Zooms to `next`, keeping the map point under (clientX - panX, clientY - panY) under (clientX, clientY). */
   const zoomAt = useCallback(
-    (next: number, clientX: number, clientY: number, panX = 0, panY = 0) => {
+    (
+      next: number,
+      clientX: number,
+      clientY: number,
+      panX = 0,
+      panY = 0,
+      settle: "later" | "now" | "none" = "later",
+    ) => {
       const element = surface.current;
       if (!element) return;
       const rect = element.getBoundingClientRect();
       const k = 360 / Math.max(1, Math.min(rect.width, rect.height));
-      const { zoom: z, center: c, onZoomTo: setZoom } = live.current;
+      const { zoom: z, center: c } = live.current;
       const z2 = Math.min(1024, Math.max(0.5, next));
       const px = clientX - rect.left - rect.width / 2;
       const py = clientY - rect.top - rect.height / 2;
@@ -159,7 +193,55 @@ function MapSurface({
       };
       live.current = { ...live.current, zoom: z2, center: c2 };
       setCenter(c2);
-      if (z2 !== z) setZoom?.(z2);
+      setLiveZoom(z2);
+      if (commitTimer.current) clearTimeout(commitTimer.current);
+      if (settle === "now") commit();
+      else if (settle === "later")
+        commitTimer.current = setTimeout(commit, 180);
+    },
+    [commit],
+  );
+  /** Animates a zoom around a screen point over ~220 ms, then commits it. */
+  const glideTo = useCallback(
+    (target: number, clientX: number, clientY: number) => {
+      if (animation.current) cancelAnimationFrame(animation.current);
+      const from = live.current.zoom;
+      const start = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / 220);
+        const eased = 1 - (1 - t) ** 3;
+        // Geometric interpolation feels even at every zoom level.
+        const z = from * (target / from) ** eased;
+        zoomAt(z, clientX, clientY, 0, 0, t < 1 ? "none" : "now");
+        animation.current = t < 1 ? requestAnimationFrame(step) : null;
+      };
+      animation.current = requestAnimationFrame(step);
+    },
+    [zoomAt],
+  );
+  // A zoom set from outside (buttons, zoom to fit): the layers redraw once
+  // at the new zoom, and the view glides there from the old one.
+  useEffect(() => {
+    if (animateFrom === null) return;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 220);
+      const eased = 1 - (1 - t) ** 3;
+      const z = animateFrom * (zoom / animateFrom) ** eased;
+      live.current = { ...live.current, zoom: t < 1 ? z : zoom };
+      setLiveZoom(t < 1 ? z : null);
+      if (t >= 1) setAnimateFrom(null);
+      animation.current = t < 1 ? requestAnimationFrame(step) : null;
+    };
+    animation.current = requestAnimationFrame(step);
+    return () => {
+      if (animation.current) cancelAnimationFrame(animation.current);
+    };
+  }, [animateFrom, zoom]);
+  useEffect(
+    () => () => {
+      if (commitTimer.current) clearTimeout(commitTimer.current);
+      if (animation.current) cancelAnimationFrame(animation.current);
     },
     [],
   );
@@ -191,11 +273,16 @@ function MapSurface({
       const g = e as GestureEvent;
       zoomAt(gestureStart * g.scale, g.clientX, g.clientY);
     };
+    // The full-screen map takes every touch gesture: no page scroll, bounce
+    // or browser pinch-zoom behind it (the Home preview never gets here).
+    const onTouchMove = (e: TouchEvent) => e.preventDefault();
     element.addEventListener("wheel", onWheel, { passive: false });
+    element.addEventListener("touchmove", onTouchMove, { passive: false });
     element.addEventListener("gesturestart", onGestureStart);
     element.addEventListener("gesturechange", onGestureChange);
     return () => {
       element.removeEventListener("wheel", onWheel);
+      element.removeEventListener("touchmove", onTouchMove);
       element.removeEventListener("gesturestart", onGestureStart);
       element.removeEventListener("gesturechange", onGestureChange);
     };
@@ -204,7 +291,11 @@ function MapSurface({
     const d = drag.current;
     const wasPinching = Boolean(pinch.current);
     pointers.current.delete(e.pointerId);
-    if (pointers.current.size < 2) pinch.current = null;
+    if (pointers.current.size < 2) {
+      // The pinch ended: redraw the layers at the new zoom now.
+      if (pinch.current && commitTimer.current) commit();
+      pinch.current = null;
+    }
     // Double-tap with one finger zooms in, like a native map.
     if (
       e.type === "pointerup" &&
@@ -222,7 +313,7 @@ function MapSurface({
       ) {
         lastTap.current = null;
         dragged.current = true;
-        zoomAt(live.current.zoom * 2, e.clientX, e.clientY);
+        glideTo(live.current.zoom * 2, e.clientX, e.clientY);
       } else lastTap.current = { time: now, x: e.clientX, y: e.clientY };
     }
     // Lifting one finger of a pinch keeps panning with the other.
@@ -245,9 +336,9 @@ function MapSurface({
         projection.x + center.x / projection.scale,
         projection.y + center.y / projection.scale,
       ),
-      zoom: Math.log2((projection.scale * zoom * pixelsPerUnit) / 256),
+      zoom: Math.log2((projection.scale * shownZoom * pixelsPerUnit) / 256),
     }),
-    [center, pixelsPerUnit, projection, zoom],
+    [center, pixelsPerUnit, projection, shownZoom],
   );
   return (
     <>
@@ -279,7 +370,7 @@ function MapSurface({
         aria-label={preview ? undefined : "Interactive road map"}
         onKeyDown={(event) => {
           if (preview || event.target !== event.currentTarget) return;
-          const step = 32 / zoom;
+          const step = 32 / shownZoom;
           switch (event.key) {
             case "ArrowLeft":
               setCenter((c) => ({ ...c, x: c.x - step }));
@@ -383,7 +474,13 @@ function MapSurface({
         <Svg
           width="100%"
           height="100%"
-          viewBox={`${center.x * zoom} ${center.y * zoom} 360 360`}
+          // Layers are drawn at the committed zoom; mid-zoom the viewBox
+          // scales them (s = shown / committed), so nothing is rebuilt.
+          viewBox={(() => {
+            const k = shownZoom / zoom;
+            const o = 180 - 180 / k;
+            return `${o + center.x * zoom} ${o + center.y * zoom} ${360 / k} ${360 / k}`;
+          })()}
         >
           <MapViewport.Provider
             value={{

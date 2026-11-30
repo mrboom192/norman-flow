@@ -105,7 +105,6 @@ import { useTourTarget } from "../../components/tourTargets";
 import {
   Button,
   Chip,
-  FullSection,
   FileBadge,
   IconButton,
   Input,
@@ -115,6 +114,7 @@ import {
   T,
   Toggle,
   HeaderBand,
+  boxRadius,
 } from "../../components/ui";
 import { fileDisplayName } from "../../services/displayNames";
 import {
@@ -973,8 +973,29 @@ export default function Menu() {
               ))}
             </View>
           ) : (
-            // Sections A–Z, one column, each a full-width white section.
-            <View style={{ gap: 16 }}>
+            // One continuous white list of group headers and their items:
+            // edge to edge on phones (dividers above and below), one rounded
+            // card on desktop.
+            <View
+              style={
+                desktop
+                  ? {
+                      backgroundColor: c.surface,
+                      borderRadius: boxRadius,
+                      borderWidth: 1,
+                      borderColor: c.divider,
+                      boxShadow: c.cardShadow,
+                      overflow: "hidden",
+                    }
+                  : {
+                      marginHorizontal: -16,
+                      backgroundColor: c.surface,
+                      borderTopWidth: 1,
+                      borderBottomWidth: 1,
+                      borderColor: c.divider,
+                    }
+              }
+            >
               {/* Groups, in this order: Explore, Data, Update data, About,
                   Settings, Help and Account. */}
               {[
@@ -985,9 +1006,10 @@ export default function Menu() {
                   icon: FolderOpen,
                   target: dataTarget,
                   lead: (
-                    <View style={{ marginTop: 4, marginBottom: 16 }}>
-                      <OfficialNote title="Current rankings · City of Norman data through FY26" />
-                    </View>
+                    <OfficialNote
+                      flat
+                      title="Current rankings · City of Norman data through FY26"
+                    />
                   ),
                 },
                 { title: "About", icon: BookOpen },
@@ -1007,19 +1029,27 @@ export default function Menu() {
                     ]
                   : []),
               ].map(
-                ({
-                  title,
-                  icon,
-                  target,
-                  lead,
-                }: {
-                  title: string;
-                  icon: LucideIcon;
-                  target?: object;
-                  lead?: ReactNode;
-                }) => (
+                (
+                  {
+                    title,
+                    icon,
+                    target,
+                    lead,
+                  }: {
+                    title: string;
+                    icon: LucideIcon;
+                    target?: object;
+                    lead?: ReactNode;
+                  },
+                  index,
+                ) => (
                   <View key={title} {...target}>
-                    <Section title={title} desktop={desktop} icon={icon}>
+                    <Section
+                      title={title}
+                      desktop={desktop}
+                      icon={icon}
+                      first={index === 0}
+                    >
                       {lead}
                       {sectionEntries(title).map((e) => renderEntry(e))}
                     </Section>
@@ -1862,34 +1892,50 @@ function AppearancePreview() {
  * Items inside are separated by their own 1px top dividers; the first one's
  * divider tucks under the card's top edge.
  */
+/**
+ * One Menu group in the continuous white list: a full-width header row (icon,
+ * dark semibold title, chevron: right when closed, down when open), then its
+ * items directly below, with a divider above every header but the first.
+ */
 function Section({
   title,
   children,
+  icon: Icon,
+  first = false,
 }: {
   title: string;
   children: ReactNode;
   desktop?: boolean;
   icon?: LucideIcon;
+  first?: boolean;
 }) {
+  const c = useTheme();
   const [open, toggle] = useSectionOpen(`menu.${title}`);
-  // A small gray heading above a plain white list with thin dividers. The
-  // heading still collapses the group.
   return (
-    <View style={{ gap: 8 }}>
-      <SectionToggle open={open} onToggle={toggle} label={title}>
-        <T
-          muted
-          size={13}
-          accessibilityRole="header"
-          style={{ fontFamily: fonts.bold, letterSpacing: 0.2 }}
-        >
-          {title}
-        </T>
+    <View style={{ borderTopWidth: first ? 0 : 1, borderColor: c.divider }}>
+      <SectionToggle
+        open={open}
+        onToggle={toggle}
+        label={title}
+        chevronColor={c.ink}
+        style={{ minHeight: 54, paddingHorizontal: 16 }}
+      >
+        <Row style={{ justifyContent: "flex-start", gap: 16 }}>
+          {Icon && <Icon size={20} strokeWidth={2} color={c.ink} />}
+          <T
+            size={16}
+            accessibilityRole="header"
+            style={{ fontFamily: fonts.bold, color: c.ink }}
+          >
+            {title}
+          </T>
+        </Row>
       </SectionToggle>
       <Collapsible open={open}>
-        <FullSection style={{ paddingVertical: 8, gap: 0 }}>
-          <View style={{ marginTop: -9 }}>{children}</View>
-        </FullSection>
+        {/* Items keep 16px inside the row, so icons never touch the edge. */}
+        <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
+          {children}
+        </View>
       </Collapsible>
     </View>
   );
@@ -1931,11 +1977,21 @@ function MenuRow({
         alignItems: "center",
         gap: 16,
         paddingVertical: 8,
-        borderTopWidth: 1,
-        borderColor: c.divider,
         opacity: pressed ? 0.6 : 1,
       })}
     >
+      {/* A thin divider above each row, inset to line up with the text. */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 36,
+          right: 0,
+          height: 1,
+          backgroundColor: c.divider,
+        }}
+      />
       {/* A plain 20px icon in the text color (no tinted tile). */}
       <Icon size={20} strokeWidth={2} color={danger ? c.dangerText : c.ink} />
       <View style={{ flex: 1 }}>

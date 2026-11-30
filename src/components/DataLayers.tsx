@@ -133,8 +133,22 @@ export function DataLayers({
           onDragging={onDragging}
         />
       ) : (
-        <View style={{ gap: 10 }}>
-          {order.map((layer) => {
+        // Phones: one full-width white list, edge to edge, with dividers;
+        // desktop (the side panel): separate rounded cards.
+        <View
+          style={
+            desktop
+              ? { gap: 10 }
+              : {
+                  marginHorizontal: -16,
+                  backgroundColor: c.surface,
+                  borderTopWidth: 1,
+                  borderBottomWidth: 1,
+                  borderColor: c.divider,
+                }
+          }
+        >
+          {order.map((layer, index) => {
             const on = visible[layer];
             const info = mapLayerInfo[layer];
             const expanded = Boolean(open[layer]);
@@ -143,13 +157,21 @@ export function DataLayers({
               <View
                 key={layer}
                 testID={`layer-card-${layer}`}
-                style={{
-                  borderRadius: 20,
-                  borderWidth: 1,
-                  borderColor: c.divider,
-                  backgroundColor: c.surface,
-                  overflow: "hidden",
-                }}
+                style={
+                  desktop
+                    ? {
+                        borderRadius: 20,
+                        borderWidth: 1,
+                        borderColor: c.divider,
+                        backgroundColor: c.surface,
+                        overflow: "hidden",
+                      }
+                    : {
+                        borderTopWidth: index ? 1 : 0,
+                        borderColor: c.divider,
+                        backgroundColor: c.surface,
+                      }
+                }
               >
                 <View
                   style={{
@@ -157,6 +179,7 @@ export function DataLayers({
                     alignItems: "center",
                     gap: 12,
                     padding: 12,
+                    paddingHorizontal: desktop ? 12 : 16,
                   }}
                 >
                   <Pressable

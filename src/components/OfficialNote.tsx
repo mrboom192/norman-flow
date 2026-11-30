@@ -48,21 +48,33 @@ export function useDatasetLabel() {
 export function OfficialNote({
   title,
   body = officialNote,
+  flat = false,
 }: {
   title?: string;
   body?: string;
+  /** Inside a white list: no box of its own, just padding and a divider. */
+  flat?: boolean;
 }) {
   const c = useTheme(),
     { official, label } = useDatasetLabel();
   const Icon = official ? ShieldCheck : TriangleAlert;
   return (
     <View
-      style={{
-        gap: 6,
-        padding: 14,
-        borderRadius: 18,
-        backgroundColor: c.dataSurface,
-      }}
+      style={
+        flat
+          ? {
+              gap: 6,
+              paddingVertical: 12,
+              borderTopWidth: 1,
+              borderColor: c.divider,
+            }
+          : {
+              gap: 6,
+              padding: 14,
+              borderRadius: 18,
+              backgroundColor: c.dataSurface,
+            }
+      }
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Icon size={18} color={c.ink} />
