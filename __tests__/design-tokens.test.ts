@@ -1,4 +1,5 @@
 // LINGGO design update: header, surfaces, chips and accents keep 4.5:1 text.
+import { lightHeaderInk } from "../src/theme/families";
 import { expect, it } from "@jest/globals";
 import {
   appColorSet,
@@ -126,14 +127,21 @@ it("passes WCAG AA for header, buttons, chips and tabs in every color, light and
     }
 });
 
-it("uses dark text on Yellow and White headers and white text on the deep colors", () => {
-  for (const c of [themeColors.yellow, themeColors.white])
-    expect(appColorSet(c).onHeader).toBe(colors.ink);
+it("uses dark text on the light headers and white text on the deep colors", () => {
+  // Decided by contrast: Yellow, Orange, Purple, Pink and White are light.
+  for (const name of ["Yellow", "Orange", "Purple", "Pink", "White"]) {
+    const c = appColors.find(([n]) => n === name)![1];
+    expect([name, appColorSet(c).onHeader]).toEqual([name, lightHeaderInk]);
+    // Light headers keep the chosen shade itself (never darkened).
+    expect(appColorSet(c).header.toLowerCase()).toBe(c.toLowerCase());
+  }
   for (const c of [
     linggo.navy,
     themeColors.red,
     themeColors.brown,
     themeColors.black,
+    "#0d7719",
+    "#1056c7",
   ])
     expect(appColorSet(c).onHeader).toBe(colors.white);
   // White: white header with a thin border so it doesn't blend into the page.
@@ -160,8 +168,21 @@ it("never changes data colors when the app color changes", () => {
         "combinedTiers",
         "wardColors",
         "crashHeat",
-        "tileColors",
         "medals",
+        "medalBorders",
+        "wardFills",
+        "wardStrokes",
+        "segmentShort",
+        "segmentOneMile",
+        "segmentLong",
+        "pillOver",
+        "onPillOver",
+        "pillWatch",
+        "onPillWatch",
+        "pillRoom",
+        "onPillRoom",
+        "danger",
+        "dangerText",
       ] as const)
         if (key in navy)
           expect([color, key, t[key as keyof typeof t]]).toEqual([

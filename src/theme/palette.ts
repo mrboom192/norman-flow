@@ -20,15 +20,13 @@ export const linggo = {
   orange: "#F0A040",
 } as const;
 /**
- * The added app colors. Deep, warm shades that sit well with the navy page
- * rather than pure web colors. Yellow and White headers use dark text;
- * the rest use white (see appColorSet in src/theme/index.ts).
+ * The added app colors (the header shade of each). Each builds its own full
+ * set in src/theme/families.ts; light ones (Yellow, Orange, Purple, Pink,
+ * White) take dark text, decided by contrast.
  */
 export const themeColors = {
   red: "#B3261E",
-  // A lighter, softer orange (was #C2410C), drawn as a light header with
-  // dark text, like Pink.
-  orange: "#ef985e",
+  orange: "#fab176",
   yellow: "#f0ce5c",
   white: "#FFFFFF",
   black: "#111111",
@@ -40,7 +38,6 @@ export const appColors = [
   ["Red", themeColors.red],
   ["Orange", themeColors.orange],
   ["Yellow", themeColors.yellow],
-  // Darkened from #1a8f26 so white button text passes 4.5:1 (4.75).
   ["Green", "#0d7719"],
   ["Blue", "#1056c7"],
   ["Purple", "#de9bfd"],
@@ -49,11 +46,36 @@ export const appColors = [
   ["Brown", themeColors.brown],
   ["Black", themeColors.black],
 ] as const;
-/** The former Orange; saved installs on it move to the softer one. */
-export const formerOrange = "#C2410C";
+/**
+ * Earlier shades of the app colors, mapped to today's, so people keep the
+ * color they picked when they come back.
+ */
+export const formerShades: Record<string, string> = {
+  // Orange
+  "#c2410c": themeColors.orange,
+  "#f4a261": themeColors.orange,
+  "#ef985e": themeColors.orange,
+  // Yellow
+  "#e9b824": themeColors.yellow,
+  // Green
+  "#1a8f26": "#0d7719",
+  "#188523": "#0d7719",
+  // Purple (formerly Plum)
+  "#c96ff2": "#de9bfd",
+  // Pink
+  "#f6b0e8": "#fa8abb",
+};
+/** The very first default (deep pink); installs still on it move to Navy. */
+const firstDefault = "#c2255c";
+/** A saved app color, moved to today's shade (or Navy when missing). */
+export function savedAppColor(saved: unknown): string {
+  if (typeof saved !== "string" || !/^#[0-9a-f]{6}$/i.test(saved))
+    return linggo.navy;
+  const key = saved.toLowerCase();
+  if (key === firstDefault) return linggo.navy;
+  return formerShades[key] ?? saved;
+}
 export const defaultPrimary = linggo.navy;
-/** The previous default (light pink); saved installs on it move to LINGGO. */
-export const formerDefaultPrimary = "#f6b0e8";
 
 // Use a readable foreground for both pale and saturated accent colors.
 export function luminance(hex: string) {

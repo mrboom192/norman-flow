@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useFlow } from "../store/useFlow";
+import { colorFamily, isLightColor } from "./families";
 import {
   accentText,
   darkenUntil,
@@ -133,7 +134,8 @@ export const colors = {
   pillWatchBorder: "#E0B000",
   pillRoom: "#DDF3E4",
   onPillRoom: "#1F6B3A",
-  pillRoomBorder: "#8FD0A5",
+  // Darkened from #8FD0A5 so the edge shows on every color's tints.
+  pillRoomBorder: "#6FBF8A",
   // "No count yet": gray.
   pillNone: "#ECEDF2",
   onPillNone: "#464A5A",
@@ -258,34 +260,65 @@ export function buildTheme(
   colorblind: boolean,
   dark: boolean,
 ) {
+  const f = colorFamily(primary);
+  const navy = primary.toLowerCase() === linggo.navy.toLowerCase();
+  const lightBar = f.onHeader !== colors.white;
+  // The app color's family: page, tints, outlines, bars and card shadows.
+  const family = {
+    background: f.page,
+    muted: f.muted,
+    dataSurface: f.tint,
+    tileTint: f.tint,
+    onTileTint: f.deep,
+    controlsCard: f.tint,
+    controlsBorder: f.border,
+    inputBorder: f.border,
+    inputBorderFocused: f.borderFocused,
+    sectionDivider: f.sectionDivider,
+    barFull: f.barFull,
+    barPartial: f.barPartial,
+    donutCounted: lightBar ? f.deep : f.header,
+    donutMissing: f.barPartial,
+    cautionNavy: f.deep,
+    cardShadow: `0px 4px 18px rgba(${f.shadowRgb}, 0.09)`,
+    tileColors: {
+      segments: f.tiles[0],
+      wards: f.tiles[1],
+      lanes: f.tiles[2],
+      traffic: f.tiles[3],
+      collisions: f.tiles[4],
+      capacity: f.tiles[5],
+    } as Record<string, string>,
+  };
+  const d = f.dark;
   const theme = {
     ...colors,
+    ...family,
     ...(colorblind ? colorblindColors : {}),
-    primary,
-    primaryText: accentText(primary),
-    onPrimary: luminance(primary) > 0.179 ? colors.ink : colors.white,
+    primaryText: navy ? accentText(primary) : f.deep,
+    // Accent fills and their text come from the app color set.
     ...appColorSet(primary),
     ...(dark
       ? {
-          // Dark mode: a deep navy page with navy-tinted surfaces.
-          background: "#121733",
-          surface: "#1B2148",
+          // Dark mode: a deep page in the color's hue with tinted surfaces.
+          background: d.page,
+          surface: d.surface,
           ink: colors.white,
           muted: colors.darkMuted,
-          primaryText: lightenAccent(primary),
+          primaryText: navy ? lightenAccent(primary) : f.accent,
           primaryDeep: "#D4D4D4",
-          primaryTint: "#2A3263",
-          chipTint: "#2A3263",
-          divider: "#2A3160",
-          border: "#39427A",
-          blueTint: "#2A3263",
+          primaryTint: d.tint,
+          chipTint: d.tint,
+          divider: d.divider,
+          border: d.border,
+          blueTint: d.tint,
           blue: "#AAC8FF",
-          mapBackground: "#161B3D",
-          dataSurface: "#222A55",
+          mapBackground: d.map,
+          dataSurface: d.raised,
           floatShadow: "0px 6px 20px rgba(0, 0, 0, 0.45)",
           cardShadow: "0px 4px 18px rgba(0, 0, 0, 0.35)",
-          tileTint: "#2A3263",
-          onTileTint: "#DDE0F5",
+          tileTint: d.tint,
+          onTileTint: d.onTint,
           pillOver: "#4A1518",
           onPillOver: "#FFC9C9",
           pillOverBorder: "#E57373",
@@ -298,23 +331,22 @@ export function buildTheme(
           pillNone: "#2A2F4A",
           onPillNone: "#D5D8E4",
           pillNoneBorder: "#5A6080",
-          barFull: "#9AA0E0",
-          barPartial: "#4A5290",
-          donutCounted: "#9AA0E0",
-          donutMissing: "#39427A",
-          controlsCard: "#20274F",
-          controlsBorder: "#39427A",
-          inputBorder: "#39427A",
-          inputBorderFocused: "#8288CF",
-          sectionDivider: "#3F4987",
-          // The light-mode red is too dark on navy surfaces.
+          barFull: d.bar,
+          barPartial: d.barPartial,
+          donutCounted: d.bar,
+          donutMissing: d.border,
+          controlsCard: d.controls,
+          controlsBorder: d.border,
+          inputBorder: d.border,
+          inputBorderFocused: f.borderFocused,
+          sectionDivider: d.sectionDivider,
+          // The light-mode red is too dark on dark surfaces.
           dangerText: "#FF8A80",
           noticeFill: "#3A3000",
           noticeBorder: "#C9A227",
           onNotice: "#FFF1B8",
         }
       : {}),
-    ...themeFills(primary, dark),
   };
   // Selected-tab labels (accent text on the tint) stay at 4.5:1 in light mode.
   if (!dark)
@@ -368,110 +400,30 @@ export function appColorSet(primary: string) {
       tabPill: linggo.periwinkle,
       onTabPill: linggo.header,
     };
-  // Light headers: dark text, like the phone's own light status bar.
-  if (key === themeColors.yellow.toLowerCase())
-    return {
-      header: themeColors.yellow,
-      statusBar: themeColors.yellow,
-      headerStrip: "#B8860B",
-      headerStripWidth: 4,
-      onHeader: colors.ink,
-      onHeaderMuted: "#4A3A08",
-      primaryTint: "#FBF0C9",
-      accent: "#8A5A00",
-      onAccent: colors.white,
-      // A dark pill on the light header, with white icons.
-      tabPill: "#5C4300",
-      onTabPill: colors.white,
-    };
-  if (key === themeColors.white.toLowerCase())
-    return {
-      header: colors.white,
-      statusBar: colors.white,
-      // A thin gray line so the white header (and the white tab bar, see
-      // tabBarLine) stand out from the light page.
-      headerStrip: "#C4C7D2",
-      headerStripWidth: 1,
-      tabBarLine: "#C4C7D2",
-      onHeader: colors.ink,
-      onHeaderMuted: colors.muted,
-      primaryTint: "#E8E9EF",
-      accent: "#2B2F3A",
-      onAccent: colors.white,
-      // Light gray with black icons, outlined so it shows on white.
-      tabPill: "#E4E6EC",
-      onTabPill: colors.ink,
-      tabPillBorder: "#80869A",
-    };
-  if (key === themeColors.black.toLowerCase())
-    return {
-      header: themeColors.black,
-      statusBar: themeColors.black,
-      headerStrip: "#4A4A4A",
-      headerStripWidth: 4,
-      onHeader: colors.white,
-      onHeaderMuted: "#C9C9C9",
-      primaryTint: "#E6E6E6",
-      accent: "#3A3A3A",
-      onAccent: colors.white,
-      // A light pill on the black header, with dark icons.
-      tabPill: "#E6E6E6",
-      onTabPill: colors.ink,
-    };
-  // Orange is soft and light: a light orange header with dark text and icons.
-  if (key === themeColors.orange.toLowerCase())
-    return {
-      header: primary,
-      statusBar: primary,
-      headerStrip: primary,
-      headerStripWidth: 0,
-      onHeader: colors.ink,
-      onHeaderMuted: "#4A2A0C",
-      primaryTint: "#FDEBDC",
-      accent: "#9A4A0E",
-      onAccent: colors.white,
-      tabPill: "#9A4A0E",
-      onTabPill: colors.white,
-    };
-  // Pink is light: a light pink header with dark text and icons.
-  if (key === "#f6b0e8")
-    return {
-      header: primary,
-      statusBar: primary,
-      headerStrip: primary,
-      headerStripWidth: 0,
-      onHeader: colors.ink,
-      onHeaderMuted: "#4A2140",
-      primaryTint: "#FCE6F7",
-      accent: "#8E2F78",
-      onAccent: colors.white,
-      tabPill: "#8E2F78",
-      onTabPill: colors.white,
-    };
-  // Dark enough that both white and the light-gray secondary text read at
-  // 4.5:1 or better.
-  let header = accentText(primary);
-  while ((luminance("#E6E6E6") + 0.05) / (luminance(header) + 0.05) < 4.5)
-    header = `#${[1, 3, 5]
-      .map((i) =>
-        Math.floor(parseInt(header.slice(i, i + 2), 16) * 0.9)
-          .toString(16)
-          .padStart(2, "0"),
-      )
-      .join("")}`;
+  // Every other color: its own family (src/theme/families.ts), with dark
+  // text on light bars (Yellow, Orange, Purple, Pink, White), decided by
+  // contrast.
+  const f = colorFamily(primary);
+  const lightBar = f.onHeader !== colors.white;
+  const white = key === themeColors.white.toLowerCase();
   return {
-    header,
-    statusBar: header,
-    headerStrip: luminance(primary) > 0.18 ? primary : lightenAccent(primary),
-    headerStripWidth: 4,
-    onHeader: colors.white,
-    onHeaderMuted: "#E6E6E6",
-    accent: primary,
-    onAccent: luminance(primary) > 0.179 ? colors.ink : colors.white,
-    // The selected tab: a light tint of the color on the dark header, with
-    // dark icons and label.
-    tabPill: tint(primary, 0.72),
-    onTabPill: colors.ink,
+    header: f.header,
+    statusBar: f.header,
+    headerStrip: white ? "#C4C7D2" : f.header,
+    // A thin gray line so the white header and tab bar show on the page.
+    headerStripWidth: white ? 1 : 0,
+    ...(white ? { tabBarLine: "#C4C7D2" } : {}),
+    onHeader: f.onHeader,
+    onHeaderMuted: f.onHeaderMuted,
+    primaryTint: f.tint,
+    primary: f.accent,
+    onPrimary: f.onAccent,
+    accent: f.accent,
+    onAccent: f.onAccent,
+    // The selected tab: the soft accent on dark bars; a dark shade of the
+    // hue (white icons) on light bars, so it stands out from them.
+    tabPill: lightBar ? f.deep : f.accent,
+    onTabPill: lightBar ? colors.white : f.onAccent,
   };
 }
 
@@ -502,36 +454,13 @@ function tint(hex: string, amount: number) {
     .join("")}`;
 }
 
-/** True when the header uses dark text (Yellow, White): dark status bar icons. */
-export const lightHeader = (primary: string) =>
-  appColorSet(primary).onHeader !== colors.white;
-
 /**
- * Accent fills (buttons, selected chips and tabs, switches) for colors whose
- * own value would vanish: White fills with charcoal on light pages, and
- * White and Black fill with near-white on dark pages.
+ * True when the header uses dark text (Yellow, Orange, Purple, Pink, White):
+ * dark status bar icons. Decided by contrast.
  */
-function themeFills(primary: string, dark: boolean) {
-  const key = primary.toLowerCase();
-  if (key === themeColors.white.toLowerCase())
-    return dark
-      ? { primary: "#F2F2F2", onPrimary: colors.ink, primaryText: "#F2F2F2" }
-      : { primary: "#2B2F3A", onPrimary: colors.white, primaryText: "#2B2F3A" };
-  if (key === themeColors.black.toLowerCase())
-    return dark
-      ? {
-          primary: "#F2F2F2",
-          onPrimary: colors.ink,
-          primaryText: "#F2F2F2",
-          headerStrip: "#3A3A3A",
-        }
-      : {
-          primary: themeColors.black,
-          onPrimary: colors.white,
-          primaryText: themeColors.black,
-        };
-  return {};
-}
+export const lightHeader = (primary: string) =>
+  isLightColor(appColorSet(primary).header);
+
 function lightenAccent(hex: string) {
   return `#${[1, 3, 5]
     .map((offset) =>

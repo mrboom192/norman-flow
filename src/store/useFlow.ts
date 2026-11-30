@@ -21,12 +21,7 @@ import {
 import { defaultSettings, runPipeline } from "../analysis/pipeline";
 import { compareResults, type ChangeSummary } from "../analysis/whatChanged";
 import { officialPresetId } from "../analysis/capacity";
-import {
-  defaultPrimary,
-  formerDefaultPrimary,
-  formerOrange,
-  themeColors,
-} from "../theme/palette";
+import { defaultPrimary, savedAppColor } from "../theme/palette";
 import {
   type FontChoice,
   savedFontChoice,
@@ -716,19 +711,8 @@ export const useFlow = create<State>()(
             : null,
           font: savedFontChoice(saved.font),
           boldText: saved.boldText === true,
-          primary:
-            !saved.primary ||
-            ["#c2255c", formerDefaultPrimary].includes(
-              saved.primary.toLowerCase(),
-            )
-              ? defaultPrimary
-              : // The old green failed text contrast; use its darker replacement.
-                saved.primary.toLowerCase() === "#1a8f26"
-                ? "#188523"
-                : // The former Orange moved to the softer one.
-                  saved.primary.toLowerCase() === formerOrange.toLowerCase()
-                  ? themeColors.orange
-                  : saved.primary,
+          // Earlier shades move to today's, so the chosen color stays.
+          primary: savedAppColor(saved.primary),
         };
       },
       partialize: (s) => ({

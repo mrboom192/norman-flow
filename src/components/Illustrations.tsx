@@ -1,18 +1,30 @@
 // Small original drawings for Home's stat tiles, in the app colors. Simple
 // shapes only (no copied artwork); decorative, so hidden from screen readers.
 import Svg, { Circle, G, Line, Path, Rect } from "react-native-svg";
+import { useFlow } from "../store/useFlow";
+import { colorFamily } from "../theme/families";
 
-const palette = {
-  navy: "#263577",
-  lavender: "#8288CF",
-  tint: "#DDE0F5",
-  gold: "#F2C230",
-  red: "#D64550",
-  white: "#FFFFFF",
-};
+/**
+ * The drawings' colors, from the app color's family (Navy: navy, lavender
+ * and the lavender tint). Gold and red keep their meaning in every color.
+ */
+function useArtPalette() {
+  const primary = useFlow((s) => s.primary);
+  const f = colorFamily(primary);
+  return {
+    navy: f.deep,
+    lavender: f.borderFocused,
+    tint: f.tint,
+    hill: f.border,
+    gold: "#F2C230",
+    red: "#D64550",
+    white: "#FFFFFF",
+  };
+}
 
 /** A winding road with a dashed center line and a little gold flag. */
 export function RoadIllustration({ size = 52 }: { size?: number }) {
+  const palette = useArtPalette();
   return (
     <Svg width={size} height={size} viewBox="0 0 52 52" aria-hidden>
       <Circle cx={26} cy={26} r={25} fill={palette.tint} />
@@ -46,6 +58,7 @@ export function RoadIllustration({ size = 52 }: { size?: number }) {
 
 /** A friendly gauge with its needle in the red zone. */
 export function GaugeIllustration({ size = 52 }: { size?: number }) {
+  const palette = useArtPalette();
   return (
     <Svg width={size} height={size} viewBox="0 0 52 52" aria-hidden>
       <Circle cx={26} cy={26} r={25} fill={palette.tint} />
@@ -80,6 +93,7 @@ export function GaugeIllustration({ size = 52 }: { size?: number }) {
 
 /** A round gold road sign with a navy eye: keep an eye on these roads. */
 export function WatchIllustration({ size = 52 }: { size?: number }) {
+  const palette = useArtPalette();
   return (
     <Svg width={size} height={size} viewBox="0 0 52 52" aria-hidden>
       <Circle cx={26} cy={26} r={25} fill={palette.tint} />
@@ -120,14 +134,15 @@ export function WatchIllustration({ size = 52 }: { size?: number }) {
  * by the Welcome screen.
  */
 export function WelcomeScene({ height = 190 }: { height?: number }) {
-  const sky = "#DDE0F5";
-  const hill = "#C9CDEE";
+  const palette = useArtPalette();
+  const sky = palette.tint;
+  const hill = palette.hill;
   const brick = "#B9786A";
   const brickDark = "#9A5E52";
   const cream = "#F6EBD9";
   const green = "#7FB58A";
   const greenDark = "#5E9A6C";
-  const road = "#3A4685";
+  const road = palette.navy;
   return (
     <Svg
       width="100%"

@@ -3,6 +3,7 @@
 // switches, selected rows and outlines.
 import { expect, it } from "@jest/globals";
 import { buildTheme } from "../src/theme";
+import { lightHeaderInk } from "../src/theme/families";
 import { appColors, luminance, toggleThumb } from "../src/theme/palette";
 
 const ratio = (a: string, b: string) => {
@@ -45,14 +46,22 @@ it.each(appColors.map(([name, color]) => [name, color]))(
   },
 );
 
-it("uses dark header text and icons for light app colors", () => {
-  for (const name of ["White", "Yellow", "Pink"]) {
-    const color = appColors.find(([n]) => n === name)![1];
+it("uses dark header text on light app colors, chosen by contrast", () => {
+  for (const [name, color] of appColors) {
     const t = buildTheme(color, false, false);
-    expect([name, luminance(t.header) > 0.4, t.onHeader]).toEqual([
+    // Whichever of white or the dark ink reads better wins, and passes.
+    const darkWins = ratio(lightHeaderInk, color) > ratio("#FFFFFF", color);
+    expect([name, t.onHeader]).toEqual([
       name,
-      true,
-      "#171717",
+      darkWins ? lightHeaderInk : "#FFFFFF",
+    ]);
+    expect([name, ratio(t.onHeader, t.header) >= 4.5]).toEqual([name, true]);
+  }
+  for (const name of ["White", "Yellow", "Orange", "Purple", "Pink"]) {
+    const color = appColors.find(([n]) => n === name)![1];
+    expect([name, buildTheme(color, false, false).onHeader]).toEqual([
+      name,
+      lightHeaderInk,
     ]);
   }
 });
