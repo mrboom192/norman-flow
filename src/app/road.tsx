@@ -1,5 +1,6 @@
+import { TourSpot } from "../components/TourSpot";
 import { router, useLocalSearchParams } from "expo-router";
-import { MapPin, Share2 } from "lucide-react-native";
+import { Clock, MapPin, Share2 } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Platform, Share, View } from "react-native";
 import { countReasons, reasonsNote } from "../analysis/crashReasons";
@@ -150,61 +151,64 @@ export default function RoadPage() {
         </T>
       )}
 
-      <InfoSection title="Now">
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            backgroundColor: c.dataSurface,
-            borderRadius: 18,
-            padding: 6,
-          }}
-        >
-          {[
-            {
-              label: "V/C ratio",
-              main: <VcChip value={s.vc} size={17} />,
-              sub: s.vc === undefined ? "No count" : "Highest count ÷ capacity",
-            },
-            {
-              label: "Crashes",
-              main: format(s.collisions),
-              sub:
-                s.collisions === null
-                  ? `${detail.placed.toLocaleString()} placed on this segment`
-                  : "Counted in the rankings",
-            },
-            {
-              label: "Highest count",
-              main: format(s.maxVolume),
-              sub: s.volumeYear
-                ? `vehicles/day · ${s.volumeYear}`
-                : "vehicles/day",
-            },
-            {
-              label: "LOS E capacity",
-              main: format(s.capacity),
-              sub: "vehicles/day",
-            },
-          ].map((m) => (
-            <View key={m.label} style={{ width: "50%", padding: 10, gap: 2 }}>
-              <T muted size={11}>
-                {m.label}
-              </T>
-              {typeof m.main === "string" ? (
-                <T size={20} style={{ fontFamily: fonts.number }}>
-                  {m.main}
+      <TourSpot id="road-now">
+        <InfoSection title="Now">
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              backgroundColor: c.dataSurface,
+              borderRadius: 18,
+              padding: 6,
+            }}
+          >
+            {[
+              {
+                label: "V/C ratio",
+                main: <VcChip value={s.vc} size={17} />,
+                sub:
+                  s.vc === undefined ? "No count" : "Highest count ÷ capacity",
+              },
+              {
+                label: "Crashes",
+                main: format(s.collisions),
+                sub:
+                  s.collisions === null
+                    ? `${detail.placed.toLocaleString()} placed on this segment`
+                    : "Counted in the rankings",
+              },
+              {
+                label: "Highest count",
+                main: format(s.maxVolume),
+                sub: s.volumeYear
+                  ? `vehicles/day · ${s.volumeYear}`
+                  : "vehicles/day",
+              },
+              {
+                label: "LOS E capacity",
+                main: format(s.capacity),
+                sub: "vehicles/day",
+              },
+            ].map((m) => (
+              <View key={m.label} style={{ width: "50%", padding: 10, gap: 2 }}>
+                <T muted size={11}>
+                  {m.label}
                 </T>
-              ) : (
-                m.main
-              )}
-              <T muted size={11}>
-                {m.sub}
-              </T>
-            </View>
-          ))}
-        </View>
-      </InfoSection>
+                {typeof m.main === "string" ? (
+                  <T size={20} style={{ fontFamily: fonts.number }}>
+                    {m.main}
+                  </T>
+                ) : (
+                  m.main
+                )}
+                <T muted size={11}>
+                  {m.sub}
+                </T>
+              </View>
+            ))}
+          </View>
+        </InfoSection>
+      </TourSpot>
 
       {detail.ranked && (
         <InfoSection title="Ranks" icon={null}>
@@ -305,66 +309,71 @@ export default function RoadPage() {
         />
       </InfoSection>
 
-      <InfoSection
-        title="Traffic counts by year"
-        note="Each count year’s own count and V/C, from the team’s year-by-year file. The rankings use each segment’s highest count."
-      >
-        <TrendChart
-          accessibilityLabel="V/C by count year"
-          valueName="V/C"
-          points={detail.countsByYear.map((y) => ({
-            label: y.fiscalYear,
-            value: y.vc,
-          }))}
-          format={(v) => v.toFixed(2)}
-          minMax={1.1}
-          references={[
-            {
-              value: watchLevels.watchLine,
-              label: `Watch line ${watchLineLabel}`,
-              dashed: true,
-            },
-            {
-              value: watchLevels.overCapacity,
-              label: `Over capacity ${overCapacityLabel}`,
-            },
-          ]}
-        />
-        <NumberList
-          rows={detail.countsByYear.map((y) => ({
-            label: y.fiscalYear,
-            value:
-              y.volume === null
-                ? "no count"
-                : `${format(y.volume)} vehicles/day · V/C ${y.vc!.toFixed(2)}`,
-          }))}
-        />
-      </InfoSection>
+      <TourSpot id="road-counts">
+        <InfoSection
+          title="Traffic counts by year"
+          note="Each count year’s own count and V/C, from the team’s year-by-year file. The rankings use each segment’s highest count."
+        >
+          <TrendChart
+            accessibilityLabel="V/C by count year"
+            valueName="V/C"
+            points={detail.countsByYear.map((y) => ({
+              label: y.fiscalYear,
+              value: y.vc,
+            }))}
+            format={(v) => v.toFixed(2)}
+            minMax={1.1}
+            references={[
+              {
+                value: watchLevels.watchLine,
+                label: `Watch line ${watchLineLabel}`,
+                dashed: true,
+              },
+              {
+                value: watchLevels.overCapacity,
+                label: `Over capacity ${overCapacityLabel}`,
+              },
+            ]}
+          />
+          <NumberList
+            rows={detail.countsByYear.map((y) => ({
+              label: y.fiscalYear,
+              value:
+                y.volume === null
+                  ? "no count"
+                  : `${format(y.volume)} vehicles/day · V/C ${y.vc!.toFixed(2)}`,
+            }))}
+          />
+        </InfoSection>
+      </TourSpot>
 
-      <InfoSection
-        title="Crashes by year"
-        note={`Crashes placed on this segment by calendar year (${detail.placed.toLocaleString()} in all${
-          s.collisions !== null && s.collisions !== detail.placed
-            ? `; the ${format(s.collisions)} in the rankings also include intersection crashes credited from cross streets`
-            : ""
-        }).${detail.partialThrough ? ` The last year runs through ${detail.partialThrough}.` : ""}`}
-      >
-        <BarChart
-          accessibilityLabel="Crashes by year"
-          valueName="Crashes"
-          bars={detail.crashesByYear.map((y, i) => ({
-            label: `’${String(y.year).slice(2)}`,
-            value: y.count,
-            partial:
-              !!detail.partialThrough && i === detail.crashesByYear.length - 1,
-          }))}
-          partialNote={
-            detail.partialThrough
-              ? `The last year runs through ${detail.partialThrough}.`
-              : undefined
-          }
-        />
-      </InfoSection>
+      <TourSpot id="road-crashes">
+        <InfoSection
+          title="Crashes by year"
+          note={`Crashes placed on this segment by calendar year (${detail.placed.toLocaleString()} in all${
+            s.collisions !== null && s.collisions !== detail.placed
+              ? `; the ${format(s.collisions)} in the rankings also include intersection crashes credited from cross streets`
+              : ""
+          }).${detail.partialThrough ? ` The last year runs through ${detail.partialThrough}.` : ""}`}
+        >
+          <BarChart
+            accessibilityLabel="Crashes by year"
+            valueName="Crashes"
+            bars={detail.crashesByYear.map((y, i) => ({
+              label: `’${String(y.year).slice(2)}`,
+              value: y.count,
+              partial:
+                !!detail.partialThrough &&
+                i === detail.crashesByYear.length - 1,
+            }))}
+            partialNote={
+              detail.partialThrough
+                ? `The last year runs through ${detail.partialThrough}.`
+                : undefined
+            }
+          />
+        </InfoSection>
+      </TourSpot>
 
       <InfoSection title="Top police-recorded crash reasons">
         <T muted size={12} style={{ lineHeight: 18 }}>
@@ -388,6 +397,17 @@ export default function RoadPage() {
             No crashes are placed on this segment.
           </T>
         )}
+        <Button
+          outline
+          icon={Clock}
+          label="How crashes happen on this road"
+          onPress={() =>
+            router.push({
+              pathname: "/about/patterns",
+              params: { segment: s.id },
+            })
+          }
+        />
       </InfoSection>
       {!detail.ranked && s.preparedStatus && (
         <T muted size={12}>

@@ -1,43 +1,84 @@
-import { router, usePathname } from "expo-router";
-import { X } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { Modal, ScrollView, View, useWindowDimensions } from "react-native";
+import { type Href, router, usePathname } from "expo-router";
+import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { type ActiveTour, getTourStep, tourSteps } from "../config/tours";
-import { useFlow } from "../store/useFlow";
-import { useTheme } from "../theme";
+import { buildTourContext, type TourContext } from "../analysis/tourContext";
+import {
+  type ActiveTour,
+  getTourStep,
+  stepText,
+  tourNames,
+  tourSteps,
+} from "../config/tours";
+import { combine, useFlow } from "../store/useFlow";
+import { fonts, useTheme } from "../theme";
 import { getTourTarget } from "./tourTargets";
-import { Button, Card, IconButton, Row, T } from "./ui";
+import { Button, Card, Row, T } from "./ui";
 
 type Bounds = { x: number; y: number; width: number; height: number };
 
 export function CoachTour() {
   const tour = useFlow((s) => s.tour);
+  const files = useFlow((s) => s.files);
+  const results = useFlow((s) => s.results);
   const pathname = usePathname();
   const current = getTourStep(tour);
+  // Numbers and road pages the steps mention, from the loaded data.
+  const ctx = useMemo(
+    () => buildTourContext(combine(files), results),
+    [files, results],
+  );
+  const params = current?.params?.(ctx);
 
   useEffect(() => {
     // Let Welcome finish dismissing before navigating to the first stop.
     if (current && pathname !== "/welcome" && pathname !== current.route)
-      router.navigate(current.route);
-  }, [current, pathname]);
+      router.navigate(
+        params ? ({ pathname: current.route, params } as Href) : current.route,
+      );
+  }, [current, pathname, params]);
 
   if (!tour || !current || pathname !== current.route) return null;
 
-  function finish() {
-    useFlow.getState().set({ tour: null });
+  /** Ends the tour; before the last step, remembers it for Resume tour. */
+  function finish(completed: boolean) {
+    useFlow.getState().set({
+      tour: null,
+      tourResume: completed || !tour ? null : tour,
+    });
     if (pathname !== "/") router.navigate("/");
   }
 
   return (
-    <TourCallout key={`${tour.mode}:${tour.step}`} tour={tour} onEnd={finish} />
+    <TourCallout
+      key={`${tour.mode}:${tour.step}`}
+      tour={tour}
+      ctx={ctx}
+      onEnd={finish}
+    />
   );
 }
 
-function TourCallout({ tour, onEnd }: { tour: ActiveTour; onEnd: () => void }) {
+function TourCallout({
+  tour,
+  ctx,
+  onEnd,
+}: {
+  tour: ActiveTour;
+  ctx: TourContext;
+  onEnd: (completed: boolean) => void;
+}) {
   const { mode, step } = tour;
   const steps = tourSteps[mode];
   const current = steps[step];
+  const [listOpen, setListOpen] = useState(false);
   const c = useTheme();
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -50,6 +91,7 @@ function TourCallout({ tour, onEnd }: { tour: ActiveTour; onEnd: () => void }) {
     const later = (callback: () => void, delay: number) =>
       timers.push(setTimeout(callback, delay));
     const measure = () => {
+      if (!current.target) return;
       getTourTarget(current.target)?.view?.measureInWindow(
         (x, y, width, height) => {
           if (!cancelled)
@@ -59,6 +101,10 @@ function TourCallout({ tour, onEnd }: { tour: ActiveTour; onEnd: () => void }) {
     };
     let tries = 0;
     const find = () => {
+      if (!current.target) {
+        setBounds(null);
+        return;
+      }
       const target = getTourTarget(current.target);
       if (!target?.view) {
         if (++tries < 12) later(find, 100);
@@ -123,7 +169,7 @@ function TourCallout({ tour, onEnd }: { tour: ActiveTour; onEnd: () => void }) {
     }
   }
   return (
-    <Modal transparent visible onRequestClose={onEnd}>
+    <Modal transparent visible onRequestClose={() => onEnd(false)}>
       <View style={{ flex: 1 }}>
         {hole ? (
           <>
@@ -199,40 +245,128 @@ function TourCallout({ tour, onEnd }: { tour: ActiveTour; onEnd: () => void }) {
             }
             style={{ gap: 10 }}
           >
-            <Row>
-              <T muted size={12}>
-                {mode === "short" ? "Short tour" : "Detailed tour"} · {step + 1}{" "}
-                of {steps.length}
-              </T>
-              <IconButton icon={X} label="End tour" onPress={onEnd} />
+            <Row style={{ alignItems: "center" }}>
+              {/* The counter opens a list of every step to jump to. */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${tourNames[mode]}, step ${step + 1} of ${steps.length}. ${listOpen ? "Hide" : "Show"} all steps`}
+                accessibilityState={{ expanded: listOpen }}
+                onPress={() => setListOpen(!listOpen)}
+                style={({ pressed }) => ({
+                  minHeight: 44,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  paddingHorizontal: 12,
+                  borderRadius: 999,
+                  backgroundColor: c.tileTint,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <T
+                  size={13}
+                  style={{ fontFamily: fonts.bold, color: c.onTileTint }}
+                >
+                  Step {step + 1} of {steps.length}
+                </T>
+                {listOpen ? (
+                  <ChevronUp size={16} color={c.onTileTint} />
+                ) : (
+                  <ChevronDown size={16} color={c.onTileTint} />
+                )}
+              </Pressable>
+              <Button
+                outline
+                label="Finish tour"
+                onPress={() => onEnd(last)}
+                style={{ minHeight: 44 }}
+              />
             </Row>
-            <T
-              heading
-              size={21}
-              accessibilityRole="header"
-              accessibilityLiveRegion="polite"
-            >
-              {current.title}
+            <T muted size={12}>
+              {tourNames[mode]}
             </T>
-            <ScrollView
-              style={{
-                maxHeight: Math.max(
-                  60,
-                  height - insets.top - insets.bottom - 200,
-                ),
-              }}
-            >
-              <T size={14} style={{ lineHeight: 21 }}>
-                {current.body}
-              </T>
-            </ScrollView>
+            {listOpen ? (
+              <ScrollView
+                accessibilityLabel="All tour steps"
+                style={{
+                  maxHeight: Math.max(
+                    160,
+                    height - insets.top - insets.bottom - 220,
+                  ),
+                }}
+              >
+                {steps.map((s, i) => (
+                  <Pressable
+                    key={`${i}-${s.title}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: i === step }}
+                    accessibilityLabel={`Go to step ${i + 1}: ${s.title}`}
+                    onPress={() => {
+                      setListOpen(false);
+                      go(i);
+                    }}
+                    style={({ pressed }) => ({
+                      minHeight: 44,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                      paddingHorizontal: 8,
+                      borderRadius: 12,
+                      backgroundColor:
+                        i === step ? c.primaryTint : "transparent",
+                      opacity: pressed ? 0.7 : 1,
+                    })}
+                  >
+                    <T
+                      muted
+                      size={12}
+                      style={{ width: 22, textAlign: "right" }}
+                    >
+                      {i + 1}
+                    </T>
+                    <T
+                      size={14}
+                      style={{
+                        flex: 1,
+                        fontFamily: i === step ? fonts.bold : fonts.body,
+                      }}
+                    >
+                      {s.title}
+                    </T>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : (
+              <>
+                <T
+                  heading
+                  size={21}
+                  accessibilityRole="header"
+                  accessibilityLiveRegion="polite"
+                >
+                  {current.title}
+                </T>
+                <ScrollView
+                  style={{
+                    maxHeight: Math.max(
+                      60,
+                      height - insets.top - insets.bottom - 220,
+                    ),
+                  }}
+                >
+                  <T size={14} style={{ lineHeight: 21 }}>
+                    {stepText(current.body, ctx)}
+                  </T>
+                </ScrollView>
+              </>
+            )}
             <Row style={{ justifyContent: "flex-end" }}>
               {step > 0 && (
                 <Button outline label="Back" onPress={() => go(step - 1)} />
               )}
               <Button
-                label={last ? "Finish tour" : "Next"}
-                onPress={last ? onEnd : () => go(step + 1)}
+                label={last ? "Done" : "Next"}
+                onPress={last ? () => onEnd(true) : () => go(step + 1)}
               />
             </Row>
           </View>

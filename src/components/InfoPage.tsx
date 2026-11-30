@@ -1,10 +1,11 @@
 import { router } from "expo-router";
 import { Car, type LucideIcon, MapPin, Route, X } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { type ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { fonts, useTheme } from "../theme";
 import { FocusFade } from "./motion";
+import { TourScrollContext } from "./tourTargets";
 import { HeaderBand, IconButton, Row, Screen, T } from "./ui";
 
 /** Layout for the "About this analysis" pages: title, close button, scrolling content. */
@@ -19,38 +20,44 @@ export function InfoPage({
   intro?: string;
   children: ReactNode;
   /** For pages that scroll to a spot (the Glossary's A–Z bar). */
-  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
+  scrollRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
   onScroll?: (y: number) => void;
 }) {
   const c = useTheme();
+  const ownScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // Pages that don't pass a scroll ref still let the tours scroll to a spot.
+  const scroll =
+    scrollRef && typeof scrollRef === "object" ? scrollRef : ownScroll;
   const close = () =>
     router.canGoBack() ? router.back() : router.replace("/");
   return (
-    <SafeAreaView
-      // No top edge: the header band pads its navy with the safe-area inset
-      // and scrolls away with the page.
-      edges={["left", "right"]}
-      style={{ flex: 1, backgroundColor: c.background }}
-    >
-      <Screen style={{ gap: 22 }} scrollRef={scrollRef} onScroll={onScroll}>
-        <HeaderBand>
-          <Row style={{ alignItems: "flex-start" }}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <T heading size={27}>
-                {title}
-              </T>
-              {intro && (
-                <T muted size={14} style={{ lineHeight: 21 }}>
-                  {intro}
+    <TourScrollContext.Provider value={scroll}>
+      <SafeAreaView
+        // No top edge: the header band pads its navy with the safe-area inset
+        // and scrolls away with the page.
+        edges={["left", "right"]}
+        style={{ flex: 1, backgroundColor: c.background }}
+      >
+        <Screen style={{ gap: 22 }} scrollRef={scroll} onScroll={onScroll}>
+          <HeaderBand>
+            <Row style={{ alignItems: "flex-start" }}>
+              <View style={{ flex: 1, gap: 6 }}>
+                <T heading size={27}>
+                  {title}
                 </T>
-              )}
-            </View>
-            <IconButton icon={X} label="Close" onPress={close} />
-          </Row>
-        </HeaderBand>
-        <FocusFade style={{ gap: 22 }}>{children}</FocusFade>
-      </Screen>
-    </SafeAreaView>
+                {intro && (
+                  <T muted size={14} style={{ lineHeight: 21 }}>
+                    {intro}
+                  </T>
+                )}
+              </View>
+              <IconButton icon={X} label="Close" onPress={close} />
+            </Row>
+          </HeaderBand>
+          <FocusFade style={{ gap: 22 }}>{children}</FocusFade>
+        </Screen>
+      </SafeAreaView>
+    </TourScrollContext.Provider>
   );
 }
 

@@ -4,11 +4,15 @@
 // after a reset link, and the "signed in here, not in the app" message.
 import {
   Bookmark,
+  CircleUser,
   Eye,
   EyeOff,
+  Info,
   KeyRound,
+  LogIn,
   LogOut,
   UserX,
+  X,
 } from "lucide-react-native";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -909,9 +913,7 @@ function SignedInSheet({
           outline
           icon={LogOut}
           label="Sign out"
-          onPress={() =>
-            run(signOut, "Signed out. Versions on this device are shown.")
-          }
+          onPress={() => run(signOut, "Signed out.")}
         />
         <Button
           outline
@@ -956,5 +958,167 @@ function SignedInSheet({
         ]}
       />
     </>
+  );
+}
+
+/** The guest notice (Menu and Saved versions), word for word. */
+export const guestNoticeText =
+  "You’re using Norman Flow as a guest. Your saved versions stay only on this device and aren’t backed up. Sign in to keep them across devices.";
+
+/**
+ * A small banner while signed out (and sign-in is available), with Sign in
+ * and a close button. Closing it hides it everywhere for this visit; it
+ * comes back on the next visit. It never blocks anything.
+ */
+export function GuestNotice() {
+  const c = useTheme();
+  const user = useFlow((s) => s.cloudUser);
+  const dismissed = useFlow((s) => s.guestNoticeDismissed);
+  const [message, setMessage] = useState("");
+  const account = useAccountSheets({
+    onShowSavedVersions: () => undefined,
+    onMessage: setMessage,
+  });
+  if (!account.available || user) return account.sheets;
+  return (
+    <>
+      {!dismissed && (
+        <View
+          accessibilityRole="summary"
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-start",
+            gap: 10,
+            padding: 14,
+            paddingRight: 6,
+            borderRadius: 18,
+            backgroundColor: c.tileTint,
+          }}
+        >
+          <Info size={18} color={c.onTileTint} style={{ marginTop: 2 }} />
+          <View style={{ flex: 1, gap: 10 }}>
+            <T size={13} style={{ lineHeight: 19, color: c.ink }}>
+              {guestNoticeText}
+            </T>
+            <Button
+              icon={LogIn}
+              label="Sign in"
+              onPress={account.open}
+              style={{ alignSelf: "flex-start", minHeight: 44 }}
+            />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close guest notice"
+            onPress={() => useFlow.setState({ guestNoticeDismissed: true })}
+            style={{
+              width: 44,
+              height: 44,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <X size={18} color={c.muted} />
+          </Pressable>
+        </View>
+      )}
+      {account.sheets}
+      <ConfirmDialog
+        visible={Boolean(message)}
+        title={message}
+        body=""
+        onDismiss={() => setMessage("")}
+        actions={[
+          { label: "OK", tone: "default", onPress: () => setMessage("") },
+        ]}
+      />
+    </>
+  );
+}
+
+/**
+ * Menu → Account: signed out, "Using Norman Flow as a guest" with Sign in;
+ * signed in, who is signed in with Sign out. Signing out keeps the
+ * account's saved versions in the account and deletes nothing on the device.
+ */
+export function AccountPanel() {
+  const c = useTheme();
+  const user = useFlow((s) => s.cloudUser);
+  const [busy, setBusy] = useState(false);
+  const [note, onMessage] = useState("");
+  const account = useAccountSheets({
+    onShowSavedVersions: () => scrollToTarget("menu-saved"),
+    onMessage,
+  });
+  if (!account.available) return null;
+  return (
+    <View
+      style={{
+        paddingVertical: 12,
+        gap: 10,
+        borderTopWidth: 1,
+        borderColor: c.divider,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 12,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: c.tileTint,
+          }}
+        >
+          <CircleUser size={19} color={c.onTileTint} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <T size={14} style={{ fontFamily: fonts.bold }}>
+            {user
+              ? `Signed in as ${user.username ?? user.email}`
+              : "Using Norman Flow as a guest"}
+          </T>
+          <T muted size={12}>
+            {user
+              ? "Saved versions sync to your account."
+              : "Everything works without an account."}
+          </T>
+        </View>
+      </View>
+      {user ? (
+        <Button
+          outline
+          icon={LogOut}
+          label="Sign out"
+          disabled={busy}
+          onPress={async () => {
+            setBusy(true);
+            try {
+              await signOut();
+              onMessage("Signed out.");
+            } catch (e) {
+              onMessage(e instanceof Error ? e.message : String(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+          style={{ alignSelf: "flex-start" }}
+        />
+      ) : (
+        <Button
+          icon={LogIn}
+          label="Sign in"
+          onPress={account.open}
+          style={{ alignSelf: "flex-start" }}
+        />
+      )}
+      {!!note && (
+        <T size={13} accessibilityLiveRegion="polite" style={{ color: c.ink }}>
+          {note}
+        </T>
+      )}
+      {account.sheets}
+    </View>
   );
 }

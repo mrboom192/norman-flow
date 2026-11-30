@@ -1,3 +1,4 @@
+import { TourSpot } from "../../components/TourSpot";
 import { View } from "react-native";
 import { rankingsName } from "../../analysis/prepared";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
@@ -30,36 +31,40 @@ export default function Downloads() {
         ))}
       </InfoSection>
 
-      <InfoSection title="Our results and tools">
-        {rankings ? (
+      <TourSpot id="downloads-tools">
+        <InfoSection title="Our results and tools">
+          {rankings ? (
+            <Item
+              name="Rankings (norman_flow_rankings.csv)"
+              about="Every ranked segment with its traffic, capacity, V/C, collisions and ward ranks. Opens in Excel or Google Sheets."
+            >
+              <OpenFileButton file={rankings} label="Download rankings CSV" />
+            </Item>
+          ) : (
+            <Paragraph>
+              The rankings file isn’t included in this build.
+            </Paragraph>
+          )}
           <Item
-            name="Rankings (norman_flow_rankings.csv)"
-            about="Every ranked segment with its traffic, capacity, V/C, collisions and ward ranks. Opens in Excel or Google Sheets."
+            name="Final_Segments.kmz"
+            about="All 383 segments and the 8 council wards, for Google Earth or Google My Maps."
           >
-            <OpenFileButton file={rankings} label="Download rankings CSV" />
+            <OpenFileButton file={finalSegmentsKmz} />
           </Item>
-        ) : (
-          <Paragraph>The rankings file isn’t included in this build.</Paragraph>
-        )}
-        <Item
-          name="Final_Segments.kmz"
-          about="All 383 segments and the 8 council wards, for Google Earth or Google My Maps."
-        >
-          <OpenFileButton file={finalSegmentsKmz} />
-        </Item>
-        <Item
-          name="yearly_rankings.csv"
-          about="Each count year (FY19 to FY26) ranked on its own, with that year’s count and crashes. Shown on Year by year."
-        >
-          <OpenFileButton file={yearlyRankingsCsv} />
-        </Item>
-        <Item
-          name="Norman Flow Excel tool"
-          about="The team’s macro-enabled workbook that reruns the rankings when new counts or crash reports arrive."
-        >
-          <ExcelToolSection />
-        </Item>
-      </InfoSection>
+          <Item
+            name="yearly_rankings.csv"
+            about="Each count year (FY19 to FY26) ranked on its own, with that year’s count and crashes. Shown on Year by year."
+          >
+            <OpenFileButton file={yearlyRankingsCsv} />
+          </Item>
+          <Item
+            name="Norman Flow Excel tool"
+            about="The team’s macro-enabled workbook that reruns the rankings when new counts or crash reports arrive."
+          >
+            <ExcelToolSection />
+          </Item>
+        </InfoSection>
+      </TourSpot>
 
       <InfoSection title="Google Colab tool">
         <ColabSection />

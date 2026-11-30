@@ -42,7 +42,9 @@ it.each(["What's your logo?", "Why a pegasus?"])(
 
 it("goes into detail when asked directly or in an offline follow-up", async () => {
   const { text } = answerQuestion("Tell me more about the logo", null);
-  expect(text).toContain("pull the Sooner Schooner at the University of Oklahoma");
+  expect(text).toContain(
+    "pull the Sooner Schooner at the University of Oklahoma",
+  );
   expect(text).toContain("where our team studies");
   await expect(
     askChat({

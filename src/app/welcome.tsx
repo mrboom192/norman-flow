@@ -2,12 +2,13 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { Compass, Map, Play } from "lucide-react-native";
+import { Compass, Map, Play, Presentation } from "lucide-react-native";
 import { Button, Card, IconTile, Logo, Row, Screen, T } from "../components/ui";
 import { WelcomeScene } from "../components/Illustrations";
 import { Sheet } from "../components/Sheet";
 import { useDesktopLayout } from "../components/desktopLayout";
-import { tourSteps, type TourMode } from "../config/tours";
+import { detailedTourIntro, tourSteps, type TourMode } from "../config/tours";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useFlow } from "../store/useFlow";
 import { useTheme } from "../theme";
 
@@ -16,6 +17,7 @@ export default function Welcome() {
   const desktop = useDesktopLayout();
   const [sheet, setSheet] = useState<"skip" | "video" | null>(null);
   const skipPending = useRef(false);
+  const [intro, setIntro] = useState(false);
 
   function finish(mode?: TourMode) {
     useFlow.getState().set({
@@ -75,7 +77,13 @@ export default function Welcome() {
           <T heading size={22}>
             Choose a tour
           </T>
-          <View style={{ gap: 12, flexDirection: desktop ? "row" : "column" }}>
+          <View
+            style={{
+              gap: 12,
+              flexDirection: desktop ? "row" : "column",
+              flexWrap: desktop ? "wrap" : undefined,
+            }}
+          >
             {(
               [
                 {
@@ -89,8 +97,15 @@ export default function Welcome() {
                   mode: "detailed",
                   label: "Detailed tour",
                   description:
-                    "Walk through the maps, heat layers, all ranking views, exports, imports, diagnostics and settings.",
+                    "Every screen and control: Home, the map, rankings, road pages, crashes, the chatbot, resources, uploads, settings and your account.",
                   icon: Map,
+                },
+                {
+                  mode: "presentation",
+                  label: "Presentation tour",
+                  description:
+                    "Follows our presentation: why we’re here, the data, cleaning, segments, V/C, the rankings, findings, recommendations and tools.",
+                  icon: Presentation,
                 },
               ] as const
             ).map(({ mode, label, description, icon: Icon }) => (
@@ -120,8 +135,11 @@ export default function Welcome() {
                 </T>
                 <Button
                   label={`Start ${label.toLowerCase()}`}
-                  outline={mode === "short"}
-                  onPress={() => finish(mode)}
+                  outline={mode !== "detailed"}
+                  // The detailed tour explains itself first (Start tour / Cancel).
+                  onPress={() =>
+                    mode === "detailed" ? setIntro(true) : finish(mode)
+                  }
                 />
               </Card>
             ))}
@@ -142,11 +160,27 @@ export default function Welcome() {
             style={{ borderWidth: 0 }}
           />
           <T muted size={12} style={{ textAlign: "center" }}>
-            Start either tour later from Home’s help button or Menu’s Replay
+            Start any tour later from Home’s help button or Menu’s Replay
             tutorial.
           </T>
         </View>
       </Screen>
+      <ConfirmDialog
+        visible={intro}
+        title="Detailed tour"
+        body={detailedTourIntro}
+        onDismiss={() => setIntro(false)}
+        actions={[
+          { label: "Cancel", tone: "cancel", onPress: () => setIntro(false) },
+          {
+            label: "Start tour",
+            onPress: () => {
+              setIntro(false);
+              finish("detailed");
+            },
+          },
+        ]}
+      />
       <Sheet
         title={sheet === "video" ? "Video walkthrough" : "Skip the tour?"}
         visible={sheet !== null}
@@ -159,12 +193,12 @@ export default function Welcome() {
       >
         {sheet === "video" ? (
           <T muted>
-            The video walkthrough is coming soon. Both guided tours are
+            The video walkthrough is coming soon. All three guided tours are
             available now.
           </T>
         ) : (
           <>
-            <T muted>You can take either tour later from Home or Menu.</T>
+            <T muted>You can take any tour later from Home or Menu.</T>
             <Button
               label="Go to Home"
               onPress={() => {

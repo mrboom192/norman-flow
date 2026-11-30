@@ -1,3 +1,4 @@
+import { TourSpot } from "../../components/TourSpot";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import {
@@ -258,16 +259,18 @@ function CrashOverview({ stats }: { stats: CrashStats }) {
 
   return (
     <>
-      <InfoSection
-        title="From police records to the map"
-        note={
-          documented
-            ? `Records cover ${crashCleaning.dateRange}. The team’s Colab notebook cleans the police records before the app counts the crash points.`
-            : "Counted from the loaded crash file."
-        }
-      >
-        <NumberList rows={funnel} />
-      </InfoSection>
+      <TourSpot id="crashes-cleaning">
+        <InfoSection
+          title="From police records to the map"
+          note={
+            documented
+              ? `Records cover ${crashCleaning.dateRange}. The team’s Colab notebook cleans the police records before the app counts the crash points.`
+              : "Counted from the loaded crash file."
+          }
+        >
+          <NumberList rows={funnel} />
+        </InfoSection>
+      </TourSpot>
       <InfoSection
         title="At an intersection or along the road"
         note={

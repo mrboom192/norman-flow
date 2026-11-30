@@ -1,3 +1,4 @@
+import { TourSpot } from "../../components/TourSpot";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -51,15 +52,17 @@ export default function Glossary() {
       scrollRef={scroll}
     >
       <View style={{ gap: 10 }}>
-        <Input
-          search
-          placeholder="Search terms…"
-          accessibilityLabel="Search terms"
-          value={query}
-          onChangeText={setQuery}
-          autoCorrect={false}
-          returnKeyType="search"
-        />
+        <TourSpot id="glossary-search">
+          <Input
+            search
+            placeholder="Search terms…"
+            accessibilityLabel="Search terms"
+            value={query}
+            onChangeText={setQuery}
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+        </TourSpot>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}

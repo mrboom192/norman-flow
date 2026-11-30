@@ -1,3 +1,4 @@
+import { TourSpot } from "../../components/TourSpot";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { View } from "react-native";
@@ -60,16 +61,18 @@ export default function ScoreExplainer() {
       title="How a score is calculated"
       intro="Every ranked segment gets a combined score from two simple ranks. Here’s how, with real numbers from the data."
     >
-      <InfoSection title="Five steps">
-        {steps.map((s, i) => (
-          <PointCard
-            key={s.title}
-            index={i + 1}
-            title={s.title}
-            body={s.body}
-          />
-        ))}
-      </InfoSection>
+      <TourSpot id="score-steps">
+        <InfoSection title="Five steps">
+          {steps.map((s, i) => (
+            <PointCard
+              key={s.title}
+              index={i + 1}
+              title={s.title}
+              body={s.body}
+            />
+          ))}
+        </InfoSection>
+      </TourSpot>
       <InfoSection
         title="Worked example"
         note="Pick a ward to see its numbers. A segment on a ward line is ranked in every ward it touches, so its ranks can differ between wards."

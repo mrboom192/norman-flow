@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SegmentResult } from "../analysis/types";
 import storage from "../store/storage";
 import { fonts, useTheme } from "../theme";
+import { didYouMean, fuzzyScore, plainMatch, tokens } from "../services/fuzzy";
 import { Input, T } from "./ui";
 
 const historyKey = "map-search-history";
@@ -21,10 +22,13 @@ const web = Platform.OS === "web";
 export function RoadSearch({
   value,
   segments,
+  otherStreets = [],
   onChoose,
 }: {
   value: string;
   segments: SegmentResult[];
+  /** Norman street names that aren't study roads (from the crash reports). */
+  otherStreets?: string[];
   onChoose: (value: string) => void;
 }) {
   const c = useTheme();
@@ -32,6 +36,7 @@ export function RoadSearch({
   const { height } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [browse, setBrowse] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const host = useRef<React.ComponentRef<typeof View>>(null);
 
@@ -75,21 +80,43 @@ export function RoadSearch({
   }, [open]);
 
   const names = useMemo(
-    () => [...new Set(segments.map((s) => displayRoad(s.road)))].sort(),
+    () =>
+      // A to Z with numbers in order (12th before 108th).
+      [...new Set(segments.map((s) => displayRoad(s.road)))].sort((a, b) =>
+        a.localeCompare(b, "en", { numeric: true }),
+      ),
     [segments],
   );
   const term = draft.trim().toLowerCase();
+  const wardNames = useMemo(
+    () =>
+      Array.from(new Set(segments.flatMap((s) => s.wards)), (w) => "Ward " + w),
+    [segments],
+  );
   const options = term
-    ? [
-        ...names,
-        ...Array.from(
-          new Set(segments.flatMap((s) => s.wards)),
-          (w) => "Ward " + w,
-        ),
-      ]
-        .filter((name) => name.toLowerCase().includes(term))
+    ? [...names, ...wardNames]
+        .filter(
+          (name) => name.toLowerCase().includes(term) || plainMatch(term, name),
+        )
         .slice(0, 30)
-    : recent;
+    : browse
+      ? names
+      : recent;
+  // "Did you mean…?": forgiving matches (misspellings, missing "St"…).
+  const suggestions = useMemo(
+    () => (term ? didYouMean(term, names, 3) : []),
+    [term, names],
+  );
+  // A real Norman street that isn't one of our study roads.
+  const otherStreet = useMemo(() => {
+    if (!term || options.length || suggestions.length) return undefined;
+    const ours = new Set(names.map((n) => tokens(n).join(" ")));
+    return otherStreets.find(
+      (n) =>
+        !ours.has(tokens(n).join(" ")) &&
+        (plainMatch(term, n) || fuzzyScore(term, n) !== undefined),
+    );
+  }, [term, options.length, suggestions.length, names, otherStreets]);
   function choose(name: string) {
     if (name) {
       const next = [
@@ -109,11 +136,16 @@ export function RoadSearch({
         autoFocus
         search
         value={draft}
-        onChangeText={setDraft}
+        onChangeText={(text) => {
+          setDraft(text);
+          setBrowse(false);
+        }}
         placeholder="Find a street or ward"
         returnKeyType="search"
         onSubmitEditing={() =>
-          choose(options[0] && term ? options[0] : draft.trim())
+          choose(
+            options[0] && term ? options[0] : (suggestions[0] ?? draft.trim()),
+          )
         }
         style={{ flex: 1 }}
       />
@@ -151,18 +183,85 @@ export function RoadSearch({
       }
       contentContainerStyle={{ padding: 16, gap: 4 }}
     >
-      <T heading size={18}>
-        {term ? "Matches" : "Recent searches"}
-      </T>
-      {!options.length && (
-        <T muted size={14}>
-          {term
-            ? "No matching roads or wards."
-            : "Your recent searches will appear here."}
+      {suggestions.length > 0 && (
+        <View
+          accessibilityLabel="Did you mean"
+          style={{ gap: 8, paddingBottom: 8 }}
+        >
+          <T heading size={16}>
+            Did you mean…?
+          </T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {suggestions.map((name) => (
+              <Pressable
+                key={name}
+                accessibilityRole="button"
+                accessibilityLabel={`Did you mean ${name}? Search for it`}
+                onPress={() => choose(name)}
+                style={({ pressed }) => ({
+                  minHeight: 44,
+                  paddingHorizontal: 14,
+                  borderRadius: 999,
+                  justifyContent: "center",
+                  backgroundColor: c.tileTint,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <T
+                  size={14}
+                  style={{ fontFamily: fonts.bold, color: c.onTileTint }}
+                >
+                  {name}
+                </T>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
+      {(options.length > 0 || !term) && (
+        <T heading size={18}>
+          {term ? "Matches" : browse ? "All roads A–Z" : "Recent searches"}
         </T>
       )}
+      {!term && !options.length && (
+        <T muted size={14}>
+          Your recent searches will appear here.
+        </T>
+      )}
+      {!!term && !options.length && !suggestions.length && (
+        <View style={{ gap: 10, paddingVertical: 8 }}>
+          <T heading size={17}>
+            No street found for “{draft.trim()}”.
+          </T>
+          <T muted size={14} style={{ lineHeight: 20 }}>
+            {otherStreet
+              ? `${otherStreet} is a Norman street, but it’s not one of our ${segments.length ? new Set(segments.map((s) => s.id)).size : ""} road segments. We only cover main (arterial) roads.`
+              : "Check the spelling, or browse all roads."}
+          </T>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setDraft("");
+              setBrowse(true);
+            }}
+            style={({ pressed }) => ({
+              alignSelf: "flex-start",
+              minHeight: 44,
+              paddingHorizontal: 18,
+              borderRadius: 999,
+              justifyContent: "center",
+              backgroundColor: c.primary,
+              opacity: pressed ? 0.75 : 1,
+            })}
+          >
+            <T size={14} style={{ fontFamily: fonts.bold, color: c.onPrimary }}>
+              Browse all roads
+            </T>
+          </Pressable>
+        </View>
+      )}
       {options.map((name) => {
-        const Icon = term ? MapPin : Clock3;
+        const Icon = term || browse ? MapPin : Clock3;
         return (
           <Pressable
             key={name}
@@ -214,6 +313,7 @@ export function RoadSearch({
           accessibilityLabel="Find a street or ward"
           onPress={() => {
             setDraft("");
+            setBrowse(false);
             setOpen(true);
           }}
           style={[

@@ -193,6 +193,10 @@ type State = {
   /** Street and place names over satellite imagery. */
   basemapLabels: boolean;
   tour: ActiveTour | null;
+  /** The guest notice was closed this visit (it returns next visit). Not saved. */
+  guestNoticeDismissed: boolean;
+  /** Where a tour was closed mid-way, for Menu's Resume tour. Saved. */
+  tourResume: ActiveTour | null;
   /**
    * One-off request from the map's "See its rank": Rankings scrolls to and
    * highlights this segment in this ward. `key` changes on every request.
@@ -296,6 +300,7 @@ type SavedState = Pick<
   | "cloudCopyAsked"
   | "lastChange"
   | "dataEvent"
+  | "tourResume"
 >;
 export const flowStorage = createFlowStorage<SavedState>(Storage, (error) => {
   useFlow.setState({
@@ -344,6 +349,8 @@ export const useFlow = create<State>()(
       basemap: "map",
       basemapLabels: true,
       tour: null,
+      tourResume: null,
+      guestNoticeDismissed: false,
       rankFocus: null,
       installOpen: false,
       collapsed: {},
@@ -647,6 +654,7 @@ export const useFlow = create<State>()(
         cloudCopyAsked: s.cloudCopyAsked,
         lastChange: s.lastChange,
         dataEvent: s.dataEvent,
+        tourResume: s.tourResume,
       }),
       onRehydrateStorage: () => (_state, error) => {
         useFlow.setState({

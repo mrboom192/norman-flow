@@ -1,0 +1,132 @@
+// How crashes happen (police-recorded) and the presentation tour's numbers,
+// on the bundled data.
+import { beforeAll, expect, it, jest } from "@jest/globals";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  crashPatterns,
+  policeRecordedNote,
+} from "../src/analysis/crashPatterns";
+import { runPipeline } from "../src/analysis/pipeline";
+import {
+  crashLayer,
+  rankingsName,
+  segmentLayer,
+  wardLayer,
+} from "../src/analysis/prepared";
+import { buildTourContext } from "../src/analysis/tourContext";
+import type { Inputs, Results } from "../src/analysis/types";
+import { stepText, tourSteps } from "../src/config/tours";
+import { crashDetailData } from "../src/services/crashDetailData";
+import { parseFile } from "../src/services/files";
+import { combine } from "../src/store/useFlow";
+
+jest.mock("../src/store/storage", () => ({
+  __esModule: true,
+  default: {
+    getItem: async () => null,
+    setItem: async () => {},
+    removeItem: async () => {},
+  },
+}));
+
+const root = join(__dirname, "..");
+const bytes = (name: string) =>
+  new Uint8Array(readFileSync(join(root, "assets/data/base", name)));
+let results: Results;
+let inputs: Inputs;
+beforeAll(async () => {
+  const files = await Promise.all(
+    [rankingsName, segmentLayer, wardLayer, crashLayer].map(async (name) => ({
+      ...(await parseFile({ name, bytes: bytes(name) })),
+      source: "base" as const,
+    })),
+  );
+  inputs = combine(files);
+  results = runPipeline(inputs);
+});
+
+it("counts police-recorded patterns citywide, by ward, year and segment", () => {
+  const points = inputs.crashPoints ?? [];
+  const city = crashPatterns(points, results.segments, crashDetailData);
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  expect(city.total).toBe(21153);
+  expect(sum(city.hours) + city.noTime).toBe(city.total);
+  expect(sum(city.weekdays)).toBe(city.total);
+  expect(sum(city.months)).toBe(city.total);
+  expect(sum(city.seasons)).toBe(city.total);
+  expect(
+    city.place.intersection + city.place.alongRoad + city.place.unknown,
+  ).toBe(city.total);
+  expect(city.years[0].year).toBe(2016);
+  expect(sum(city.years.map((y) => y.count))).toBe(city.total);
+  expect(city.partialThrough).toBe("2026-08-11");
+  // Placed crashes split the same way as the crash page's police split.
+  const placed = points.filter((p) => p.onStudySegment && p.segment);
+  let at = 0;
+  for (const p of placed) if (crashDetailData.details[p.id] % 3 === 1) at++;
+  expect(at).toBe(7108);
+  const ward = crashPatterns(points, results.segments, crashDetailData, {
+    ward: 4,
+    year: 2024,
+  });
+  expect(ward.total).toBeGreaterThan(0);
+  expect(ward.total).toBeLessThan(city.total);
+  const lindsey = crashPatterns(points, results.segments, crashDetailData, {
+    segmentId: "LINDSEY ST | 03",
+  });
+  expect(lindsey.total).toBe(441);
+});
+
+it("says police-recorded on every chart and never severity, causes or fixes", () => {
+  const page = readFileSync(join(root, "src/app/about/patterns.tsx"), "utf8");
+  expect(policeRecordedNote).toBe(
+    "These are the reasons and details police recorded on the reports. They describe what was reported, not why it happened or why a road ranks where it does.",
+  );
+  const titles = [...page.matchAll(/<ChartCard title="([^"]+)"/g)].map(
+    (m) => m[1],
+  );
+  expect(titles.length).toBe(6);
+  for (const t of titles) expect(t).toMatch(/police-recorded/i);
+  const shown = page.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  expect(shown).not.toMatch(
+    /severity|fatal|injur|should (fix|widen)|engineering/i,
+  );
+});
+
+it("fills the presentation tour from the loaded data", () => {
+  const ctx = buildTourContext(inputs, results);
+  const text = tourSteps.presentation.map((s) => stepText(s.body, ctx));
+  expect(text).toHaveLength(9);
+  expect(text[0]).toContain("8 wards × 3 lists");
+  expect(text[0]).toContain("= 24 ranked lists");
+  expect(text[1]).toContain(
+    "5 years of ACOG traffic counts (FY19, FY21, FY23, FY25 and FY26)",
+  );
+  expect(text[1]).toContain("from 2016 to 2026");
+  expect(text[2]).toContain(
+    "23,595 crash reports → 17,981 placed on a road segment (76%)",
+  );
+  expect(text[2]).toContain(
+    "502 count rows → 409 used; 89 street spellings merged into 43 roads",
+  );
+  expect(text[3]).toContain(
+    "383 segments on 54 roads, about 1.0 mile each. 119 are ranked; 242 have no count yet.",
+  );
+  expect(text[6]).toContain(
+    "Lindsey St (Berry Rd → Jenkins Ave), V/C 1.06 is the only road over capacity",
+  );
+  expect(text[6]).toContain(
+    "12th Ave NE/SE (Alameda St → Robinson St) is #1 citywide",
+  );
+  expect(text[6]).toContain("5 roads at V/C 0.80 or higher");
+  expect(text[7].split("\n")).toHaveLength(4);
+  expect(text[7]).toContain("Based on:");
+  // Every tour stop opens a screen; road pages get a real segment.
+  for (const mode of ["short", "detailed", "presentation"] as const)
+    for (const step of tourSteps[mode]) {
+      expect(step.route.startsWith("/")).toBe(true);
+      if (step.params) expect(step.params(ctx)?.id).toBe(ctx.topCombinedId);
+    }
+  expect(tourSteps.detailed.length).toBeGreaterThanOrEqual(25);
+});

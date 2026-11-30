@@ -98,7 +98,7 @@ it("uses Nunito for headings and never all caps", () => {
   expect(fonts.heading).toMatch(/^Nunito_/);
   expect(fonts.body).toBe("Inter_400Regular");
   const caps = execSync(
-    "git grep -n -E 'textTransform|text-transform' -- src || true",
+    "git grep -n -E 'textTransform|text-transform|\\{[a-z.]+\\.toUpperCase\\(\\)\\}' -- src || true",
     { cwd: join(__dirname, ".."), encoding: "utf8" },
   );
   expect(caps).toBe("");

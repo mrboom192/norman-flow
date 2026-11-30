@@ -5,7 +5,21 @@
 import { crashCleaning } from "./crashCleaning";
 
 export const colabRun = {
-  traffic: { rows: 502, matched: 501, unmatched: 1 },
+  traffic: {
+    rows: 502,
+    matched: 501,
+    unmatched: 1,
+    /**
+     * Count rows the rankings used after cleaning (team presentation,
+     * November 2026). Documented, not counted by the app.
+     */
+    used: 409,
+  },
+  /**
+   * Street spellings in the count files merged into one name per road (team
+   * presentation, November 2026). Documented, not counted by the app.
+   */
+  streetNames: { spellings: 89, roads: 43 },
   collisions: {
     placed: crashCleaning.placedOnStudySegment,
     noUsableLocation: crashCleaning.noUsableLocation,

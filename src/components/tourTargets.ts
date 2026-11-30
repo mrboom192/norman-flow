@@ -1,4 +1,4 @@
-import { type RefObject, useCallback } from "react";
+import { createContext, type RefObject, useCallback } from "react";
 import type { LayoutChangeEvent, ScrollView, View } from "react-native";
 
 type TargetView = React.ComponentRef<typeof View>;
@@ -24,7 +24,21 @@ export type TourTargetId =
   | "map-summary"
   | "map-tools"
   | "import-files"
-  | "diagnostics-review";
+  | "diagnostics-review"
+  | "home-stats"
+  | "menu-resources"
+  | "menu-account"
+  | "road-now"
+  | "road-counts"
+  | "road-crashes"
+  | "patterns-filters"
+  | "watch-over"
+  | "glossary-search"
+  | "sources-list"
+  | "crashes-cleaning"
+  | "score-steps"
+  | "recommendations-list"
+  | "downloads-tools";
 
 type Target = {
   view: TargetView | null;
@@ -74,3 +88,11 @@ export function scrollToTarget(id: TourTargetId) {
     );
   else to(target.y);
 }
+
+/**
+ * The scroll view of the page a tour target is on, so the tour can scroll to
+ * it. InfoPage provides it; `TourSpot` (src/components/TourSpot.tsx) reads it.
+ */
+export const TourScrollContext = createContext<ScrollRef | undefined>(
+  undefined,
+);

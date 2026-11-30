@@ -52,6 +52,7 @@ export default function Home() {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const mapTarget = useTourTarget("home-map", scroll);
   const dataTarget = useTourTarget("home-data", scroll);
+  const statsTarget = useTourTarget("home-stats", scroll);
   const stats = useMemo(
     () => computeStats(data, state.results),
     [data, state.results],
@@ -152,7 +153,9 @@ export default function Home() {
       </HeaderBand>
       <FocusFade style={{ gap: 26 }}>
         <DatasetBanner style={{ marginTop: -12 }} />
-        <HomeStatTiles />
+        <View {...statsTarget}>
+          <HomeStatTiles />
+        </View>
         {desktop ? (
           <View
             style={{ flexDirection: "row", gap: 24, alignItems: "flex-start" }}

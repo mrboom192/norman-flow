@@ -55,7 +55,7 @@ import type { BasemapStatus } from "../components/GoogleBasemap";
 import { Sheet } from "../components/Sheet";
 import { Button, Empty, Row, T } from "../components/ui";
 import { openRoad } from "../services/roadLinks";
-import { useFlow, visibleGeometry } from "../store/useFlow";
+import { combine, useFlow, visibleGeometry } from "../store/useFlow";
 import { colors, fonts, format, segmentLengthColor, useTheme } from "../theme";
 
 type MapSheet = "basemap" | "roads" | "filters" | "layers" | "";
@@ -207,6 +207,15 @@ export default function SearchScreen() {
     return years.length
       ? ([years[0], years[years.length - 1]] as [number, number])
       : undefined;
+  }, [state.files]);
+  // Norman streets named on crash reports, for "not one of our segments".
+  const otherStreets = useMemo(() => {
+    const names = new Set<string>();
+    for (const p of combine(state.files).crashPoints ?? [])
+      for (const n of [p.street, p.crossStreet])
+        if (n)
+          names.add(displayRoad(n.replace(/^(N|S|E|W|NE|NW|SE|SW)\s+/i, "")));
+    return [...names].sort();
   }, [state.files]);
   const matching = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -377,6 +386,7 @@ export default function SearchScreen() {
         <RoadSearch
           value={query}
           segments={searchable}
+          otherStreets={otherStreets}
           onChoose={(term) => {
             setQuery(term);
             state.set({ selected: null });

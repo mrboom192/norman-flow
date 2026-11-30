@@ -4,10 +4,12 @@ import {
   Calculator,
   ChartColumn,
   ClipboardList,
+  Clock,
   History,
   Scale,
   ChevronRight,
   CirclePlay,
+  Play,
   Clapperboard,
   ExternalLink,
   Bold,
@@ -55,6 +57,8 @@ import { CapacityPresets } from "../../components/CapacityPresets";
 import { describeWhen } from "../../components/WhatChanged";
 import {
   AccountMenuButton,
+  AccountPanel,
+  GuestNotice,
   AccountSheet,
   ChangePasswordSheet,
 } from "../../components/AccountSheets";
@@ -113,6 +117,8 @@ import { askInChat, QuestionList } from "../../components/ChatQuestions";
 import { FocusFade } from "../../components/motion";
 import { cityLinks } from "../../config/cityLinks";
 import { glossary } from "../../config/glossary";
+import { didYouMean } from "../../services/fuzzy";
+import { tourNames, tourSteps } from "../../config/tours";
 import { matchesQuery, type Searchable } from "../../services/menuSearch";
 import { useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
@@ -156,6 +162,10 @@ export default function Menu() {
   const dataTarget = useTourTarget("menu-data", scroll);
   const appearanceTarget = useTourTarget("menu-appearance", scroll);
   const savedTarget = useTourTarget("menu-saved", scroll);
+  const resourcesTarget = useTourTarget("menu-resources", scroll);
+  const tourResume = useFlow((s) => s.tourResume);
+  const cloudAvailable = useFlow((s) => s.cloudAvailable);
+  const accountTarget = useTourTarget("menu-account", scroll);
   // The header's account sheet: open Saved versions and scroll to it.
   const showSavedVersions = () => {
     useFlow.setState((s) => ({
@@ -439,6 +449,16 @@ export default function Menu() {
       onPress: () => router.push("/about/crashes"),
     },
     {
+      key: "patterns",
+      section: "About this analysis",
+      title: "How crashes happen",
+      subtitle: "Police-recorded reasons, time of day, day, month and location",
+      keywords:
+        "crash patterns police-recorded time hour weekday day of week month season intersection along road trend reasons",
+      icon: Clock,
+      onPress: () => router.push("/about/patterns"),
+    },
+    {
       key: "reasons",
       section: "About this analysis",
       title: "Crash reasons",
@@ -595,6 +615,30 @@ export default function Menu() {
         ),
     },
     {
+      key: "account",
+      section: "Account",
+      title: "Account",
+      subtitle: "Sign in or sign out",
+      keywords: "sign in sign out log in log out login logout guest account",
+      icon: CircleUser,
+      render: () => <AccountPanel key="account" />,
+    },
+    // A tour closed mid-way can pick up where it stopped.
+    ...(tourResume && tourSteps[tourResume.mode][tourResume.step]
+      ? [
+          {
+            key: "resume-tour",
+            section: "Help",
+            title: "Resume tour",
+            subtitle: `${tourNames[tourResume.mode]} · step ${tourResume.step + 1} of ${tourSteps[tourResume.mode].length}: ${tourSteps[tourResume.mode][tourResume.step].title}`,
+            keywords: "tour continue tutorial walkthrough",
+            icon: Play,
+            onPress: () =>
+              useFlow.getState().set({ tour: tourResume, tourResume: null }),
+          },
+        ]
+      : []),
+    {
       key: "questions",
       section: "Common questions",
       title: "Common questions",
@@ -661,6 +705,17 @@ export default function Menu() {
   const results = searching
     ? entries.filter((e) => matchesQuery(e, query))
     : [];
+  // "Did you mean…?": menu items whose title is close to what was typed
+  // ("glosary" → Glossary), leaving out ones already in the results.
+  const suggestions = searching
+    ? didYouMean(
+        query,
+        [...new Set(entries.map((e) => e.title))].filter(
+          (t) => !results.some((r) => r.title === t),
+        ),
+        3,
+      )
+    : [];
   const sectionEntries = (section: string) =>
     entries.filter((e) => e.section === section && e.inSection !== false);
   function renderEntry(entry: MenuEntry, inResults = false) {
@@ -718,6 +773,7 @@ export default function Menu() {
           </HeaderBand>
         )}
         <FocusFade style={{ gap: 24 }}>
+          {!searching && <GuestNotice />}
           <Input
             search
             placeholder="Search the menu"
@@ -731,10 +787,52 @@ export default function Menu() {
 
           {searching ? (
             <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
+              {suggestions.length > 0 && (
+                <View
+                  accessibilityLabel="Did you mean"
+                  style={{ gap: 8, marginBottom: 8 }}
+                >
+                  <T heading size={16}>
+                    Did you mean…?
+                  </T>
+                  <View
+                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+                  >
+                    {suggestions.map((title) => (
+                      <Pressable
+                        key={title}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Did you mean ${title}? Search for it`}
+                        onPress={() => setQuery(title)}
+                        style={({ pressed }) => ({
+                          minHeight: 44,
+                          paddingHorizontal: 14,
+                          borderRadius: 999,
+                          justifyContent: "center",
+                          backgroundColor: c.tileTint,
+                          opacity: pressed ? 0.7 : 1,
+                        })}
+                      >
+                        <T
+                          size={14}
+                          style={{
+                            fontFamily: fonts.bold,
+                            color: c.onTileTint,
+                          }}
+                        >
+                          {title}
+                        </T>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              )}
               <T muted size={12}>
                 {results.length
                   ? `${results.length} result${results.length === 1 ? "" : "s"}`
-                  : `Nothing in the menu matches “${query.trim()}”. Try a shorter word, like “data”, “map” or “video”.`}
+                  : suggestions.length
+                    ? `Nothing in the menu matches “${query.trim()}” exactly.`
+                    : `Nothing in the menu matches “${query.trim()}”. Try a shorter word, like “data”, “map” or “video”.`}
               </T>
               {results.map((entry, i) => (
                 <View key={entry.key}>
@@ -749,7 +847,7 @@ export default function Menu() {
                         marginBottom: 2,
                       }}
                     >
-                      {entry.section.toUpperCase()}
+                      {entry.section}
                     </T>
                   )}
                   {renderEntry(entry, true)}
@@ -821,9 +919,22 @@ export default function Menu() {
                     renderEntry(e),
                   )}
                 </Section>
-                <Section title="Resources" desktop={desktop} icon={Globe}>
-                  {sectionEntries("Resources").map((e) => renderEntry(e))}
-                </Section>
+                <View {...resourcesTarget}>
+                  <Section title="Resources" desktop={desktop} icon={Globe}>
+                    {sectionEntries("Resources").map((e) => renderEntry(e))}
+                  </Section>
+                </View>
+                {cloudAvailable && (
+                  <View {...accountTarget}>
+                    <Section
+                      title="Account"
+                      desktop={desktop}
+                      icon={CircleUser}
+                    >
+                      {sectionEntries("Account").map((e) => renderEntry(e))}
+                    </Section>
+                  </View>
+                )}
               </View>
             </View>
           )}
@@ -1160,6 +1271,11 @@ function SavedVersionsPanel() {
   }
   return (
     <View key="versions">
+      {!user && (
+        <View style={{ paddingTop: 12 }}>
+          <GuestNotice />
+        </View>
+      )}
       {user ? (
         // Who's signed in, at the top of Saved versions.
         <View
@@ -1195,7 +1311,7 @@ function SavedVersionsPanel() {
               onPress={() =>
                 run(async () => {
                   await signOut();
-                  setMessage("Signed out. Versions on this device are shown.");
+                  setMessage("Signed out.");
                 })
               }
             />

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import Welcome from "../src/app/welcome";
 import { CoachTour } from "../src/components/CoachTour";
-import { tourSteps } from "../src/config/tours";
+import { detailedTourIntro, tourSteps } from "../src/config/tours";
 import { useFlow } from "../src/store/useFlow";
 
 jest.mock("expo-router", () => ({
@@ -46,13 +46,19 @@ beforeEach(() => {
   useFlow.setState({ welcomeSeen: false, tour: null });
 });
 
-it.each(["short", "detailed"] as const)(
+it.each(["short", "detailed", "presentation"] as const)(
   "starts the selected %s tour from the first stop",
   async (mode) => {
     await render(<Welcome />);
     await fireEvent.press(
       screen.getByRole("button", { name: `Start ${mode} tour` }),
     );
+    if (mode === "detailed") {
+      // The detailed tour explains itself first: Start tour / Cancel.
+      expect(screen.getByText(detailedTourIntro)).toBeTruthy();
+      expect(useFlow.getState().tour).toBeNull();
+      await fireEvent.press(screen.getByRole("button", { name: "Start tour" }));
+    }
     expect(useFlow.getState()).toMatchObject({
       welcomeSeen: true,
       tour: { mode, step: 0 },
@@ -70,5 +76,34 @@ it("finishing either tour from the Menu tab returns to Home", async () => {
     await screen.findByRole("button", { name: "Finish tour" }),
   );
   expect(useFlow.getState().tour).toBeNull();
+  expect(useFlow.getState().tourResume).toBeNull();
   expect(router.navigate).toHaveBeenCalledWith("/");
+});
+
+it("finishes mid-way, remembers the step, and jumps from the step list", async () => {
+  const mode = "detailed";
+  const step = tourSteps[mode].findIndex((s) => s.route === "/menu");
+  useFlow.setState({ tour: { mode, step }, tourResume: null });
+  await render(<CoachTour />);
+  const counter = await screen.findByRole("button", {
+    name: new RegExp(`step ${step + 1} of ${tourSteps[mode].length}`),
+  });
+  expect(
+    screen.getByText(`Step ${step + 1} of ${tourSteps[mode].length}`),
+  ).toBeTruthy();
+  // The counter lists every step by name; tapping one jumps there.
+  await fireEvent.press(counter);
+  const target = tourSteps[mode].length - 1;
+  await fireEvent.press(
+    screen.getByRole("button", {
+      name: `Go to step ${target + 1}: ${tourSteps[mode][target].title}`,
+    }),
+  );
+  expect(useFlow.getState().tour).toEqual({ mode, step: target });
+  useFlow.setState({ tour: { mode, step } });
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Finish tour" }),
+  );
+  expect(useFlow.getState().tour).toBeNull();
+  expect(useFlow.getState().tourResume).toEqual({ mode, step });
 });

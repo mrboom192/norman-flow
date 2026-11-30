@@ -1,3 +1,4 @@
+import { TourSpot } from "../../components/TourSpot";
 import { ChevronRight } from "lucide-react-native";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
@@ -5,11 +6,7 @@ import { rankSegments } from "../../analysis/rankings";
 import { displayRoad } from "../../analysis/roads";
 import type { SegmentResult } from "../../analysis/types";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
-import {
-  capacityStatus,
-  StatusPill,
-  VcChip,
-} from "../../components/decor";
+import { capacityStatus, StatusPill, VcChip } from "../../components/decor";
 import { T } from "../../components/ui";
 import { watchNote } from "../../config/insightPages";
 import { openRoad } from "../../services/roadLinks";
@@ -46,12 +43,14 @@ export default function WatchList() {
       intro="Ranked segments at or close to capacity, citywide. V/C is the highest daily traffic count divided by the road’s LOS E capacity."
     >
       <Paragraph>{watchNote}</Paragraph>
-      <Group
-        title="Over capacity (V/C 1.0 or more)"
-        empty="No ranked segment is over capacity."
-        rows={groups.over}
-        over
-      />
+      <TourSpot id="watch-over">
+        <Group
+          title="Over capacity (V/C 1.0 or more)"
+          empty="No ranked segment is over capacity."
+          rows={groups.over}
+          over
+        />
+      </TourSpot>
       <Group
         title={`Close to capacity (V/C ${watchLineLabel} to ${overCapacityLabel})`}
         empty={`No ranked segment is between ${watchLineLabel} and ${overCapacityLabel}.`}

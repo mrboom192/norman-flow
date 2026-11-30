@@ -1,3 +1,4 @@
+import { TourSpot } from "../../components/TourSpot";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { gapCounts } from "../../analysis/dataGaps";
@@ -36,22 +37,24 @@ export default function Recommendations() {
       intro="What our rankings suggest the City do next. Numbers are counted from the loaded data."
     >
       <Paragraph>{cityRulesNote}</Paragraph>
-      {recommendationDetails.map((r, i) => (
-        <InfoSection key={r.title} title={`${i + 1}. ${r.title}`}>
-          <View
-            style={{
-              gap: 12,
-              padding: 16,
-              borderRadius: 20,
-              backgroundColor: c.dataSurface,
-            }}
-          >
-            <Part label="Based on" text={r.basedOn(numbers)} />
-            <View style={{ height: 1, backgroundColor: c.divider }} />
-            <Part label="What to do" text={r.whatToDo} />
-          </View>
-        </InfoSection>
-      ))}
+      <TourSpot id="recommendations-list" style={{ gap: 22 }}>
+        {recommendationDetails.map((r, i) => (
+          <InfoSection key={r.title} title={`${i + 1}. ${r.title}`}>
+            <View
+              style={{
+                gap: 12,
+                padding: 16,
+                borderRadius: 20,
+                backgroundColor: c.dataSurface,
+              }}
+            >
+              <Part label="Based on" text={r.basedOn(numbers)} />
+              <View style={{ height: 1, backgroundColor: c.divider }} />
+              <Part label="What to do" text={r.whatToDo} />
+            </View>
+          </InfoSection>
+        ))}
+      </TourSpot>
     </InfoPage>
   );
 }
@@ -59,8 +62,8 @@ export default function Recommendations() {
 function Part({ label, text }: { label: string; text: string }) {
   return (
     <View style={{ gap: 3 }}>
-      <T muted size={11} style={{ fontFamily: fonts.bold, letterSpacing: 0.4 }}>
-        {label.toUpperCase()}
+      <T muted size={12} style={{ fontFamily: fonts.bold }}>
+        {label}
       </T>
       <T size={14} style={{ lineHeight: 21 }}>
         {text}

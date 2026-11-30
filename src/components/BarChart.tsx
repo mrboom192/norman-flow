@@ -15,6 +15,10 @@ export function BarChart({
   accessibilityLabel,
   valueName = "Value",
   partialNote,
+  labelEvery = 1,
+  showValues = true,
+  labelName = "Year",
+  summaryText,
 }: {
   bars: Bar[];
   accessibilityLabel: string;
@@ -22,6 +26,14 @@ export function BarChart({
   valueName?: string;
   /** Said after the summary when a bar is partial ("2026 runs through May"). */
   partialNote?: string;
+  /** Write every nth label under the bars (24 hours: every 3rd). */
+  labelEvery?: number;
+  /** Values above the bars (off for many narrow bars; the table has them). */
+  showValues?: boolean;
+  /** Column heading for the labels in "View as table". */
+  labelName?: string;
+  /** A shorter one-line summary than listing every bar. */
+  summaryText?: string;
 }) {
   const c = useTheme();
   const vision = useVision();
@@ -35,18 +47,23 @@ export function BarChart({
   const plotH = height - pad.top - pad.bottom;
   const slot = plotW / Math.max(1, bars.length);
   const barW = Math.min(34, slot * 0.62);
-  const summary = `${accessibilityLabel}: ${bars
-    .map((b) => `${b.label} ${b.value}${b.partial ? " (partial year)" : ""}`)
-    .join(", ")}.${partialNote ? ` ${partialNote}` : ""}`;
+  const summary =
+    summaryText ??
+    `${accessibilityLabel}: ${bars
+      .map(
+        (b) =>
+          `${b.label} ${b.value.toLocaleString("en-US")}${b.partial ? " (partial year)" : ""}`,
+      )
+      .join(", ")}.${partialNote ? ` ${partialNote}` : ""}`;
   return (
     <ChartAlt
       name={`${accessibilityLabel} chart`}
       summary={summary}
       table={{
-        columns: ["Year", valueName],
+        columns: [labelName, valueName],
         rows: bars.map((b) => [
           `${b.label}${b.partial ? " (partial)" : ""}`,
-          String(b.value),
+          b.value.toLocaleString("en-US"),
         ]),
       }}
     >
@@ -86,36 +103,50 @@ export function BarChart({
                 />
               );
             })}
-            {bars.map((b, i) => {
-              const h = (b.value / max) * (plotH - 4);
-              const cx = pad.left + slot * i + slot / 2;
-              return (
+            {showValues &&
+              bars.map((b, i) => {
+                const h = (b.value / max) * (plotH - 4);
+                const cx = pad.left + slot * i + slot / 2;
+                return (
+                  <SvgText
+                    key={`v-${b.label}`}
+                    x={cx}
+                    y={pad.top + plotH - h - 5}
+                    textAnchor="middle"
+                    fontSize={10.5 * s}
+                    fontFamily={font}
+                    fill={c.ink}
+                  >
+                    {
+                      // Narrow bars: "2.6k" so neighbours don't overlap
+                      // (the table has the exact numbers).
+                      slot < 44 && b.value >= 1000
+                        ? `${(b.value / 1000).toFixed(1)}k`
+                        : b.value.toLocaleString("en-US")
+                    }
+                  </SvgText>
+                );
+              })}
+            {bars.map((b, i) =>
+              i % labelEvery !== 0 ? null : (
                 <SvgText
-                  key={`v-${b.label}`}
-                  x={cx}
-                  y={pad.top + plotH - h - 5}
-                  textAnchor="middle"
-                  fontSize={10.5 * s}
+                  key={`x-${b.label}`}
+                  // A sparse first label hugs the left edge so it isn't cut off.
+                  x={
+                    labelEvery > 1 && i === 0
+                      ? pad.left + slot * i
+                      : pad.left + slot * i + slot / 2
+                  }
+                  y={height - 5}
+                  textAnchor={labelEvery > 1 && i === 0 ? "start" : "middle"}
+                  fontSize={10 * s}
                   fontFamily={font}
-                  fill={c.ink}
+                  fill={c.muted}
                 >
-                  {String(b.value)}
+                  {b.label}
                 </SvgText>
-              );
-            })}
-            {bars.map((b, i) => (
-              <SvgText
-                key={`x-${b.label}`}
-                x={pad.left + slot * i + slot / 2}
-                y={height - 5}
-                textAnchor="middle"
-                fontSize={10 * s}
-                fontFamily={font}
-                fill={c.muted}
-              >
-                {b.label}
-              </SvgText>
-            ))}
+              ),
+            )}
           </Svg>
         )}
       </View>
