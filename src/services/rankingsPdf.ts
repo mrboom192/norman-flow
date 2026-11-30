@@ -1,6 +1,7 @@
 import { displayRoad } from "../analysis/roads";
 import type { RankKind, SegmentResult } from "../analysis/types";
-import { buildTablePdf, rowsThatFit } from "./pdf";
+import { isCloseToCapacity, isOverCapacity } from "../config/watchLine";
+import { buildTablePdf } from "./pdf";
 
 const kindLabel: Record<RankKind, string> = {
   collisions: "Collisions",
@@ -20,70 +21,65 @@ const n = (value: number | undefined | null, decimals?: number) =>
       : value.toFixed(decimals);
 
 /**
- * The Rankings list as it's showing (tab, ward, search and sort) on one page.
- * Values are the loaded results, unchanged; ties read "#2 (tie)".
+ * The Rankings list as it's showing (ranking type, ward or Citywide, search
+ * and sort), every row, over as many pages as needed. Values are the loaded
+ * results, unchanged; ties read "#2 (tie)".
  */
 export function rankingsPdf({
   kind,
   scope,
   rows,
   ties,
-  dataset,
+  dataDate,
   view,
-  date = new Date(),
 }: {
   kind: RankKind;
   /** "Ward 1" or "Citywide". */
   scope: string;
   rows: SegmentResult[];
   ties: Set<number>;
-  /** e.g. "Current rankings · City of Norman data through FY26" */
-  dataset: string;
+  /** e.g. "FY26 data · Updated Nov 24, 2026" */
+  dataDate: string;
   /** Sort and search, e.g. "Sorted by final rank, lowest to highest". */
   view: string;
-  date?: Date;
 }) {
-  const lines = [`${scope} · ${kindLabel[kind]} ranking`, dataset, view];
-  const fits = rowsThatFit(lines.length);
-  const shown = rows.slice(0, fits);
   const field = rankField[kind];
   return buildTablePdf({
-    title: `${kindLabel[kind]} · ${scope}`,
-    lines,
+    title: "Norman Flow",
+    lines: [`${scope} · ${kindLabel[kind]} ranking`, dataDate, view],
     columns: [
-      { label: "Rank", width: 56 },
-      { label: "Road segment", width: 250 },
-      { label: "V/C", width: 44, align: "right" },
-      { label: "Collisions", width: 60, align: "right" },
-      { label: "Traffic/day", width: 66, align: "right" },
-      { label: "Score", width: 44, align: "right" },
+      { label: "Rank", width: 52 },
+      { label: "Road", width: 92 },
+      { label: "From → To", width: 150 },
+      { label: "V/C", width: 40, align: "right" },
+      { label: "Crashes", width: 50, align: "right" },
+      { label: "Combined", width: 56, align: "right" },
+      { label: "Status", width: 84 },
     ],
-    rows: shown.map((s) => {
+    rows: rows.map((s) => {
       const rank = s[field];
-      const ends =
-        s.from && s.to
-          ? ` (${displayRoad(s.from)} – ${displayRoad(s.to)})`
-          : `, segment ${s.index} of ${s.of}`;
       return [
         rank === undefined
           ? "N/A"
           : `#${rank}${ties.has(rank) ? " (tie)" : ""}`,
-        `${displayRoad(s.road)}${ends}`,
+        displayRoad(s.road),
+        s.from && s.to
+          ? `${displayRoad(s.from)} → ${displayRoad(s.to)}`
+          : `Segment ${s.index} of ${s.of}`,
         n(s.vc, 2),
         n(s.collisions),
-        n(s.maxVolume),
         n(s.combinedScore),
+        s.vc == null
+          ? "No count yet"
+          : isOverCapacity(s.vc)
+            ? "Over capacity"
+            : isCloseToCapacity(s.vc)
+              ? "Watch list"
+              : "Room to spare",
       ];
     }),
-    note:
-      rows.length > shown.length
-        ? `Showing ${shown.length} of ${rows.length} segments to fit one page. Download the spreadsheet for every row.`
-        : `${rows.length} segment${rows.length === 1 ? "" : "s"}. Score = V/C rank + collision rank; ties share a rank.`,
+    note: `${rows.length} segment${rows.length === 1 ? "" : "s"}. Combined = V/C rank + collision rank, lowest first; ties share a rank.`,
     footerLeft: "Norman Flow · MIS 3213 Group #5",
-    footerRight: date.toLocaleDateString("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    }),
+    footerRight: dataDate.replace(/^.*Updated /, "Data updated "),
   });
 }

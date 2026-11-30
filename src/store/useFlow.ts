@@ -1,4 +1,9 @@
 import type { ActiveTour } from "../config/tours";
+import {
+  anyRankMoves,
+  rankSnapshot,
+  type RankSnapshot,
+} from "../analysis/rankMoves";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import Storage from "./storage";
@@ -153,7 +158,11 @@ type State = {
   hydrated: boolean;
   persistenceError: string | null;
   welcomeSeen: boolean;
+  /** The ward last viewed on Rankings (1–8). Saved; synced to the account. */
   ward: number;
+  /** Rankings' last list type and whether it was Citywide. Saved; synced. */
+  rankKind: RankKind;
+  rankCitywide: boolean;
   dark: boolean;
   /** Colorblind-friendly colors (Okabe-Ito palette) across the app. Saved. */
   colorblindMode: boolean;
@@ -197,6 +206,13 @@ type State = {
   tour: ActiveTour | null;
   /** The guest notice was closed this visit (it returns next visit). Not saved. */
   guestNoticeDismissed: boolean;
+  /**
+   * Every road's ranks before the last data change, for the ↑/↓ arrows on
+   * ranking cards. Null when nothing moved. Saved until the next change.
+   */
+  rankMovesFrom: RankSnapshot | null;
+  /** "Hide changes" on Rankings. Saved; cleared by the next data change. */
+  hideRankMoves: boolean;
   /** Where a tour was closed mid-way, for Menu's Resume tour. Saved. */
   tourResume: ActiveTour | null;
   /**
@@ -304,6 +320,11 @@ type SavedState = Pick<
   | "lastChange"
   | "dataEvent"
   | "tourResume"
+  | "rankMovesFrom"
+  | "hideRankMoves"
+  | "ward"
+  | "rankKind"
+  | "rankCitywide"
 >;
 export const flowStorage = createFlowStorage<SavedState>(Storage, (error) => {
   useFlow.setState({
@@ -321,6 +342,16 @@ const hydratedStorage: typeof flowStorage = {
   setItem: (key, value) =>
     useFlow.getState()?.hydrated ? flowStorage.setItem(key, value) : undefined,
 };
+/** The ranks before a data change, or null when no road moved. */
+function movesSince(before: Results | null, after: Results) {
+  if (!before) return { rankMovesFrom: null, hideRankMoves: false };
+  const snapshot = rankSnapshot(before);
+  return {
+    rankMovesFrom: anyRankMoves(snapshot, after) ? snapshot : null,
+    hideRankMoves: false,
+  };
+}
+
 export const useFlow = create<State>()(
   persist(
     (set, get) => ({
@@ -328,6 +359,8 @@ export const useFlow = create<State>()(
       persistenceError: null,
       welcomeSeen: false,
       ward: 1,
+      rankKind: "collisions",
+      rankCitywide: false,
       dark: false,
       colorblindMode: false,
       primary: defaultPrimary,
@@ -354,6 +387,8 @@ export const useFlow = create<State>()(
       basemapLabels: true,
       tour: null,
       tourResume: null,
+      rankMovesFrom: null,
+      hideRankMoves: false,
       guestNoticeDismissed: false,
       rankFocus: null,
       installOpen: false,
@@ -382,6 +417,7 @@ export const useFlow = create<State>()(
           // Compared with what was loaded before, shown right away and kept.
           lastChange: compareResults(state.results, results, label),
           dataEvent: { kind: "updated", at: results.runAt },
+          ...movesSince(state.results, results),
           changeOpen: true,
           // New data on screen is no longer the loaded saved version.
           activeVersionId: null,
@@ -419,17 +455,19 @@ export const useFlow = create<State>()(
           ...defaultSettings,
           matchDistance: state.settings.matchDistance,
         };
+        const results = runPipeline(
+          combine(files),
+          settings,
+          new Date().toISOString(),
+        );
         set({
           files,
           settings,
           // Back to the bundled rankings; saved versions are kept.
           activeVersionId: null,
           dataEvent: { kind: "restored", at: new Date().toISOString() },
-          results: runPipeline(
-            combine(files),
-            settings,
-            new Date().toISOString(),
-          ),
+          ...movesSince(state.results, results),
+          results,
           previous: {
             files: state.files,
             results: state.results,
@@ -515,6 +553,7 @@ export const useFlow = create<State>()(
           ),
           changeOpen: true,
           dataEvent: { kind: "updated", at: results.runAt },
+          ...movesSince(state.results, results),
           activeVersionId: version.id,
           previous: {
             files: state.files,
@@ -601,6 +640,13 @@ export const useFlow = create<State>()(
         // `colorblind` was an earlier, removed setting; the current one is
         // `colorblindMode`, so an old saved value never turns it on.
         delete saved.colorblind;
+        const savedWard =
+          typeof saved.ward === "number" &&
+          Number.isInteger(saved.ward) &&
+          saved.ward >= 1 &&
+          saved.ward <= 8
+            ? saved.ward
+            : undefined;
         return {
           ...current,
           ...saved,
@@ -609,8 +655,15 @@ export const useFlow = create<State>()(
           mapLayerStyles: normalizeLayerStyles(saved.mapLayerStyles),
           mapWardNames: saved.mapWardNames !== false,
           mapWardFills: saved.mapWardFills !== false,
-          // Every visit opens Rankings on Ward 1; the ward isn't saved.
-          ward: 1,
+          // Rankings and the map reopen on the ward and list last viewed.
+          ward: savedWard ?? 1,
+          rankKind: (["collisions", "vc", "combined"] as const).includes(
+            saved.rankKind as RankKind,
+          )
+            ? (saved.rankKind as RankKind)
+            : "collisions",
+          rankCitywide: saved.rankCitywide === true,
+          mapScopeWard: saved.rankCitywide === true ? undefined : savedWard,
           basemap: saved.basemap === "satellite" ? "satellite" : "map",
           textSize: textSizes.some((t) => t.id === saved.textSize)
             ? (saved.textSize as TextSizeId)
@@ -661,6 +714,11 @@ export const useFlow = create<State>()(
         lastChange: s.lastChange,
         dataEvent: s.dataEvent,
         tourResume: s.tourResume,
+        rankMovesFrom: s.rankMovesFrom,
+        hideRankMoves: s.hideRankMoves,
+        ward: s.ward,
+        rankKind: s.rankKind,
+        rankCitywide: s.rankCitywide,
       }),
       onRehydrateStorage: () => (_state, error) => {
         useFlow.setState({

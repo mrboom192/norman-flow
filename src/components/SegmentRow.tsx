@@ -8,6 +8,7 @@ import { RankKind, SegmentResult } from "../analysis/types";
 import { useFlow } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
 import { capacityStatus, StatusPill, statusLabels, VcChip } from "./decor";
+import { moveSpoken, moveText, type RankMove } from "../analysis/rankMoves";
 import { RankShield } from "./RankShield";
 import { Button, nativeLabel, Row, T, WebOnlyText } from "./ui";
 
@@ -80,7 +81,13 @@ export function SegmentRow({
   highlighted = false,
   desktop = false,
   ties,
+  move,
+  onMovePress,
 }: {
+  /** How the road moved since the last data change (↑3, ↓2, New). */
+  move?: RankMove;
+  /** Tapping the move opens What changed. */
+  onMovePress?: () => void;
   segment: SegmentResult;
   kind?: RankKind;
   /** Ranks shared by two or more segments in each list of the current scope. */
@@ -240,6 +247,40 @@ export function SegmentRow({
           )}
           <WebOnlyText>. Opens road details</WebOnlyText>
         </Pressable>
+        {move && (
+          // Its own button beside the row (never nested inside it).
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${road} ${moveSpoken(move)}. Opens What changed`}
+            onPress={onMovePress}
+            hitSlop={4}
+            style={({ pressed }) => ({
+              minWidth: 44,
+              height: 44,
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <View
+              style={{
+                paddingHorizontal: 7,
+                paddingVertical: 2,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: c.border,
+                backgroundColor: c.tileTint,
+              }}
+            >
+              <T
+                size={11}
+                style={{ fontFamily: fonts.bold, color: c.onTileTint }}
+              >
+                {moveText(move)}
+              </T>
+            </View>
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${expanded ? "Collapse" : "Expand"} ${road} details`}

@@ -25,7 +25,11 @@ export default function TabLayout() {
     hydrated = useFlow((s) => s.hydrated),
     seen = useFlow((s) => s.welcomeSeen);
   useEffect(() => {
-    if (hydrated && !seen) router.push("/welcome");
+    // A shared road link opens straight to that road, even on a first visit.
+    const sharedRoad =
+      typeof window !== "undefined" &&
+      window.location?.pathname?.startsWith("/road");
+    if (hydrated && !seen && !sharedRoad) router.push("/welcome");
   }, [hydrated, seen]);
   return (
     // Nothing is pinned at the top: each screen's header band carries the

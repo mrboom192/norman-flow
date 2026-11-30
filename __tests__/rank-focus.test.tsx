@@ -159,7 +159,12 @@ it("the toolbar shows a summary, marks changes with a dot, and resets them", asy
     { ...segment, id: "B", road: "Second Road", wards: [1], vc: 1.06 },
   ];
   results.wards[1] = rankSegments(results.segments);
-  useFlow.setState({ results, ward: 1 });
+  useFlow.setState({
+    results,
+    ward: 1,
+    rankKind: "collisions",
+    rankCitywide: false,
+  });
   await render(<Rankings />);
   const press = (name: RegExp) =>
     fireEvent.press(screen.getByRole("button", { name }));
@@ -209,7 +214,7 @@ it("the toolbar shows a summary, marks changes with a dot, and resets them", asy
   expect(screen.getByText("Ward 1 · V/C ratio · 2 ranked")).toBeTruthy();
 
   // Download sheet has the PDF and the Excel exports.
-  await press(/^Download$/);
+  await press(/^Download rankings$/);
   expect(screen.getByRole("button", { name: "Download as PDF" })).toBeTruthy();
   expect(
     screen.getByRole("button", { name: "Export all 8 wards" }),

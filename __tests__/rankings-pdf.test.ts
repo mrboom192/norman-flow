@@ -38,36 +38,40 @@ beforeAll(async () => {
 });
 const text = (bytes: Uint8Array) => Buffer.from(bytes).toString("latin1");
 
-it("writes a one-page PDF with the title, table, date and team line", () => {
+it("writes the title, ward, ranking, data date, table, ties and page footer", () => {
   const rows = results.wards[1].collisions;
   const bytes = rankingsPdf({
     kind: "collisions",
     scope: "Ward 1",
     rows,
     ties: tiedRanks(results.wards[1]).collisions,
-    dataset: "Current rankings · City of Norman data through FY26",
+    dataDate: "FY26 data · Updated Nov 24, 2026",
     view: "Sorted by final rank, lowest to highest",
-    date: new Date("2026-11-29T12:00:00"),
   });
   const pdf = text(bytes);
   if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, bytes);
   expect(pdf.startsWith("%PDF-1.4")).toBe(true);
   expect(pdf).toContain("/Count 1");
-  expect(pdf).toContain("(Collisions \xB7 Ward 1)");
-  expect(pdf).toContain("Norman Flow \xB7 MIS 3213 Group #5");
-  expect(pdf).toContain("(November 29, 2026)");
+  expect(pdf).toContain("(Norman Flow)");
+  expect(pdf).toContain("(Ward 1 \xB7 Collisions ranking)");
+  expect(pdf).toContain("(FY26 data \xB7 Updated Nov 24, 2026)");
+  expect(pdf).toContain("(Page 1 of 1)");
   for (const label of [
     "Rank",
-    "Road segment",
+    "Road",
+    "From \x96 To",
     "V/C",
-    "Collisions",
-    "Traffic/day",
-    "Score",
+    "Crashes",
+    "Combined",
+    "Status",
   ])
     expect(pdf).toContain(`(${label})`);
-  // Every ward 1 row, with its published collision count.
+  // Every ward 1 row, its published collision count, and ties marked.
   for (const s of rows)
     expect(pdf).toContain(`(${s.collisions!.toLocaleString("en-US")})`);
+  // PDF text escapes parentheses: "(#5 \(tie\))".
+  expect(pdf).toMatch(/#\d+ \\\(tie\\\)/);
+  expect(pdf).toMatch(/\((Room to spare|Watch list|Over capacity)\)/);
   // The xref offsets point at each object.
   const xref = Number(pdf.match(/startxref\n(\d+)/)![1]);
   expect(pdf.slice(xref, xref + 4)).toBe("xref");
@@ -80,7 +84,7 @@ it("writes a one-page PDF with the title, table, date and team line", () => {
   });
 });
 
-it("keeps to one page when the list is long", () => {
+it("runs onto more pages for a long list, with Page X of Y on each", () => {
   const city = rankSegments(results.segments).vc;
   const pdf = text(
     rankingsPdf({
@@ -88,12 +92,17 @@ it("keeps to one page when the list is long", () => {
       scope: "Citywide",
       rows: city,
       ties: new Set(),
-      dataset: "",
+      dataDate: "FY26 data · Updated Nov 24, 2026",
       view: "",
     }),
   );
-  expect(pdf).toContain("/Count 1");
-  expect(pdf).toMatch(/Showing \d+ of 119 segments to fit one page/);
+  const pages = Number(pdf.match(/\/Count (\d+)/)![1]);
+  expect(pages).toBeGreaterThan(1);
+  for (let p = 1; p <= pages; p++)
+    expect(pdf).toContain(`(Page ${p} of ${pages})`);
+  expect(pdf).toContain(
+    "(119 segments. Combined = V/C rank + collision rank, lowest first; ties share a rank.)",
+  );
 });
 
 it("measures and shortens text to fit a column", () => {

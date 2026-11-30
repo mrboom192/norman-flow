@@ -48,7 +48,12 @@ export type TourTargetId =
   | "score-example"
   | "reasons-list"
   | "menu-help"
-  | "install-help";
+  | "install-help"
+  | "ranks-pdf"
+  | "ranks-summary"
+  | "road-share"
+  | "road-compare"
+  | "menu-presenting";
 
 type Target = {
   view: TargetView | null;

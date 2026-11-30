@@ -14,6 +14,7 @@ import { StatusPill, VcChip } from "../components/decor";
 import { InfoPage, InfoSection, NumberList } from "../components/InfoPage";
 import { ReasonBars } from "../components/ReasonBars";
 import { BarChart } from "../components/BarChart";
+import { useIsPhoneOrTablet } from "../services/deviceKind";
 import { TrendChart } from "../components/TrendChart";
 import { Button, Empty, Row, T } from "../components/ui";
 import {
@@ -68,6 +69,7 @@ export default function RoadPage() {
     [detail, points, results],
   );
   const [shareStatus, setShareStatus] = useState("");
+  const isPhone = useIsPhoneOrTablet();
 
   if (!detail)
     return (
@@ -91,12 +93,21 @@ export default function RoadPage() {
     if (r === undefined) return "N/A";
     return `#${r}${ties?.[scope]?.[kind].has(r) ? " (tie)" : ""}`;
   };
+  const phone = isPhone;
   const share = async () => {
     const url = roadLink(s.id);
     try {
-      if (Platform.OS === "web" && navigator.clipboard) {
+      // Phone browsers: the phone's share sheet. Computers: copy the link.
+      if (
+        Platform.OS === "web" &&
+        phone &&
+        typeof navigator.share === "function"
+      ) {
+        await navigator.share({ title: road, text: `${road}, ${ends}`, url });
+        setShareStatus("");
+      } else if (Platform.OS === "web" && navigator.clipboard) {
         await navigator.clipboard.writeText(url);
-        setShareStatus("Link copied. It opens this page.");
+        setShareStatus("Link copied.");
       } else {
         await Share.share({ message: `${road}, ${ends}: ${url}`, url });
         setShareStatus("");

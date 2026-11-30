@@ -10,6 +10,9 @@ import {
   X,
 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { setAccountPrefs } from "../../services/cloud/prefs";
+import { rankMove } from "../../analysis/rankMoves";
+import { dataChipText, describeDataset } from "../../services/dataset";
 import { Pressable, ScrollView, View } from "react-native";
 import {
   rankSegments,
@@ -18,7 +21,7 @@ import {
   type RankingSort,
   type SortDirection,
 } from "../../analysis/rankings";
-import { RankKind } from "../../analysis/types";
+import type { RankKind, SegmentResult } from "../../analysis/types";
 import { DataChip } from "../../components/DataChip";
 import { SegmentColumns, SegmentRow } from "../../components/SegmentRow";
 import { VcChart } from "../../components/VcChart";
@@ -45,7 +48,6 @@ import {
 } from "../../components/ui";
 import { download, pdfType } from "../../services/download";
 import { rankingsPdf } from "../../services/rankingsPdf";
-import { describeDataset } from "../../services/dataset";
 import { exportWorkbook } from "../../services/export";
 import { useFlow } from "../../store/useFlow";
 import { roadLabel } from "../../analysis/chatRoads";
@@ -102,7 +104,9 @@ export default function Rankings() {
   const metricsTarget = useTourTarget("ranks-metrics");
   const sortTarget = useTourTarget("ranks-sort");
   const exportTarget = useTourTarget("ranks-export");
-  const [kind, setKind] = useState<RankKind>("collisions"),
+  const pdfTarget = useTourTarget("ranks-pdf");
+  // Opens on the ward and list last viewed (saved, and synced to the account).
+  const [kind, setKind] = useState<RankKind>(() => useFlow.getState().rankKind),
     [query, setQuery] = useState(""),
     [sort, setSort] = useState<RankingSort>("rank"),
     [direction, setDirection] = useState<SortDirection>(),
@@ -113,7 +117,7 @@ export default function Rankings() {
     [searchOpen, setSearchOpen] = useState(false),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false),
-    [allWards, setAllWards] = useState(false),
+    [allWards, setAllWards] = useState(() => useFlow.getState().rankCitywide),
     [highlight, setHighlight] = useState<{
       id: string;
       key: number;
@@ -179,6 +183,40 @@ export default function Rankings() {
       );
     }
   }
+  // "Moved since last update": ↑/↓ against the ranks before the last data
+  // change, until the next one (or Hide changes).
+  const movesFrom = useFlow((s) => s.rankMovesFrom);
+  const hideMoves = useFlow((s) => s.hideRankMoves);
+  const showMoves = Boolean(movesFrom) && !hideMoves;
+  const moveField = {
+    collisions: "collisionRank",
+    vc: "vcRank",
+    combined: "combinedRank",
+  } as const;
+  const moveOf = (s: SegmentResult) =>
+    showMoves && movesFrom
+      ? rankMove(
+          movesFrom,
+          allWards ? "all" : ward,
+          kind,
+          s.id,
+          s[moveField[kind]],
+        )
+      : undefined;
+  const openChanges = () => useFlow.getState().set({ changeOpen: true });
+  // Remember the ward and list for next time (device and account), and
+  // open the map's ward focus on the same ward.
+  useEffect(() => {
+    const state = useFlow.getState();
+    if (
+      state.rankKind === kind &&
+      state.rankCitywide === allWards &&
+      state.mapScopeWard === (allWards ? undefined : ward)
+    )
+      return;
+    void setAccountPrefs({ rankKind: kind, rankCitywide: allWards, ward });
+    useFlow.setState({ mapScopeWard: allWards ? undefined : ward });
+  }, [kind, allWards, ward]);
   // Row positions, for scrolling to the highlighted row. The first row sits
   // in its own container (the tour target), the rest in a second one.
   const containerY = useRef({ first: 0, rest: 0 });
@@ -301,20 +339,19 @@ export default function Rankings() {
   // A new highlight remounts its row so it opens expanded.
   const rowKey = (id: string) =>
     highlight?.id === id ? `${id}:${highlight.key}` : id;
-  // One-page PDF of the list as it's showing: tab, ward, search, sort and
-  // the rows loaded on screen.
+  // PDF of the ward (or Citywide) and ranking showing, with its search and
+  // sort: every row, over as many pages as needed.
   async function savePdf() {
     if (!result) return;
-    const { files, settings } = useFlow.getState();
-    const dataset = describeDataset(result, files, settings);
+    const { files, dataEvent } = useFlow.getState();
+    const uploads = files.filter(
+      (f) => f.source !== "base" && !f.referenceOnly,
+    ).length;
     const scope = allWards ? "Citywide" : `Ward ${ward}`;
-    const shown = rows.slice(0, limit);
+    const shown = rows;
     const view = [
       `Sorted by ${sorts[sort].toLowerCase()}, ${orderLabels[order].toLowerCase()}`,
       query ? `search “${query}”` : "",
-      shown.length < rows.length
-        ? `first ${shown.length} of ${rows.length} on screen`
-        : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -326,7 +363,7 @@ export default function Rankings() {
           scope,
           rows: shown,
           ties: ties[kind],
-          dataset: dataset.viewing.replace(/^Viewing /, ""),
+          dataDate: dataChipText(dataEvent, uploads),
           view,
         }),
         `Norman-Flow-${kindInfo.label.replace(/[^A-Za-z]+/g, "-")}-${scope.replace(" ", "-")}.pdf`,
@@ -515,10 +552,18 @@ export default function Rankings() {
                   changed={!!query}
                   onPress={() => setSearchOpen(true)}
                 />
+                {/* Save as PDF: the ward and ranking showing, every row. */}
+                <View {...pdfTarget}>
+                  <ToolButton
+                    icon={FileText}
+                    accessibilityLabel="Save as PDF"
+                    onPress={() => void savePdf()}
+                  />
+                </View>
                 <View {...exportTarget}>
                   <ToolButton
                     icon={Download}
-                    accessibilityLabel="Download"
+                    accessibilityLabel="Download rankings"
                     onPress={() => setSheet("download")}
                   />
                 </View>
@@ -527,6 +572,47 @@ export default function Rankings() {
             <T muted size={12} accessibilityLiveRegion="polite">
               {summary}
             </T>
+            {showMoves && (
+              // Arrows show how roads moved since the last data change.
+              <View
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <T size={12} style={{ flexShrink: 1, color: c.ink }}>
+                  ↑↓ Changes since the last update
+                </T>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={openChanges}
+                  style={{ minHeight: 44, justifyContent: "center" }}
+                >
+                  <T
+                    size={12}
+                    style={{ fontFamily: fonts.bold, color: c.primaryText }}
+                  >
+                    What changed
+                  </T>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    useFlow.getState().set({ hideRankMoves: true })
+                  }
+                  style={{ minHeight: 44, justifyContent: "center" }}
+                >
+                  <T
+                    size={12}
+                    style={{ fontFamily: fonts.bold, color: c.primaryText }}
+                  >
+                    Hide changes
+                  </T>
+                </Pressable>
+              </View>
+            )}
           </View>
         </View>
         <FocusFade
@@ -593,6 +679,8 @@ export default function Rankings() {
                       ties={ties}
                       desktop={desktop}
                       highlighted={outlined(rows[0].id)}
+                      move={moveOf(rows[0])}
+                      onMovePress={openChanges}
                     />
                   </FadeUp>
                 </View>
@@ -642,6 +730,8 @@ export default function Rankings() {
                       ties={ties}
                       desktop={desktop}
                       highlighted={outlined(segment.id)}
+                      move={moveOf(segment)}
+                      onMovePress={openChanges}
                     />
                   </View>
                 ))}
