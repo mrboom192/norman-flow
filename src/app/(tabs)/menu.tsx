@@ -1598,7 +1598,6 @@ function SavedVersionsPanel() {
       <ChangePasswordSheet
         visible={changingPassword}
         onClose={() => setChangingPassword(false)}
-        onDone={setMessage}
       />
       {signOutConfirm.dialog}
       {deleteConfirm.dialog}

@@ -9,6 +9,8 @@
 // state, device storage or Supabase tables; only Supabase Auth keeps them.
 import {
   Bookmark,
+  CircleAlert,
+  CircleCheck,
   ChevronRight,
   Copy,
   Sparkles,
@@ -23,7 +25,7 @@ import {
   X,
 } from "lucide-react-native";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Share, View } from "react-native";
 import {
   accountText,
@@ -41,6 +43,7 @@ import {
   deleteAccount,
   sendPasswordReset,
   sendSignInLink,
+  changePassword,
   setPassword,
   signInWithPassword,
   signOut,
@@ -54,6 +57,65 @@ import { PegasusMark } from "./Pegasus";
 import { Sheet } from "./Sheet";
 import { scrollToTarget } from "./tourTargets";
 import { Button, Input, T } from "./ui";
+
+export type Status = { tone: "success" | "error"; text: string } | null;
+
+/** How long a success message stays (errors stay until the next try). */
+export const successMs = 3000;
+
+/**
+ * A field's result message: success in dark green with a check (cleared
+ * after about 3 seconds), errors in red with an alert icon until the next
+ * try.
+ */
+export function useStatus() {
+  const [status, setStatusState] = useState<Status>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const set = (next: Status) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setStatusState(next);
+    if (next?.tone === "success")
+      timer.current = setTimeout(() => setStatusState(null), successMs);
+  };
+  return {
+    status,
+    success: (text: string) => set({ tone: "success", text }),
+    error: (e: unknown) =>
+      set({ tone: "error", text: e instanceof Error ? e.message : String(e) }),
+    clear: () => set(null),
+  };
+}
+
+/** The message under a field (see useStatus). */
+export function StatusNote({ status }: { status: Status }) {
+  const c = useTheme();
+  if (!status) return null;
+  const success = status.tone === "success";
+  const color = success ? c.successText : c.dangerText;
+  const Icon = success ? CircleCheck : CircleAlert;
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityRole={success ? undefined : "alert"}
+      style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}
+    >
+      <Icon size={16} color={color} style={{ marginTop: 1 }} />
+      <T
+        size={13}
+        style={{ flex: 1, color, fontFamily: fonts.medium, lineHeight: 19 }}
+      >
+        {status.text}
+      </T>
+    </View>
+  );
+}
 
 /** A password field with a show/hide eye button. */
 export function PasswordField({
@@ -221,7 +283,7 @@ export function NewPasswordFields({
       />
       {!!confirm && confirm !== password && (
         <T size={12} style={{ color: c.dangerText, marginTop: -4 }}>
-          The passwords don’t match.
+          Passwords don’t match.
         </T>
       )}
     </>
@@ -454,7 +516,7 @@ export function AccountSheet({
     });
   const create = () =>
     run("create", async () => {
-      if (password !== confirm) throw new Error("The passwords don’t match.");
+      if (password !== confirm) throw new Error("Passwords don’t match.");
       const { signedIn } = await createAccount({ username, email, password });
       if (signedIn) {
         close();
@@ -672,7 +734,7 @@ function NewPasswordForm({
   const [error, setError] = useState("");
   const save = async () => {
     if (busy) return;
-    if (password !== confirm) return setError("The passwords don’t match.");
+    if (password !== confirm) return setError("Passwords don’t match.");
     if (withUsername && !status.ok) return;
     setBusy(true);
     setError("");
@@ -746,26 +808,86 @@ function NewPasswordForm({
   );
 }
 
+/**
+ * Change password: Current password, New password, Confirm new password.
+ * The current password is checked first (signing in again with it); a wrong
+ * one changes nothing. Suggest a strong password fills New and Confirm only.
+ * On success the fields clear, the person stays signed in and "Password
+ * changed successfully" shows in green.
+ */
 export function ChangePasswordSheet({
   visible,
   onClose,
-  onDone,
 }: {
   visible: boolean;
   onClose: () => void;
-  onDone: (message: string) => void;
 }) {
   return (
     <Sheet title="Change password" visible={visible} onClose={onClose}>
-      <NewPasswordForm
-        intro="Choose a new password for your account (at least 8 characters). Use it to sign in on your other devices."
-        buttonLabel="Change password"
-        onSaved={() => {
-          onClose();
-          onDone("Password changed.");
-        }}
-      />
+      <ChangePasswordForm />
     </Sheet>
+  );
+}
+
+export function ChangePasswordForm() {
+  const [current, setCurrent] = useState("");
+  const [password, setPasswordValue] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const result = useStatus();
+  const save = async () => {
+    if (busy) return;
+    if (password !== confirm)
+      return result.error(new Error("Passwords don’t match."));
+    setBusy(true);
+    result.clear();
+    try {
+      await changePassword(current, password);
+      setCurrent("");
+      setPasswordValue("");
+      setConfirm("");
+      result.success("Password changed successfully");
+    } catch (e) {
+      result.error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <T muted size={13}>
+        Enter your current password, then choose a new one (at least 8
+        characters). You stay signed in here.
+      </T>
+      {/* Password managers save the new password with the account's
+          username; a hidden, read-only field carries it. */}
+      <HiddenUsername />
+      <PasswordField
+        label="Current password"
+        value={current}
+        onChangeText={setCurrent}
+      />
+      <NewPasswordFields
+        label="New password"
+        confirmLabel="Confirm new password"
+        password={password}
+        confirm={confirm}
+        onPassword={setPasswordValue}
+        onConfirm={setConfirm}
+        onSubmit={save}
+      />
+      <Button
+        label={busy ? "Saving…" : "Change password"}
+        disabled={
+          busy ||
+          !current ||
+          !!passwordProblem(password) ||
+          password !== confirm
+        }
+        onPress={save}
+      />
+      <StatusNote status={result.status} />
+    </>
   );
 }
 
@@ -847,7 +969,7 @@ function UsernamePrompt({ visible }: { visible: boolean }) {
   const status = useUsernameStatus(username);
   const save = async () => {
     if (busy) return;
-    if (password !== confirm) return setError("The passwords don’t match.");
+    if (password !== confirm) return setError("Passwords don’t match.");
     setBusy(true);
     setError("");
     try {
@@ -1185,7 +1307,6 @@ function SignedInSheet({
       <ChangePasswordSheet
         visible={changing}
         onClose={() => setChanging(false)}
-        onDone={onMessage}
       />
       {signOutConfirm.dialog}
       {deleteConfirm.dialog}

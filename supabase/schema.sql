@@ -151,6 +151,8 @@ alter table public.profiles
 alter table public.profiles
   add column if not exists last_name text
     check (last_name is null or char_length(last_name) <= 40);
+-- Make the API see the new columns right away.
+notify pgrst, 'reload schema';
 
 -- Usernames: one per account and unique regardless of case. The column is
 -- already unique and stored lowercase (the check above); this index also

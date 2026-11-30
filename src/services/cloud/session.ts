@@ -191,7 +191,58 @@ export async function loadProfile() {
     });
 }
 
-/** Saves the optional first and last name (blank clears them). */
+/** The SQL that adds the name columns (also in supabase/schema.sql). */
+export const nameColumnsSql = `alter table public.profiles
+  add column if not exists first_name text
+    check (first_name is null or char_length(first_name) <= 40);
+alter table public.profiles
+  add column if not exists last_name text
+    check (last_name is null or char_length(last_name) <= 40);
+notify pgrst, 'reload schema';`;
+
+export const nameColumnsMissing =
+  "Names can’t be saved yet: the database is missing the first_name and last_name columns. Run the “First and last name” SQL from supabase/schema.sql in the Supabase SQL Editor.";
+
+type DbError = { code?: string; message?: string } | null;
+/** A missing column: Postgres (42703) or PostgREST's schema cache (PGRST204). */
+const missingNameColumns = (e: DbError) =>
+  Boolean(
+    e &&
+    (e.code === "42703" ||
+      e.code === "PGRST204" ||
+      /(first|last)_name/.test(e.message ?? "")),
+  );
+/** The real error, in words a person can act on. */
+function profileError(e: NonNullable<DbError>) {
+  if (missingNameColumns(e)) return new Error(nameColumnsMissing);
+  if (e.code === "23505") return new Error(accountText.usernameTaken);
+  if (isOffline(e as AuthFailure) || /fetch|network/i.test(e.message ?? ""))
+    return new Error(accountText.offline);
+  return new Error(
+    e.message || `Couldn’t save (error ${e.code ?? "unknown"}).`,
+  );
+}
+
+/** Reads the profile row again from Supabase, so a save is confirmed. */
+async function readProfile(userId: string, withNames: boolean) {
+  const { data, error } = await requireSupabase()
+    .from("profiles")
+    .select(withNames ? "username, first_name, last_name" : "username")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw profileError(error);
+  return data as unknown as {
+    username?: string | null;
+    first_name?: string | null;
+    last_name?: string | null;
+  } | null;
+}
+
+/**
+ * Saves the optional first and last name (blank clears them), then reads
+ * them back from Supabase and puts the confirmed values in the store, so
+ * Home's greeting updates right away. Throws the real error.
+ */
 export async function saveProfileNames(firstName: string, lastName: string) {
   const client = requireSupabase();
   const user = useFlow.getState().cloudUser;
@@ -200,22 +251,33 @@ export async function saveProfileNames(firstName: string, lastName: string) {
     s.trim().replace(/\s+/g, " ").slice(0, 40) || null;
   const first_name = clean(firstName),
     last_name = clean(lastName);
-  const { error } = await client
+  const { data, error } = await client
     .from("profiles")
     .update({ first_name, last_name })
-    .eq("user_id", user.id);
-  if (error)
-    throw new Error(
-      error.code === "42703"
-        ? "Names need a small database update first (see supabase/README.md)."
-        : accountText.offline,
-    );
-  useFlow.setState({
-    cloudUser: { ...user, firstName: first_name, lastName: last_name },
-  });
+    .eq("user_id", user.id)
+    .select("user_id");
+  if (error) throw profileError(error);
+  // No row changed: the account has no profile yet (row-level security
+  // returns no error for that).
+  if (!data || (data as unknown[]).length === 0)
+    throw new Error("Your account has no profile yet. Save a username first.");
+  const row = await readProfile(user.id, true);
+  const saved = {
+    firstName: row?.first_name ?? null,
+    lastName: row?.last_name ?? null,
+  };
+  if (saved.firstName !== first_name || saved.lastName !== last_name)
+    throw new Error("The name didn’t save. Try again.");
+  const current = useFlow.getState().cloudUser;
+  if (current?.id === user.id)
+    useFlow.setState({ cloudUser: { ...current, ...saved } });
+  return saved;
 }
 
-/** Changes the username; the database refuses one that's taken (any case). */
+/**
+ * Changes the username; the database refuses one that's taken (any case).
+ * Reads it back from Supabase afterwards so the save is confirmed.
+ */
 export async function changeUsername(name: string) {
   const problem = usernameProblem(name);
   if (problem) throw new Error(problem);
@@ -223,15 +285,18 @@ export async function changeUsername(name: string) {
   const user = useFlow.getState().cloudUser;
   if (!user) throw new Error("Sign in first.");
   const username = normalizeUsername(name);
-  if (username === user.username) return;
+  if (username === user.username) return username;
   const { error } = user.username
     ? await client.from("profiles").update({ username }).eq("user_id", user.id)
     : await client.from("profiles").insert({ user_id: user.id, username });
-  if (error) {
-    if (error.code === "23505") throw new Error(accountText.usernameTaken);
-    throw new Error(accountText.offline);
-  }
-  useFlow.setState({ cloudUser: { ...user, username } });
+  if (error) throw profileError(error);
+  const row = await readProfile(user.id, false);
+  if (row?.username !== username)
+    throw new Error("The username didn’t save. Try again.");
+  const current = useFlow.getState().cloudUser;
+  if (current?.id === user.id)
+    useFlow.setState({ cloudUser: { ...current, username } });
+  return username;
 }
 
 /** "available", "taken" or "invalid" for a username; "unknown" if offline. */
@@ -372,6 +437,32 @@ export async function setPassword(password: string) {
   if (/different from the old/i.test(error.message))
     throw new Error("Choose a password you haven’t used for this account.");
   throw new Error(error.message);
+}
+
+export const currentPasswordWrong = "Current password is incorrect";
+
+/**
+ * Change password: checks the current password first by signing in again
+ * with it (same account, so the person stays signed in), then sets the new
+ * one. A wrong current password changes nothing.
+ */
+export async function changePassword(current: string, next: string) {
+  const client = requireSupabase();
+  const user = useFlow.getState().cloudUser;
+  if (!user?.email) throw new Error("Sign in first.");
+  if (!current) throw new Error("Enter your current password.");
+  const problem = passwordProblem(next);
+  if (problem) throw new Error(problem);
+  const { error } = await client.auth.signInWithPassword({
+    email: user.email,
+    password: current,
+  });
+  if (error) {
+    if (isOffline(error)) throw new Error(accountText.offline);
+    if (isRateLimited(error)) throw new Error(accountText.tooMany);
+    throw new Error(currentPasswordWrong);
+  }
+  await setPassword(next);
 }
 
 /**

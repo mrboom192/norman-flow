@@ -77,6 +77,8 @@ export const colors = {
   onDanger: "#FFFFFF",
   /** Red text, icons and outlines for reset/warning actions (4.5:1 or more). */
   dangerText: "#B71C1C",
+  // Success messages ("Name saved successfully"): dark green, 4.5:1 on white.
+  successText: "#1E7B34",
   /** Yellow information banners (e.g. "needs Excel on a computer"). */
   noticeFill: "#FFF4C2",
   noticeBorder: "#E0B000",
@@ -348,6 +350,7 @@ export function buildTheme(
           sliderTrack: d.border,
           // The light-mode red is too dark on dark surfaces.
           dangerText: "#FF8A80",
+          successText: "#7DD99A",
           noticeFill: "#3A3000",
           noticeBorder: "#C9A227",
           onNotice: "#FFF1B8",

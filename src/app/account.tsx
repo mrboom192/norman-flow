@@ -10,7 +10,9 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import {
   ChangePasswordSheet,
+  StatusNote,
   useAccountSheets,
+  useStatus,
   useUsernameStatus,
 } from "../components/AccountSheets";
 import {
@@ -59,6 +61,38 @@ export default function AccountPage() {
   const [busy, setBusy] = useState(false);
   const [changing, setChanging] = useState(false);
   const status = useUsernameStatus(username, user?.username);
+  // Each save shows its result under its own fields: green for success
+  // (about 3 seconds), red with the real error.
+  const usernameResult = useStatus();
+  const nameResult = useStatus();
+  const saveUsername = async () => {
+    setBusy(true);
+    usernameResult.clear();
+    try {
+      setUsername(await changeUsername(username));
+      usernameResult.success("Username saved successfully");
+    } catch (e) {
+      usernameResult.error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const saveName = async () => {
+    setBusy(true);
+    nameResult.clear();
+    try {
+      // Saved, then read back from Supabase; the store (and Home's
+      // greeting) get the confirmed values.
+      const saved = await saveProfileNames(first, last);
+      setFirst(saved.firstName ?? "");
+      setLast(saved.lastName ?? "");
+      nameResult.success("Name saved successfully");
+    } catch (e) {
+      nameResult.error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
   const run = async (task: () => Promise<void>, done: string) => {
     setBusy(true);
     setNote("");
@@ -176,10 +210,9 @@ export default function AccountPage() {
             outline
             label="Save username"
             disabled={busy || !usernameChanged || !status.ok}
-            onPress={() =>
-              run(() => changeUsername(username), "Username saved.")
-            }
+            onPress={saveUsername}
           />
+          <StatusNote status={usernameResult.status} />
         </InfoSection>
 
         <InfoSection
@@ -239,10 +272,9 @@ export default function AccountPage() {
             outline
             label="Save name"
             disabled={busy || !nameChanged}
-            onPress={() =>
-              run(() => saveProfileNames(first, last), "Name saved.")
-            }
+            onPress={saveName}
           />
+          <StatusNote status={nameResult.status} />
         </InfoSection>
 
         <InfoSection title="Password" icon={null}>
@@ -314,10 +346,6 @@ export default function AccountPage() {
       <ChangePasswordSheet
         visible={changing}
         onClose={() => setChanging(false)}
-        onDone={(m) => {
-          setChanging(false);
-          setNote(m);
-        }}
       />
       {signOutConfirm.dialog}
       {deleteConfirm.dialog}
