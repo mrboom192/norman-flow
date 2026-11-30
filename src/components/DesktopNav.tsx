@@ -1,9 +1,10 @@
-import { Link, usePathname } from "expo-router";
+import { Link, router, usePathname } from "expo-router";
 import { ChartNoAxesColumn, Home, Map, Menu } from "lucide-react-native";
 import { PegasusGlyph } from "./Pegasus";
 import { Pressable, View } from "react-native";
 import { fonts, useTheme } from "../theme";
 import { desktopContentWidth } from "./desktopLayout";
+import { LogoAccountButton } from "./AccountSheets";
 import { Logo, OnHeader, T } from "./ui";
 
 const links = [
@@ -44,22 +45,14 @@ export function DesktopNav() {
             gap: 36,
           }}
         >
-          <Link href="/" asChild>
-            <Pressable
-              accessibilityLabel="Norman Flow home"
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 10,
-                minHeight: 44,
-              }}
-            >
-              <Logo size={34} />
-              <T heading size={23}>
-                Norman Flow
-              </T>
-            </Pressable>
-          </Link>
+          {/* The logo and name open Sign in or the account sheet (Home
+              without sign-in; the Home link is beside it). */}
+          <LogoAccountButton fallback={() => router.push("/")}>
+            <Logo size={34} />
+            <T heading size={23}>
+              Norman Flow
+            </T>
+          </LogoAccountButton>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             {links.map(({ href, label, icon: Icon }) => {
               const active = pathname === href;

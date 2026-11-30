@@ -7,7 +7,8 @@ export const crashLayer = "norman_crash_points.geojson";
  * Bump when parsing of the prepared files changes, so startup re-parses cached
  * base files. Version 2: ward_ranks, full-precision vc, city ranks, lane text.
  */
-export const preparedParserVersion = 2;
+// 3: segments keep their lane text (laneText) for the map's lane-type filter.
+export const preparedParserVersion = 3;
 export function validateJoin(segments: Segment[], summaries: SegmentSummary[]) {
   const expected = new Set(
     segments.filter((s) => s.publishedRanked).map((s) => s.id),

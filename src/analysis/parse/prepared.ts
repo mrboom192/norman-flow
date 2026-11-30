@@ -183,6 +183,7 @@ export function readPrepared(bytes: Uint8Array, source: string): Inputs {
       lanes: match ? Number(match[1]) : null,
       laneCoverage: null,
       travelDirection: /one-way/i.test(laneText) ? "one-way" : "two-way",
+      laneText: laneText || undefined,
       rankable: !status.toLowerCase().includes("collector"),
       preparedStatus: status,
       publishedRanked: p.ranked,

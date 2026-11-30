@@ -10,6 +10,7 @@ import {
   useCallback,
   useState,
   useMemo,
+  useContext,
 } from "react";
 import { CrashDensity } from "./CrashDensity";
 import { defaultLayerStyle, type MapLayer } from "../analysis/mapLayers";
@@ -44,11 +45,21 @@ import {
 } from "./useRoadMapData";
 import { T } from "./ui";
 // The web renderer supports DOM click handlers; its shared native types omit them.
+// react-native-svg's web build always sets a shape's click handler from
+// onPress (dropping onClick), and onPress also adds touch-responder props that
+// React warns about. Map shapes pass onClick with onPress={null}: a plain click.
+type WebClick = { onClick?: () => void; onPress?: null };
+const WebRect = Rect as ComponentType<
+  Omit<ComponentProps<typeof Rect>, "onPress"> & WebClick
+>;
+const WebCircle = Circle as ComponentType<
+  Omit<ComponentProps<typeof Circle>, "onPress"> & WebClick
+>;
 const WebPolyline = Polyline as ComponentType<
-  ComponentProps<typeof Polyline> & { onClick?: () => void }
+  Omit<ComponentProps<typeof Polyline>, "onPress"> & WebClick
 >;
 const WebPolygon = Polygon as ComponentType<
-  ComponentProps<typeof Polygon> & { onClick?: () => void }
+  Omit<ComponentProps<typeof Polygon>, "onPress"> & WebClick
 >;
 // Keep pointer updates local: dragging changes the SVG viewport without rebuilding road paths.
 function MapSurface({
@@ -397,6 +408,7 @@ export function RoadMap({
   layers: visibleLayers,
   scopeWard,
   crashYear,
+  crashYears,
   crashSegmentIds,
   onZoomTo,
   onSelectWard,
@@ -430,6 +442,7 @@ export function RoadMap({
     layers: visibleLayers,
     scopeWard,
     crashYear,
+    crashYears,
     crashSegmentIds,
   });
   const crashDots = crashHeat && state.crashPointsVisible;
@@ -621,6 +634,7 @@ export function RoadMap({
               key={`${i}-${j}`}
               points={ring.map(project).join(" ")}
               onClick={() => !preview && onSelectWard?.(w.id)}
+              onPress={null}
               fill={c.wardFills[(w.id - 1) % c.wardFills.length]}
               // In a ward view, the other wards fade so the focus ward stands out.
               fillOpacity={
@@ -667,6 +681,7 @@ export function RoadMap({
             strokeLinecap="round"
             strokeLinejoin="round"
             onClick={() => !preview && select(s.id)}
+            onPress={null}
           />
         ))}
       </G>
@@ -690,6 +705,7 @@ export function RoadMap({
               strokeDasharray={gap === "no-count" ? "6 4" : undefined}
               strokeLinejoin="round"
               onClick={() => !preview && select(s.id)}
+              onPress={null}
             />
           );
         })}
@@ -728,6 +744,11 @@ export function RoadMap({
             {layers[layer]}
           </G>
         ))}
+        {/* An invisible, wider line over every road, so a tap or click
+            near a road picks it (about 18px wide at any zoom). */}
+        {!preview && (
+          <HitLines roads={roads} project={project} onSelect={select} />
+        )}
         {/* The selected road draws above every layer. */}
         {selectedSegment &&
           !preview &&
@@ -781,10 +802,11 @@ export function RoadMap({
           return (
             <G
               key={`over-${m.id}`}
-              onClick={() => select(m.id)}
               accessibilityLabel={`Over capacity, V/C ${m.vc.toFixed(2)}`}
             >
-              <Rect
+              <WebRect
+                onClick={() => select(m.id)}
+                onPress={null}
                 x={x - 44 * ls}
                 y={y - 14 - 16 * ls}
                 width={88 * ls}
@@ -795,6 +817,7 @@ export function RoadMap({
                 strokeWidth={1}
               />
               <SvgText
+                pointerEvents="none"
                 x={x}
                 y={y - 14 - 4.5 * ls}
                 textAnchor="middle"
@@ -817,15 +840,22 @@ export function RoadMap({
           return (
             <G
               key={`${marker.kind}-${marker.id}`}
-              onClick={() => select(marker.id)}
               accessibilityLabel={
                 marker.kind === "crash"
                   ? `Citywide crash rank ${marker.rank}`
                   : `${scopeWard === undefined ? "Citywide" : `Ward ${scopeWard}`} ${rankKindLabel[badgeKind ?? "combined"]} rank ${marker.rank}`
               }
             >
-              <Circle cx={cx} cy={cy} r={22} fill="transparent" />
+              <WebCircle
+                cx={cx}
+                cy={cy}
+                r={22}
+                fill="transparent"
+                onClick={() => select(marker.id)}
+                onPress={null}
+              />
               <Circle
+                pointerEvents="none"
                 cx={cx}
                 cy={cy}
                 r={10 * Math.max(1, ls)}
@@ -834,6 +864,7 @@ export function RoadMap({
                 strokeWidth={2}
               />
               <SvgText
+                pointerEvents="none"
                 x={cx}
                 y={cy}
                 dy={3.5 * ls}
@@ -926,10 +957,42 @@ function RankLayer({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 onClick={() => onSelect(s.id)}
+                onPress={null}
               />
             </G>
           );
         })}
+    </G>
+  );
+}
+
+/** Invisible wide strokes that catch taps and clicks on roads. */
+function HitLines({
+  roads,
+  project,
+  onSelect,
+}: {
+  roads: { id: string; geometry: number[][] }[];
+  project: (point: number[]) => string;
+  onSelect: (id: string) => void;
+}) {
+  const viewport = useContext(MapViewport);
+  const width = 18 * viewport.unitsPerPixel;
+  return (
+    <G testID="map-hit-lines">
+      {roads.map((s) => (
+        <WebPolyline
+          key={`hit-${s.id}`}
+          points={s.geometry.map(project).join(" ")}
+          fill="none"
+          stroke="rgba(0,0,0,0)"
+          strokeWidth={width}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          onClick={() => onSelect(s.id)}
+          onPress={null}
+        />
+      ))}
     </G>
   );
 }

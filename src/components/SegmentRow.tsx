@@ -11,8 +11,22 @@ import { OverCapacityTag, VcChip } from "./decor";
 import { RankShield } from "./RankShield";
 import { Button, nativeLabel, Row, T, WebOnlyText } from "./ui";
 
-const metricWidth = 96;
+// The desktop table: one column spec shared by the header and every row, so
+// each value sits under its own heading. The table is capped in width so the
+// numbers stay close to the road names on wide screens.
 const desktopColumns = ["V/C ratio", "Collisions", "Traffic / day", "Score"];
+const columnSpec: Record<string, { width: number; align: "center" | "right" }> =
+  {
+    "V/C ratio": { width: 96, align: "center" },
+    Collisions: { width: 96, align: "right" },
+    "Traffic / day": { width: 108, align: "right" },
+    Score: { width: 132, align: "right" },
+  };
+const rankWidth = 44;
+const chevronWidth = 44;
+const columnGap = 16;
+/** Widest the desktop table grows (header and rows). */
+export const tableMaxWidth = 1120;
 
 export function SegmentColumns() {
   return (
@@ -20,29 +34,41 @@ export function SegmentColumns() {
       style={{
         flexDirection: "row",
         alignItems: "center",
-        gap: 12,
+        maxWidth: tableMaxWidth,
         // Lines up with the row cards' border and padding.
         paddingHorizontal: 13,
         paddingVertical: 12,
       }}
     >
-      <T muted size={12} style={{ width: 40, textAlign: "center" }}>
-        Rank
-      </T>
-      <T muted size={12} style={{ flex: 1 }}>
-        Road segment
-      </T>
-      {desktopColumns.map((column) => (
-        <T
-          key={column}
-          muted
-          size={12}
-          style={{ width: metricWidth, textAlign: "right" }}
-        >
-          {column}
+      <View
+        style={{
+          flex: 1,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: columnGap,
+        }}
+      >
+        <T muted size={12} style={{ width: rankWidth, textAlign: "center" }}>
+          Rank
         </T>
-      ))}
-      <View style={{ width: 18 }} />
+        <T muted size={12} style={{ flex: 1, minWidth: 0 }}>
+          Road segment
+        </T>
+        {desktopColumns.map((column) => (
+          <T
+            key={column}
+            muted
+            size={12}
+            style={{
+              width: columnSpec[column].width,
+              textAlign: columnSpec[column].align,
+            }}
+          >
+            {column}
+          </T>
+        ))}
+      </View>
+      <View style={{ width: chevronWidth }} />
     </View>
   );
 }
@@ -113,6 +139,7 @@ export function SegmentRow({
       accessibilityLabel={highlighted ? "Selected segment" : undefined}
       // Each row is its own card; the highlighted one gets an accent outline.
       style={{
+        ...(desktop && { maxWidth: tableMaxWidth }),
         paddingBottom: expanded ? 14 : 0,
         paddingHorizontal: highlighted ? 11 : 12,
         marginBottom: 8,
@@ -138,7 +165,7 @@ export function SegmentRow({
             minHeight: 68,
             flexDirection: "row",
             alignItems: "center",
-            gap: 12,
+            gap: desktop ? columnGap : 12,
             opacity: pressed ? 0.6 : 1,
           })}
         >
@@ -151,7 +178,7 @@ export function SegmentRow({
               fill={c.dataSurface}
             />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <T size={14} style={{ fontFamily: fonts.bold }}>
               {road}
             </T>
@@ -165,10 +192,16 @@ export function SegmentRow({
             desktopValues.map((metric, i) => (
               <View
                 key={desktopColumns[i]}
-                style={{ width: metricWidth, alignItems: "flex-end" }}
+                style={{
+                  width: columnSpec[desktopColumns[i]].width,
+                  alignItems:
+                    columnSpec[desktopColumns[i]].align === "center"
+                      ? "center"
+                      : "flex-end",
+                }}
               >
                 {desktopColumns[i] === "V/C ratio" ? (
-                  <VcChip value={s.vc} />
+                  <VcChip value={s.vc} align="center" />
                 ) : (
                   <T
                     size={14}
@@ -212,9 +245,9 @@ export function SegmentRow({
           onPress={() => setExpanded(!expanded)}
           hitSlop={4}
           style={({ pressed }) => ({
-            width: 44,
+            width: chevronWidth,
             height: 44,
-            marginRight: -8,
+            marginRight: desktop ? 0 : -8,
             alignItems: "center",
             justifyContent: "center",
             borderRadius: 22,

@@ -19,6 +19,7 @@ import { type ReactNode, useMemo, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { computeStats } from "../../analysis/dataStats";
 import { DataStatCard } from "../../components/DataStatCard";
+import { LogoAccountButton } from "../../components/AccountSheets";
 import { useVision } from "../../theme/vision";
 import { dataPages, fillStats } from "../../config/dataPages";
 import { DatasetBanner } from "../../components/DatasetBanner";
@@ -135,12 +136,12 @@ export default function Home() {
               Overview
             </T>
           ) : (
-            <Row style={{ justifyContent: "flex-start", gap: 10 }}>
+            <LogoAccountButton>
               <Logo />
               <T heading size={23}>
                 Norman Flow
               </T>
-            </Row>
+            </LogoAccountButton>
           )}
           <RoundButton
             icon={CircleHelp}

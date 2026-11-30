@@ -430,7 +430,7 @@ function StyleSliders({ layer }: { layer: MapLayer }) {
   );
 }
 
-function LabeledSlider({
+export function LabeledSlider({
   label,
   value,
   display,
@@ -504,6 +504,7 @@ function WardFocus({
 }) {
   const results = useFlow((s) => s.results);
   const scopeWard = useFlow((s) => s.mapScopeWard);
+  const wardNames = useFlow((s) => s.mapWardNames);
   const set = useFlow((s) => s.set);
   const onScopeWard = (mapScopeWard?: number) => set({ mapScopeWard });
   const rows = useMemo(() => {
@@ -516,6 +517,21 @@ function WardFocus({
   }, [scopeWard, rankLayer, results, segments]);
   return (
     <>
+      <Row style={{ minHeight: 44 }}>
+        <View style={{ flex: 1 }}>
+          <T size={13} style={{ fontFamily: fonts.bold }}>
+            Ward names
+          </T>
+          <T muted size={11}>
+            Show “Ward 1” to “Ward 8” on the map.
+          </T>
+        </View>
+        <Toggle
+          accessibilityLabel="Ward names"
+          value={wardNames}
+          onValueChange={(mapWardNames) => set({ mapWardNames })}
+        />
+      </Row>
       <View style={{ gap: 2 }}>
         <T size={13} style={{ fontFamily: fonts.bold }}>
           Ward focus

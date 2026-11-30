@@ -17,6 +17,8 @@ export type Segment = {
   preparedStatus?: string;
   publishedRanked?: boolean;
   travelDirection: string;
+  /** The segments file's lane text ("4 lanes + center turn lane"), for lane-type filters. */
+  laneText?: string;
   facility?: string;
   divided?: boolean;
   rankable: boolean;

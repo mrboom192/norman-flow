@@ -32,6 +32,16 @@ import { getTourStep } from "../config/tours";
 import { useTourTarget } from "../components/tourTargets";
 import { DatasetBanner } from "../components/DatasetBanner";
 import { visibleLayers } from "../analysis/mapLayers";
+import { crashYears } from "../analysis/crashReasons";
+import {
+  activeFilterCount,
+  clearFilter,
+  emptyFilters,
+  filterChips,
+  filterSegments,
+  type MapFilters,
+} from "../analysis/mapFilters";
+import { MapFiltersPanel, rankingLabels } from "../components/MapFiltersPanel";
 import { BasemapSettings } from "../components/BasemapSettings";
 import { CollapsibleCard } from "../components/CollapsibleCard";
 import { DataLayers } from "../components/DataLayers";
@@ -40,9 +50,10 @@ import { BasemapThumb } from "../components/MapThumbs";
 import { RoadSearch } from "../components/RoadSearch";
 import { OverCapacityTag, VcChip } from "../components/decor";
 import { RoadMap } from "../components/RoadMap";
+import { SegmentCard } from "../components/SegmentCard";
 import type { BasemapStatus } from "../components/GoogleBasemap";
 import { Sheet } from "../components/Sheet";
-import { Button, Empty, Row, T, Toggle } from "../components/ui";
+import { Button, Empty, Row, T } from "../components/ui";
 import { openRoad } from "../services/roadLinks";
 import { useFlow, visibleGeometry } from "../store/useFlow";
 import { colors, fonts, format, segmentLengthColor, useTheme } from "../theme";
@@ -61,17 +72,14 @@ export default function SearchScreen() {
       useState<Exclude<MapSheet, "">>("roads"),
     [sheetOpen, setSheetOpen] = useState(false),
     [zoom, setZoom] = useState(1),
-    [wardFilter, setWardFilter] = useState(false),
-    [lanes, setLanes] = useState(false),
-    [crashes, setCrashes] = useState(false),
-    [counts, setCounts] = useState(false),
+    // Map filters (Filters panel). Display only; rankings never change.
+    [filters, setFilters] = useState<MapFilters>(emptyFilters),
     [cardOpen, setCardOpen] = useState(false),
     [roadLimit, setRoadLimit] = useState(20),
     // Ward the user tapped on the map (shown in a card and outlined).
     [tappedWard, setTappedWard] = useState<number | undefined>(undefined);
   const scopeWard = state.mapScopeWard,
     crashYear = state.mapCrashYear;
-  const touring = state.tour !== null;
   const tourStep = getTourStep(state.tour);
   const mapView = tourStep?.mapView;
   // Tour steps about the map card show it open.
@@ -106,10 +114,7 @@ export default function SearchScreen() {
     setTappedWard(undefined);
     setZoom(1);
     setQuery("");
-    setWardFilter(false);
-    setLanes(false);
-    setCrashes(false);
-    setCounts(false);
+    setFilters(emptyFilters);
   }
   const selected = state.results?.segments.find((s) => s.id === state.selected);
   const panelScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -122,13 +127,9 @@ export default function SearchScreen() {
     if (next) setSheetContent(next);
     setSheetOpen(Boolean(next));
   }, []);
-  // Open details for selections from the map or Rankings, only while Search is focused.
-  useFocusEffect(
-    useCallback(() => {
-      if (selected?.id && !touring) setSheet("roads");
-      return () => setSheet("");
-    }, [selected?.id, setSheet, touring]),
-  );
+  // A selected road shows in a small card (SegmentCard), not the big sheet.
+  // Leaving the map closes any open sheet.
+  useFocusEffect(useCallback(() => () => setSheet(""), [setSheet]));
   useEffect(() => {
     if (params.panel === "layers") {
       // Present the sheet after the map screen has mounted and received focus.
@@ -160,35 +161,53 @@ export default function SearchScreen() {
       return () => subscription.remove();
     }, [sheetOpen]),
   );
+  // On a computer, Data layers and Filters open as a panel on the right of
+  // the map, beside its buttons; phones use a sheet (and the Layers page).
+  const sidePanel =
+    desktop && sheetOpen && (sheet === "filters" || sheet === "layers");
+  useEffect(() => {
+    if (!sidePanel || Platform.OS !== "web") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSheetOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sidePanel]);
   // Data layers is a sheet on desktop and its own page on phones.
   function openLayers() {
     if (desktop) setSheet("layers");
     else navigateAfterClose(() => router.push("/layers"));
   }
   function navigateAfterClose(action: () => void) {
-    if (!sheetOpen) {
+    if (!sheetOpen || sidePanel) {
+      setSheetOpen(false);
       action();
       return;
     }
     pendingNavigation.current = action;
     setSheet("");
   }
-  const wardOnly = wardFilter ? scopeWard : undefined;
-  const searchable = useMemo(() => {
+  // Every road on the map before filters, then the filtered ones.
+  const onMap = useMemo(() => {
     const visibleSegments = new Set(
       visibleGeometry(state.files).segments.map((s) => s.id),
     );
     return (
-      state.results?.segments.filter(
-        (s) =>
-          visibleSegments.has(s.id) &&
-          (!wardOnly || s.wards.includes(wardOnly)) &&
-          (!lanes || (s.lanes ?? 0) >= 4) &&
-          (!crashes || (s.collisions ?? 0) > 0) &&
-          (!counts || s.maxVolume !== undefined),
-      ) ?? []
+      state.results?.segments.filter((s) => visibleSegments.has(s.id)) ?? []
     );
-  }, [state.files, state.results, wardOnly, lanes, crashes, counts]);
+  }, [state.files, state.results]);
+  const searchable = useMemo(
+    () => filterSegments(onMap, state.results, filters),
+    [onMap, state.results, filters],
+  );
+  const segmentFilterOn =
+    activeFilterCount({ ...filters, crashYears: undefined }) > 0;
+  const yearBounds = useMemo(() => {
+    const years = crashYears(visibleCrashPoints(state.files));
+    return years.length
+      ? ([years[0], years[years.length - 1]] as [number, number])
+      : undefined;
+  }, [state.files]);
   const matching = useMemo(() => {
     const term = query.trim().toLowerCase();
     const ward = /^ward\s*([1-8])$/.exec(term);
@@ -201,44 +220,21 @@ export default function SearchScreen() {
   }, [searchable, query]);
   const crashSegmentIds = useMemo(
     () =>
-      wardOnly || lanes || crashes || counts || query
-        ? new Set(matching.map((s) => s.id))
-        : undefined,
-    [wardOnly, lanes, crashes, counts, query, matching],
+      segmentFilterOn || query ? new Set(matching.map((s) => s.id)) : undefined,
+    [segmentFilterOn, query, matching],
   );
+  const range = filters.crashYears;
   const crashCount = useMemo(
     () =>
       visibleCrashPoints(state.files, crashSegmentIds).filter(
-        (p) => crashYear === undefined || p.year === crashYear,
+        (p) =>
+          (crashYear === undefined || p.year === crashYear) &&
+          (!range || (p.year >= range[0] && p.year <= range[1])),
       ).length,
-    [state.files, crashSegmentIds, crashYear],
+    [state.files, crashSegmentIds, crashYear, range],
   );
-  const filters = [
-    ...(scopeWard !== undefined
-      ? [
-          {
-            label: `Ward ${scopeWard} only`,
-            chip: `Ward ${scopeWard}`,
-            value: wardFilter,
-            set: setWardFilter,
-          },
-        ]
-      : []),
-    { label: "4+ lanes", chip: "4+ lanes", value: lanes, set: setLanes },
-    {
-      label: "Has collisions",
-      chip: "Has collisions",
-      value: crashes,
-      set: setCrashes,
-    },
-    {
-      label: "Has traffic count",
-      chip: "Has traffic count",
-      value: counts,
-      set: setCounts,
-    },
-  ];
-  const activeFilters = filters.filter((f) => f.value);
+  const chips = filterChips(filters, rankingLabels[filters.ranking]);
+
   const float: ViewStyle = { boxShadow: c.floatShadow };
   const gutter = {
     left: Math.max(16, insets.left),
@@ -258,12 +254,13 @@ export default function SearchScreen() {
         layers={layers}
         scopeWard={scopeWard}
         crashYear={crashYear}
+        crashYears={filters.crashYears}
         crashSegmentIds={crashSegmentIds}
         onZoomTo={setZoom}
         onSelectSegment={(id) => {
+          // Highlight it and show the small card; zoom and pan stay put.
           setTappedWard(undefined);
           state.set({ selected: id });
-          setSheet("roads");
         }}
         selectedWard={tappedWard}
         onSelectWard={setTappedWard}
@@ -309,7 +306,7 @@ export default function SearchScreen() {
       <StackButton
         icon={SlidersHorizontal}
         label="Map filters"
-        badge={activeFilters.length}
+        badge={activeFilterCount(filters)}
         onPress={() => setSheet("filters")}
       />
       <StackButton
@@ -411,11 +408,11 @@ export default function SearchScreen() {
           pointerEvents="box-none"
           style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 }}
         >
-          {activeFilters.map((f) => (
+          {chips.map((chip) => (
             <FilterPill
-              key={f.label}
-              label={f.chip}
-              onRemove={() => f.set(false)}
+              key={chip.key}
+              label={chip.label}
+              onRemove={() => setFilters(clearFilter(filters, chip.key))}
             />
           ))}
         </View>
@@ -796,54 +793,14 @@ export default function SearchScreen() {
         />
       )
     ) : sheet === "filters" ? (
-      <>
-        <SectionLabel>Show only</SectionLabel>
-        <View
-          style={{
-            backgroundColor: c.dataSurface,
-            borderRadius: 22,
-            paddingHorizontal: 16,
-          }}
-        >
-          {filters.map((f, i) => (
-            <Row
-              key={f.label}
-              style={{
-                minHeight: 54,
-                borderTopWidth: i ? 1 : 0,
-                borderColor: c.divider,
-              }}
-            >
-              <T size={14}>{f.label}</T>
-              <Toggle
-                accessibilityLabel={f.label}
-                value={f.value}
-                onValueChange={f.set}
-              />
-            </Row>
-          ))}
-        </View>
-        {scopeWard === undefined && (
-          <T muted size={12}>
-            To show one ward’s roads, focus a ward under Data layers › Ward
-            boundaries.
-          </T>
-        )}
-        <Row style={{ gap: 10 }}>
-          <Button
-            outline
-            label="Clear all"
-            disabled={!activeFilters.length}
-            onPress={() => filters.forEach((f) => f.set(false))}
-            style={{ flex: 1 }}
-          />
-          <Button
-            label="Show results"
-            onPress={() => setSheet("")}
-            style={{ flex: 1 }}
-          />
-        </Row>
-      </>
+      <MapFiltersPanel
+        filters={filters}
+        onChange={setFilters}
+        shown={matching.length}
+        total={onMap.length}
+        yearBounds={yearBounds}
+        onDone={desktop ? undefined : () => setSheet("")}
+      />
     ) : (
       <DataLayers
         desktop={desktop}
@@ -856,9 +813,19 @@ export default function SearchScreen() {
       />
     );
 
+  // A tapped road: highlighted on the map with a small card.
+  const segmentCard =
+    selected && !(sheetOpen && sheet === "roads") ? (
+      <SegmentCard
+        segment={selected}
+        results={state.results}
+        onClose={() => state.set({ selected: null })}
+        onDetails={() => navigateAfterClose(() => openRoad(selected.id))}
+      />
+    ) : null;
   const overlay = (
     <Sheet
-      visible={sheetOpen}
+      visible={sheetOpen && !sidePanel}
       title={panelTitle}
       onClose={() => setSheet("")}
       onDismiss={() => {
@@ -907,6 +874,72 @@ export default function SearchScreen() {
               {basemapButton}
               {mapTools}
             </View>
+            {sidePanel && (
+              <View
+                accessibilityLabel={panelTitle}
+                style={{
+                  position: "absolute",
+                  top: 16,
+                  bottom: 16,
+                  // Just left of the map's buttons.
+                  right: 16 + 50 + 12,
+                  width: 380,
+                  borderRadius: 20,
+                  backgroundColor: c.surface,
+                  overflow: "hidden",
+                  ...float,
+                }}
+              >
+                <Row
+                  style={{
+                    paddingLeft: 18,
+                    paddingRight: 8,
+                    paddingVertical: 6,
+                    borderBottomWidth: 1,
+                    borderColor: c.divider,
+                  }}
+                >
+                  <T heading size={18} style={{ flex: 1 }}>
+                    {panelTitle}
+                  </T>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Close ${panelTitle}`}
+                    onPress={() => setSheet("")}
+                    style={({ pressed }) => ({
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: pressed ? c.dataSurface : "transparent",
+                    })}
+                  >
+                    <X size={20} color={c.ink} />
+                  </Pressable>
+                </Row>
+                <ScrollView
+                  style={{ flex: 1 }}
+                  contentContainerStyle={{ padding: 16, gap: 14 }}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {panel}
+                </ScrollView>
+              </View>
+            )}
+            {segmentCard && (
+              <View
+                pointerEvents="box-none"
+                style={{
+                  position: "absolute",
+                  left: 16,
+                  bottom: 16,
+                  width: 360,
+                }}
+              >
+                {segmentCard}
+              </View>
+            )}
           </View>
           <View style={{ width: 368, minHeight: 0, gap: 16 }}>
             <T heading size={28}>
@@ -930,7 +963,20 @@ export default function SearchScreen() {
     <View style={{ flex: 1, backgroundColor: c.mapBackground }}>
       {map}
       {controls}
-      {mapSummary}
+      {segmentCard ? (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: "absolute",
+            bottom: insets.bottom + 16,
+            ...gutter,
+          }}
+        >
+          {segmentCard}
+        </View>
+      ) : (
+        mapSummary
+      )}
       {overlay}
     </View>
   );
@@ -1196,13 +1242,5 @@ function Metric({
       </T>
       {tag && <OverCapacityTag />}
     </View>
-  );
-}
-
-function SectionLabel({ children }: { children: string }) {
-  return (
-    <T heading size={17}>
-      {children}
-    </T>
   );
 }

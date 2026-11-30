@@ -34,6 +34,7 @@ export function RoadMap({
   layers: visibleLayers,
   scopeWard,
   crashYear,
+  crashYears,
   crashSegmentIds,
   onSelectWard,
   selectedWard,
@@ -67,6 +68,7 @@ export function RoadMap({
     layers: visibleLayers,
     scopeWard,
     crashYear,
+    crashYears,
     crashSegmentIds,
   });
   const googleMaps =
@@ -388,6 +390,23 @@ export function RoadMap({
         {[...shown].reverse().map((layer) => (
           <Fragment key={layer}>{layers[layer]}</Fragment>
         ))}
+        {/* An almost invisible, wider line over every road so a tap near a
+            road picks it (a fully transparent line may not receive taps). */}
+        {!preview &&
+          roads.map((s) => (
+            <Polyline
+              key={`hit-${s.id}`}
+              coordinates={s.geometry.map(([latitude, longitude]) => ({
+                latitude,
+                longitude,
+              }))}
+              strokeColor="rgba(0,0,0,0.01)"
+              strokeWidth={22}
+              tappable
+              onPress={() => select(s.id)}
+              zIndex={990}
+            />
+          ))}
         {/* The selected road draws above every layer. */}
         {selected &&
           !preview &&

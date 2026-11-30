@@ -14,9 +14,12 @@ export function VcChip({
   value,
   size = 13,
   digits = 2,
+  align = "flex-start",
 }: {
   value: number | undefined | null;
   size?: number;
+  /** Where the pill sits in its column ("center" in the desktop table). */
+  align?: "flex-start" | "center" | "flex-end";
   /** Decimals shown; the Watch list uses 3 so values near a line don't round onto it. */
   digits?: number;
 }) {
@@ -33,7 +36,7 @@ export function VcChip({
       accessible
       accessibilityLabel={`V/C ${value.toFixed(digits)}${value >= 1 ? ", over capacity" : ""}`}
       style={{
-        alignSelf: "flex-start",
+        alignSelf: align,
         paddingHorizontal: 8,
         paddingVertical: 2,
         borderRadius: 999,

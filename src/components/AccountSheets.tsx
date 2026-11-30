@@ -10,6 +10,7 @@ import {
   LogOut,
   UserX,
 } from "lucide-react-native";
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import {
@@ -37,6 +38,7 @@ import { fonts, useTheme } from "../theme";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { PegasusMark } from "./Pegasus";
 import { Sheet } from "./Sheet";
+import { scrollToTarget } from "./tourTargets";
 import { Button, Input, T } from "./ui";
 
 /** A password field with a show/hide eye button. */
@@ -697,25 +699,60 @@ export const signedInDot = "#1E9E4A";
  * shows a green dot and opens the account sheet. Hidden when sign-in isn't
  * available (no Supabase settings, or the service is down).
  */
-export function AccountMenuButton({
+/**
+ * The sign-in or account sheet, for any control that opens it (the Menu's
+ * account button, the header logo). `sheets` must be rendered once.
+ */
+export function useAccountSheets({
   onShowSavedVersions,
   onMessage,
 }: {
   onShowSavedVersions: () => void;
   onMessage: (message: string) => void;
 }) {
-  const c = useTheme();
   const available = useFlow((s) => s.cloudAvailable);
   const user = useFlow((s) => s.cloudUser);
   const [open, setOpen] = useState(false);
-  if (!available) return null;
   const name = user?.username ?? user?.email ?? "";
+  const sheets = !available ? null : user ? (
+    <SignedInSheet
+      visible={open}
+      onClose={() => setOpen(false)}
+      onShowSavedVersions={() => {
+        setOpen(false);
+        onShowSavedVersions();
+      }}
+      onMessage={onMessage}
+    />
+  ) : (
+    <AccountSheet
+      visible={open}
+      onClose={() => setOpen(false)}
+      onDone={onMessage}
+    />
+  );
+  return {
+    available,
+    signedIn: Boolean(user),
+    label: user ? `Account, signed in as ${name}` : "Sign in",
+    open: () => setOpen(true),
+    sheets,
+  };
+}
+
+export function AccountMenuButton(props: {
+  onShowSavedVersions: () => void;
+  onMessage: (message: string) => void;
+}) {
+  const c = useTheme();
+  const account = useAccountSheets(props);
+  if (!account.available) return null;
   return (
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={user ? `Account, signed in as ${name}` : "Sign in"}
-        onPress={() => setOpen(true)}
+        accessibilityLabel={account.label}
+        onPress={account.open}
         hitSlop={4}
         style={({ pressed }) => ({
           width: 46,
@@ -730,7 +767,7 @@ export function AccountMenuButton({
         })}
       >
         <PegasusMark size={32} />
-        {user && (
+        {account.signedIn && (
           <View
             pointerEvents="none"
             style={{
@@ -747,23 +784,67 @@ export function AccountMenuButton({
           />
         )}
       </Pressable>
-      {user ? (
-        <SignedInSheet
-          visible={open}
-          onClose={() => setOpen(false)}
-          onShowSavedVersions={() => {
-            setOpen(false);
-            onShowSavedVersions();
-          }}
-          onMessage={onMessage}
-        />
-      ) : (
-        <AccountSheet
-          visible={open}
-          onClose={() => setOpen(false)}
-          onDone={onMessage}
-        />
-      )}
+      {account.sheets}
+    </>
+  );
+}
+
+/**
+ * The Pegasus logo and "Norman Flow" name in a header, as one button that
+ * opens Sign in (signed out) or the account sheet (signed in). Without
+ * sign-in it falls back to `fallback` (going Home on the desktop header).
+ */
+export function LogoAccountButton({
+  children,
+  fallback,
+}: {
+  children: React.ReactNode;
+  fallback?: () => void;
+}) {
+  const [message, setMessage] = useState("");
+  const account = useAccountSheets({
+    onShowSavedVersions: () => {
+      router.push("/menu");
+      setTimeout(() => {
+        useFlow.setState((s) => ({
+          collapsed: { ...s.collapsed, "menu.Saved versions": false },
+        }));
+        scrollToTarget("menu-saved");
+      }, 400);
+    },
+    onMessage: setMessage,
+  });
+  if (!account.available && !fallback) return <>{children}</>;
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          account.available
+            ? `Norman Flow. ${account.label}`
+            : "Norman Flow home"
+        }
+        onPress={account.available ? account.open : fallback}
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 10,
+          minHeight: 44,
+          opacity: pressed ? 0.75 : 1,
+        })}
+      >
+        {children}
+      </Pressable>
+      {account.sheets}
+      <ConfirmDialog
+        visible={Boolean(message)}
+        title={message}
+        body=""
+        onDismiss={() => setMessage("")}
+        actions={[
+          { label: "OK", tone: "default", onPress: () => setMessage("") },
+        ]}
+      />
     </>
   );
 }

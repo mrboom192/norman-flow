@@ -32,6 +32,8 @@ export type MapProps = {
   scopeWard?: number;
   /** Show only crashes from this year on the hotspot layer. */
   crashYear?: number;
+  /** Show only crashes within these years (the Filters panel's range). */
+  crashYears?: [number, number];
   crashSegmentIds?: Set<string>;
   /** Called when the map zooms itself to fit a selected segment. */
   onZoomTo?: (zoom: number) => void;
@@ -49,11 +51,13 @@ export function useRoadMapData({
   layers = previewLayers,
   scopeWard,
   crashYear,
+  crashYears,
   crashSegmentIds,
 }: MapProps) {
   const c = useTheme();
   const files = useFlow((s) => s.files);
   const results = useFlow((s) => s.results);
+  const wardNames = useFlow((s) => s.mapWardNames);
   const data = useMemo(() => visibleGeometry(files), [files]);
   const shown = preview ? previewLayers : layers;
   const roads = useMemo(() => {
@@ -65,9 +69,11 @@ export function useRoadMapData({
   const crashPoints = useMemo(
     () =>
       visibleCrashPoints(files, crashSegmentIds).filter(
-        (p) => crashYear === undefined || p.year === crashYear,
+        (p) =>
+          (crashYear === undefined || p.year === crashYear) &&
+          (!crashYears || (p.year >= crashYears[0] && p.year <= crashYears[1])),
       ),
-    [files, crashSegmentIds, crashYear],
+    [files, crashSegmentIds, crashYear, crashYears],
   );
   const markers = useMemo(
     () => (crashHeat ? topSegmentMarkers(files, roads) : []),
@@ -113,7 +119,7 @@ export function useRoadMapData({
   // Ward names printed on the map, so nobody has to match colors.
   const wardLabels = useMemo(
     () =>
-      preview || !shown.includes("wards")
+      preview || !shown.includes("wards") || !wardNames
         ? []
         : [
             // One label per ward, on its largest part.
@@ -129,7 +135,7 @@ export function useRoadMapData({
             const point = wardLabelPoint(w);
             return point ? [{ id: w.id, point }] : [];
           }),
-    [preview, shown, data.wards],
+    [preview, shown, data.wards, wardNames],
   );
   return {
     c,

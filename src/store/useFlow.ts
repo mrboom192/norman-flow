@@ -184,6 +184,8 @@ type State = {
   mapLayerStyles: Record<MapLayer, LayerStyle>;
   /** Ward focus from the ward layer; undefined is citywide. Not saved. */
   mapScopeWard: number | undefined;
+  /** "Ward 1–8" names printed on the map (Data layers → Ward boundaries). Saved. */
+  mapWardNames: boolean;
   /** Hotspot layer year filter; undefined is all years. Not saved. */
   mapCrashYear: number | undefined;
   basemap: BasemapType;
@@ -268,6 +270,7 @@ type SavedState = Pick<
   | "mapLayerOrder"
   | "mapLayersVisible"
   | "mapLayerStyles"
+  | "mapWardNames"
   | "basemap"
   | "basemapLabels"
   | "collapsed"
@@ -319,6 +322,7 @@ export const useFlow = create<State>()(
       mapLayersVisible: { ...defaultMapLayersVisible },
       mapLayerStyles: normalizeLayerStyles(undefined),
       mapScopeWard: undefined,
+      mapWardNames: true,
       mapCrashYear: undefined,
       basemap: "map",
       basemapLabels: true,
@@ -571,6 +575,7 @@ export const useFlow = create<State>()(
           mapLayerOrder: normalizeLayerOrder(saved.mapLayerOrder),
           mapLayersVisible: normalizeLayersVisible(saved.mapLayersVisible),
           mapLayerStyles: normalizeLayerStyles(saved.mapLayerStyles),
+          mapWardNames: saved.mapWardNames !== false,
           // Every visit opens Rankings on Ward 1; the ward isn't saved.
           ward: 1,
           basemap: saved.basemap === "satellite" ? "satellite" : "map",
@@ -611,6 +616,7 @@ export const useFlow = create<State>()(
         mapLayerOrder: s.mapLayerOrder,
         mapLayersVisible: s.mapLayersVisible,
         mapLayerStyles: s.mapLayerStyles,
+        mapWardNames: s.mapWardNames,
         basemap: s.basemap,
         basemapLabels: s.basemapLabels,
         collapsed: s.collapsed,
