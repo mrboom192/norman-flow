@@ -121,6 +121,7 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "Share a road",
     "Compare two roads",
     "The watch list",
+    "Key findings",
     "Year by year",
     "How a score is calculated",
     "Crash data, How crashes happen and Crash reasons",

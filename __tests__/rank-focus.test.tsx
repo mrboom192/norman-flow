@@ -183,7 +183,7 @@ it("the toolbar shows a summary, marks changes with a dot, and resets them", asy
   expect(screen.queryByText("V/C rank + collision rank")).toBeNull();
   expect(screen.getByText("Ward 1 · V/C ratio · 2 ranked")).toBeTruthy();
   expect(
-    screen.getByRole("button", { name: "Ranking: V/C ratio, changed" }),
+    screen.getByRole("button", { name: "Ranking: V/C ratio" }),
   ).toBeTruthy();
   // V/C #1 is the 1.06 segment.
   expect(
@@ -200,7 +200,7 @@ it("the toolbar shows a summary, marks changes with a dot, and resets them", asy
     expect(screen.getByRole("button", { name: label })).toBeTruthy();
   await press(/^Citywide$/);
   expect(screen.getByText("Citywide · V/C ratio · 2 ranked")).toBeTruthy();
-  await press(/^Ward: Citywide, changed$/);
+  await press(/^Ward: Citywide$/);
   await press(/^Reset$/);
   expect(screen.getByText("Ward 1 · V/C ratio · 2 ranked")).toBeTruthy();
 

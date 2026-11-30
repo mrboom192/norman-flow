@@ -49,6 +49,7 @@ import {
   UserX,
   Presentation,
   Accessibility,
+  Star,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -506,6 +507,17 @@ export default function Menu() {
       keywords: "collisions accidents police factors",
       icon: ChartColumn,
       onPress: () => router.push("/about/crashes"),
+    },
+    {
+      key: "findings",
+      section: "About this analysis",
+      title: "Key findings",
+      subtitle:
+        "Over capacity, the watch list, #1 citywide and each ward’s top road",
+      keywords:
+        "results headline summary top road over capacity watch list lindsey",
+      icon: Star,
+      onPress: () => router.push("/about/findings"),
     },
     {
       key: "patterns",

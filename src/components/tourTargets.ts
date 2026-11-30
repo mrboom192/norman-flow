@@ -53,7 +53,8 @@ export type TourTargetId =
   | "ranks-summary"
   | "road-share"
   | "road-compare"
-  | "menu-presenting";
+  | "menu-presenting"
+  | "findings-list";
 
 type Target = {
   view: TargetView | null;

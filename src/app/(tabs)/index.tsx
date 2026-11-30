@@ -14,6 +14,8 @@ import {
   Stethoscope,
   TrafficCone,
   TriangleAlert,
+  ListOrdered,
+  Eye,
 } from "lucide-react-native";
 import { type ReactNode, useMemo, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -28,8 +30,10 @@ import { MapPreviewCard } from "../../components/MapPreviewCard";
 import { useDatasetLabel } from "../../components/OfficialNote";
 import { useTourTarget } from "../../components/tourTargets";
 import { PegasusGlyph } from "../../components/Pegasus";
-import { CoverageDonut, HomeStatTiles } from "../../components/HomeStats";
+import { CoverageDonut } from "../../components/HomeStats";
+import { homeStats } from "../../analysis/homeStats";
 import { useDataDate } from "../../components/DataChip";
+import { watchLineLabel } from "../../config/watchLine";
 import {
   FullSection,
   HeaderBand,
@@ -56,7 +60,36 @@ export default function Home() {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const mapTarget = useTourTarget("home-map", scroll);
   const dataTarget = useTourTarget("home-data", scroll);
-  const statsTarget = useTourTarget("home-stats", scroll);
+  // Counted from the loaded results (src/analysis/homeStats.ts).
+  const head = useMemo(() => homeStats(state.results), [state.results]);
+  const headline = [
+    {
+      key: "ranked",
+      icon: ListOrdered,
+      value: head.ranked,
+      label: "Ranked roads",
+      onPress: () => {
+        useFlow
+          .getState()
+          .set({ rankFocus: { id: "", ward: "all", key: Date.now() } });
+        router.navigate("/ranks");
+      },
+    },
+    {
+      key: "over",
+      icon: Gauge,
+      value: head.overCapacity,
+      label: "Over capacity",
+      onPress: () => router.push("/about/watch"),
+    },
+    {
+      key: "watch",
+      icon: Eye,
+      value: head.watchList,
+      label: `On the watch list (V/C ${watchLineLabel}+)`,
+      onPress: () => router.push("/about/watch"),
+    },
+  ];
   const stats = useMemo(
     () => computeStats(data, state.results),
     [data, state.results],
@@ -79,50 +112,69 @@ export default function Home() {
       style={desktop ? { flex: 1, minWidth: 0 } : undefined}
     >
       <FullSection style={{ gap: 14 }}>
-      <SectionHeader
-        title="Data in this analysis"
-        subtitle={`${dataset.label} · Updated ${dataDate}`}
-      />
-      {/* Each tile opens its detail page (wording in src/config/dataPages.ts). */}
-      {/* Two tiles per row; one per row at Large text and up on phones, so
-          big numbers never break across lines. */}
-      {dataPages
-        .map((_, i) => i)
-        .filter((i) => i % perRow === 0)
-        .map((start) => (
-          <Row key={start} style={{ alignItems: "stretch", gap: 12 }}>
-            {dataPages.slice(start, start + perRow).map((page) => (
-              <DataStatCard
-                key={page.id}
-                icon={tileIcons[page.id] ?? Route}
-                value={stats[page.tile.stat] ?? "N/A"}
-                label={page.tile.label}
-                detail={page.tile.detail && fillStats(page.tile.detail, stats)}
-                backgroundColor={c.tileColors[page.id] ?? c.dataSurface}
-                onPress={() =>
-                  router.push({
-                    pathname: "/data/[topic]",
-                    params: { topic: page.id },
-                  })
-                }
-              />
-            ))}
-          </Row>
-        ))}
-      {state.results && (
-        <ActionRow
-          icon={Stethoscope}
-          title="Review analysis diagnostics"
-          subtitle="Matched and unmatched records, lane checks"
-          onPress={() => router.push("/diagnostics")}
+        <SectionHeader
+          title="Data in this analysis"
+          subtitle={`${dataset.label} · Updated ${dataDate}`}
         />
-      )}
-      <ActionRow
-        icon={ClipboardList}
-        title="Crash reasons"
-        subtitle="Cause codes recorded on police crash reports"
-        onPress={() => router.push("/about/reasons")}
-      />
+        {/* The headline numbers: ranked roads, over capacity, watch list. */}
+        <Row style={{ alignItems: "stretch", gap: 12, flexWrap: "wrap" }}>
+          {headline.map((t) => (
+            <View
+              key={t.key}
+              style={{ flexGrow: 1, flexBasis: perRow === 1 ? "100%" : 140 }}
+            >
+              <DataStatCard
+                icon={t.icon}
+                value={state.results ? String(t.value) : "N/A"}
+                label={t.label}
+                backgroundColor={c.tileColors.segments ?? c.dataSurface}
+                onPress={t.onPress}
+              />
+            </View>
+          ))}
+        </Row>
+        {/* Each tile opens its detail page (wording in src/config/dataPages.ts). */}
+        {/* Two tiles per row; one per row at Large text and up on phones, so
+          big numbers never break across lines. */}
+        {dataPages
+          .map((_, i) => i)
+          .filter((i) => i % perRow === 0)
+          .map((start) => (
+            <Row key={start} style={{ alignItems: "stretch", gap: 12 }}>
+              {dataPages.slice(start, start + perRow).map((page) => (
+                <DataStatCard
+                  key={page.id}
+                  icon={tileIcons[page.id] ?? Route}
+                  value={stats[page.tile.stat] ?? "N/A"}
+                  label={page.tile.label}
+                  detail={
+                    page.tile.detail && fillStats(page.tile.detail, stats)
+                  }
+                  backgroundColor={c.tileColors[page.id] ?? c.dataSurface}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/data/[topic]",
+                      params: { topic: page.id },
+                    })
+                  }
+                />
+              ))}
+            </Row>
+          ))}
+        {state.results && (
+          <ActionRow
+            icon={Stethoscope}
+            title="Review analysis diagnostics"
+            subtitle="Matched and unmatched records, lane checks"
+            onPress={() => router.push("/diagnostics")}
+          />
+        )}
+        <ActionRow
+          icon={ClipboardList}
+          title="Crash reasons"
+          subtitle="Cause codes recorded on police crash reports"
+          onPress={() => router.push("/about/reasons")}
+        />
       </FullSection>
     </View>
   );
@@ -152,14 +204,15 @@ export default function Home() {
       </HeaderBand>
       <FocusFade style={{ gap: 26 }}>
         <DatasetBanner style={{ marginTop: -12 }} />
-        <View {...statsTarget}>
-          <HomeStatTiles />
-        </View>
         {desktop ? (
           // Side by side on desktop: the sections fill their column.
           <ScreenInset.Provider value={0}>
             <View
-              style={{ flexDirection: "row", gap: 24, alignItems: "flex-start" }}
+              style={{
+                flexDirection: "row",
+                gap: 24,
+                alignItems: "flex-start",
+              }}
             >
               {map}
               {analysis}

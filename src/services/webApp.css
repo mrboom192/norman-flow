@@ -162,3 +162,17 @@ body::before {
     background-color: var(--nf-top-installed, var(--nf-top, #263577));
   }
 }
+
+/* Netlify's collaboration toolbar ("Netlify Drawer") shows to people signed
+   in to Netlify as a small "›" tab on the left edge, over the app's controls
+   on phones. Hide it there; it can also be turned off in Netlify (Project
+   configuration → Build & deploy → Collaboration → Netlify Drawer). */
+@media (max-width: 959px) {
+  #netlify-drawer,
+  [id^="netlify-drawer"],
+  netlify-drawer,
+  iframe[title*="Netlify Drawer" i],
+  iframe[src*="netlify.com/drawer"] {
+    display: none !important;
+  }
+}

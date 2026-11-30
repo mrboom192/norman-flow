@@ -223,6 +223,10 @@ type State = {
    * ranking card), most recent first, for "Compare with …". Not saved.
    */
   recentRoads: string[];
+  /** Desktop: the left side menu is collapsed to an icon rail. Saved. */
+  sidebarCollapsed: boolean;
+  /** Desktop map: the right-hand Explore Norman panel is hidden. Saved. */
+  mapPanelCollapsed: boolean;
   /** The device has an internet connection (see src/services/network.ts). Not saved. */
   online: boolean;
   /** When the "needs an internet connection" message was last shown. Not saved. */
@@ -335,6 +339,8 @@ type SavedState = Pick<
   | "dataEvent"
   | "tourResume"
   | "presenting"
+  | "sidebarCollapsed"
+  | "mapPanelCollapsed"
   | "rankMovesFrom"
   | "hideRankMoves"
   | "ward"
@@ -404,6 +410,8 @@ export const useFlow = create<State>()(
       tourResume: null,
       presenting: false,
       online: true,
+      sidebarCollapsed: false,
+      mapPanelCollapsed: false,
       recentRoads: [],
       offlineNotice: 0,
       rankMovesFrom: null,
@@ -734,6 +742,8 @@ export const useFlow = create<State>()(
         dataEvent: s.dataEvent,
         tourResume: s.tourResume,
         presenting: s.presenting,
+        sidebarCollapsed: s.sidebarCollapsed,
+        mapPanelCollapsed: s.mapPanelCollapsed,
         rankMovesFrom: s.rankMovesFrom,
         hideRankMoves: s.hideRankMoves,
         ward: s.ward,

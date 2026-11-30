@@ -470,25 +470,33 @@ function NewPasswordForm({
   intro,
   buttonLabel,
   onSaved,
+  withUsername = false,
 }: {
   intro: string;
   buttonLabel: string;
   onSaved: () => void;
+  /** Also pick a username (accounts that don't have one yet), in this same form. */
+  withUsername?: boolean;
 }) {
   const c = useTheme();
   const [password, setPasswordValue] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [username, setUsername] = useState("");
+  const status = useUsernameStatus(withUsername ? username : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const save = async () => {
     if (busy) return;
     if (password !== confirm) return setError("The passwords don’t match.");
+    if (withUsername && !status.ok) return;
     setBusy(true);
     setError("");
     try {
       await setPassword(password);
+      if (withUsername) await claimUsername(username);
       setPasswordValue("");
       setConfirm("");
+      setUsername("");
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -501,6 +509,28 @@ function NewPasswordForm({
       <T muted size={13}>
         {intro}
       </T>
+      {withUsername && (
+        <>
+          <Input
+            placeholder="Username"
+            accessibilityLabel="Username"
+            value={username}
+            onChangeText={setUsername}
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={20}
+          />
+          <T
+            muted={!status.text || status.ok}
+            size={12}
+            accessibilityLiveRegion="polite"
+            style={{ marginTop: -4 }}
+          >
+            {status.text ||
+              "3–20 letters, numbers or underscores. Not case-sensitive."}
+          </T>
+        </>
+      )}
       <PasswordField
         label="New password"
         isNew
@@ -522,7 +552,12 @@ function NewPasswordForm({
       )}
       <Button
         label={busy ? "Saving…" : buttonLabel}
-        disabled={busy || !!passwordProblem(password) || password !== confirm}
+        disabled={
+          busy ||
+          !!passwordProblem(password) ||
+          password !== confirm ||
+          (withUsername && !status.ok)
+        }
         onPress={save}
       />
       <Note tone="error">{error}</Note>
@@ -562,18 +597,25 @@ export function AccountPrompts() {
   const notice = useFlow((s) => s.cloudNotice);
   const user = useFlow((s) => s.cloudUser);
   const [message, setMessage] = useState("");
+  // After a reset link the one popup is "Set a new password" (with the
+  // username field when the account has none); the username popup never
+  // follows it in the same visit.
+  const [resetDone, setResetDone] = useState(false);
   const clear = () => useFlow.setState({ cloudNotice: null });
+  const recovering = notice === "recovery" && Boolean(user);
   return (
     <>
-      <Sheet
-        title="Set a new password"
-        visible={notice === "recovery" && Boolean(user)}
-        onClose={clear}
-      >
+      <Sheet title="Set a new password" visible={recovering} onClose={clear}>
         <NewPasswordForm
-          intro="Choose a new password (at least 8 characters). After this, sign in with it on any device, including the installed app."
+          intro={
+            user?.username === null
+              ? "Choose a username and a new password (at least 8 characters). After this, sign in with either on any device, including the installed app."
+              : "Choose a new password (at least 8 characters). After this, sign in with it on any device, including the installed app."
+          }
+          withUsername={user?.username === null}
           buttonLabel="Save new password"
           onSaved={() => {
+            setResetDone(true);
             clear();
             setMessage(
               "Password changed. You’re signed in here. Sign in with your new password on your other devices.",
@@ -583,7 +625,11 @@ export function AccountPrompts() {
       </Sheet>
       <UsernamePrompt
         visible={
-          notice !== "recovery" && Boolean(user) && user?.username === null
+          !recovering &&
+          !resetDone &&
+          !message &&
+          Boolean(user) &&
+          user?.username === null
         }
       />
       <ConfirmDialog
@@ -609,23 +655,26 @@ export function AccountPrompts() {
   );
 }
 
-/** Accounts made with only a sign-in link pick a username (and may add a password). */
+/** Accounts that have no username pick one and set a password (required). */
 function UsernamePrompt({ visible }: { visible: boolean }) {
   const c = useTheme();
   const [username, setUsername] = useState("");
   const [password, setPasswordValue] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const status = useUsernameStatus(username);
   const save = async () => {
     if (busy) return;
+    if (password !== confirm) return setError("The passwords don’t match.");
     setBusy(true);
     setError("");
     try {
-      if (password) await setPassword(password);
+      await setPassword(password);
       await claimUsername(username);
       setUsername("");
       setPasswordValue("");
+      setConfirm("");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -639,8 +688,8 @@ function UsernamePrompt({ visible }: { visible: boolean }) {
       onClose={() => void signOut()}
     >
       <T muted size={13}>
-        Accounts now have a username, so you can sign in with it and a password.
-        Choose one to continue. Closing this signs you out.
+        Accounts now have a username and a password. Choose both to continue
+        (at least 8 characters). Closing this signs you out.
       </T>
       <Input
         placeholder="Username"
@@ -660,24 +709,32 @@ function UsernamePrompt({ visible }: { visible: boolean }) {
         {status.text ||
           "3–20 letters, numbers or underscores. Not case-sensitive."}
       </T>
-      <T heading size={16}>
-        Add a password (optional)
-      </T>
       <PasswordField
         label="Password"
         isNew
         value={password}
         onChangeText={setPasswordValue}
-        onSubmitEditing={save}
       />
       <StrengthHint password={password} />
-      <T muted size={12}>
-        Leave it blank to keep signing in with email links.
-      </T>
+      <PasswordField
+        label="Confirm password"
+        isNew
+        value={confirm}
+        onChangeText={setConfirm}
+        onSubmitEditing={save}
+      />
+      {!!confirm && confirm !== password && (
+        <T size={12} style={{ color: c.dangerText, marginTop: -4 }}>
+          The passwords don’t match.
+        </T>
+      )}
       <Button
-        label={busy ? "Saving…" : "Save username"}
+        label={busy ? "Saving…" : "Save username and password"}
         disabled={
-          busy || !status.ok || (!!password && !!passwordProblem(password))
+          busy ||
+          !status.ok ||
+          !!passwordProblem(password) ||
+          password !== confirm
         }
         onPress={save}
       />

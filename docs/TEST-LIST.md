@@ -40,7 +40,13 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [x] Offline: "Offline: showing saved data." appears and clears with the connection; links show "Needs an internet connection…".
 - [x] Presenting mode: larger text and map lines, PDF/Download/Share/Compare hidden, "Presenting" tag.
 
+## Layout (browser)
+- [x] Desktop: collapse the side menu to an icon rail and open it again; it stays collapsed on every screen and after a reload.
+- [x] Desktop map: hide and show the Explore Norman panel; remembered after a reload; the map's buttons stay.
+- [x] Phone Rankings: no dots on the toolbar buttons and nothing overlapping the chips row.
+
 ## Accounts (by hand, needs real email)
+- [x] One popup at a time (automated: `account-prompts.test.tsx`): reset link → only "Set a new password" (+ username when missing); no username → only "Pick a username" with a required password.
 - [ ] Sign up with a username and password; confirm the email.
 - [ ] Sign in with the username, then with the email; wrong password shows one plain message.
 - [ ] Forgot password: the reset email arrives and Set a new password works.

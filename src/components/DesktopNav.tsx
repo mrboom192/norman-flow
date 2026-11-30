@@ -1,7 +1,15 @@
 import { Link, router, usePathname } from "expo-router";
-import { ChartNoAxesColumn, Home, Map, Menu } from "lucide-react-native";
+import {
+  ChartNoAxesColumn,
+  Home,
+  Map,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react-native";
 import { PegasusGlyph } from "./Pegasus";
 import { Pressable, ScrollView, View } from "react-native";
+import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { LogoAccountButton } from "./AccountSheets";
 import { Logo, OnHeader, PresentingTag, T } from "./ui";
@@ -14,16 +22,21 @@ const links = [
   { href: "/menu", label: "Menu", icon: Menu },
 ] as const;
 
-/** Width of the desktop sidebar. */
+/** Width of the desktop sidebar, open and collapsed to an icon rail. */
 export const sidebarWidth = 232;
+export const railWidth = 76;
 
 /**
  * Desktop web: a navy sidebar on the left, like a dashboard. The current page
- * gets a gold pill with dark text. Phones keep the bottom tab bar.
+ * gets a pill in the app color's tint. It collapses to an icon rail (saved).
+ * Phones keep the bottom tab bar.
  */
 export function DesktopNav() {
   const c = useTheme();
   const pathname = usePathname();
+  // Collapsed to an icon rail (saved on the device); same on every screen.
+  const collapsed = useFlow((s) => s.sidebarCollapsed);
+  const toggle = () => useFlow.getState().set({ sidebarCollapsed: !collapsed });
   return (
     <OnHeader.Provider value>
       <View
@@ -32,7 +45,7 @@ export function DesktopNav() {
           dataSet: { header: c.onHeader === c.white ? "dark" : "light" },
         } as object)}
         style={{
-          width: sidebarWidth,
+          width: collapsed ? railWidth : sidebarWidth,
           height: "100%",
           backgroundColor: c.header,
           borderTopRightRadius: 28,
@@ -40,28 +53,79 @@ export function DesktopNav() {
         }}
       >
         <ScrollView
-          contentContainerStyle={{ padding: 18, paddingTop: 26, gap: 28 }}
+          contentContainerStyle={{
+            padding: collapsed ? 14 : 18,
+            paddingTop: 22,
+            gap: 24,
+          }}
         >
-          {/* The logo and name open Sign in or the account sheet (Home
-              without sign-in; the Home link is below it). */}
-          <LogoAccountButton fallback={() => router.push("/")}>
-            <Logo size={36} />
-            <T heading size={21}>
-              Norman Flow
-            </T>
-          </LogoAccountButton>
-          <PresentingTag />
+          <View
+            style={{
+              flexDirection: collapsed ? "column" : "row",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            {/* The logo and name open Sign in or the account sheet (Home
+                without sign-in; the Home link is below it). */}
+            <View style={{ flex: collapsed ? undefined : 1, minWidth: 0 }}>
+              <LogoAccountButton fallback={() => router.push("/")}>
+                <Logo size={collapsed ? 32 : 36} />
+                {!collapsed && (
+                  <T heading size={21}>
+                    Norman Flow
+                  </T>
+                )}
+              </LogoAccountButton>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                collapsed ? "Open side menu" : "Collapse side menu"
+              }
+              accessibilityState={{ expanded: !collapsed }}
+              onPress={toggle}
+              style={({
+                pressed,
+                hovered,
+              }: {
+                pressed: boolean;
+                hovered?: boolean;
+              }) => ({
+                width: 44,
+                height: 44,
+                borderRadius: 14,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor:
+                  hovered || pressed
+                    ? "rgba(255, 255, 255, 0.12)"
+                    : "transparent",
+              })}
+            >
+              {collapsed ? (
+                <PanelLeftOpen size={20} color={c.onHeader} />
+              ) : (
+                <PanelLeftClose size={20} color={c.onHeader} />
+              )}
+            </Pressable>
+          </View>
+          {!collapsed && <PresentingTag />}
           <View
             accessibilityRole="navigation"
             accessibilityLabel="Main navigation"
             style={{ gap: 6 }}
           >
             {links.map(({ href, label, icon: Icon }) => {
+              const narrow = collapsed;
               const active = pathname === href;
               const color = active ? c.onTabPill : c.onHeader;
               return (
                 <Link key={href} href={href} asChild>
-                  <Pressable accessibilityState={{ selected: active }}>
+                  <Pressable
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={narrow ? label : undefined}
+                  >
                     {({
                       pressed,
                       hovered,
@@ -76,6 +140,7 @@ export function DesktopNav() {
                           alignItems: "center",
                           gap: 12,
                           paddingHorizontal: 14,
+                          justifyContent: narrow ? "center" : "flex-start",
                           borderRadius: 16,
                           backgroundColor: active
                             ? c.tabPill
@@ -85,9 +150,14 @@ export function DesktopNav() {
                         }}
                       >
                         <Icon size={19} color={color} />
-                        <T size={15} style={{ color, fontFamily: fonts.bold }}>
-                          {label}
-                        </T>
+                        {!narrow && (
+                          <T
+                            size={15}
+                            style={{ color, fontFamily: fonts.bold }}
+                          >
+                            {label}
+                          </T>
+                        )}
                       </View>
                     )}
                   </Pressable>

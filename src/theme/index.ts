@@ -358,14 +358,15 @@ export function appColorSet(primary: string) {
       onHeader: colors.white,
       onHeaderMuted: linggo.lightLavender,
       primaryTint: linggo.tint,
-      // Gold is the one accent: selected tab, selected chips, main buttons,
-      // always with dark text. Accent text on the page stays navy.
-      primary: linggo.gold,
-      onPrimary: colors.ink,
-      accent: linggo.gold,
-      onAccent: colors.ink,
-      tabPill: linggo.gold,
-      onTabPill: colors.ink,
+      // Soft periwinkle is the accent (selected tab, chips, main buttons,
+      // switches), with navy text and icons. Gold is kept for meaning only:
+      // the Watch list pill and the #1 rank badge.
+      primary: linggo.periwinkle,
+      onPrimary: linggo.header,
+      accent: linggo.periwinkle,
+      onAccent: linggo.header,
+      tabPill: linggo.periwinkle,
+      onTabPill: linggo.header,
     };
   // Light headers: dark text, like the phone's own light status bar.
   if (key === themeColors.yellow.toLowerCase())

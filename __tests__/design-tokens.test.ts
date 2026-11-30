@@ -38,8 +38,8 @@ it("makes LINGGO the default app color, listed with the other swatches", () => {
   expect(appColorSet(linggo.navy)).toMatchObject({
     header: "#263577",
     primaryTint: "#DDE0F5",
-    primary: "#F2C230",
-    accent: "#F2C230",
+    primary: "#B9C2F2",
+    accent: "#B9C2F2",
   });
 });
 

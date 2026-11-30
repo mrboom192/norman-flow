@@ -58,7 +58,7 @@ function presentationSteps(): TourStep[] {
   return [
     {
       route: "/",
-      target: "home-stats",
+      target: "home-map",
       title: "Welcome to Norman Flow",
       body: (ctx) =>
         `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes, so the City can see which roads to review first.`,
@@ -81,10 +81,10 @@ function presentationSteps(): TourStep[] {
     },
     {
       route: "/",
-      target: "home-stats",
+      target: "home-data",
       title: "Home",
       body: (ctx) =>
-        `The tiles count the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. The banner above them says which data is in use.`,
+        `Data in this analysis counts the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list, then segments, wards, counts and crashes. Tap any item to open it. The banner above says which data is in use.`,
     },
     {
       route: "/search",
@@ -175,6 +175,12 @@ function presentationSteps(): TourStep[] {
       title: "The watch list",
       body: (ctx) =>
         `Roads at V/C ${watchLineLabel} and up: ${ctx.watchList} right now. ${overText(ctx)}`,
+    },
+    {
+      route: "/about/findings",
+      target: "findings-list",
+      title: "Key findings",
+      body: "Menu → About this analysis → Key findings: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward, each linking to its page.",
     },
     {
       route: "/about/yearly",
@@ -274,10 +280,10 @@ function detailedSteps(): TourStep[] {
   return [
     {
       route: "/",
-      target: "home-stats",
+      target: "home-data",
       title: "Welcome to Norman Flow",
       body: (ctx) =>
-        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes. The tiles count the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap a tile to open that list.`,
+        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes. Data in this analysis counts the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap any item to open that list.`,
     },
     {
       route: "/",
@@ -495,6 +501,12 @@ function detailedSteps(): TourStep[] {
       title: "The watch list",
       body: (ctx) =>
         `Roads at V/C ${watchLineLabel} and up (${ctx.watchList} right now), with over capacity marked by a red pill.`,
+    },
+    {
+      route: "/about/findings",
+      target: "findings-list",
+      title: "Key findings",
+      body: "Menu → About this analysis → Key findings: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward, each linking to its page.",
     },
     {
       route: "/about/yearly",

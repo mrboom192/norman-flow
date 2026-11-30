@@ -14,6 +14,8 @@ import {
   SlidersHorizontal,
   TriangleAlert,
   X,
+  PanelRightClose,
+  PanelRightOpen,
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -53,7 +55,7 @@ import { RoadMap } from "../components/RoadMap";
 import { SegmentCard } from "../components/SegmentCard";
 import type { BasemapStatus } from "../components/GoogleBasemap";
 import { Sheet } from "../components/Sheet";
-import { Button, Empty, Row, T } from "../components/ui";
+import { Button, Empty, Row, T, IconButton } from "../components/ui";
 import { openRoad } from "../services/roadLinks";
 import { combine, useFlow, visibleGeometry } from "../store/useFlow";
 import { colors, fonts, format, segmentLengthColor, useTheme } from "../theme";
@@ -276,6 +278,7 @@ export default function SearchScreen() {
       />
     </View>
   );
+  const panelCollapsed = useFlow((st) => st.mapPanelCollapsed);
   const basemapButton = (
     <Pressable
       {...modesTarget}
@@ -888,6 +891,13 @@ export default function SearchScreen() {
                   gap: 10,
                 }}
               >
+                {panelCollapsed && (
+                  <RoundButton
+                    icon={PanelRightOpen}
+                    label="Show the Explore Norman panel"
+                    onPress={() => state.set({ mapPanelCollapsed: false })}
+                  />
+                )}
                 {basemapButton}
                 {mapTools}
               </View>
@@ -960,20 +970,31 @@ export default function SearchScreen() {
                 </View>
               )}
             </View>
-            <View style={{ width: 368, minHeight: 0, gap: 16 }}>
-              <T heading size={28}>
-                Explore Norman
-              </T>
-              {controls}
-              <ScrollView
-                ref={panelScroll}
-                style={{ flex: 1, minHeight: 0 }}
-                contentContainerStyle={{ gap: 16, paddingBottom: 20 }}
-                keyboardShouldPersistTaps="handled"
-              >
-                {mapSummary}
-              </ScrollView>
-            </View>
+            {/* The Explore Norman panel; hide it to give the map the screen
+                (saved on the device). The map's own buttons stay. */}
+            {!panelCollapsed && (
+              <View style={{ width: 368, minHeight: 0, gap: 16 }}>
+                <Row>
+                  <T heading size={28} style={{ flex: 1 }}>
+                    Explore Norman
+                  </T>
+                  <IconButton
+                    icon={PanelRightClose}
+                    label="Hide the Explore Norman panel"
+                    onPress={() => state.set({ mapPanelCollapsed: true })}
+                  />
+                </Row>
+                {controls}
+                <ScrollView
+                  ref={panelScroll}
+                  style={{ flex: 1, minHeight: 0 }}
+                  contentContainerStyle={{ gap: 16, paddingBottom: 20 }}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {mapSummary}
+                </ScrollView>
+              </View>
+            )}
           </View>
         </View>
       </View>

@@ -965,12 +965,12 @@ function ToolButton({
   icon: Icon,
   label,
   accessibilityLabel,
-  changed = false,
   onPress,
 }: {
   icon?: LucideIcon;
   label?: string;
   accessibilityLabel: string;
+  /** Unused: no dot marks a changed setting (the label says it). */
   changed?: boolean;
   onPress: () => void;
 }) {
@@ -978,7 +978,7 @@ function ToolButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${accessibilityLabel}${changed ? ", changed" : ""}`}
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 44,
@@ -1002,22 +1002,6 @@ function ToolButton({
         </T>
       )}
       {!!label && !Icon && <ChevronDown size={16} color={c.muted} />}
-      {changed && (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: 2,
-            right: 2,
-            width: 10,
-            height: 10,
-            borderRadius: 5,
-            backgroundColor: c.primary,
-            borderWidth: 2,
-            borderColor: c.surface,
-          }}
-        />
-      )}
     </Pressable>
   );
 }

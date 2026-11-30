@@ -69,11 +69,17 @@ export function WardSummaryCard({
         <Line
           key={s.id}
           label={`#1 on ${kindLabel[kind]}${summary.top.length > 1 ? " (tie)" : ""}`}
-          value={roadLabel(s)}
+          // On Collisions the #1 road is the one with the most crashes, so
+          // it says the count here and the "Most crashes" row is left out.
+          value={
+            kind === "collisions"
+              ? `${roadLabel(s)} · ${(s.collisions ?? 0).toLocaleString("en-US")} crashes`
+              : roadLabel(s)
+          }
           onPress={() => openRoad(s.id)}
         />
       ))}
-      {summary.mostCrashes && (
+      {summary.mostCrashes && kind !== "collisions" && (
         <Line
           label="Most crashes"
           value={`${roadLabel(summary.mostCrashes)} · ${(summary.mostCrashes.collisions ?? 0).toLocaleString("en-US")}`}

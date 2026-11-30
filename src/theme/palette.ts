@@ -13,8 +13,10 @@ export const linggo = {
   page: "#EEF0FB",
   /** Tinted areas: icon tiles, selected rows, grouped lists. */
   tint: "#DDE0F5",
-  /** The accent: always with dark text (10.7:1). */
+  /** Gold: only where it has meaning (the Watch list pill, the #1 badge). */
   gold: "#F2C230",
+  /** The Navy accent: selected tab, chips, main buttons and switches, with navy text. */
+  periwinkle: "#B9C2F2",
   orange: "#F0A040",
 } as const;
 /**

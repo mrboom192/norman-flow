@@ -60,8 +60,12 @@ const ratio = (a: string, b: string) => {
 it("keeps the new colors at 4.5:1 for text, light and dark", () => {
   for (const dark of [false, true]) {
     const t = buildTheme(defaultPrimary, false, dark);
-    // Gold fills (selected tab, chips, main buttons) always use dark text.
-    expect(t.primary).toBe("#F2C230");
+    // Navy's accent is periwinkle with navy text; gold stays for meaning
+    // only (the Watch list pill and the #1 badge).
+    expect(t.primary).toBe("#B9C2F2");
+    expect(t.onPrimary).toBe("#263577");
+    expect(t.pillWatch).not.toBe(t.primary);
+    expect(t.medals[0]).toBe("#F2C230");
     expect(ratio(t.onPrimary, t.primary)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(t.onAccent, t.accent)).toBeGreaterThanOrEqual(4.5);
     // Tab bar labels on the navy.
