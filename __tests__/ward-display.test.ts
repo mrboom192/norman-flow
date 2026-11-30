@@ -69,3 +69,13 @@ it("explains the switches in the chatbot, glossary and detailed tour", () => {
   )!;
   expect(stepText(step.body, {} as never)).toMatch(/Ward names .* Ward colors/);
 });
+
+it("shows no layer count on Data layers", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { readFileSync } = require("node:fs") as typeof import("node:fs");
+  const src = readFileSync(
+    require.resolve("../src/components/DataLayers.tsx"),
+    "utf8",
+  );
+  expect(src).not.toMatch(/layers shown|one ranking layer at a time/);
+});

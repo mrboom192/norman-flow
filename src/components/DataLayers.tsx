@@ -76,7 +76,6 @@ export function DataLayers({
   const set = useFlow((s) => s.set);
   const [reordering, setReordering] = useState(false);
   const [open, setOpen] = useState<Partial<Record<MapLayer, boolean>>>({});
-  const shownCount = order.filter((l) => visible[l]).length;
   const roads = useMemo(() => {
     if (segments) return segments;
     const ids = new Set(visibleGeometry(files).segments.map((s) => s.id));
@@ -270,11 +269,6 @@ export function DataLayers({
           })}
         </View>
       )}
-      <T muted size={12}>
-        {shownCount
-          ? `${shownCount} of ${order.length} layers shown · one ranking layer at a time`
-          : "No layers shown. Turn one on to see it on the map."}
-      </T>
       {!reordering && <SourceFiles onAddFiles={onAddFiles} />}
     </View>
   );
