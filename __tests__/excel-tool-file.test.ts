@@ -21,7 +21,11 @@ const tracked = execSync("git ls-files", { cwd: root, encoding: "utf8" })
 
 it("ships exactly one Excel tool workbook, with the size the app shows", () => {
   const workbooks = tracked.filter(
-    (f) => /\.(xlsm|xlsx)$/i.test(f) && !/ACOG FY\d\d\.xlsx$/.test(f),
+    (f) =>
+      /\.(xlsm|xlsx)$/i.test(f) &&
+      !/ACOG FY\d\d\.xlsx$/.test(f) &&
+      // Test fixtures aren't shipped with the app.
+      !f.startsWith("__tests__/"),
   );
   expect(workbooks).toEqual([excelToolFile.repoPath]);
   expect(statSync(join(root, excelToolFile.repoPath)).size).toBe(
