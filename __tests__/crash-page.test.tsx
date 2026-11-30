@@ -78,7 +78,7 @@ it("separates the police overview, charts and factor reference into tabs", async
   ).toHaveLength(11);
 
   await fireEvent.press(
-    screen.getByRole("tab", { name: "Police-reported factors" }),
+    screen.getByRole("tab", { name: "Police-recorded reasons" }),
   );
   expect(screen.getByText("What police reports recorded")).toBeTruthy();
   expect(screen.getByLabelText("Inattention Other: 2,877")).toBeTruthy();

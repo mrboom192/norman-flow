@@ -25,7 +25,7 @@ const tabs = [
   "By segment",
   "By ward",
   "By year",
-  "Police-reported factors",
+  "Police-recorded reasons",
 ] as const;
 const n = (value: number) => value.toLocaleString("en-US");
 
@@ -90,14 +90,14 @@ export default function CrashData() {
       </View>
       {tab === "By segment" ? (
         <CrashSegmentList results={csvResults} />
-      ) : tab === "Police-reported factors" ? (
+      ) : tab === "Police-recorded reasons" ? (
         <InfoSection
           title="What police reports recorded"
           note={`Source: CauseCode in ${n(policeReports.citywideReportCount)} unique citywide police reports (2016–2026), matched to EntryID in Accident Reasons.xlsx.`}
         >
           <Paragraph>
             {
-              "These are the contributing factors written on police reports. They're shown for reference only; our rankings count crashes and don't analyze causes."
+              "These are the crash reasons recorded on police reports. They're shown for reference only; our rankings count crashes and don't analyze causes."
             }
           </Paragraph>
           <View style={{ gap: 12 }}>
