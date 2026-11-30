@@ -117,6 +117,12 @@ export function StatusNote({ status }: { status: Status }) {
   );
 }
 
+/** Opens Menu → Update data and scrolls to its Saved versions group. */
+export function openSavedVersions() {
+  router.push({ pathname: "/section/[group]", params: { group: "update" } });
+  setTimeout(() => scrollToTarget("menu-saved"), 400);
+}
+
 /** A password field with a show/hide eye button. */
 export function PasswordField({
   value,
@@ -1157,15 +1163,7 @@ export function LogoAccountButton({
 }) {
   const [message, setMessage] = useState("");
   const account = useAccountSheets({
-    onShowSavedVersions: () => {
-      router.push("/menu");
-      setTimeout(() => {
-        useFlow.setState((s) => ({
-          collapsed: { ...s.collapsed, "menu.Saved versions": false },
-        }));
-        scrollToTarget("menu-saved");
-      }, 400);
-    },
+    onShowSavedVersions: openSavedVersions,
     onMessage: setMessage,
   });
   if (!account.available && !fallback) return <>{children}</>;
@@ -1400,7 +1398,7 @@ export function AccountPanel() {
   const [busy, setBusy] = useState(false);
   const [note, onMessage] = useState("");
   const account = useAccountSheets({
-    onShowSavedVersions: () => scrollToTarget("menu-saved"),
+    onShowSavedVersions: openSavedVersions,
     onMessage,
   });
   // Sign out asks first (src/components/AccountConfirm.tsx).

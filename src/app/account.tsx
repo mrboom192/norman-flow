@@ -1,15 +1,9 @@
-import { router } from "expo-router";
-import {
-  Bookmark,
-  ChevronRight,
-  KeyRound,
-  LogOut,
-  UserX,
-} from "lucide-react-native";
+import { KeyRound, LogOut, UserX } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import {
   ChangePasswordSheet,
+  openSavedVersions,
   StatusNote,
   useAccountSheets,
   useStatus,
@@ -21,7 +15,6 @@ import {
 } from "../components/AccountConfirm";
 import { InfoPage, InfoSection } from "../components/InfoPage";
 import { TourSpot } from "../components/TourSpot";
-import { scrollToTarget } from "../components/tourTargets";
 import { Button, Input, T } from "../components/ui";
 import { greetingFor, initialsFor } from "../services/cloud/accounts";
 import {
@@ -40,17 +33,14 @@ import { fonts, useTheme } from "../theme";
  * username (changeable, checked as you type), email (changeable, confirmed
  * by email), optional first and last
  * name (only for the greeting and initials, never shown to anyone else),
- * Change or Reset password, Saved versions and Sign out.
+ * Change or Reset password, Sign out, and Delete account (red, last).
  */
 export default function AccountPage() {
   const c = useTheme();
   const user = useFlow((s) => s.cloudUser);
   const available = useFlow((s) => s.cloudAvailable);
-  const versions = useFlow((s) =>
-    s.cloudUser ? s.cloudVersions.length : s.savedVersions.length,
-  );
   const account = useAccountSheets({
-    onShowSavedVersions: () => undefined,
+    onShowSavedVersions: openSavedVersions,
     onMessage: () => {},
   });
   const [username, setUsername] = useState(user?.username ?? "");
@@ -112,16 +102,6 @@ export default function AccountPage() {
   const deleteConfirm = useDeleteAccountConfirm(
     () => void run(deleteAccount, "Your account was deleted."),
   );
-  const openSaved = () => {
-    router.navigate("/menu");
-    setTimeout(() => {
-      useFlow.setState((s) => ({
-        collapsed: { ...s.collapsed, "menu.Saved versions": false },
-      }));
-      scrollToTarget("menu-saved");
-    }, 400);
-  };
-
   if (!user)
     return (
       <InfoPage
@@ -183,6 +163,36 @@ export default function AccountPage() {
               </T>
             </View>
           </View>
+        </InfoSection>
+
+        <InfoSection
+          title="Name (optional)"
+          icon={null}
+          note="Only used for your greeting and initials in this app. Never shown to anyone else."
+        >
+          <Input
+            placeholder="First name"
+            accessibilityLabel="First name"
+            value={first}
+            onChangeText={setFirst}
+            autoComplete="given-name"
+            maxLength={40}
+          />
+          <Input
+            placeholder="Last name"
+            accessibilityLabel="Last name"
+            value={last}
+            onChangeText={setLast}
+            autoComplete="family-name"
+            maxLength={40}
+          />
+          <Button
+            outline
+            label="Save name"
+            disabled={busy || !nameChanged}
+            onPress={saveName}
+          />
+          <StatusNote status={nameResult.status} />
         </InfoSection>
 
         <InfoSection title="Username" icon={null}>
@@ -247,36 +257,6 @@ export default function AccountPage() {
           />
         </InfoSection>
 
-        <InfoSection
-          title="Name (optional)"
-          icon={null}
-          note="Only used for your greeting and initials in this app. Never shown to anyone else."
-        >
-          <Input
-            placeholder="First name"
-            accessibilityLabel="First name"
-            value={first}
-            onChangeText={setFirst}
-            autoComplete="given-name"
-            maxLength={40}
-          />
-          <Input
-            placeholder="Last name"
-            accessibilityLabel="Last name"
-            value={last}
-            onChangeText={setLast}
-            autoComplete="family-name"
-            maxLength={40}
-          />
-          <Button
-            outline
-            label="Save name"
-            disabled={busy || !nameChanged}
-            onPress={saveName}
-          />
-          <StatusNote status={nameResult.status} />
-        </InfoSection>
-
         <InfoSection title="Password" icon={null}>
           <Button
             outline
@@ -297,26 +277,6 @@ export default function AccountPage() {
           />
         </InfoSection>
 
-        <InfoSection title="Saved versions" icon={null}>
-          <Pressable
-            accessibilityRole="link"
-            onPress={openSaved}
-            style={({ pressed }) => ({
-              minHeight: 48,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 10,
-              opacity: pressed ? 0.6 : 1,
-            })}
-          >
-            <Bookmark size={18} color={c.primaryText} />
-            <T size={14} style={{ flex: 1, fontFamily: fonts.bold }}>
-              {versions} saved version{versions === 1 ? "" : "s"}
-            </T>
-            <ChevronRight size={18} color={c.muted} />
-          </Pressable>
-        </InfoSection>
-
         <InfoSection title="Sign out" icon={null}>
           <Button
             outline
@@ -325,8 +285,15 @@ export default function AccountPage() {
             disabled={busy}
             onPress={signOutConfirm.ask}
           />
+        </InfoSection>
+
+        {/* Last, in red: deleting the account (asks twice). */}
+        <InfoSection
+          title="Delete account"
+          icon={null}
+          note="Removes your username, name, email and every version saved to your account. This cannot be undone."
+        >
           <Button
-            outline
             danger
             icon={UserX}
             label="Delete account"

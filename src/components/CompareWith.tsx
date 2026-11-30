@@ -31,9 +31,7 @@ export function useCompareTarget(id: string) {
   const recent = useFlow((s) => s.recentRoads);
   const results = useFlow((s) => s.results);
   const otherId = recent.find((r) => r !== id);
-  return otherId
-    ? results?.segments.find((s) => s.id === otherId)
-    : undefined;
+  return otherId ? results?.segments.find((s) => s.id === otherId) : undefined;
 }
 
 export function CompareWithButton({

@@ -1,0 +1,216 @@
+// The Menu as one list (no accordions): quick tiles, who's signed in, one
+// row per group opening its own page, and Sign out at the bottom. The Update
+// data page's three groups, and the Account page's order.
+import { beforeEach, expect, it, jest } from "@jest/globals";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { ReactNode } from "react";
+import { router } from "expo-router";
+import { menuGroups, updateGroups } from "../src/config/menuGroups";
+import { tourSteps } from "../src/config/tours";
+import { useFlow } from "../src/store/useFlow";
+
+jest.mock("expo-router", () => ({
+  router: {
+    push: jest.fn(),
+    navigate: jest.fn(),
+    back: jest.fn(),
+    canGoBack: () => true,
+  },
+  useLocalSearchParams: () => ({}),
+}));
+jest.mock("../src/store/storage", () => ({
+  __esModule: true,
+  default: {
+    getItem: async () => null,
+    setItem: async () => {},
+    removeItem: async () => {},
+  },
+}));
+jest.mock("../src/services/cloud/session", () => ({
+  checkUsername: async () => "available",
+  signOut: jest.fn(async () => {}),
+  deleteAccount: jest.fn(async () => {}),
+}));
+jest.mock("../src/components/Pegasus", () => ({ PegasusMark: () => null }));
+jest.mock("../src/services/bundledFiles", () => ({}));
+jest.mock("../src/components/WalkthroughVideo", () => ({
+  TeamWalkthrough: () => null,
+}));
+jest.mock("../src/components/motion", () => ({
+  ...jest.requireActual<object>("../src/components/motion"),
+  FocusFade: ({ children }: { children: ReactNode }) => children,
+}));
+jest.mock(
+  "lucide-react-native",
+  () =>
+    new Proxy(
+      {},
+      { get: (_t, key) => (key === "__esModule" ? false : () => null) },
+    ),
+);
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { MenuScreen } =
+  require("../src/components/MenuScreen") as typeof import("../src/components/MenuScreen");
+const read = (path: string) =>
+  readFileSync(join(__dirname, "..", path), "utf8");
+
+beforeEach(() => {
+  jest.mocked(router.push).mockClear();
+  useFlow.setState({
+    cloudAvailable: true,
+    cloudUser: null,
+    presenting: false,
+    dark: false,
+    tourResume: null,
+  });
+});
+
+it("lists the ten groups in order, each with its “•” summary", () => {
+  expect(menuGroups.map((g) => [g.title, g.summary])).toEqual([
+    ["Findings", "Key findings • Watch list • Year by year"],
+    ["How it works", "How a score is calculated • Glossary"],
+    ["Crashes", "Crash data • Crash reasons • How crashes happen"],
+    ["Data", "Data in this analysis • Sources • Downloads"],
+    ["Update data", "Add new data • Saved versions • Restore"],
+    ["Recommendations", "What we recommend and why"],
+    ["Settings", "App color • Font • Text size"],
+    ["Help", "Tours • Chatbot tips"],
+    ["About", "Team • Version"],
+    ["Account", "Username • Name • Password"],
+  ]);
+  expect(updateGroups).toEqual(["Update", "Saved versions", "Start over"]);
+});
+
+it("shows tiles, the guest line, one list of rows, and Sign in; no accordions", async () => {
+  await render(<MenuScreen />);
+  expect(screen.getByLabelText("Search the menu")).toBeTruthy();
+  for (const tile of [
+    "Presenting, Off",
+    "Dark mode, Off",
+    "Tours, Choose a tour",
+  ])
+    expect(screen.getByLabelText(tile)).toBeTruthy();
+  // The guest line and the bottom pill both say Sign in.
+  expect(screen.getByText(/Using as a guest/)).toBeTruthy();
+  // The header's account button and the bottom pill.
+  expect(screen.getAllByRole("button", { name: "Sign in" })).toHaveLength(2);
+  for (const g of menuGroups)
+    expect(screen.getByLabelText(`${g.title}, ${g.summary}`)).toBeTruthy();
+  // No collapsible group headers any more.
+  expect(read("src/components/MenuScreen.tsx")).not.toMatch(
+    /SectionToggle|Collapsible|useSectionOpen/,
+  );
+});
+
+it("tiles switch Presenting and Dark mode and open the tours", async () => {
+  await render(<MenuScreen />);
+  await fireEvent.press(screen.getByLabelText("Dark mode, Off"));
+  expect(useFlow.getState().dark).toBe(true);
+  expect(screen.getByLabelText("Dark mode, On")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Presenting, Off"));
+  expect(useFlow.getState().presenting).toBe(true);
+  await fireEvent.press(screen.getByLabelText("Tours, Choose a tour"));
+  expect(router.push).toHaveBeenCalledWith("/welcome");
+});
+
+it("rows open their own pages; Recommendations and Account open directly", async () => {
+  await render(<MenuScreen />);
+  await fireEvent.press(
+    screen.getByLabelText(
+      "Crashes, Crash data • Crash reasons • How crashes happen",
+    ),
+  );
+  expect(router.push).toHaveBeenLastCalledWith({
+    pathname: "/section/[group]",
+    params: { group: "crashes" },
+  });
+  await fireEvent.press(
+    screen.getByLabelText("Recommendations, What we recommend and why"),
+  );
+  expect(router.push).toHaveBeenLastCalledWith("/about/recommendations");
+  await fireEvent.press(
+    screen.getByLabelText("Account, Username • Name • Password"),
+  );
+  expect(router.push).toHaveBeenLastCalledWith("/account");
+});
+
+it("signed in: “Signed in as …” opens Account, and Sign out is at the bottom", async () => {
+  useFlow.setState({
+    cloudUser: { id: "u1", email: "a@example.test", username: "halazxia" },
+  });
+  await render(<MenuScreen />);
+  expect(screen.getByText("halazxia")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("link", { name: /Signed in as/ }));
+  expect(router.push).toHaveBeenLastCalledWith("/account");
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+});
+
+it("search still finds items inside the pages", async () => {
+  await render(<MenuScreen />);
+  await fireEvent.changeText(
+    screen.getByLabelText("Search the menu"),
+    "glossary",
+  );
+  expect(screen.getAllByText("Glossary").length).toBeGreaterThan(0);
+  await fireEvent.changeText(
+    screen.getByLabelText("Search the menu"),
+    "crash reasons",
+  );
+  expect(screen.getAllByText("Crash reasons").length).toBeGreaterThan(0);
+});
+
+it("Update data has Update, Saved versions and Start over, and no account buttons", async () => {
+  await render(<MenuScreen group="update" />);
+  expect(
+    screen.getByText("Current rankings · City of Norman data through FY26"),
+  ).toBeTruthy();
+  for (const heading of updateGroups)
+    expect(screen.getByText(heading)).toBeTruthy();
+  for (const item of [
+    "Add new data & re-rank",
+    "What changed last update",
+    "Data files",
+    "Save current rankings",
+    "Open a saved file",
+    "No saved versions yet",
+    "Restore original rankings",
+  ])
+    expect(screen.getAllByText(item).length).toBeGreaterThan(0);
+  for (const gone of ["Change password", "Sign out", "Delete account"])
+    expect(screen.queryByText(gone)).toBeNull();
+});
+
+it("the Account page runs name, username, email, password, then Delete account last", () => {
+  const page = read("src/app/account.tsx");
+  const at = (s: string) => page.indexOf(s);
+  const order = [
+    'title="Name (optional)"',
+    'title="Username"',
+    'title="Email"',
+    'title="Password"',
+    'title="Delete account"',
+  ].map(at);
+  expect(order.every((i) => i > 0)).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  expect(page).not.toMatch(/Saved versions/);
+});
+
+it("tours use the new Menu layout and names", () => {
+  const all = Object.values(tourSteps).flat();
+  const text = JSON.stringify(
+    all.map((s) => [s.title, typeof s.body === "string" ? s.body : ""]),
+  );
+  expect(text).not.toMatch(/Menu → Explore|Replay tutorial|Menu header/);
+  expect(
+    all.some((s) => s.route === "/section/update" && s.target === "menu-saved"),
+  ).toBe(true);
+  expect(
+    all.some(
+      (s) => s.route === "/section/settings" && s.target === "menu-appearance",
+    ),
+  ).toBe(true);
+  expect(all.some((s) => s.target === "menu-list")).toBe(true);
+});

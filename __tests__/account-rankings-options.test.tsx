@@ -97,8 +97,8 @@ it("the account page changes username, email, password and name", () => {
     "changeEmail",
     "Change password",
     "saveProfileNames",
-    "Saved versions",
     "Sign out",
+    "Delete account",
   ])
     expect(page).toContain(text);
   expect(read("src/services/cloud/session.ts")).toMatch(
@@ -135,7 +135,7 @@ it("Home keeps the map, three key cards and two buttons; the data cards moved to
   expect(home).toMatch(/More about this data/);
   expect(home).not.toMatch(/dataPages|Ask me about the data|CoverageDonut/);
   expect(read("src/app/about/data.tsx")).toMatch(/dataPages/);
-  expect(read("src/app/(tabs)/menu.tsx")).toMatch(
+  expect(read("src/components/MenuScreen.tsx")).toMatch(
     /router\.push\("\/about\/data"\)/,
   );
 });
@@ -206,8 +206,8 @@ it("Cancel at either delete step deletes nothing", async () => {
 });
 
 it("Settings: Appearance dropdowns first, Presenting mode last; color order and Easy-read only", () => {
-  const menu = read("src/app/(tabs)/menu.tsx");
-  expect(menu).toMatch(/title: "Settings",\s*icon: SettingsIcon/);
+  const menu = read("src/components/MenuScreen.tsx");
+  expect(menu).toMatch(/settings: SettingsIcon/);
   expect(menu).not.toMatch(/section: "Appearance"/);
   expect(menu).toMatch(/key: "appearance",[\s\S]*?order: 1,/);
   expect(menu).toMatch(/key: "presenting",\s*section: "Settings",\s*order: 9,/);

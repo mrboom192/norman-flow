@@ -8,7 +8,7 @@ import { Pressable, View } from "react-native";
 import { initialsFor } from "../services/cloud/accounts";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
-import { useAccountSheets } from "./AccountSheets";
+import { openSavedVersions, useAccountSheets } from "./AccountSheets";
 import { T } from "./ui";
 
 const size = 46;
@@ -71,7 +71,7 @@ export function AccountButton({ onHeader = true }: { onHeader?: boolean }) {
   const presenting = useFlow((s) => s.presenting);
   const user = useFlow((s) => s.cloudUser);
   const account = useAccountSheets({
-    onShowSavedVersions: () => router.push("/account"),
+    onShowSavedVersions: openSavedVersions,
     onMessage: () => {},
   });
   if (presenting || !account.available) return null;

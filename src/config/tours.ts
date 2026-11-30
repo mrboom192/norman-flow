@@ -204,7 +204,7 @@ function presentationSteps(): TourStep[] {
       route: "/about/findings",
       target: "findings-list",
       title: "Key findings",
-      body: "Menu → Explore → Key findings: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward, each linking to its page.",
+      body: "Menu → Findings → Key findings: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward, each linking to its page.",
     },
     {
       route: "/about/yearly",
@@ -249,7 +249,7 @@ function presentationSteps(): TourStep[] {
       route: "/about/glossary",
       target: "glossary-search",
       title: "Glossary, Sources and Timeline",
-      body: "Every term A to Z, every data source, and the timeline with lessons learned, all under Menu → Data.",
+      body: "Every term A to Z (Menu → How it works), every data source (Menu → Data) and the timeline with lessons learned (Menu → About).",
     },
     {
       route: "/about/excel",
@@ -265,12 +265,18 @@ function presentationSteps(): TourStep[] {
     },
     {
       route: "/menu",
+      target: "menu-list",
+      title: "The Menu",
+      body: "Tiles for Presenting, Dark mode and Tours, who’s signed in, then one list where each row opens its own page. Sign out is at the bottom.",
+    },
+    {
+      route: "/section/update",
       target: "menu-saved",
       title: "Saved versions",
       body: "Save the current rankings, open a saved file, and sync versions to your account when signed in.",
     },
     {
-      route: "/menu",
+      route: "/section/settings",
       target: "menu-appearance",
       title: "Settings",
       body: "Appearance first (App color, Font, Text size), then Dark mode, Bold text and Colorblind colors. Presenting mode is at the bottom.",
@@ -279,13 +285,13 @@ function presentationSteps(): TourStep[] {
       route: "/menu",
       target: "menu-presenting",
       title: "Presenting mode",
-      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it at the bottom of Settings or from the Menu header.",
+      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it from the Presenting tile at the top of the Menu, or at the bottom of Settings.",
     },
     {
       route: "/account",
       target: "account-page",
       title: "Your account",
-      body: "Change your username, email, password and optional name, see saved versions, and sign out. Open it from your initials or Menu → Account.",
+      body: "Your name, username, email and password, then Sign out and the red Delete account at the bottom. Open it from your initials, the “Signed in as” line or Menu → Account.",
     },
     {
       route: "/account",
@@ -297,7 +303,7 @@ function presentationSteps(): TourStep[] {
       route: "/",
       target: "home-help",
       title: "That’s the tour",
-      body: "The ? button at the top of every main screen opens all three tours again (also Menu → Help → Replay tutorial).",
+      body: "The ? button at the top of every main screen opens all three tours again (also the Tours tile at the top of the Menu).",
     },
   ];
 }
@@ -566,7 +572,7 @@ function detailedSteps(): TourStep[] {
       route: "/about/findings",
       target: "findings-list",
       title: "Key findings",
-      body: "Menu → Explore → Key findings: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward, each linking to its page.",
+      body: "Menu → Findings → Key findings: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward, each linking to its page.",
     },
     {
       route: "/about/yearly",
@@ -650,7 +656,7 @@ function detailedSteps(): TourStep[] {
       route: "/menu",
       target: "menu-resources",
       title: "Data",
-      body: "Menu → Data: Data in this analysis, Sources, Downloads, Glossary, ACOG capacities and the City maps.",
+      body: "Menu → Data: Data in this analysis, Sources, Downloads and the City maps. The Glossary and ACOG capacities are in Menu → How it works.",
     },
     {
       route: "/about/excel",
@@ -672,9 +678,15 @@ function detailedSteps(): TourStep[] {
     },
     {
       route: "/menu",
-      target: "menu-data",
-      title: "Data in the Menu",
-      body: "Add new data & re-rank, the files in use, What changed last update, Restore original rankings and analysis settings.",
+      target: "menu-list",
+      title: "The Menu",
+      body: "One list; each row opens its own page: Findings, How it works, Crashes, Data, Update data, Recommendations, Settings, Help, About and Account. Search finds anything inside them.",
+    },
+    {
+      route: "/section/update",
+      target: "menu-update",
+      title: "Update data",
+      body: "Add new data & re-rank (with a preview first), What changed last update and Data files, then Saved versions, then Start over with Restore original rankings.",
     },
     {
       route: "/import",
@@ -683,13 +695,13 @@ function detailedSteps(): TourStep[] {
       body: "Choose the results from the Excel tool or Colab, see a preview of what changes, then confirm. Restore original rankings goes back to the FY26 data and offers to save first.",
     },
     {
-      route: "/menu",
+      route: "/section/update",
       target: "menu-saved",
       title: "Saved versions",
       body: "Save the current rankings under a name; load, rename, download or delete a version; open a saved file. Signed in, versions sync across devices.",
     },
     {
-      route: "/menu",
+      route: "/section/settings",
       target: "menu-appearance",
       title: "Settings",
       body: "Appearance first: App color, Font (Default or Easy-read) and Text size, each with a preview. Then Dark mode, Bold text, Colorblind colors and Reset. Presenting mode is last.",
@@ -698,13 +710,13 @@ function detailedSteps(): TourStep[] {
       route: "/menu",
       target: "menu-presenting",
       title: "Presenting mode",
-      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it at the bottom of Settings or from the Menu header.",
+      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it from the Presenting tile at the top of the Menu, or at the bottom of Settings.",
     },
     {
       route: "/account",
       target: "account-page",
       title: "Your account page",
-      body: "From your initials or Menu → Account: username (unique, checked as you type), email, password, optional name, saved versions, Sign out and Delete account.",
+      body: "From your initials, the “Signed in as” line in the Menu or Menu → Account: optional name, username (unique, checked as you type), email, Change password (current password first), Sign out, and the red Delete account at the bottom.",
     },
     {
       route: "/account",
@@ -716,7 +728,7 @@ function detailedSteps(): TourStep[] {
       route: "/",
       target: "home-help",
       title: "Help and the tours",
-      body: "The ? button at the top of every main screen reopens all three tours (also Menu → Help → Replay tutorial); Resume tour in Menu → Help picks up where you stopped.",
+      body: "The ? button at the top of every main screen reopens all three tours (also the Tours tile at the top of the Menu); Resume tour in Menu → Help picks up where you stopped.",
     },
   ];
 }
@@ -751,7 +763,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/menu",
       target: "menu-data",
       title: "Update the results",
-      body: "Run the Excel tool or Colab, then Add new data & re-rank to import the results. Settings and Replay tutorial are in Menu too.",
+      body: "Run the Excel tool or Colab, then Menu → Update data → Add new data & re-rank. The tiles at the top switch Presenting and Dark mode and open the tours.",
     },
   ],
   detailed: detailedSteps(),

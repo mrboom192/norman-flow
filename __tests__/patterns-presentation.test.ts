@@ -135,6 +135,7 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "Glossary, Sources and Timeline",
     "Excel tool and Colab",
     "Updating the data",
+    "The Menu",
     "Saved versions",
     "Settings",
     "Presenting mode",

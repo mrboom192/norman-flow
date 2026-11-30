@@ -33,11 +33,11 @@ it("gives the full-screen map every touch gesture", () => {
 });
 
 it("draws phone lists full width and the Menu as white header rows", () => {
-  const menu = read("src/app/(tabs)/menu.tsx");
+  const menu = read("src/components/MenuScreen.tsx");
   expect(menu).toMatch(
-    /marginHorizontal: -16,\s*backgroundColor: c\.surface,\s*borderTopWidth: 1,\s*borderBottomWidth: 1/,
+    /marginHorizontal: -16,\s*borderTopWidth: 1,\s*borderBottomWidth: 1/,
   );
-  expect(menu).toMatch(/style=\{\{ minHeight: 54, paddingHorizontal: 16 \}\}/);
+  expect(menu).toMatch(/minHeight: 56,/);
   // Row dividers line up with the text.
   expect(menu).toMatch(/left: 36,\s*right: 0,\s*height: 1/);
   const layers = read("src/components/DataLayers.tsx");
