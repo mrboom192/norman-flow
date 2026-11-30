@@ -4,6 +4,7 @@ import {
 } from "../../components/desktopLayout";
 import { router, useLocalSearchParams } from "expo-router";
 import {
+  ArrowRight,
   ArrowUp,
   FileText,
   Lightbulb,
@@ -34,6 +35,7 @@ import {
 } from "../../analysis/chatRoads";
 import { prettifyRoadNames, segmentNames } from "../../analysis/roads";
 import type { RankKind } from "../../analysis/types";
+import { pageLinks, type PageLink } from "../../analysis/chatLinks";
 import { openRoad } from "../../services/roadLinks";
 import { askChat } from "../../services/aiChat";
 import { describeDataset } from "../../services/dataset";
@@ -62,6 +64,8 @@ type Message = {
   sources?: string[];
   /** The answer split into text and named roads (each with buttons). */
   blocks?: AnswerBlock[];
+  /** Buttons to app pages ("Open the Excel tool"). */
+  links?: PageLink[];
   /** Which ranking and ward "View in Rankings" opens. */
   target?: { kind?: RankKind; ward: number | "all" };
 };
@@ -166,6 +170,7 @@ export default function Chat() {
           .join("\n"),
         blocks,
         target: rankTarget(question, answer.text),
+        links: pageLinks(question),
         source: answer.source,
         sources: [
           `Data used: ${dataUsed}${dataset.whatIf ? ` (${dataset.whatIf})` : ""}`,
@@ -511,6 +516,18 @@ function Bubble({ message: m }: { message: Message }) {
           </T>
         )}
       </View>
+      {!!m.links?.length && (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {m.links.map((l) => (
+            <RoadAction
+              key={l.path}
+              icon={ArrowRight}
+              label={l.label}
+              onPress={() => router.push(l.path as never)}
+            />
+          ))}
+        </View>
+      )}
       {m.source && (
         <Row
           style={{
@@ -652,7 +669,8 @@ function RoadAction({
 }: {
   icon: LucideIcon;
   label: string;
-  road: string;
+  /** Which road, for screen readers ("View on map: Lindsey St (…)"). */
+  road?: string;
   onPress: () => void;
 }) {
   const c = useTheme();
@@ -660,7 +678,7 @@ function RoadAction({
     <Pressable
       accessibilityRole="button"
       // Screen readers hear which road ("View in Rankings: Lindsey St (…)").
-      accessibilityLabel={nativeLabel(`${label}: ${road}`)}
+      accessibilityLabel={nativeLabel(road ? `${label}: ${road}` : label)}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 44,
@@ -678,7 +696,7 @@ function RoadAction({
       <Icon size={16} color={c.ink} />
       <T size={13} style={{ fontFamily: fonts.bold }}>
         {label}
-        <WebOnlyText>{`: ${road}`}</WebOnlyText>
+        {!!road && <WebOnlyText>{`: ${road}`}</WebOnlyText>}
       </T>
     </Pressable>
   );

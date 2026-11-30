@@ -2,16 +2,28 @@
 // computer (a yellow banner on phones and tablets, a small note on computers),
 // and its download. On phones and tablets the download asks first, and Copy
 // link sends the page to open on a computer.
-import { Info, Link2, Monitor } from "lucide-react-native";
+import * as WebBrowser from "expo-web-browser";
+import { ExternalLink, Info, Link2, Monitor } from "lucide-react-native";
 import { useState } from "react";
 import { Platform, Pressable, Share, View } from "react-native";
 import { siteUrl } from "../config/cityLinks";
-import { excelToolNotice as notice } from "../config/excelTool";
+import {
+  excelToolDetails,
+  excelToolNotice as notice,
+  excelToolViewerUrl,
+} from "../config/excelTool";
 import { excelTool } from "../services/bundledFiles";
 import { useIsPhoneOrTablet } from "../services/deviceKind";
 import { fonts, useTheme } from "../theme";
 import { OpenFileButton } from "./OpenFileButton";
-import { T } from "./ui";
+import { Button, T } from "./ui";
+
+/** Opens the workbook in Microsoft's web viewer (view only). */
+export function openExcelViewer() {
+  if (Platform.OS === "web")
+    window.open(excelToolViewerUrl, "_blank", "noopener,noreferrer");
+  else void WebBrowser.openBrowserAsync(excelToolViewerUrl);
+}
 
 /** The Excel tool page's address, to open on a computer. */
 export function excelToolLink() {
@@ -87,7 +99,10 @@ export function ExcelToolNotice({
   );
 }
 
-/** Notice, Download for Excel (asks first on phones and tablets) and status. */
+/**
+ * Notice, file size and date, Download for Excel (asks first on phones and
+ * tablets), Open on the web (view only) and status.
+ */
 export function ExcelToolSection({ about }: { about?: string }) {
   const mobile = useIsPhoneOrTablet();
   const [status, setStatus] = useState("");
@@ -113,6 +128,9 @@ export function ExcelToolSection({ about }: { about?: string }) {
           {about}
         </T>
       )}
+      <T muted size={12}>
+        Norman_Flow_Macro_Enabled.xlsm · {excelToolDetails()}
+      </T>
       <OpenFileButton
         file={excelTool}
         label={notice.downloadLabel}
@@ -130,6 +148,12 @@ export function ExcelToolSection({ about }: { about?: string }) {
               }
             : undefined
         }
+      />
+      <Button
+        outline
+        icon={ExternalLink}
+        label={notice.viewLabel}
+        onPress={openExcelViewer}
       />
       {!!status && (
         <T muted size={12} accessibilityLiveRegion="polite">

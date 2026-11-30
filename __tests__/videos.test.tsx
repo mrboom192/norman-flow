@@ -50,7 +50,7 @@ it("lists videos for known tools, with unique ids and https links", () => {
 });
 
 it("shows unpublished videos as coming soon and opens published ones", async () => {
-  const video = toolVideos[0];
+  const video = toolVideos.find((v) => !v.bundled)!;
   const original = video.url;
   await render(<Videos />);
   expect(screen.getAllByText("Video coming soon").length).toBe(
@@ -59,13 +59,15 @@ it("shows unpublished videos as coming soon and opens published ones", async () 
   // The Colab walkthrough plays on the page instead of "coming soon".
   expect(screen.getByText("Google Colab walkthrough · 2:43")).toBeTruthy();
   expect(screen.getAllByText("In development")).toHaveLength(1);
+  // No Excel tool videos for now, so the Excel tool isn't listed.
+  expect(screen.queryByText("Norman Flow Excel tool")).toBeNull();
 
-  video.url = "https://example.com/excel-rerank";
+  video.url = "https://example.com/video";
   try {
     await screen.rerender(<Videos />);
     await fireEvent.press(screen.getByText(video.title));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
-      "https://example.com/excel-rerank",
+      "https://example.com/video",
     );
   } finally {
     video.url = original;

@@ -1,8 +1,89 @@
-// Wording for the Excel tool's "needs Excel on a computer" notice. Used by the
-// Excel tool page, Downloads and the chatbot FAQ.
+// The Excel tool (Norman_Flow_Macro_Enabled.xlsm): file details, what's in
+// it, and the "needs Excel on a computer" notice. Used by the Excel tool page,
+// Downloads, Menu, the Glossary and the chatbot.
+import { watchLineLabel } from "./watchLine";
+
+export const excelToolFile = {
+  name: "Norman_Flow_Macro_Enabled.xlsm",
+  /** Bytes; __tests__/excel-tool-file.test.ts checks it against the file. */
+  bytes: 4817245,
+  /** When this version was added to the app. */
+  updated: "2026-11-29",
+  /** Where the file lives in the public repository (for the web viewer). */
+  repoPath: "assets/data/downloads/Norman_Flow_Macro_Enabled.xlsm",
+};
+
+/** "4.6 MB · last updated Nov 29, 2026" */
+export function excelToolDetails() {
+  const mb = (excelToolFile.bytes / 1024 / 1024).toFixed(1);
+  const [y, m, d] = excelToolFile.updated.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return `${mb} MB · last updated ${date}`;
+}
+
+/**
+ * Microsoft's free web viewer for the workbook, read from this public
+ * repository's main branch. View only: the buttons don't run there.
+ */
+export const excelToolViewerUrl = `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(
+  `https://raw.githubusercontent.com/mrboom192/norman-flow/main/${excelToolFile.repoPath}`,
+)}`;
+
+/** The workbook's sheets, in order (raw data sheets are hidden). */
+export const excelToolSheets = [
+  {
+    name: "Start Here",
+    about:
+      "The dashboard with the two buttons, 1. Import data files and 2. Update Rankings, the key numbers at a glance and links to every sheet.",
+  },
+  {
+    name: "Ward View",
+    about:
+      "Pick a ward and a ranking (Combined, V/C or Collisions) from the dropdowns to see that list.",
+  },
+  {
+    name: "Watch List",
+    about: `Ranked roads at or above the watch line (V/C ${watchLineLabel}), highest V/C first.`,
+  },
+  {
+    name: "Citywide Top 20",
+    about:
+      "The top 20 by combined score, V/C and collisions, all wards together.",
+  },
+  {
+    name: "Yearly Top 20",
+    about:
+      "Pick one count year to see its top 20, using only that year’s counts and crashes.",
+  },
+  {
+    name: "Combined, V/C and Collision Rankings",
+    about: "The full ranking sheets for all 8 wards.",
+  },
+  {
+    name: "Help & Glossary",
+    about:
+      "Common questions (a new count year, new crash reports, an update that stops) and the terms used.",
+  },
+];
+
+/** How to update the rankings with the Excel tool. */
+export const excelToolSteps = [
+  "Open the workbook in Excel on a computer (Windows or Mac). If a yellow bar appears, click Enable Content.",
+  "On Start Here, click 1. Import data files and select all the ACOG FY##.xlsx count files plus the full police crash workbook.",
+  "Click 2. Update Rankings and wait about a minute. A message says when it’s done.",
+  "Check Ward View, Watch List or Citywide Top 20, then save the workbook.",
+  "In Norman Flow, choose Add new data & re-rank and pick the saved workbook.",
+];
+
 export const excelToolNotice = {
   text: "Updating the rankings needs Excel on a computer. Phones, tablets and Excel on the web can view the file, but the Import and Update Rankings buttons won’t work.",
   downloadLabel: "Download for Excel",
+  viewLabel: "Open on the web (view only)",
   confirmTitle: "Download the Excel tool?",
   confirmBody:
     "You’re on a phone or tablet. The Excel tool’s buttons only work in Excel on a computer. Download anyway?",
@@ -12,3 +93,6 @@ export const excelToolNotice = {
   /** The page people open on a computer. */
   path: "/about/excel",
 };
+
+/** One line about the tool, for Downloads, the Videos page and the chatbot. */
+export const excelToolAbout = `The team’s macro-enabled workbook that reruns the rankings when new counts or crash reports arrive. Start Here has the two buttons (1. Import data files, 2. Update Rankings); Ward View, Watch List, Citywide Top 20, Yearly Top 20, the full ranking sheets and Help & Glossary show the results. Raw data sheets are hidden.`;

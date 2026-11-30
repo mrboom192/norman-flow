@@ -525,15 +525,6 @@ export default function Menu() {
       onPress: () => router.push("/about/colab"),
     },
     {
-      key: "excel",
-      section: "About this analysis",
-      title: "Excel tool",
-      subtitle: "Download the workbook; updating needs Excel on a computer",
-      keywords: "xlsm macro workbook update rankings import spreadsheet",
-      icon: FileSpreadsheet,
-      onPress: () => router.push("/about/excel"),
-    },
-    {
       key: "downloads",
       section: "About this analysis",
       title: "Downloads",
@@ -631,6 +622,17 @@ export default function Menu() {
         setCapacityMode("view");
         setSheet("capacity");
       },
+    },
+    {
+      key: "excel",
+      section: "Resources",
+      title: "Excel tool",
+      subtitle:
+        "Download or view the workbook · updating needs Excel on a computer",
+      keywords:
+        "xlsm macro workbook update rankings import spreadsheet start here ward view watch list top 20",
+      icon: FileSpreadsheet,
+      onPress: () => router.push("/about/excel"),
     },
     {
       key: "city-map",

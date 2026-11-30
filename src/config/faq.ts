@@ -1,6 +1,6 @@
 import { officialCapacities } from "../analysis/capacity";
 import { crashCleaning } from "./crashCleaning";
-import { excelToolNotice } from "./excelTool";
+import { excelToolAbout, excelToolDetails, excelToolNotice } from "./excelTool";
 import logoKnowledge from "./logoKnowledge.json";
 import { watchLineLabel, watchLineRecommendation } from "./watchLine";
 
@@ -50,6 +50,13 @@ export const faqs: Faq[] = [
     keywords:
       /(?:excel|xlsm|macro|workbook|update rankings).*(?:phone|iphone|ipad|tablet|android|mobile|on the web|excel online|browser)|(?:phone|iphone|ipad|tablet|android|mobile).*(?:excel|xlsm|macro|workbook)/i,
     answer: `${excelToolNotice.text} You can still download it on a phone and open it later on a computer, or copy the link from Menu → Excel tool and open it there. After clicking Update Rankings and saving, choose the workbook in Add new data & re-rank on any device.`,
+  },
+  {
+    question: "Where is the Excel tool?",
+    topic: "Using the app",
+    keywords:
+      /\b(?:excel tool|xlsm|macro(?:-enabled)? workbook|excel workbook|start here sheet|ward view|citywide top 20)\b|\btake me to (?:the )?excel\b/i,
+    answer: `Open Menu → Resources → Excel tool to download it (${excelToolDetails()}) or view it on the web. ${excelToolAbout} To update: on Start Here, click 1. Import data files, then 2. Update Rankings, save, and choose the workbook in Add new data & re-rank. ${excelToolNotice.text}`,
   },
   {
     question: "How are ties ranked?",
@@ -210,7 +217,7 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords: /video|tutorial|power ?bi|watch/i,
     answer:
-      "Open Menu → Reusable tools videos (or Watch the tool tutorials on the import screen). There are videos for the Norman Flow Excel tool and the Google Colab notebook, with a Power BI version in development. Videos that aren’t published yet show “Video coming soon”.",
+      "Open Menu → Reusable tools videos (or Watch the tool tutorials on the import screen). There’s a walkthrough video for the Google Colab notebook, and a Power BI version is in development. For the Excel tool, open Menu → Resources → Excel tool; the workbook’s Help & Glossary sheet answers common questions.",
   },
   {
     question: "Does the app recommend projects?",

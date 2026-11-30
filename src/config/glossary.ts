@@ -196,7 +196,7 @@ export const glossary: GlossaryEntry[] = [
     term: "Yearly Top 20",
     category: "Rankings",
     definition:
-      "The top 20 combined ranks for each count year, using that year’s counts and crashes.",
+      "A sheet in the Excel tool: pick one count year and see its top 20 by V/C, collisions and combined, using only that year’s counts and that fiscal year’s crashes. It doesn’t change the main rankings.",
   },
 
   // Tools & files
@@ -204,18 +204,54 @@ export const glossary: GlossaryEntry[] = [
     term: "Excel tool",
     category: "Tools & files",
     definition:
-      "The City’s yearly tool. Import data files, then Update Rankings re-ranks every road.",
+      "The City’s yearly tool (Norman_Flow_Macro_Enabled.xlsm). On Start Here, click 1. Import data files, then 2. Update Rankings to re-rank every road. The buttons need Excel on a computer; the web and phones can only view it.",
+  },
+  {
+    term: "Start Here",
+    category: "Tools & files",
+    definition:
+      "The Excel tool’s first sheet: the two buttons (1. Import data files, 2. Update Rankings), the key numbers at a glance and links to every other sheet.",
   },
   {
     term: "Import data files / Update Rankings",
     category: "Tools & files",
-    definition: "The two buttons in the Excel tool.",
+    definition:
+      "The two buttons on the Excel tool’s Start Here sheet. Import data files reads all the ACOG FY##.xlsx count files and the police crash workbook; Update Rankings re-ranks every road (about a minute).",
+  },
+  {
+    term: "Ward View",
+    category: "Tools & files",
+    definition:
+      "An Excel tool sheet: pick a ward and a ranking (Combined, V/C or Collisions) from the dropdowns to see that list.",
+  },
+  {
+    term: "Watch List",
+    category: "Tools & files",
+    definition: `An Excel tool sheet listing ranked roads at or above the watch line (V/C ${watchLineLabel}), highest V/C first.`,
+  },
+  {
+    term: "Citywide Top 20",
+    category: "Tools & files",
+    definition:
+      "An Excel tool sheet with the top 20 citywide by combined score, V/C and collisions, all wards together and each segment once.",
+  },
+  {
+    term: "Combined / V-C / Collision Rankings sheets",
+    category: "Tools & files",
+    definition:
+      "The Excel tool’s full ranking sheets, with every ranked segment in all 8 wards. Norman Flow reads these (with the Segments sheet) when you import the workbook.",
+  },
+  {
+    term: "Help & Glossary (Excel)",
+    category: "Tools & files",
+    definition:
+      "The Excel tool’s help sheet: common questions (new count year, new crash reports, an update that stops) and its own glossary.",
   },
   {
     term: "Raw_FY## / Raw_Collisions",
     category: "Tools & files",
     definition:
-      "Sheets in the Excel tool that hold each year’s counts and the crash records.",
+      "Hidden sheets in the Excel tool that hold each year’s counts and the crash records. To see them, right-click a sheet tab and choose Unhide.",
   },
   {
     term: "Google Colab notebook",

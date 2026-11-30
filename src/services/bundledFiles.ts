@@ -70,9 +70,9 @@ export const excelTool: BundledFile = {
   label: "Norman_Flow_Macro_Enabled.xlsm",
   module: require("../../assets/data/downloads/Norman_Flow_Macro_Enabled.xlsm"),
   mimeType: "application/vnd.ms-excel.sheet.macroEnabled.12",
-  buttonLabel: "Download the Excel tool (.xlsm)",
+  buttonLabel: "Download for Excel",
   howTo:
-    "Open it in Excel on a computer and choose Enable Content so its buttons work. Excel on phones and the web can view it but can’t run the macros.",
+    "Open it in Excel on a computer and click Enable Content if a yellow bar appears. On Start Here, click 1. Import data files, then 2. Update Rankings. Excel on phones and the web can view it but can’t run the buttons.",
 };
 export const colabGuide: BundledFile = {
   name: "Norman Flow Scripted Method (Google Colab).docx",

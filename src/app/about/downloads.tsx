@@ -3,6 +3,7 @@ import { rankingsName } from "../../analysis/prepared";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { ColabSection } from "../../components/ColabSection";
 import { ExcelToolSection } from "../../components/ExcelToolSection";
+import { excelToolAbout } from "../../config/excelTool";
 import { OpenFileButton } from "../../components/OpenFileButton";
 import { T } from "../../components/ui";
 import {
@@ -53,10 +54,7 @@ export default function Downloads() {
         >
           <OpenFileButton file={yearlyRankingsCsv} />
         </Item>
-        <Item
-          name="Norman Flow Excel tool"
-          about="The macro-enabled workbook that reruns the rankings with new data. Click Update Rankings, save it, then choose the saved workbook in Add new data & re-rank. Choose Enable Content when Excel asks."
-        >
+        <Item name="Norman Flow Excel tool" about={excelToolAbout}>
           <ExcelToolSection />
         </Item>
       </InfoSection>

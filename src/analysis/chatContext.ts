@@ -6,6 +6,12 @@ import { computeStats } from "./dataStats";
 import type { CrashStats } from "./crashStats";
 import type { Inputs, Results } from "./types";
 import { aboutText } from "../config/aboutPages";
+import {
+  excelToolAbout,
+  excelToolNotice,
+  excelToolSheets,
+  excelToolSteps,
+} from "../config/excelTool";
 import { crashCleaning } from "../config/crashCleaning";
 import { dataPages } from "../config/dataPages";
 import { watchLineRecommendation } from "../config/watchLine";
@@ -125,6 +131,14 @@ export function buildChatContext({
       `Placed crashes by ward (a border segment counts in each ward): ${crashes.byWard.map((w) => `Ward ${w.ward}: ${w.placed}`).join("; ")}.`,
     );
   }
+  lines.push(
+    "",
+    "EXCEL TOOL (Menu → Resources → Excel tool, file Norman_Flow_Macro_Enabled.xlsm)",
+    excelToolAbout,
+    ...excelToolSheets.map((x) => `- ${x.name}: ${x.about}`),
+    "Steps: " + excelToolSteps.map((x, i) => `${i + 1}. ${x}`).join(" "),
+    excelToolNotice.text,
+  );
   lines.push("", "ABOUT THIS ANALYSIS PAGES", aboutText());
   const stats = computeStats(inputs, results);
   lines.push("", "DATA IN THIS ANALYSIS PAGES");

@@ -1,22 +1,37 @@
+import { View } from "react-native";
 import { ExcelToolSection } from "../../components/ExcelToolSection";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
+import { T } from "../../components/ui";
+import { excelToolSheets, excelToolSteps } from "../../config/excelTool";
+import { fonts } from "../../theme";
 
-/** The Excel tool on its own page (Menu → About this analysis). */
+/** The Excel tool on its own page (Menu → Resources). */
 export default function ExcelTool() {
   return (
     <InfoPage
       title="Excel tool"
-      intro="The team’s macro-enabled workbook reruns the rankings when new traffic counts or crash records arrive."
+      intro="The team’s macro-enabled workbook reruns the rankings when new traffic counts or crash reports arrive."
     >
       <ExcelToolSection />
-      <InfoSection title="How to use it">
+      <InfoSection title="How to update the rankings">
         <Paragraph>
-          1. Open the workbook in Excel on a computer and choose Enable Content.
-          {"\n"}2. Click Import to bring in new data, then Update Rankings.
-          {"\n"}3. Save the workbook.
-          {"\n"}4. In Norman Flow, choose Add new data & re-rank and pick the
-          saved workbook.
+          {excelToolSteps.map((step, i) => `${i + 1}. ${step}`).join("\n")}
         </Paragraph>
+      </InfoSection>
+      <InfoSection
+        title="What’s in the workbook"
+        note="Raw data and helper sheets are hidden to keep things simple. To see them, right-click a sheet tab and choose Unhide."
+      >
+        {excelToolSheets.map((sheet) => (
+          <View key={sheet.name} style={{ gap: 2 }}>
+            <T size={14} style={{ fontFamily: fonts.bold }}>
+              {sheet.name}
+            </T>
+            <T muted size={13} style={{ lineHeight: 19 }}>
+              {sheet.about}
+            </T>
+          </View>
+        ))}
       </InfoSection>
     </InfoPage>
   );
