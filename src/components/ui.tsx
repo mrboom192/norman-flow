@@ -157,9 +157,6 @@ export function HeaderBand({
             paddingBottom: 18,
             borderBottomWidth: c.headerStripWidth,
             borderColor: c.headerStrip,
-            // Soft rounded bottom corners: the header sits on the page like a card.
-            borderBottomLeftRadius: 26,
-            borderBottomRightRadius: 26,
           },
           style,
         ]}
@@ -207,35 +204,90 @@ export function Screen({
     },
     style,
   ];
+  // The side padding, for FullSection to bleed to the screen edges.
+  const flat = StyleSheet.flatten(content.filter(Boolean) as ViewStyle[]);
+  const inset = Number(flat?.paddingHorizontal ?? flat?.padding ?? 20) || 0;
   // Nothing is drawn over the scroll area: no pinned headers or bars.
   return (
-    <View style={{ flex: 1, backgroundColor: backgroundColor ?? c.background }}>
-      <ScrollView
-        ref={scrollRef}
-        keyboardShouldPersistTaps="handled"
-        style={{ flex: 1 }}
-        onScroll={onScroll && ((e) => onScroll(e.nativeEvent.contentOffset.y))}
-        scrollEventThrottle={16}
-        contentContainerStyle={topBand ? undefined : content}
+    <ScreenInset.Provider value={inset}>
+      <View
+        style={{ flex: 1, backgroundColor: backgroundColor ?? c.background }}
       >
-        {topBand ? (
-          <>
-            <View
-              testID="safe-top-band"
-              style={{
-                height: safeTop(insets?.top ?? 0),
-                backgroundColor: c.header,
-              }}
-            />
-            <View style={content}>{children}</View>
-          </>
-        ) : (
-          children
-        )}
-      </ScrollView>
+        <ScrollView
+          ref={scrollRef}
+          keyboardShouldPersistTaps="handled"
+          style={{ flex: 1 }}
+          onScroll={
+            onScroll && ((e) => onScroll(e.nativeEvent.contentOffset.y))
+          }
+          scrollEventThrottle={16}
+          contentContainerStyle={topBand ? undefined : content}
+        >
+          {topBand ? (
+            <>
+              <View
+                testID="safe-top-band"
+                style={{
+                  height: safeTop(insets?.top ?? 0),
+                  backgroundColor: c.header,
+                }}
+              />
+              <View style={content}>{children}</View>
+            </>
+          ) : (
+            children
+          )}
+        </ScrollView>
+      </View>
+    </ScreenInset.Provider>
+  );
+}
+/**
+ * The side padding of the screen a view is on, so a FullSection can reach
+ * the screen edges. Screen provides it; 0 inside layouts that place sections
+ * side by side (desktop columns).
+ */
+export const ScreenInset = React.createContext(20);
+
+/**
+ * A full-width white section: edge to edge across the screen, with straight
+ * full-width divider lines above and below and roomy padding. Used instead
+ * of separate rounded boxes on every screen; small things inside (chips,
+ * pills, buttons, stat tiles) stay rounded.
+ */
+export function FullSection({
+  children,
+  style,
+  testID,
+}: {
+  children: React.ReactNode;
+  style?: ViewStyle;
+  testID?: string;
+}) {
+  const c = useTheme();
+  const inset = useContext(ScreenInset);
+  return (
+    <View
+      testID={testID}
+      style={[
+        {
+          marginHorizontal: -inset,
+          paddingHorizontal: Math.max(inset, 20),
+          paddingVertical: 24,
+          gap: 16,
+          backgroundColor: c.surface,
+          borderTopWidth: 1,
+          borderBottomWidth: 1,
+          borderColor: c.divider,
+        },
+        style,
+      ]}
+    >
+      {children}
     </View>
   );
 }
+
 /** White card look: 20px corners and a soft shadow (no hard border). */
 export function cardStyle(c: { surface: string; cardShadow: string }) {
   return {

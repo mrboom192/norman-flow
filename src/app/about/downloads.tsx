@@ -1,6 +1,7 @@
 import { TourSpot } from "../../components/TourSpot";
 import { View } from "react-native";
 import { rankingsName } from "../../analysis/prepared";
+import { colab } from "../../config/insightPages";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { ColabSection } from "../../components/ColabSection";
 import { ExcelToolSection } from "../../components/ExcelToolSection";
@@ -66,7 +67,7 @@ export default function Downloads() {
         </InfoSection>
       </TourSpot>
 
-      <InfoSection title="Google Colab tool">
+      <InfoSection title={colab.title}>
         <ColabSection />
       </InfoSection>
     </InfoPage>

@@ -2,7 +2,7 @@
 // describes, and no old setup steps or Excel videos anywhere.
 import { expect, it } from "@jest/globals";
 import { execSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as XLSX from "xlsx";
 import { answerQuestion } from "../src/analysis/chat";
@@ -12,7 +12,6 @@ import {
   excelToolFile,
   excelToolViewerUrl,
 } from "../src/config/excelTool";
-import { toolVideos } from "../src/config/toolVideos";
 
 const root = join(__dirname, "..");
 const tracked = execSync("git ls-files", { cwd: root, encoding: "utf8" })
@@ -59,11 +58,14 @@ it("has the sheets the app describes, with raw data hidden", () => {
   expect(visible.some((n) => n.startsWith("Raw_"))).toBe(false);
 });
 
-it("has no Excel tool videos and no old setup steps", () => {
-  expect(toolVideos.filter((v) => v.tool === "excel")).toEqual([]);
-  expect(tracked.filter((f) => /\.(mp4|gif|mov|webm)$/i.test(f))).toEqual([
-    "assets/videos/colab-walkthrough.mp4",
+it("ships only the Excel walkthrough video and no old setup steps", () => {
+  // Every other video (the Colab walkthrough, the tool videos list) is gone.
+  expect(readdirSync(join(root, "assets/videos"))).toEqual([
+    "excel-walkthrough.mp4",
   ]);
+  expect(tracked.filter((f) => /colab-walkthrough|toolVideos/.test(f))).toEqual(
+    [],
+  );
   const src = execSync(
     "git grep -I -n -i -E 'alt\\+f11|normanflow\\.bas|addbuttons' -- src proxy || true",
     {

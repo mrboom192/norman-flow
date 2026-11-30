@@ -73,76 +73,78 @@ export default function ScoreExplainer() {
           ))}
         </InfoSection>
       </TourSpot>
-      <InfoSection
-        title="Worked example"
-        note="Pick a ward to see its numbers. A segment on a ward line is ranked in every ward it touches, so its ranks can differ between wards."
-      >
-        <WardPicker />
-        {top && lists ? (
-          <View
-            style={{
-              gap: 12,
-              padding: 18,
-              borderRadius: 22,
-              backgroundColor: c.dataSurface,
-            }}
-          >
-            <T muted size={12} style={{ fontFamily: fonts.bold }}>
-              WARD {ward} · #{top.combinedRank} OF {lists.combined.length}
-            </T>
-            <T heading size={19}>
-              {segmentLabel(top)}
-            </T>
-            {(
-              [
+      <TourSpot id="score-example">
+        <InfoSection
+          title="Worked example"
+          note="Pick a ward to see its numbers. A segment on a ward line is ranked in every ward it touches, so its ranks can differ between wards."
+        >
+          <WardPicker />
+          {top && lists ? (
+            <View
+              style={{
+                gap: 12,
+                padding: 18,
+                borderRadius: 22,
+                backgroundColor: c.dataSurface,
+              }}
+            >
+              <T muted size={12} style={{ fontFamily: fonts.bold }}>
+                Ward {ward} · #{top.combinedRank} of {lists.combined.length}
+              </T>
+              <T heading size={19}>
+                {segmentLabel(top)}
+              </T>
+              {(
                 [
-                  "1. V/C",
-                  `${num(top.maxVolume)} vehicles a day ÷ ${num(top.capacity)} capacity = ${top.vc?.toFixed(2)}${top.facility ? `. Road type: ${top.facility}` : ""}`,
-                ],
-                [
-                  "2. V/C rank",
-                  `#${top.vcRank} of ${lists.vc.length} in Ward ${ward}`,
-                ],
-                [
-                  "3. Collision rank",
-                  `${num(top.collisions ?? undefined)} crashes · #${top.collisionRank} of ${lists.collisions.length} in Ward ${ward}`,
-                ],
-                [
-                  "4. Score",
-                  `${top.vcRank} + ${top.collisionRank} = ${top.combinedScore}`,
-                ],
-                [
-                  "5. Combined rank",
-                  tied
-                    ? `#${top.combinedRank}: tied for the lowest score in Ward ${ward}`
-                    : `#${top.combinedRank}: the lowest score in Ward ${ward}`,
-                ],
-              ] as const
-            ).map(([label, value]) => (
-              <View key={label} style={{ gap: 2 }}>
-                <T muted size={12} style={{ fontFamily: fonts.bold }}>
-                  {label}
-                </T>
-                <T size={15}>{value}</T>
-              </View>
-            ))}
-          </View>
-        ) : (
-          <Paragraph>
-            Ward {ward} has no combined rankings in the loaded data yet.
-          </Paragraph>
-        )}
-        {comparison && (
-          <View style={{ gap: 6 }}>
-            <T size={15} style={{ fontFamily: fonts.bold }}>
-              {tied
-                ? "Why the top two share a rank"
-                : `Why #${top!.combinedRank} is ahead of #${second!.combinedRank}`}
-            </T>
-            <Paragraph>{comparison}</Paragraph>
-          </View>
-        )}
-      </InfoSection>
+                  [
+                    "1. V/C",
+                    `${num(top.maxVolume)} vehicles a day ÷ ${num(top.capacity)} capacity = ${top.vc?.toFixed(2)}${top.facility ? `. Road type: ${top.facility}` : ""}`,
+                  ],
+                  [
+                    "2. V/C rank",
+                    `#${top.vcRank} of ${lists.vc.length} in Ward ${ward}`,
+                  ],
+                  [
+                    "3. Collision rank",
+                    `${num(top.collisions ?? undefined)} crashes · #${top.collisionRank} of ${lists.collisions.length} in Ward ${ward}`,
+                  ],
+                  [
+                    "4. Score",
+                    `${top.vcRank} + ${top.collisionRank} = ${top.combinedScore}`,
+                  ],
+                  [
+                    "5. Combined rank",
+                    tied
+                      ? `#${top.combinedRank}: tied for the lowest score in Ward ${ward}`
+                      : `#${top.combinedRank}: the lowest score in Ward ${ward}`,
+                  ],
+                ] as const
+              ).map(([label, value]) => (
+                <View key={label} style={{ gap: 2 }}>
+                  <T muted size={12} style={{ fontFamily: fonts.bold }}>
+                    {label}
+                  </T>
+                  <T size={15}>{value}</T>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Paragraph>
+              Ward {ward} has no combined rankings in the loaded data yet.
+            </Paragraph>
+          )}
+          {comparison && (
+            <View style={{ gap: 6 }}>
+              <T size={15} style={{ fontFamily: fonts.bold }}>
+                {tied
+                  ? "Why the top two share a rank"
+                  : `Why #${top!.combinedRank} is ahead of #${second!.combinedRank}`}
+              </T>
+              <Paragraph>{comparison}</Paragraph>
+            </View>
+          )}
+        </InfoSection>
+      </TourSpot>
       {lists && lists.combined.length > 0 && (
         <InfoSection
           title={`Ward ${ward} top ${Math.min(5, lists.combined.length)}`}

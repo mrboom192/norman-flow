@@ -94,39 +94,61 @@ it("says police-recorded on every chart and never severity, causes or fixes", ()
   );
 });
 
-it("fills the presentation tour from the loaded data", () => {
+it("fills the presentation tour from the loaded data, in presentation order", () => {
   const ctx = buildTourContext(inputs, results);
-  const text = tourSteps.presentation.map((s) => stepText(s.body, ctx));
-  expect(text).toHaveLength(9);
-  expect(text[0]).toContain("8 wards × 3 lists");
-  expect(text[0]).toContain("= 24 ranked lists");
-  expect(text[1]).toContain(
-    "5 years of ACOG traffic counts (FY19, FY21, FY23, FY25 and FY26)",
-  );
-  expect(text[1]).toContain("from 2016 to 2026");
-  expect(text[2]).toContain(
-    "23,595 crash reports → 17,981 placed on a road segment (76%)",
-  );
-  expect(text[2]).toContain(
-    "502 count rows → 409 used; 89 street spellings merged into 43 roads",
-  );
+  const steps = tourSteps.presentation;
+  const text = steps.map((s) => stepText(s.body, ctx));
+  expect(steps).toHaveLength(24);
+  expect(steps.map((s) => s.title)).toEqual([
+    "Welcome to Norman Flow",
+    "Install it as an app",
+    "Sign in, or use it as a guest",
+    "Home",
+    "The map",
+    "V/C explained",
+    "Collisions explained",
+    "The combined score",
+    "The Rankings screen",
+    "A road’s detail page",
+    "The watch list",
+    "Year by year",
+    "How a score is calculated",
+    "Crash data, How crashes happen and Crash reasons",
+    "What’s strong, what’s missing, and recommendations",
+    "The chatbot",
+    "Search",
+    "Glossary, Sources and Timeline",
+    "Resources",
+    "Updating the data",
+    "Saved versions",
+    "Settings and appearance",
+    "Your account",
+    "That’s the tour",
+  ]);
+  expect(text[0]).toContain("Norman’s 383 road segments");
   expect(text[3]).toContain(
-    "383 segments on 54 roads, about 1.0 mile each. 119 are ranked; 242 have no count yet.",
+    "119 ranked roads, 1 over capacity and 5 on the watch list",
   );
-  expect(text[6]).toContain(
+  expect(text[5]).toContain(
     "Lindsey St (Berry Rd → Jenkins Ave), V/C 1.06 is the only road over capacity",
   );
-  expect(text[6]).toContain(
+  expect(steps[5].params?.(ctx)?.id).toBe(ctx.overCapacityId);
+  expect(text[7]).toContain(
     "12th Ave NE/SE (Alameda St → Robinson St) is #1 citywide",
   );
-  expect(text[6]).toContain("5 roads at V/C 0.80 or higher");
-  expect(text[7].split("\n")).toHaveLength(4);
-  expect(text[7]).toContain("Based on:");
-  // Every tour stop opens a screen; road pages get a real segment.
+  expect(steps[7].params?.(ctx)?.id).toBe(ctx.topCombinedId);
+  expect(text[13]).toMatch(/police-recorded/);
+  expect(text[14].split("\n")).toHaveLength(4);
+  // Only numbers the app counts: no typed-in totals in the step text.
+  expect(
+    steps
+      .filter((s) => typeof s.body === "string")
+      .map((s) => s.body)
+      .join(" "),
+  ).not.toMatch(/\b(383|119|1\.06|17,981)\b/);
+  // The detailed tour covers more than the presentation tour.
+  expect(tourSteps.detailed.length).toBeGreaterThan(steps.length);
   for (const mode of ["short", "detailed", "presentation"] as const)
-    for (const step of tourSteps[mode]) {
+    for (const step of tourSteps[mode])
       expect(step.route.startsWith("/")).toBe(true);
-      if (step.params) expect(step.params(ctx)?.id).toBe(ctx.topCombinedId);
-    }
-  expect(tourSteps.detailed.length).toBeGreaterThanOrEqual(25);
 });

@@ -211,73 +211,75 @@ export default function RoadPage() {
       </TourSpot>
 
       {detail.ranked && (
-        <InfoSection title="Ranks" icon={null}>
-          <View
-            style={{
-              backgroundColor: c.dataSurface,
-              borderRadius: 18,
-              paddingHorizontal: 14,
-            }}
-          >
-            <Row style={{ minHeight: 40 }}>
-              <T muted size={12} style={{ flex: 1.3 }}>
-                {" "}
-              </T>
-              {kindLabels.map(([, label]) => (
-                <T
-                  key={label}
-                  muted
-                  size={12}
-                  style={{
-                    flex: 1,
-                    textAlign: "right",
-                    fontFamily: fonts.bold,
-                  }}
-                >
-                  {label}
+        <TourSpot id="road-ranks">
+          <InfoSection title="Ranks" icon={null}>
+            <View
+              style={{
+                backgroundColor: c.dataSurface,
+                borderRadius: 18,
+                paddingHorizontal: 14,
+              }}
+            >
+              <Row style={{ minHeight: 40 }}>
+                <T muted size={12} style={{ flex: 1.3 }}>
+                  {" "}
                 </T>
-              ))}
-            </Row>
-            {[
-              { scope: "citywide", name: "Citywide", ranks: detail.citywide },
-              ...detail.wards.map((w) => ({
-                scope: String(w.ward),
-                name: `Ward ${w.ward}`,
-                ranks: w.ranks,
-              })),
-            ].map((row) => (
-              <Row
-                key={row.scope}
-                style={{
-                  minHeight: 44,
-                  borderTopWidth: 1,
-                  borderColor: c.divider,
-                }}
-              >
-                <T size={14} style={{ flex: 1.3, fontFamily: fonts.bold }}>
-                  {row.name}
-                </T>
-                {kindLabels.map(([kind]) => (
+                {kindLabels.map(([, label]) => (
                   <T
-                    key={kind}
-                    size={14}
+                    key={label}
+                    muted
+                    size={12}
                     style={{
                       flex: 1,
                       textAlign: "right",
-                      fontFamily: fonts.number,
+                      fontFamily: fonts.bold,
                     }}
                   >
-                    {rankText(row.ranks, kind, row.scope)}
+                    {label}
                   </T>
                 ))}
               </Row>
-            ))}
-          </View>
-          <T muted size={12}>
-            Combined = V/C rank + collision rank, lowest first. A segment on a
-            ward border is ranked in each ward it touches.
-          </T>
-        </InfoSection>
+              {[
+                { scope: "citywide", name: "Citywide", ranks: detail.citywide },
+                ...detail.wards.map((w) => ({
+                  scope: String(w.ward),
+                  name: `Ward ${w.ward}`,
+                  ranks: w.ranks,
+                })),
+              ].map((row) => (
+                <Row
+                  key={row.scope}
+                  style={{
+                    minHeight: 44,
+                    borderTopWidth: 1,
+                    borderColor: c.divider,
+                  }}
+                >
+                  <T size={14} style={{ flex: 1.3, fontFamily: fonts.bold }}>
+                    {row.name}
+                  </T>
+                  {kindLabels.map(([kind]) => (
+                    <T
+                      key={kind}
+                      size={14}
+                      style={{
+                        flex: 1,
+                        textAlign: "right",
+                        fontFamily: fonts.number,
+                      }}
+                    >
+                      {rankText(row.ranks, kind, row.scope)}
+                    </T>
+                  ))}
+                </Row>
+              ))}
+            </View>
+            <T muted size={12}>
+              Combined = V/C rank + collision rank, lowest first. A segment on a
+              ward border is ranked in each ward it touches.
+            </T>
+          </InfoSection>
+        </TourSpot>
       )}
 
       <InfoSection title="Segment" icon={null}>

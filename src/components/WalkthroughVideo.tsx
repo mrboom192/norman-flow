@@ -2,7 +2,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { Play } from "lucide-react-native";
 import { useState } from "react";
 import { Image, Pressable, View } from "react-native";
-import { colab } from "../config/insightPages";
+import { excelWalkthrough, teamWalkthrough } from "../config/videos";
 import { colors, fonts, useTheme } from "../theme";
 import { T } from "./ui";
 
@@ -114,16 +114,19 @@ export function WalkthroughVideo({
   );
 }
 
-/** The bundled Google Colab walkthrough (Google Colab tool page and Videos). */
-export function ColabWalkthrough() {
+/** The Excel walkthrough, in the Excel tool section. */
+export function ExcelWalkthrough() {
   return (
     <WalkthroughVideo
-      source={require("../../assets/videos/colab-walkthrough.mp4")}
-      poster={require("../../assets/images/colab-walkthrough-poster.jpg")}
-      title={colab.video.title}
-      length={colab.video.length}
-      spokenLength={colab.video.spokenLength}
-      aspectRatio={1281 / 604}
+      source={require("../../assets/videos/excel-walkthrough.mp4")}
+      poster={require("../../assets/images/excel-walkthrough-poster.jpg")}
+      {...excelWalkthrough}
     />
   );
+}
+
+/** The team walkthrough, once its file is added (src/config/videos.ts). */
+export function TeamWalkthrough() {
+  if (!teamWalkthrough) return null;
+  return <WalkthroughVideo {...teamWalkthrough} />;
 }

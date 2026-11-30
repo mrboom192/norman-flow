@@ -10,7 +10,12 @@ import { useDesktopLayout } from "./desktopLayout";
 import { SegmentLengthLegend } from "./SegmentLengthLegend";
 import { IconButton, T } from "./ui";
 
-export function MapPreviewCard() {
+export function MapPreviewCard({
+  flat = false,
+}: {
+  /** Edge to edge inside a full-width section: no corners or shadow. */
+  flat?: boolean;
+} = {}) {
   const c = useTheme();
   const desktop = useDesktopLayout();
   const [basemap, setBasemap] = useState<BasemapStatus>("unavailable");
@@ -25,10 +30,10 @@ export function MapPreviewCard() {
     <View
       style={{
         minHeight: desktop ? 450 : 300,
-        borderRadius: 20,
+        borderRadius: flat ? 0 : 20,
         overflow: "hidden",
         backgroundColor: c.surface,
-        boxShadow: c.cardShadow,
+        boxShadow: flat ? undefined : c.cardShadow,
       }}
     >
       <View

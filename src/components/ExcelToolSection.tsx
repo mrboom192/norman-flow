@@ -17,6 +17,7 @@ import { excelTool } from "../services/bundledFiles";
 import { useIsPhoneOrTablet } from "../services/deviceKind";
 import { fonts, useTheme } from "../theme";
 import { OpenFileButton } from "./OpenFileButton";
+import { ExcelWalkthrough } from "./WalkthroughVideo";
 import { Button, T } from "./ui";
 
 /** Opens the workbook in Microsoft's web viewer (view only). */
@@ -133,6 +134,8 @@ export function ExcelToolSection({
           {about}
         </T>
       )}
+      {/* The Excel walkthrough video (never autoplays). */}
+      <ExcelWalkthrough />
       <T muted size={12}>
         Norman_Flow_Macro_Enabled.xlsm · {excelToolDetails()}
       </T>

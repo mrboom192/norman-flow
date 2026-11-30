@@ -35,8 +35,8 @@ export function SegmentColumns() {
         flexDirection: "row",
         alignItems: "center",
         maxWidth: tableMaxWidth,
-        // Lines up with the row cards' border and padding.
-        paddingHorizontal: 13,
+        // Lines up with the rows' padding.
+        paddingHorizontal: 0,
         paddingVertical: 12,
       }}
     >
@@ -135,19 +135,20 @@ export function SegmentRow({
   return (
     <View
       accessibilityLabel={highlighted ? "Selected segment" : undefined}
-      // Each row is its own card; the highlighted one gets an accent outline.
+      // Full-width white rows with straight dividers (not separate cards);
+      // the highlighted one gets an accent outline.
       style={{
-        ...(desktop && { maxWidth: tableMaxWidth }),
-        paddingBottom: expanded ? 14 : 0,
-        paddingHorizontal: highlighted ? 12 : 14,
-        paddingVertical: 4,
-        marginBottom: 12,
+        ...(desktop && { maxWidth: tableMaxWidth + 40 }),
+        paddingBottom: expanded ? 16 : 6,
+        paddingTop: 6,
+        paddingHorizontal: highlighted ? 18 : 20,
         gap: 12,
-        borderRadius: 20,
-        borderWidth: highlighted ? 2 : 0,
-        borderColor: highlighted ? c.primaryOutline : "transparent",
+        borderTopWidth: highlighted ? 2 : 0,
+        borderBottomWidth: highlighted ? 2 : 1,
+        borderLeftWidth: highlighted ? 2 : 0,
+        borderRightWidth: highlighted ? 2 : 0,
+        borderColor: highlighted ? c.primaryOutline : c.divider,
         backgroundColor: c.surface,
-        boxShadow: c.cardShadow,
       }}
     >
       {/* The row opens the road page; the chevron beside it (a separate

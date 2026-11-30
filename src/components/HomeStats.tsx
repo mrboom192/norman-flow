@@ -16,7 +16,7 @@ import {
   RoadIllustration,
   WatchIllustration,
 } from "./Illustrations";
-import { cardStyle, nativeLabel, T } from "./ui";
+import { cardStyle, FullSection, nativeLabel, T } from "./ui";
 
 export function HomeStatTiles() {
   const c = useTheme();
@@ -142,7 +142,7 @@ export function CoverageDonut() {
     </View>
   );
   return (
-    <View style={{ ...cardStyle(c), padding: 20, gap: 12 }}>
+    <FullSection style={{ gap: 12 }}>
       <View>
         <T heading size={19}>
           Traffic count coverage
@@ -196,6 +196,6 @@ export function CoverageDonut() {
           </View>
         </View>
       </ChartAlt>
-    </View>
+    </FullSection>
   );
 }

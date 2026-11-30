@@ -1,7 +1,7 @@
 import { TourSpot } from "../../components/TourSpot";
 import { View } from "react-native";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
-import { T } from "../../components/ui";
+import { T, FullSection } from "../../components/ui";
 import { cityRulesNote, sources } from "../../config/aboutPages";
 import { OpenFileButton } from "../../components/OpenFileButton";
 import { acogPdf, bundledDataFile } from "../../services/bundledFiles";
@@ -17,15 +17,7 @@ export default function Sources() {
     >
       <TourSpot id="sources-list" style={{ gap: 22 }}>
         {sources.map((s, i) => (
-          <View
-            key={s.id}
-            style={{
-              gap: 10,
-              padding: 18,
-              borderRadius: 22,
-              backgroundColor: c.dataSurface,
-            }}
-          >
+          <FullSection key={s.id} style={{ gap: 12 }}>
             <View
               style={{ flexDirection: "row", gap: 10, alignItems: "center" }}
             >
@@ -85,7 +77,7 @@ export default function Sources() {
                 name === "acog-pdf" ? acogPdf : bundledDataFile(name);
               return file ? <OpenFileButton key={name} file={file} /> : null;
             })}
-          </View>
+          </FullSection>
         ))}
       </TourSpot>
       <InfoSection title="What we didn’t use">

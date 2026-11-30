@@ -1,3 +1,4 @@
+import { TourSpot } from "../../components/TourSpot";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { computeStats } from "../../analysis/dataStats";
@@ -73,11 +74,18 @@ export default function Strengths() {
       >
         <NumberList rows={rows} />
       </InfoSection>
-      <InfoSection title="What’s strong">
-        {strengths.map((s) => (
-          <PointCard key={s.title} tone="good" title={s.title} body={s.body} />
-        ))}
-      </InfoSection>
+      <TourSpot id="strengths-list">
+        <InfoSection title="What’s strong">
+          {strengths.map((s) => (
+            <PointCard
+              key={s.title}
+              tone="good"
+              title={s.title}
+              body={s.body}
+            />
+          ))}
+        </InfoSection>
+      </TourSpot>
       <InfoSection title="What’s missing">
         {gaps.map((s) => (
           <PointCard

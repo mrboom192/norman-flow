@@ -1,14 +1,15 @@
+import { TourSpot } from "../../components/TourSpot";
 import { ColabSection } from "../../components/ColabSection";
 import { InfoPage } from "../../components/InfoPage";
+import { colab } from "../../config/insightPages";
 
-/** The Google Colab tool on its own page (Menu → About this analysis). */
+/** Google Colab on its own page (Menu → Resources). */
 export default function ColabTool() {
   return (
-    <InfoPage
-      title="Google Colab tool"
-      intro="Rebuild the rankings from the City’s raw files in a free Google Colab notebook. It gives the same results as the Excel tool."
-    >
-      <ColabSection />
+    <InfoPage title={colab.title}>
+      <TourSpot id="colab-steps">
+        <ColabSection />
+      </TourSpot>
     </InfoPage>
   );
 }

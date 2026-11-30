@@ -1,3 +1,4 @@
+import { TourSpot } from "../../components/TourSpot";
 import { View } from "react-native";
 import { ExcelToolSection } from "../../components/ExcelToolSection";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
@@ -12,7 +13,9 @@ export default function ExcelTool() {
       title="Excel tool"
       intro="The team’s macro-enabled workbook reruns the rankings when new traffic counts or crash reports arrive."
     >
-      <ExcelToolSection />
+      <TourSpot id="excel-tool">
+        <ExcelToolSection />
+      </TourSpot>
       <InfoSection title="How to update the rankings">
         <Paragraph>
           {excelToolSteps.map((step, i) => `${i + 1}. ${step}`).join("\n")}

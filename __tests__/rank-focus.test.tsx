@@ -75,7 +75,7 @@ it("a highlighted row starts expanded and outlined; a normal row starts collapse
   const outlined = StyleSheet.flatten(
     screen.getByLabelText("Selected segment").props.style,
   );
-  expect(outlined.borderWidth).toBe(2);
+  expect(outlined.borderLeftWidth).toBe(2);
 
   await screen.rerender(<SegmentRow key="plain" segment={segment} />);
   expect(screen.queryByText("Show on map")).toBeNull();

@@ -36,6 +36,508 @@ const n = (x: number) => x.toLocaleString("en-US");
 /** A road page for the citywide #1 combined segment. */
 const topRoad = (ctx: TourContext) =>
   ctx.topCombinedId ? { id: ctx.topCombinedId } : undefined;
+/** A road page for the (first) over-capacity segment. */
+const overRoad = (ctx: TourContext) =>
+  ctx.overCapacityId ? { id: ctx.overCapacityId } : undefined;
+const overText = (ctx: TourContext) =>
+  ctx.overCapacity.length === 1
+    ? `${ctx.overCapacity[0]} is the only road over capacity.`
+    : ctx.overCapacity.length
+      ? `${ctx.overCapacity.length} roads are over capacity: ${joinList(ctx.overCapacity)}.`
+      : "No road is over capacity right now.";
+const topText = (ctx: TourContext) =>
+  ctx.topCombined.length
+    ? `${joinList(ctx.topCombined)} ${ctx.topCombined.length === 1 ? "is" : "share"} #1 citywide.`
+    : "";
+
+/**
+ * The presentation tour: everything we show in the presentation, in order.
+ * Numbers come from the loaded data (TourContext), so they stay in sync.
+ */
+function presentationSteps(): TourStep[] {
+  return [
+    {
+      route: "/",
+      target: "home-stats",
+      title: "Welcome to Norman Flow",
+      body: (ctx) =>
+        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes, so the City can see which roads to review first.`,
+    },
+    {
+      route: "/",
+      title: "Install it as an app",
+      body: "In a browser, the Install banner (and Menu → Help → Install app) adds Norman Flow to your home screen or desktop. It works on phones and computers, full screen and offline.",
+    },
+    {
+      route: "/menu",
+      target: "menu-account",
+      title: "Sign in, or use it as a guest",
+      body: "Sign in or create an account with a username or email and a password (Forgot password? is on the sign-in screen). An account keeps saved versions across devices. Everything else works as a guest.",
+    },
+    {
+      route: "/",
+      target: "home-stats",
+      title: "Home",
+      body: (ctx) =>
+        `The tiles count the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. The banner above them says which data is in use.`,
+    },
+    {
+      route: "/search",
+      target: "map-tools",
+      title: "The map",
+      body: "The full-screen map: zoom, tap a segment for its card, and use Data layers and Filters. On the Ward boundaries card, Ward names and Ward colors turn on and off. Heat layers color the ranked roads, and the legend explains segment lengths and colors.",
+      mapView: { layers: { combined: true } },
+    },
+    {
+      route: "/road",
+      params: overRoad,
+      target: "road-now",
+      title: "V/C explained",
+      body: (ctx) =>
+        `V/C is a road’s highest traffic count divided by its ACOG capacity. Under 1.0 means room to spare; 1.0 or more is over capacity. ${overText(ctx)}`,
+    },
+    {
+      route: "/data/collisions",
+      target: "data-source",
+      title: "Collisions explained",
+      body: "Collisions are police crash reports placed on the segment. A crash at an intersection counts for both roads.",
+    },
+    {
+      route: "/road",
+      params: topRoad,
+      target: "road-ranks",
+      title: "The combined score",
+      body: (ctx) =>
+        `Combined = V/C rank + collision rank, lowest first, and ties share a rank. ${topText(ctx)}`,
+    },
+    {
+      route: "/ranks",
+      target: "ranks-metrics",
+      title: "The Rankings screen",
+      body: "Switch between Collisions, V/C ratio and Combined; pick each ward or Citywide; sort, search and download. Every row has a status pill: Over capacity, Watch list or Room to spare.",
+    },
+    {
+      route: "/road",
+      params: topRoad,
+      target: "road-counts",
+      title: "A road’s detail page",
+      body: "Counts, capacity, lanes, V/C and crashes, the trend across count years, the top police-recorded crash reasons, and (after an update) what changed.",
+    },
+    {
+      route: "/about/watch",
+      target: "watch-over",
+      title: "The watch list",
+      body: (ctx) =>
+        `Roads at V/C ${watchLineLabel} and up: ${ctx.watchList} right now. ${overText(ctx)}`,
+    },
+    {
+      route: "/about/yearly",
+      target: "yearly-top",
+      title: "Year by year",
+      body: "The top roads in each count year, each year ranked on its own counts and crashes. It’s for comparing years and doesn’t change the main rankings.",
+    },
+    {
+      route: "/about/score",
+      target: "score-example",
+      title: "How a score is calculated",
+      body: "The five steps, then a real example from the loaded rankings showing each rank and the score.",
+    },
+    {
+      route: "/about/patterns",
+      target: "patterns-filters",
+      title: "Crash data, How crashes happen and Crash reasons",
+      body: "What police recorded on the reports: police-recorded reasons, time of day, day of week, month, intersection or along the road, and the trend by year. They describe what was reported, not why it happened.",
+    },
+    {
+      route: "/about/recommendations",
+      target: "recommendations-list",
+      title: "What’s strong, what’s missing, and recommendations",
+      body: (ctx) =>
+        ctx.recommendations
+          .map((r, i) => `${i + 1}. ${r.title}. Based on: ${r.basedOn}`)
+          .join("\n"),
+    },
+    {
+      route: "/chat",
+      target: "chat-input",
+      title: "The chatbot",
+      body: "Common questions are one tap away. Ask about a road, and tap its links to open it in Rankings or on the map.",
+    },
+    {
+      route: "/search",
+      target: "map-search",
+      title: "Search",
+      body: "Misspell a street and “Did you mean…?” suggests the closest roads. A street that isn’t one of ours says “No street found”, with Browse all roads.",
+    },
+    {
+      route: "/about/glossary",
+      target: "glossary-search",
+      title: "Glossary, Sources and Timeline",
+      body: "Every term A to Z, every data source, and the timeline with lessons learned, all under Menu → About this analysis.",
+    },
+    {
+      route: "/about/excel",
+      target: "excel-tool",
+      title: "Resources",
+      body: "The Excel tool (open or download; updating needs Excel on a computer) with the Excel walkthrough video, Google Colab (how the work was built), downloads, and the segment map for Google Earth and My Maps.",
+    },
+    {
+      route: "/import",
+      target: "import-files",
+      title: "Updating the data",
+      body: "Upload new count and crash results, preview what changes, then confirm. Restore original rankings goes back to the FY26 data, and offers to save a version first.",
+    },
+    {
+      route: "/menu",
+      target: "menu-saved",
+      title: "Saved versions",
+      body: "Save the current rankings, open a saved file, and sync versions to your account when signed in.",
+    },
+    {
+      route: "/menu",
+      target: "menu-appearance",
+      title: "Settings and appearance",
+      body: "App color, dark mode, colorblind-friendly colors, text size and font.",
+    },
+    {
+      route: "/menu",
+      target: "menu-account",
+      title: "Your account",
+      body: "Sign out from Menu → Account. Your saved versions stay in your account, and nothing on this device is deleted.",
+    },
+    {
+      route: "/menu",
+      target: "menu-help",
+      title: "That’s the tour",
+      body: "Find all three tours again in Menu → Help → Replay tutorial, or Home’s help button.",
+    },
+  ];
+}
+
+/**
+ * The detailed tour: everything in the presentation tour plus every button,
+ * filter, switch, sheet and setting, one at a time.
+ */
+function detailedSteps(): TourStep[] {
+  return [
+    {
+      route: "/",
+      target: "home-stats",
+      title: "Welcome to Norman Flow",
+      body: (ctx) =>
+        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes. The tiles count the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap a tile to open that list.`,
+    },
+    {
+      route: "/",
+      title: "Install it as an app",
+      body: "In a browser, the Install banner (and Menu → Help → Install app) adds Norman Flow to your home screen or desktop. It works full screen and offline, on phones and computers.",
+    },
+    {
+      route: "/",
+      target: "home-map",
+      title: "The map preview",
+      body: "The preview shows the study roads and ward boundaries. The expand button opens the full map; the layers button opens Data layers.",
+    },
+    {
+      route: "/",
+      target: "home-data",
+      title: "Data in this analysis",
+      body: "Which data is loaded and when it was updated. Each tile opens a page about road segments, wards, lanes, traffic counts, collisions or road capacity. Analysis review and Crash reasons are below the tiles.",
+    },
+    {
+      route: "/data/segments",
+      target: "data-source",
+      title: "A data page",
+      body: "Each data page explains where its inputs came from, how the analysis used them and what the loaded files contain, with links to the files.",
+    },
+    {
+      route: "/data/collisions",
+      target: "data-source",
+      title: "Collisions explained",
+      body: "Collisions are police crash reports placed on the segment. A crash at an intersection counts for both roads.",
+    },
+    {
+      route: "/data/capacity",
+      target: "data-source",
+      title: "Capacity (LOS E)",
+      body: "Each road’s capacity comes from ACOG’s table by lane type: how many vehicles a day it’s built to carry.",
+    },
+    {
+      route: "/search",
+      target: "map-search",
+      title: "Find a road or ward",
+      body: "Search by street name or ward. Misspelled? “Did you mean…?” suggests the closest roads. A street that isn’t one of ours says “No street found”, and Browse all roads lists every road A to Z.",
+    },
+    {
+      route: "/search",
+      target: "map-modes",
+      title: "Basemap",
+      body: "The button at the top right opens Basemap settings: Map for streets, or Satellite for aerial imagery with or without labels.",
+    },
+    {
+      route: "/search",
+      target: "map-tools",
+      title: "Data layers",
+      body: "The layers button opens Data layers: turn each layer on or off, open a layer for its opacity and thickness, and use Reorder to change which draws on top.",
+    },
+    {
+      route: "/search",
+      target: "map-tools",
+      title: "Ward names and ward colors",
+      body: "On the Ward boundaries card, Ward names turns the “Ward 1” to “Ward 8” labels on or off, and Ward colors turns the shading on or off. Boundaries and roads stay. Labels also shrink or hide when you zoom far out.",
+    },
+    {
+      route: "/search",
+      target: "map-tools",
+      title: "Ward focus",
+      body: "Open Ward boundaries and pick a ward under Ward focus: the map zooms to it, fades the others and lists its top 5 for the topmost ranking layer.",
+    },
+    {
+      route: "/search",
+      target: "map-summary",
+      title: "Heat layers for the rankings",
+      body: "Combined ranking, V/C ratio and Collisions color the ranked roads; a dark outline and a label mark over capacity. The legend explains every color.",
+      mapView: { layers: { combined: true } },
+    },
+    {
+      route: "/search",
+      target: "map-summary",
+      title: "Crash hotspots",
+      body: "Crash hotspots shows where crashes were placed. Its options pick years or show each crash location, and numbered markers show the segments with the most crashes.",
+      mapView: { layers: { hotspots: true } },
+    },
+    {
+      route: "/search",
+      target: "map-summary",
+      title: "Data gaps",
+      body: "Data gaps marks segments that can’t be ranked: dashed where there’s no traffic count yet, gray for collector roads the City left out.",
+      mapView: { layers: { gaps: true } },
+    },
+    {
+      route: "/search",
+      target: "map-tools",
+      title: "Filters",
+      body: "The filter button narrows the roads by ward, ranking (top 10 or 20), watch list, traffic count, collisions, lane type and crash years. Active filters show as chips you can remove.",
+    },
+    {
+      route: "/search",
+      target: "map-tools",
+      title: "Zoom and reset",
+      body: "Plus and minus zoom (pinch and the mouse wheel work too). Reset view clears filters, the selected road and the ward focus.",
+    },
+    {
+      route: "/search",
+      target: "map-summary",
+      title: "Tap a segment or a ward",
+      body: "Tap a road for a card with its wards, V/C, crashes and ranks, then View details for its road page. Tap inside a ward for its counts and a shortcut to its rankings. The segment length legend explains the road colors.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-metrics",
+      title: "Pick a ranking",
+      body: "The Ranking button switches between Collisions, V/C ratio and Combined, each with a one-line explanation.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-wards",
+      title: "Pick a ward",
+      body: "The Ward button picks any of the eight wards or Citywide. A segment on a ward border is ranked in every ward it touches. The data chip says which data is in use.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-sort",
+      title: "Sort",
+      body: "Sort changes the display order (final rank, V/C, collisions, road name, traffic, lanes or combined score) and direction without changing anyone’s rank. A dot marks a changed setting; each sheet has Reset.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-export",
+      title: "Search and download",
+      body: "Search narrows the list by road name. Download saves the list as a PDF, or the ward, all wards or citywide as an Excel workbook.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-first",
+      title: "Rows, ties and status pills",
+      body: "Ties share a rank and show “(tie)”. Each row has a status pill: Over capacity, Watch list or Room to spare. Tap the row for its road page, or the arrow to expand it here.",
+    },
+    {
+      route: "/road",
+      params: overRoad,
+      target: "road-now",
+      title: "V/C explained",
+      body: (ctx) =>
+        `V/C is a road’s highest traffic count divided by its ACOG capacity. Under 1.0 means room to spare; 1.0 or more is over capacity. ${overText(ctx)}`,
+    },
+    {
+      route: "/road",
+      params: topRoad,
+      target: "road-ranks",
+      title: "The combined score and ranks",
+      body: (ctx) =>
+        `Combined = V/C rank + collision rank, lowest first, and ties share a rank. ${topText(ctx)} Ranks show citywide and in each ward the road touches.`,
+    },
+    {
+      route: "/road",
+      params: topRoad,
+      target: "road-counts",
+      title: "Counts and capacity by year",
+      body: `Each count year’s own count and V/C, with the dashed ${watchLineLabel} watch line and the solid 1.0 over-capacity line. The rankings use the highest count.`,
+    },
+    {
+      route: "/road",
+      params: topRoad,
+      target: "road-crashes",
+      title: "Crashes on this road",
+      body: "Crashes per year, the top police-recorded crash reasons, and How crashes happen for this road. Show on map and Share are at the top of the page.",
+    },
+    {
+      route: "/about/watch",
+      target: "watch-over",
+      title: "The watch list",
+      body: (ctx) =>
+        `Roads at V/C ${watchLineLabel} and up (${ctx.watchList} right now), with over capacity marked by a red pill and an early-warning group just below.`,
+    },
+    {
+      route: "/about/yearly",
+      target: "yearly-top",
+      title: "Year by year",
+      body: "Each count year ranked on its own counts and crashes, with a year picker for its top 10. It’s for comparing years only.",
+    },
+    {
+      route: "/about/score",
+      target: "score-steps",
+      title: "How a score is calculated",
+      body: "Five steps from traffic counts and crashes to a combined score.",
+    },
+    {
+      route: "/about/score",
+      target: "score-example",
+      title: "A real example",
+      body: "The worked example uses the loaded rankings for the ward you pick, showing each rank and the score.",
+    },
+    {
+      route: "/about/crashes",
+      target: "crashes-cleaning",
+      title: "Crash data",
+      body: (ctx) =>
+        ctx.cleaning
+          ? `From ${n(ctx.cleaning.raw)} police crash reports to ${n(ctx.cleaning.placed)} placed on a road segment (${ctx.cleaning.percent}%), with tabs by segment, ward and year.`
+          : "How police crash reports were placed on the segments, with tabs by segment, ward and year.",
+    },
+    {
+      route: "/about/patterns",
+      target: "patterns-filters",
+      title: "How crashes happen",
+      body: "Police-recorded reasons, time of day, day of week, month and season, intersection or along the road, and the trend by year, citywide or by ward. Every chart has a table view.",
+    },
+    {
+      route: "/about/reasons",
+      target: "reasons-list",
+      title: "Crash reasons",
+      body: "Every police-recorded reason, exactly as written on the reports, with search and ward and year filters.",
+    },
+    {
+      route: "/about/strengths",
+      target: "strengths-list",
+      title: "What’s strong and what’s missing",
+      body: "Where the data is solid, the gaps to know about, and what we recommend.",
+    },
+    {
+      route: "/about/recommendations",
+      target: "recommendations-list",
+      title: "Recommendations",
+      body: (ctx) =>
+        ctx.recommendations
+          .map((r, i) => `${i + 1}. ${r.title}. Based on: ${r.basedOn}`)
+          .join("\n"),
+    },
+    {
+      route: "/chat",
+      target: "chat-input",
+      title: "The chatbot",
+      body: "Tap Questions for common questions, or ask about a road, ward or method. Roads in an answer link to their page, Rankings and the map. New chat starts over.",
+    },
+    {
+      route: "/about/glossary",
+      target: "glossary-search",
+      title: "Glossary",
+      body: "Every term in plain English, A to Z. Search, filter by topic, or jump with the letter bar.",
+    },
+    {
+      route: "/about/sources",
+      target: "sources-list",
+      title: "Sources",
+      body: "Every data source behind the map and the rankings, where it came from and how we used it.",
+    },
+    {
+      route: "/about/timeline",
+      target: "timeline-list",
+      title: "Timeline and lessons learned",
+      body: "How the project went, and what we learned along the way.",
+    },
+    {
+      route: "/menu",
+      target: "menu-resources",
+      title: "Resources",
+      body: "The Excel tool, ACOG capacities, Google Colab, downloads and the City maps.",
+    },
+    {
+      route: "/about/excel",
+      target: "excel-tool",
+      title: "The Excel tool",
+      body: "Open it on the web or download it; updating needs Excel on a computer. The Excel walkthrough video shows importing the data and updating the rankings.",
+    },
+    {
+      route: "/about/colab",
+      target: "colab-steps",
+      title: "Google Colab",
+      body: "The steps we used to build the rankings, maps and files from the City’s data, with the files used in those steps. The City doesn’t need it.",
+    },
+    {
+      route: "/about/downloads",
+      target: "downloads-tools",
+      title: "Downloads",
+      body: "The City count files, our rankings file, the segment map for Google Earth and My Maps, and the tools.",
+    },
+    {
+      route: "/menu",
+      target: "menu-data",
+      title: "Data in the Menu",
+      body: "Add new data & re-rank, the files in use, What changed last update, Restore original rankings and analysis settings.",
+    },
+    {
+      route: "/import",
+      target: "import-files",
+      title: "Upload new data",
+      body: "Choose the results from the Excel tool or Colab, see a preview of what changes, then confirm. Restore original rankings goes back to the FY26 data and offers to save first.",
+    },
+    {
+      route: "/menu",
+      target: "menu-saved",
+      title: "Saved versions",
+      body: "Save the current rankings under a name; load, rename, download or delete a version; open a saved file. Signed in, versions sync across devices.",
+    },
+    {
+      route: "/menu",
+      target: "menu-appearance",
+      title: "Appearance",
+      body: "App color, dark mode, colorblind-friendly colors, text size, font and bold text. Reset appearance puts the defaults back.",
+    },
+    {
+      route: "/menu",
+      target: "menu-account",
+      title: "Your account",
+      body: "Sign in or create an account (username or email and password; Forgot password? on the sign-in screen), or sign out. Everything else works as a guest.",
+    },
+    {
+      route: "/menu",
+      target: "menu-help",
+      title: "Help and the tours",
+      body: "Replay tutorial reopens all three tours; Resume tour picks up where you stopped; Install app adds Norman Flow to your device.",
+    },
+  ];
+}
 
 export const tourSteps: Record<TourMode, readonly TourStep[]> = {
   short: [
@@ -70,266 +572,8 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       body: "Run the Norman Flow Excel tool or Colab notebook, then use Add new data & re-rank to import its results. Find files, settings and Replay tutorial here in Menu.",
     },
   ],
-  detailed: [
-    {
-      route: "/",
-      target: "home-stats",
-      title: "Home at a glance",
-      body: (ctx) =>
-        `The three tiles count the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap a tile to open that list.`,
-    },
-    {
-      route: "/",
-      target: "home-map",
-      title: "Open the full map",
-      body: "The preview shows the study roads and ward boundaries. The expand button opens the interactive map; the layers button opens its data layers.",
-    },
-    {
-      route: "/",
-      target: "home-data",
-      title: "Check the active dataset",
-      body: "Home says which data is loaded and when it was updated. Each tile opens a page about road segments, wards, lanes, traffic counts, collisions or road capacity.",
-    },
-    {
-      route: "/data/segments",
-      target: "data-source",
-      title: "Read the sources and methods",
-      body: "Each data page explains where its inputs came from, how the analysis used them and what the loaded files contain, with links to the files.",
-    },
-    {
-      route: "/search",
-      target: "map-search",
-      title: "Find a road or ward",
-      body: "Search by street name or ward. Misspelled? “Did you mean…?” suggests the closest roads, and Browse all roads lists every road A to Z.",
-    },
-    {
-      route: "/search",
-      target: "map-modes",
-      title: "Change the basemap",
-      body: "The button at the top right opens Basemap settings: Map for streets, or Satellite for aerial imagery with or without labels.",
-    },
-    {
-      route: "/search",
-      target: "map-tools",
-      title: "Layers, filters, zoom and reset",
-      body: "Data layers turns each layer on or off and sets its order, opacity and thickness. On the Ward boundaries card, Ward names turns the “Ward 1” to “Ward 8” labels on or off and Ward colors turns the shading on or off. The filter button narrows the roads by ward, ranking, watch list, traffic count, collisions, lane type and crash years. Use plus and minus to zoom, and Reset view to clear everything.",
-    },
-    {
-      route: "/search",
-      target: "map-summary",
-      title: "Heat layers for the rankings",
-      body: "Turn on Combined ranking, V/C ratio or Collisions to color the ranked roads; a dark outline marks over capacity. Focus a ward under Ward boundaries to see that ward’s top five. The legend explains every color.",
-      mapView: { layers: { combined: true } },
-    },
-    {
-      route: "/search",
-      target: "map-summary",
-      title: "Crash hotspots",
-      body: "Crash hotspots shows where crashes were placed. Its options pick a year range or show individual crash locations, and numbered markers show the segments with the most crashes.",
-      mapView: { layers: { hotspots: true } },
-    },
-    {
-      route: "/search",
-      target: "map-summary",
-      title: "Tap a segment or a ward",
-      body: "Tap a road for a card with its V/C, crashes and ranks, then View details for its road page. Tap inside a ward for its counts and a shortcut to its rankings.",
-    },
-    {
-      route: "/ranks",
-      target: "ranks-wards",
-      title: "Pick a ward",
-      body: "The Ward button picks any of the eight wards or Citywide. A segment on a ward border is ranked in every ward it touches.",
-    },
-    {
-      route: "/ranks",
-      target: "ranks-metrics",
-      title: "V/C, collisions and combined",
-      body: "V/C is a segment’s highest daily count divided by its ACOG capacity. Collisions counts the crashes on the segment. Combined adds the V/C rank and the collision rank, lowest first.",
-    },
-    {
-      route: "/ranks",
-      target: "ranks-sort",
-      title: "Search and sort",
-      body: "Search narrows the list by road name. Sort changes the display order (final rank, V/C, collisions, traffic, lanes or A to Z) without changing anyone’s rank. A dot marks a changed setting; each sheet has Reset.",
-    },
-    {
-      route: "/ranks",
-      target: "ranks-first",
-      title: "Rows, ties and status",
-      body: "Ties share a rank and show “(tie)”. Each row has a status pill: Over capacity, Watch list or Room to spare. Tap the row for its road page, or the arrow to expand it here.",
-    },
-    {
-      route: "/ranks",
-      target: "ranks-export",
-      title: "Download the list",
-      body: "The download button saves the list as a PDF, or the ward or all wards as an Excel workbook with segment data and run details.",
-    },
-    {
-      route: "/road",
-      params: topRoad,
-      target: "road-now",
-      title: "A road’s page",
-      body: (ctx) =>
-        `This is ${ctx.topCombined[0] ?? "a ranked road"}, #1 citywide on the combined list. Now shows its V/C, crashes, highest traffic count and LOS E capacity; below are its ranks citywide and in each ward.`,
-    },
-    {
-      route: "/road",
-      params: topRoad,
-      target: "road-counts",
-      title: "Counts and capacity by year",
-      body: `Each count year’s own count and V/C, with the dashed ${watchLineLabel} watch line and the solid 1.0 over-capacity line. The rankings use the highest count.`,
-    },
-    {
-      route: "/road",
-      params: topRoad,
-      target: "road-crashes",
-      title: "Crashes on this road",
-      body: "Crashes per year, then the top police-recorded crash reasons and a link to How crashes happen for this road. After an import, Menu → What changed last update shows which roads moved.",
-    },
-    {
-      route: "/about/patterns",
-      target: "patterns-filters",
-      title: "How crashes happen",
-      body: "What police recorded on the reports: reasons, time of day, day of week, month and season, intersection or along the road, and the trend by year. Choose Citywide or a ward and a year. Every chart has a table view.",
-    },
-    {
-      route: "/about/watch",
-      target: "watch-over",
-      title: "The watch list",
-      body: `Over capacity (V/C 1.0 or more) is marked with a red pill. Roads from ${watchLineLabel} to 1.0 are close to capacity, and an early-warning group sits just below.`,
-    },
-    {
-      route: "/chat",
-      target: "chat-input",
-      title: "Ask the chatbot",
-      body: "Tap Questions for common questions, or ask about a road, ward or method. Roads in an answer link to their page, Rankings and the map.",
-    },
-    {
-      route: "/about/glossary",
-      target: "glossary-search",
-      title: "The glossary",
-      body: "Every term in plain English, A to Z. Search, filter by topic, or jump with the letter bar.",
-    },
-    {
-      route: "/menu",
-      target: "menu-resources",
-      title: "Resources",
-      body: "The Excel tool, ACOG capacities, downloads and the City maps live here.",
-    },
-    {
-      route: "/menu",
-      target: "menu-data",
-      title: "Upload, restore and what changed",
-      body: "Add new data & re-rank imports new results. Restore original rankings goes back to the FY26 data that came with the app (it offers to save first). What changed last update lists the roads that moved.",
-    },
-    {
-      route: "/import",
-      target: "import-files",
-      title: "Import new results",
-      body: "Choose the results from the Excel tool or Colab notebook. You’ll see a preview of what changes before anything is saved.",
-    },
-    {
-      route: "/menu",
-      target: "menu-saved",
-      title: "Saved versions",
-      body: "Save the current rankings under a name, load or download a version, or open a saved file. Signed in, versions sync across devices.",
-    },
-    {
-      route: "/menu",
-      target: "menu-appearance",
-      title: "Settings",
-      body: "Change the text size, font, bold text, dark mode, colorblind-friendly colors and the app color.",
-    },
-    {
-      route: "/menu",
-      target: "menu-account",
-      title: "Your account",
-      body: "Sign in to keep saved versions across devices, or sign out. Everything else works without an account.",
-    },
-  ],
-  presentation: [
-    {
-      route: "/",
-      target: "home-stats",
-      title: "Why we’re here",
-      body: (ctx) =>
-        `To rank every ward’s roads for the bond elections: ${ctx.wards} wards × 3 lists (V/C, collisions and combined) = ${ctx.wards * 3} ranked lists.`,
-    },
-    {
-      route: "/about/sources",
-      target: "sources-list",
-      title: "The data",
-      body: (ctx) =>
-        `${ctx.countYearCount} years of ACOG traffic counts (${ctx.countYears}), police crash reports from ${ctx.crashYears ? `${ctx.crashYears.first} to ${ctx.crashYears.last}` : "the City"}, the ACOG capacity table and the City Council ward maps.`,
-    },
-    {
-      route: "/about/crashes",
-      target: "crashes-cleaning",
-      title: "Cleaning",
-      body: (ctx) =>
-        [
-          ctx.cleaning
-            ? `${n(ctx.cleaning.raw)} crash reports → ${n(ctx.cleaning.placed)} placed on a road segment (${ctx.cleaning.percent}%).`
-            : "",
-          `${n(ctx.countRows.rows)} count rows → ${n(ctx.countRows.used)} used; ${ctx.streetNames.spellings} street spellings merged into ${ctx.streetNames.roads} roads.`,
-        ]
-          .filter(Boolean)
-          .join(" "),
-    },
-    {
-      route: "/data/segments",
-      target: "data-source",
-      title: "Segments",
-      body: (ctx) =>
-        `${n(ctx.segments)} segments on ${ctx.roads} roads, about ${ctx.medianMiles.toFixed(1)} mile each. ${n(ctx.ranked)} are ranked; ${n(ctx.noCount)} have no count yet.`,
-    },
-    {
-      route: "/data/capacity",
-      target: "data-source",
-      title: "V/C",
-      body: "V/C is a segment’s highest traffic count divided by its ACOG capacity. 1.0 or more means over capacity.",
-    },
-    {
-      route: "/about/score",
-      target: "score-steps",
-      title: "Collisions and combined",
-      body: "Collisions counts the crashes on each segment. Combined adds the V/C rank and the collision rank; the lowest score ranks first.",
-    },
-    {
-      route: "/about/watch",
-      target: "watch-over",
-      title: "Findings",
-      body: (ctx) =>
-        [
-          ctx.overCapacity.length === 1
-            ? `${ctx.overCapacity[0]} is the only road over capacity.`
-            : ctx.overCapacity.length
-              ? `${ctx.overCapacity.length} roads are over capacity: ${joinList(ctx.overCapacity)}.`
-              : "No road is over capacity.",
-          ctx.topCombined.length
-            ? `${joinList(ctx.topCombined)} ${ctx.topCombined.length === 1 ? "is" : "share"} #1 citywide.`
-            : "",
-          `The watch list is the ${ctx.watchList} road${ctx.watchList === 1 ? "" : "s"} at V/C ${watchLineLabel} or higher.`,
-        ]
-          .filter(Boolean)
-          .join(" "),
-    },
-    {
-      route: "/about/recommendations",
-      target: "recommendations-list",
-      title: "Recommendations",
-      body: (ctx) =>
-        ctx.recommendations
-          .map((r, i) => `${i + 1}. ${r.title}. Based on: ${r.basedOn}`)
-          .join("\n"),
-    },
-    {
-      route: "/about/downloads",
-      target: "downloads-tools",
-      title: "Tools",
-      body: "The Excel tool, this app, the segment map (Final_Segments.kmz for Google Earth) and the Colab guide, all on this page.",
-    },
-  ],
+  detailed: detailedSteps(),
+  presentation: presentationSteps(),
 };
 
 export function getTourStep(tour: ActiveTour | null) {

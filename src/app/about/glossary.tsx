@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Collapsible, SectionChevron } from "../../components/Collapsible";
 import { InfoPage } from "../../components/InfoPage";
-import { Input, T } from "../../components/ui";
+import { FullSection, Input, T } from "../../components/ui";
 import {
   glossaryByLetter,
   glossaryCategories,
@@ -127,7 +127,7 @@ export default function Glossary() {
               letterViews.current.set(group.letter, view);
             }}
             collapsable={false}
-            style={{ gap: 8 }}
+            style={{ gap: 0 }}
           >
             <T
               heading
@@ -136,7 +136,7 @@ export default function Glossary() {
               accessibilityLabel={
                 group.letter === "#" ? "Numbers" : `Letter ${group.letter}`
               }
-              style={{ color: c.primaryText }}
+              style={{ color: c.primaryText, marginBottom: 8 }}
             >
               {group.letter}
             </T>
@@ -207,19 +207,11 @@ function TermCard({
   entry: GlossaryEntry;
   forceOpen: boolean;
 }) {
-  const c = useTheme();
   const [opened, setOpened] = useState(false);
   const open = forceOpen || opened;
   return (
-    <View
-      style={{
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: c.border,
-        backgroundColor: c.surface,
-        paddingHorizontal: 14,
-      }}
-    >
+    // A full-width row with a straight divider below (not a separate box).
+    <FullSection style={{ paddingVertical: 0, gap: 0, borderTopWidth: 0 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={entry.term}
@@ -246,6 +238,6 @@ function TermCard({
           {entry.definition}
         </T>
       </Collapsible>
-    </View>
+    </FullSection>
   );
 }

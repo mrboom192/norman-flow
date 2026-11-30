@@ -127,14 +127,38 @@ textarea:focus-visible {
   outline: none !important;
 }
 
-/* The page behind the app is the light page color (syncWebChrome keeps it
-   in sync with Dark mode; +html.tsx sets the first paint). Nothing is pinned
-   at the top: each screen's header carries the navy up behind the status bar
-   and scrolls away with the page. No fixed or sticky layer may sit here. */
+/* Behind the app: the header color (syncWebChrome keeps it in sync with the
+   app color; +html.tsx sets the first paint), so Safari's status-bar area and
+   any overscroll show it. Screens paint the light page color themselves. */
 html,
 body {
-  background-color: #f4f5fa;
+  background-color: #263577;
 }
 #root {
   background-color: inherit;
+}
+
+/* The status bar area: a solid strip in the header color, exactly the height
+   of the status bar (0 on computers and wherever the browser draws its own
+   bar), so the clock always sits on the header color, at the top and while
+   scrolling. It only covers the status bar: no content, titles or controls
+   are pinned, and no blur, gradient or translucent layer may sit here. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--nf-safe-top, env(safe-area-inset-top, 0px));
+  background-color: var(--nf-top, #263577);
+  z-index: 2147483000;
+  pointer-events: none;
+}
+/* The installed app's status bar icons are always white (black-translucent),
+   so light headers (Yellow, White, Pink) get a darker shade of the app color
+   behind the clock there; Safari picks the icon color itself. */
+@media (display-mode: standalone) {
+  body::before {
+    background-color: var(--nf-top-installed, var(--nf-top, #263577));
+  }
 }

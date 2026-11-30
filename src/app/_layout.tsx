@@ -25,7 +25,8 @@ import "../services/installPrompt";
 import { ScreenTransition } from "../components/ScreenTransition";
 import { useReducedMotion } from "../components/motion";
 import { useFlow } from "../store/useFlow";
-import { useTheme } from "../theme";
+import { lightHeader, useTheme } from "../theme";
+import { StatusBarStrip } from "../components/StatusBarStrip";
 
 // Stack routes that slide in from the side; the rest open as modals from below.
 const pushRoutes = new Set(["search", "layers"]);
@@ -65,9 +66,16 @@ export default function Layout() {
   const [ready, setReady] = useState(false);
   const [issues, setIssues] = useState<string[] | null>(null);
   useEffect(setupWebApp, []);
-  // The browser's chrome and the page behind the app use the page color;
-  // headers carry the navy behind the status bar and scroll away.
-  useEffect(() => syncWebChrome(c.background, dark), [c.background, dark]);
+  // The status bar area, the browser's bar and the page behind the app use
+  // the header color; light headers get a darker shade behind the installed
+  // app's white status bar icons.
+  const primary = useFlow((s) => s.primary);
+  const lightHeaderTheme = lightHeader(primary);
+  const installedTop = lightHeaderTheme ? c.tabPill : c.statusBar;
+  useEffect(
+    () => syncWebChrome(c.statusBar, dark, installedTop),
+    [c.statusBar, dark, installedTop],
+  );
   useEffect(() => {
     initializeData(setProgress)
       .then((warnings) => {
@@ -159,9 +167,10 @@ export default function Layout() {
               alignSelf: "center",
             }}
           >
-            {/* Content scrolls under the status bar: dark icons, like the
-                web app's "default" status bar. */}
-            <StatusBar style={dark ? "light" : "dark"} />
+            {/* The status bar sits on the header color: dark icons on light
+                headers (Yellow, White, Pink), light icons otherwise. */}
+            <StatusBar style={lightHeaderTheme ? "dark" : "light"} />
+            <StatusBarStrip />
             <Stack
               screenLayout={({ children, route }) => (
                 <ScreenTransition
@@ -204,7 +213,6 @@ export default function Layout() {
                 name="data/[topic]"
                 options={{ presentation: "modal" }}
               />
-              <Stack.Screen name="videos" options={{ presentation: "modal" }} />
               {aboutRoutes.map((name) => (
                 <Stack.Screen
                   key={name}

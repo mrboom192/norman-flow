@@ -22,9 +22,9 @@ export default function RootHtml({ children }: PropsWithChildren) {
         />
         {/* Progressive Web App: install metadata and home-screen icons. */}
         <link rel="manifest" href="/manifest.webmanifest?v=2" />
-        {/* The light page color: content scrolls under the status bar, so
-            the clock uses dark text. The app keeps it in sync with Dark mode. */}
-        <meta name="theme-color" content="#F4F5FA" />
+        {/* The header color behind the status bar (browsers tint their bar
+            with it). The app keeps it in sync with the chosen app color. */}
+        <meta name="theme-color" content="#263577" />
         {/* ?v=2 makes browsers fetch the new pegasus icons instead of cached ones. */}
         <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
         <link
@@ -43,15 +43,19 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Norman Flow" />
-        {/* Dark clock text over the page (content scrolls under it). Each
-            screen's header pads its navy with the safe-area inset. */}
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        {/* The installed app draws under the status bar (white icons); a solid
+            strip in the header color sits behind the clock (webApp.css). */}
+        <meta
+          name="apple-mobile-web-app-status-bar-style"
+          content="black-translucent"
+        />
         <ScrollViewStyleReset />
-        {/* First paint: the light page color behind the app. */}
+        {/* First paint: the header color behind the app (screens paint the
+            light page color on their own content). */}
         <style
           dangerouslySetInnerHTML={{
             __html:
-              "html,body{background-color:#F4F5FA}#root{background-color:inherit}",
+              "html,body{background-color:#263577}#root{background-color:inherit}",
           }}
         />
         {headNodes}

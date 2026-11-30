@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { fonts, useTheme } from "../theme";
 import { FocusFade } from "./motion";
 import { TourScrollContext } from "./tourTargets";
-import { HeaderBand, IconButton, Row, Screen, T } from "./ui";
+import { FullSection, HeaderBand, IconButton, Row, Screen, T } from "./ui";
 
 /** Layout for the "About this analysis" pages: title, close button, scrolling content. */
 export function InfoPage({
@@ -90,8 +90,9 @@ export function InfoSection({
   icon?: LucideIcon | null;
 }) {
   const picked = icon === null ? undefined : (icon ?? sectionIcon(title));
+  // A full-width white section with straight dividers, not a separate box.
   return (
-    <View style={{ gap: 10 }}>
+    <FullSection style={{ gap: 14 }}>
       <Row style={{ justifyContent: "flex-start", gap: 8 }}>
         {picked && <TitleIcon icon={picked} />}
         <T heading size={19} style={{ flexShrink: 1 }}>
@@ -100,17 +101,17 @@ export function InfoSection({
       </Row>
       {children}
       {note && (
-        <T muted size={12} style={{ lineHeight: 18 }}>
+        <T muted size={12} style={{ lineHeight: 19 }}>
           {note}
         </T>
       )}
-    </View>
+    </FullSection>
   );
 }
 
 export function Paragraph({ children }: { children: ReactNode }) {
   return (
-    <T size={14} style={{ lineHeight: 21 }}>
+    <T size={14} style={{ lineHeight: 23 }}>
       {children}
     </T>
   );

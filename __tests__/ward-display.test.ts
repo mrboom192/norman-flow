@@ -64,6 +64,8 @@ it("explains the switches in the chatbot, glossary and detailed tour", () => {
   expect(glossary.find((g) => g.term === "Data layers")?.definition).toMatch(
     /Ward names .* Ward colors/,
   );
-  const step = tourSteps.detailed.find((s) => s.target === "map-tools")!;
+  const step = tourSteps.detailed.find(
+    (s) => s.title === "Ward names and ward colors",
+  )!;
   expect(stepText(step.body, {} as never)).toMatch(/Ward names .* Ward colors/);
 });

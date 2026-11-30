@@ -18,7 +18,7 @@ import { ChartAlt } from "../../components/ChartAlt";
 import { ChipRow } from "../../components/ChipRow";
 import { CountBar, InfoPage } from "../../components/InfoPage";
 import { ReasonBars } from "../../components/ReasonBars";
-import { Button, cardStyle, T } from "../../components/ui";
+import { Button, FullSection, T } from "../../components/ui";
 import { crashDetailData } from "../../services/crashDetailData";
 import { crashReasonData } from "../../services/crashReasonData";
 import { combine, useFlow } from "../../store/useFlow";
@@ -294,9 +294,8 @@ function ChartCard({
   title: string;
   children: ReactNode;
 }) {
-  const c = useTheme();
   return (
-    <View style={{ ...cardStyle(c), padding: 18, gap: 12 }}>
+    <FullSection style={{ gap: 14 }}>
       <T heading size={18}>
         {title}
       </T>
@@ -304,7 +303,7 @@ function ChartCard({
         {policeRecordedNote}
       </T>
       {children}
-    </View>
+    </FullSection>
   );
 }
 

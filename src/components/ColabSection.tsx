@@ -11,7 +11,6 @@ import {
 import { fonts, useTheme } from "../theme";
 import { OpenFileButton } from "./OpenFileButton";
 import { Button, T } from "./ui";
-import { ColabWalkthrough } from "./WalkthroughVideo";
 
 /** Opens the Colab notebook: a new browser tab on the web, the in-app browser on phones. */
 function openNotebook() {
@@ -21,15 +20,18 @@ function openNotebook() {
 }
 
 /**
- * The Google Colab tool: walkthrough video, what you'll need, open the
- * notebook in Colab, download it, and the step-by-step guide. Shown on
- * Downloads and on Menu → About this analysis → Google Colab tool.
+ * Google Colab: how the rankings, maps and files were built (the City
+ * doesn't need it), the files used in those steps, open the notebook in
+ * Colab, download it, and the step-by-step guide. Shown on Downloads and on
+ * Menu → About this analysis → Google Colab.
  */
 export function ColabSection() {
   const c = useTheme();
   return (
     <View style={{ gap: 18 }}>
-      <ColabWalkthrough />
+      <T size={14} style={{ lineHeight: 22 }}>
+        {colab.description}
+      </T>
 
       <View
         style={{
@@ -40,7 +42,7 @@ export function ColabSection() {
         }}
       >
         <T size={15} style={{ fontFamily: fonts.bold }}>
-          What you’ll need
+          Files used in these steps
         </T>
         <Need text="The 5 ACOG traffic count files (FY19, FY21, FY23, FY25, FY26)" />
         <Need text="The City’s crash file (Norman_Traffic_Combined.xlsx). It comes from the City and isn’t included in the app." />

@@ -315,7 +315,7 @@ export function buildTheme(
      * 3:1 on cards, since gold itself is too faint on white.
      */
     primaryOutline: dark
-      ? theme.primary
+      ? lightenUntil(theme.primary, theme.surface, 3)
       : darkenUntil(theme.primary, theme.surface, 3),
   };
 }
@@ -353,6 +353,8 @@ export function appColorSet(primary: string) {
       onPrimary: colors.ink,
       accent: linggo.gold,
       onAccent: colors.ink,
+      tabPill: linggo.gold,
+      onTabPill: colors.ink,
     };
   // Light headers: dark text, like the phone's own light status bar.
   if (key === themeColors.yellow.toLowerCase())
@@ -366,6 +368,9 @@ export function appColorSet(primary: string) {
       primaryTint: "#FBF0C9",
       accent: "#8A5A00",
       onAccent: colors.white,
+      // A dark pill on the light header, with white icons.
+      tabPill: "#5C4300",
+      onTabPill: colors.white,
     };
   if (key === themeColors.white.toLowerCase())
     return {
@@ -379,6 +384,8 @@ export function appColorSet(primary: string) {
       primaryTint: "#E8E9EF",
       accent: "#2B2F3A",
       onAccent: colors.white,
+      tabPill: "#2B2F3A",
+      onTabPill: colors.white,
     };
   if (key === themeColors.black.toLowerCase())
     return {
@@ -391,6 +398,24 @@ export function appColorSet(primary: string) {
       primaryTint: "#E6E6E6",
       accent: "#3A3A3A",
       onAccent: colors.white,
+      // A light pill on the black header, with dark icons.
+      tabPill: "#E6E6E6",
+      onTabPill: colors.ink,
+    };
+  // Pink is light: a light pink header with dark text and icons.
+  if (key === "#f6b0e8")
+    return {
+      header: primary,
+      statusBar: primary,
+      headerStrip: primary,
+      headerStripWidth: 0,
+      onHeader: colors.ink,
+      onHeaderMuted: "#4A2140",
+      primaryTint: "#FCE6F7",
+      accent: "#8E2F78",
+      onAccent: colors.white,
+      tabPill: "#8E2F78",
+      onTabPill: colors.white,
     };
   // Dark enough that both white and the light-gray secondary text read at
   // 4.5:1 or better.
@@ -412,7 +437,38 @@ export function appColorSet(primary: string) {
     onHeaderMuted: "#E6E6E6",
     accent: primary,
     onAccent: luminance(primary) > 0.179 ? colors.ink : colors.white,
+    // The selected tab: a light tint of the color on the dark header, with
+    // dark icons and label.
+    tabPill: tint(primary, 0.72),
+    onTabPill: colors.ink,
   };
+}
+
+/** `color` mixed with white in steps until it reads at `min`:1 on `background`. */
+function lightenUntil(color: string, background: string, min: number) {
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return color;
+  let out = color;
+  for (let i = 1; i <= 10 && contrast(out, background) < min; i++)
+    out = tint(color, i / 10);
+  return out;
+}
+
+/** `hex` mixed with white (`amount` 0–1 of white). */
+function tint(hex: string, amount: number) {
+  return `#${[1, 3, 5]
+    .map((offset) =>
+      Math.round(
+        parseInt(hex.slice(offset, offset + 2), 16) * (1 - amount) +
+          255 * amount,
+      )
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 }
 
 /** True when the header uses dark text (Yellow, White): dark status bar icons. */

@@ -2,8 +2,16 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { Compass, Map, Play, Presentation } from "lucide-react-native";
-import { Button, Card, IconTile, Logo, Row, Screen, T } from "../components/ui";
+import { Compass, Map, Presentation } from "lucide-react-native";
+import {
+  Button,
+  FullSection,
+  IconTile,
+  Logo,
+  Row,
+  Screen,
+  T,
+} from "../components/ui";
 import { WelcomeScene } from "../components/Illustrations";
 import { Sheet } from "../components/Sheet";
 import { useDesktopLayout } from "../components/desktopLayout";
@@ -15,7 +23,7 @@ import { useTheme } from "../theme";
 export default function Welcome() {
   const c = useTheme();
   const desktop = useDesktopLayout();
-  const [sheet, setSheet] = useState<"skip" | "video" | null>(null);
+  const [sheet, setSheet] = useState<"skip" | null>(null);
   const skipPending = useRef(false);
   const [intro, setIntro] = useState(false);
 
@@ -37,26 +45,30 @@ export default function Welcome() {
         style={{ padding: 24, paddingTop: desktop ? 48 : 32, gap: 24 }}
       >
         {/* An illustrated Norman street with the Norman Flow pegasus. */}
+        {/* The pegasus flies in the sky, clear above the rooftops (they
+            start 82/190 of the way down; the box keeps that proportion). */}
         <View
           style={{
+            width: "100%",
+            maxWidth: desktop ? 480 : undefined,
+            alignSelf: "center",
             borderRadius: 26,
             overflow: "hidden",
-            boxShadow: c.cardShadow,
             backgroundColor: c.tileTint,
           }}
         >
-          <WelcomeScene height={desktop ? 230 : 190} />
+          <WelcomeScene height={desktop ? 228 : 190} />
           <View
             pointerEvents="none"
             style={{
               position: "absolute",
-              top: 18,
+              top: 8,
               left: 0,
               right: 0,
               alignItems: "center",
             }}
           >
-            <Logo size={desktop ? 104 : 88} />
+            <Logo size={desktop ? 80 : 66} />
           </View>
         </View>
         <View style={{ alignItems: "center", gap: 10 }}>
@@ -77,13 +89,8 @@ export default function Welcome() {
           <T heading size={22}>
             Choose a tour
           </T>
-          <View
-            style={{
-              gap: 12,
-              flexDirection: desktop ? "row" : "column",
-              flexWrap: desktop ? "wrap" : undefined,
-            }}
-          >
+          {/* Each tour is a full-width white section. */}
+          <View style={{ gap: 16 }}>
             {(
               [
                 {
@@ -109,12 +116,7 @@ export default function Welcome() {
                 },
               ] as const
             ).map(({ mode, label, description, icon: Icon }) => (
-              <Card
-                key={mode}
-                style={{
-                  ...(desktop && { flex: 1 }),
-                }}
-              >
+              <FullSection key={mode}>
                 <Row>
                   <Row style={{ justifyContent: "flex-start", gap: 8 }}>
                     <IconTile icon={Icon} size={34} />
@@ -129,7 +131,7 @@ export default function Welcome() {
                 <T
                   muted
                   size={14}
-                  style={{ lineHeight: 20, ...(desktop && { flex: 1 }) }}
+                  style={{ lineHeight: 22 }}
                 >
                   {description}
                 </T>
@@ -141,18 +143,12 @@ export default function Welcome() {
                     mode === "detailed" ? setIntro(true) : finish(mode)
                   }
                 />
-              </Card>
+              </FullSection>
             ))}
           </View>
         </View>
 
         <View style={{ gap: 10 }}>
-          <Button
-            label="Video walkthrough"
-            icon={Play}
-            outline
-            onPress={() => setSheet("video")}
-          />
           <Button
             label="Skip for now"
             outline
@@ -182,7 +178,7 @@ export default function Welcome() {
         ]}
       />
       <Sheet
-        title={sheet === "video" ? "Video walkthrough" : "Skip the tour?"}
+        title="Skip the tour?"
         visible={sheet !== null}
         onClose={() => setSheet(null)}
         onDismiss={() => {
@@ -191,23 +187,14 @@ export default function Welcome() {
           finish();
         }}
       >
-        {sheet === "video" ? (
-          <T muted>
-            The video walkthrough is coming soon. All three guided tours are
-            available now.
-          </T>
-        ) : (
-          <>
-            <T muted>You can take any tour later from Home or Menu.</T>
-            <Button
-              label="Go to Home"
-              onPress={() => {
-                skipPending.current = true;
-                setSheet(null);
-              }}
-            />
-          </>
-        )}
+        <T muted>You can take any tour later from Home or Menu.</T>
+        <Button
+          label="Go to Home"
+          onPress={() => {
+            skipPending.current = true;
+            setSheet(null);
+          }}
+        />
         <Button outline label="Choose a tour" onPress={() => setSheet(null)} />
       </Sheet>
     </SafeAreaView>

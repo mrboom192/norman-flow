@@ -88,11 +88,10 @@ export const colab = {
     "Opens a read-only copy. In Colab, choose File → Save a copy in Drive, then run the cells from top to bottom.",
   downloadNote:
     "Upload it at colab.research.google.com → File → Upload notebook.",
-  video: {
-    title: "Google Colab walkthrough",
-    length: "2:43",
-    spokenLength: "2 minutes 43 seconds",
-  },
+  /** Section title everywhere (Menu, Resources, search, tours, Glossary). */
+  title: "Google Colab",
+  description:
+    "These are the steps we used to build the rankings, maps and files in this app from the City’s data. It’s here to show how the work was done. The City doesn’t need to use it. To update rankings each year, use the Excel tool or this app.",
 };
 
 /**

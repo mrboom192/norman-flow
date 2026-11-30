@@ -2,25 +2,17 @@ import Constants from "expo-constants";
 import { Mail, Phone, type LucideIcon } from "lucide-react-native";
 import { Linking, Pressable, View } from "react-native";
 import { InfoPage, NumberList } from "../../components/InfoPage";
-import { Logo, T } from "../../components/ui";
+import { Logo, T, FullSection } from "../../components/ui";
 import { team, telLink } from "../../config/insightPages";
 import { fonts, useTheme } from "../../theme";
 
 /** Who built Norman Flow, how to reach them, the course and the app version. */
 export default function About() {
-  const c = useTheme();
   const version = Constants.expoConfig?.version ?? "1.0.0";
   return (
     <InfoPage title="About Norman Flow">
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 14,
-          padding: 16,
-          borderRadius: 20,
-          backgroundColor: c.dataSurface,
-        }}
+      <FullSection
+        style={{ flexDirection: "row", alignItems: "center", gap: 14 }}
       >
         <Logo size={56} />
         <View style={{ flex: 1, gap: 2 }}>
@@ -31,21 +23,13 @@ export default function About() {
             Ranked road segments for traffic load and collisions, ward by ward.
           </T>
         </View>
-      </View>
+      </FullSection>
       <View style={{ gap: 10 }}>
         <T heading size={17}>
           Team
         </T>
         {team.members.map((m) => (
-          <View
-            key={m.name}
-            style={{
-              gap: 4,
-              padding: 16,
-              borderRadius: 20,
-              backgroundColor: c.dataSurface,
-            }}
-          >
+          <FullSection key={m.name} style={{ gap: 6 }}>
             <T size={15} style={{ fontFamily: fonts.bold }}>
               {m.name}
             </T>
@@ -70,7 +54,7 @@ export default function About() {
                 url={telLink(m.phone)}
               />
             )}
-          </View>
+          </FullSection>
         ))}
       </View>
       <NumberList

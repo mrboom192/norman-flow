@@ -1,3 +1,4 @@
+import { TourSpot } from "../../components/TourSpot";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -9,7 +10,7 @@ import {
 import { ChipRow } from "../../components/ChipRow";
 import { InfoPage } from "../../components/InfoPage";
 import { ReasonBars } from "../../components/ReasonBars";
-import { Button, Input, T } from "../../components/ui";
+import { Button, Input, T, FullSection } from "../../components/ui";
 import { crashReasonData } from "../../services/crashReasonData";
 import { combine, useFlow } from "../../store/useFlow";
 import { useTheme } from "../../theme";
@@ -127,17 +128,11 @@ export default function CrashReasons() {
             : `No reason matches “${query.trim()}”.`}
         </T>
       ) : (
-        <View
-          style={{
-            padding: 16,
-            borderRadius: 20,
-            borderWidth: 1,
-            borderColor: c.border,
-            backgroundColor: c.surface,
-          }}
-        >
-          <ReasonBars rows={limited} />
-        </View>
+        <TourSpot id="reasons-list">
+          <FullSection>
+            <ReasonBars rows={limited} />
+          </FullSection>
+        </TourSpot>
       )}
       {!showAll && !words && shown.length > 25 && (
         <Button

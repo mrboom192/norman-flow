@@ -3,7 +3,6 @@ import { View, ActivityIndicator, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import {
   Check,
-  Clapperboard,
   FlaskConical,
   RotateCcw,
   ShieldCheck,
@@ -530,12 +529,6 @@ export default function Import() {
                 ? "1. Select raw traffic, crash or road files.\n2. Check the preview and column matches.\n3. Confirm to recalculate all eight ward lists in the app."
                 : "1. Open the Excel tool and click Update Rankings.\n2. Save it.\n3. Choose that Excel file here.\n\nUsing the Colab notebook instead? Choose the norman_flow_rankings.csv it downloads. Either way you’ll see a preview before anything is saved."}
             </T>
-            <Button
-              outline
-              icon={Clapperboard}
-              label="Watch the tool tutorials"
-              onPress={() => router.push("/videos")}
-            />
             <Button
               outline
               danger

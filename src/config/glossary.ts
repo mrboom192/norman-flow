@@ -260,9 +260,10 @@ export const glossary: GlossaryEntry[] = [
       "Hidden sheets in the Excel tool that hold each year’s counts and the crash records. To see them, right-click a sheet tab and choose Unhide.",
   },
   {
-    term: "Google Colab notebook",
+    term: "Google Colab",
     category: "Tools & files",
-    definition: "The Python code that built everything. Team proof and backup.",
+    definition:
+      "The steps (a Python notebook) we used to build the rankings, maps and files in this app from the City’s data. It shows how the work was done; the City doesn’t need it. To update rankings each year, use the Excel tool or this app.",
   },
   {
     term: "Power BI dashboard",

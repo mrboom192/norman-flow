@@ -38,7 +38,17 @@ export type TourTargetId =
   | "crashes-cleaning"
   | "score-steps"
   | "recommendations-list"
-  | "downloads-tools";
+  | "downloads-tools"
+  | "road-ranks"
+  | "yearly-top"
+  | "strengths-list"
+  | "timeline-list"
+  | "excel-tool"
+  | "colab-steps"
+  | "score-example"
+  | "reasons-list"
+  | "menu-help"
+  | "install-help";
 
 type Target = {
   view: TargetView | null;

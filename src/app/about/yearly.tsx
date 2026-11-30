@@ -1,3 +1,4 @@
+import { TourSpot } from "../../components/TourSpot";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { displayRoad } from "../../analysis/roads";
@@ -38,53 +39,55 @@ export default function YearByYear() {
         2026, and they don’t change.
       </Paragraph>
 
-      <InfoSection title="#1 combined segment each year">
-        <View
-          style={{
-            backgroundColor: c.dataSurface,
-            borderRadius: 20,
-            paddingHorizontal: 14,
-          }}
-        >
-          {rankingYears.map((y, i) => {
-            const leaders = yearLeaders(y);
-            return (
-              <Pressable
-                key={y.fiscalYear}
-                accessibilityRole="button"
-                accessibilityLabel={`${y.fiscalYear}: ${leaders.map((r) => `${displayRoad(r.road)}, ${ends(r)}`).join(" and ")}${leaders.length > 1 ? " (tie)" : ""}. Show ${y.fiscalYear} top 10`}
-                onPress={() => setSelected(y.fiscalYear)}
-                style={({ pressed }) => ({
-                  flexDirection: "row",
-                  gap: 12,
-                  paddingVertical: 12,
-                  borderTopWidth: i ? 1 : 0,
-                  borderColor: c.divider,
-                  opacity: pressed ? 0.6 : 1,
-                })}
-              >
-                <T heading size={16} style={{ width: 48 }}>
-                  {y.fiscalYear}
-                </T>
-                <View style={{ flex: 1, gap: 4 }}>
-                  {leaders.map((r) => (
-                    <View key={r.id}>
-                      <T size={14} style={{ fontFamily: fonts.bold }}>
-                        {displayRoad(r.road)}
-                        {leaders.length > 1 ? " (tie)" : ""}
-                      </T>
-                      <T muted size={12}>
-                        {ends(r)} · V/C {r.vc.toFixed(2)} · {r.collisions}{" "}
-                        crashes
-                      </T>
-                    </View>
-                  ))}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      </InfoSection>
+      <TourSpot id="yearly-top">
+        <InfoSection title="#1 combined segment each year">
+          <View
+            style={{
+              backgroundColor: c.dataSurface,
+              borderRadius: 20,
+              paddingHorizontal: 14,
+            }}
+          >
+            {rankingYears.map((y, i) => {
+              const leaders = yearLeaders(y);
+              return (
+                <Pressable
+                  key={y.fiscalYear}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${y.fiscalYear}: ${leaders.map((r) => `${displayRoad(r.road)}, ${ends(r)}`).join(" and ")}${leaders.length > 1 ? " (tie)" : ""}. Show ${y.fiscalYear} top 10`}
+                  onPress={() => setSelected(y.fiscalYear)}
+                  style={({ pressed }) => ({
+                    flexDirection: "row",
+                    gap: 12,
+                    paddingVertical: 12,
+                    borderTopWidth: i ? 1 : 0,
+                    borderColor: c.divider,
+                    opacity: pressed ? 0.6 : 1,
+                  })}
+                >
+                  <T heading size={16} style={{ width: 48 }}>
+                    {y.fiscalYear}
+                  </T>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    {leaders.map((r) => (
+                      <View key={r.id}>
+                        <T size={14} style={{ fontFamily: fonts.bold }}>
+                          {displayRoad(r.road)}
+                          {leaders.length > 1 ? " (tie)" : ""}
+                        </T>
+                        <T muted size={12}>
+                          {ends(r)} · V/C {r.vc.toFixed(2)} · {r.collisions}{" "}
+                          crashes
+                        </T>
+                      </View>
+                    ))}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </InfoSection>
+      </TourSpot>
 
       <InfoSection
         title="Top 10 by year"

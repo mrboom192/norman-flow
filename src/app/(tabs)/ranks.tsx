@@ -553,9 +553,9 @@ export default function Rankings() {
               firstTarget.onLayout(e);
               containerY.current.first = e.nativeEvent.layout.y;
             }}
-            style={{ paddingHorizontal: 20 }}
           >
-            {listHeaderToggle}
+            {/* Rows run edge to edge; the header and notes keep the padding. */}
+            <View style={{ paddingHorizontal: 20 }}>{listHeaderToggle}</View>
             <Collapsible open={listOpen}>
               {!!notice && (
                 <T
@@ -564,6 +564,7 @@ export default function Rankings() {
                   style={{
                     padding: 12,
                     marginBottom: 6,
+                    marginHorizontal: 20,
                     borderRadius: 14,
                     color: c.primaryDeep,
                     backgroundColor: c.chipTint,
@@ -572,7 +573,11 @@ export default function Rankings() {
                   {notice}
                 </T>
               )}
-              {desktop && rows.length > 0 && <SegmentColumns />}
+              {desktop && rows.length > 0 && (
+                <View style={{ paddingHorizontal: 20 }}>
+                  <SegmentColumns />
+                </View>
+              )}
               {rows[0] ? (
                 <View
                   onLayout={(e) => {
@@ -618,7 +623,7 @@ export default function Rankings() {
             onLayout={(e) => {
               containerY.current.rest = e.nativeEvent.layout.y;
             }}
-            style={{ paddingHorizontal: 20, marginTop: -16 }}
+            style={{ marginTop: -16 }}
           >
             <Collapsible open={listOpen}>
               <FadeUp key={listKey}>
@@ -648,7 +653,7 @@ export default function Rankings() {
                   outline
                   label={`Show more (${rows.length - limit} left)`}
                   onPress={() => setLimit((n) => n + 20)}
-                  style={{ marginTop: 8 }}
+                  style={{ marginTop: 12, marginHorizontal: 20 }}
                 />
               )}
               {Boolean(status) && (
@@ -656,7 +661,7 @@ export default function Rankings() {
                   muted
                   size={12}
                   accessibilityLiveRegion="polite"
-                  style={{ marginTop: 8 }}
+                  style={{ marginTop: 8, marginHorizontal: 20 }}
                 >
                   {status}
                 </T>

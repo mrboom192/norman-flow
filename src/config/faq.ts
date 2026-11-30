@@ -221,11 +221,11 @@ export const faqs: Faq[] = [
       "The City asked for segments of about one mile so each one has its own traffic count, crash count and ward. Each road is cut only at real intersections with major roads, and where the number of lanes changes, choosing the cuts closest to one mile; most segments are 0.97–1.03 miles. Collision rankings use raw counts, not counts per mile.",
   },
   {
-    question: "Where are the tool tutorial videos?",
+    question: "Is there a video walkthrough?",
     topic: "Using the app",
-    keywords: /video|tutorial|power ?bi|watch/i,
+    keywords: /video|walkthrough|tutorial|watch/i,
     answer:
-      "Open Menu → Reusable tools videos (or Watch the tool tutorials on the import screen). There’s a walkthrough video for the Google Colab notebook, and a Power BI version is in development. For the Excel tool, open Menu → Resources → Excel tool; the workbook’s Help & Glossary sheet answers common questions.",
+      "Yes: the Excel walkthrough plays in Menu → Resources → Excel tool, and on Downloads. It shows importing the data files and updating the rankings. The guided tours (Menu → Help → Replay tutorial) walk through the app itself.",
   },
   {
     question: "Does the app recommend projects?",

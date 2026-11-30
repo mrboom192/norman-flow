@@ -67,27 +67,36 @@ function registerServiceWorker() {
  * carries the navy up behind the status bar at the top of the page. Follows
  * the in-app Dark mode setting.
  */
-export function syncWebChrome(background: string, dark: boolean) {
+export function syncWebChrome(
+  /** The header color: behind the status bar, the browser's bar and the app. */
+  headerColor: string,
+  dark: boolean,
+  /** Behind the installed app's always-white status bar icons. */
+  installedTop: string = headerColor,
+) {
   if (typeof document === "undefined") return;
   const metas = document.querySelectorAll<HTMLMetaElement>(
     'meta[name="theme-color"]',
   );
   metas.forEach((meta, i) => {
     if (i === 0) {
-      meta.content = background;
+      meta.content = headerColor;
       meta.removeAttribute("media");
     } else meta.remove();
   });
   if (!metas.length) {
     const meta = document.createElement("meta");
     meta.name = "theme-color";
-    meta.content = background;
+    meta.content = headerColor;
     document.head.appendChild(meta);
   }
   const root = document.documentElement;
-  root.style.backgroundColor = background;
+  root.style.backgroundColor = headerColor;
   root.style.colorScheme = dark ? "dark" : "light";
+  // The solid strip behind the status bar (webApp.css).
+  root.style.setProperty("--nf-top", headerColor);
+  root.style.setProperty("--nf-top-installed", installedTop);
   // Keyboard focus outline: 3:1 or more on the page in either mode.
   root.style.setProperty("--nf-focus", dark ? "#A8C1FF" : "#1D4ED8");
-  document.body.style.backgroundColor = background;
+  document.body.style.backgroundColor = headerColor;
 }

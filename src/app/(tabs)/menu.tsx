@@ -94,8 +94,8 @@ import { credits } from "../../config/credits";
 import { scrollToTarget, useTourTarget } from "../../components/tourTargets";
 import {
   Button,
-  cardStyle,
   Chip,
+  FullSection,
   FileBadge,
   IconTile,
   IconButton,
@@ -118,6 +118,9 @@ import { FocusFade } from "../../components/motion";
 import { cityLinks } from "../../config/cityLinks";
 import { glossary } from "../../config/glossary";
 import { didYouMean } from "../../services/fuzzy";
+import { colab } from "../../config/insightPages";
+import { teamWalkthrough } from "../../config/videos";
+import { TeamWalkthrough } from "../../components/WalkthroughVideo";
 import { tourNames, tourSteps } from "../../config/tours";
 import { matchesQuery, type Searchable } from "../../services/menuSearch";
 import { useFlow } from "../../store/useFlow";
@@ -140,6 +143,8 @@ type MenuEntry = Searchable & {
   render?: (inResults: boolean) => ReactNode | undefined;
   /** false: only reachable from search (shown elsewhere in the layout). */
   inSection?: boolean;
+  /** Shown first in its section, before the A–Z items (the team video). */
+  pinFirst?: boolean;
 };
 
 export default function Menu() {
@@ -163,6 +168,7 @@ export default function Menu() {
   const appearanceTarget = useTourTarget("menu-appearance", scroll);
   const savedTarget = useTourTarget("menu-saved", scroll);
   const resourcesTarget = useTourTarget("menu-resources", scroll);
+  const helpTarget = useTourTarget("menu-help", scroll);
   const tourResume = useFlow((s) => s.tourResume);
   const cloudAvailable = useFlow((s) => s.cloudAvailable);
   const accountTarget = useTourTarget("menu-account", scroll);
@@ -539,10 +545,10 @@ export default function Menu() {
     },
     {
       key: "colab",
-      section: "About this analysis",
-      title: "Google Colab tool",
-      subtitle: "Walkthrough video, open the notebook, files you’ll need",
-      keywords: "notebook python ipynb video rerun",
+      section: "Resources",
+      title: colab.title,
+      subtitle: "How the work was built from the City’s data",
+      keywords: "google colab tool notebook python ipynb steps how built",
       icon: SquareTerminal,
       onPress: () => router.push("/about/colab"),
     },
@@ -577,15 +583,25 @@ export default function Menu() {
           },
         ]
       : []),
-    {
-      key: "videos",
-      section: "Help",
-      title: "Reusable tools videos",
-      subtitle: "Excel, Colab and Power BI tutorials",
-      keywords: "tutorial watch how to",
-      icon: Clapperboard,
-      onPress: () => router.push("/videos"),
-    },
+    // The walkthrough with our team: shown near the top of Resources once
+    // its video file is added (src/config/videos.ts), hidden until then.
+    ...(teamWalkthrough
+      ? [
+          {
+            key: "team-video",
+            section: "Resources",
+            title: teamWalkthrough.title,
+            keywords: "video walkthrough team watch",
+            icon: Clapperboard,
+            pinFirst: true,
+            render: () => (
+              <View key="team-video" style={{ paddingVertical: 12 }}>
+                <TeamWalkthrough />
+              </View>
+            ),
+          },
+        ]
+      : []),
     {
       key: "tutorial",
       section: "Help",
@@ -716,8 +732,16 @@ export default function Menu() {
         3,
       )
     : [];
+  // Items inside each section run A–Z (a pinned item first), so new items
+  // fall into place automatically.
   const sectionEntries = (section: string) =>
-    entries.filter((e) => e.section === section && e.inSection !== false);
+    entries
+      .filter((e) => e.section === section && e.inSection !== false)
+      .sort(
+        (a, b) =>
+          Number(Boolean(b.pinFirst)) - Number(Boolean(a.pinFirst)) ||
+          a.title.localeCompare(b.title, "en", { numeric: true }),
+      );
   function renderEntry(entry: MenuEntry, inResults = false) {
     const custom = entry.render?.(inResults);
     if (custom) return custom;
@@ -737,9 +761,7 @@ export default function Menu() {
   return (
     <View style={{ flex: 1 }}>
       <Screen
-        wide
         scrollRef={scroll}
-        backgroundColor={desktop ? c.dataSurface : undefined}
         style={{ gap: 24 }}
       >
         {desktop ? (
@@ -855,87 +877,71 @@ export default function Menu() {
               ))}
             </View>
           ) : (
-            <View
-              style={{
-                // Sections space themselves (16px, a line, 16px).
-                ...(desktop && {
-                  gap: 24,
-                  flexDirection: "row",
-                  alignItems: "flex-start",
-                }),
-              }}
-            >
-              <View style={desktop ? { flex: 1, minWidth: 0 } : undefined}>
-                <View {...dataTarget}>
-                  <Section
-                    first
-                    title={desktop ? "Analysis & files" : "Data"}
-                    desktop={desktop}
-                    icon={FolderOpen}
-                  >
-                    <View style={{ marginTop: 13, marginBottom: 12 }}>
+            // Sections A–Z, one column, each a full-width white section.
+            <View style={{ gap: 16 }}>
+              {[
+                {
+                  title: "About this analysis",
+                  icon: BookOpen,
+                },
+                ...(cloudAvailable
+                  ? [
+                      {
+                        title: "Account",
+                        icon: CircleUser,
+                        target: accountTarget,
+                      },
+                    ]
+                  : []),
+                {
+                  title: "Appearance",
+                  icon: Palette,
+                  target: appearanceTarget,
+                },
+                { title: "Common questions", icon: Lightbulb },
+                {
+                  title: "Data",
+                  icon: FolderOpen,
+                  target: dataTarget,
+                  lead: (
+                    <View style={{ marginTop: 4, marginBottom: 12 }}>
                       <OfficialNote title="Current rankings · City of Norman data through FY26" />
                     </View>
-                    {sectionEntries("Data").map((e) => renderEntry(e))}
-                  </Section>
-                </View>
-                <View {...savedTarget}>
-                  <Section
-                    title="Saved versions"
-                    desktop={desktop}
-                    icon={Bookmark}
-                  >
-                    {sectionEntries("Saved versions").map((e) =>
-                      renderEntry(e),
-                    )}
-                  </Section>
-                </View>
-                <View {...appearanceTarget}>
-                  <Section title="Appearance" desktop={desktop} icon={Palette}>
-                    {sectionEntries("Appearance").map((e) => renderEntry(e))}
-                  </Section>
-                </View>
-              </View>
-              <View style={desktop ? { width: 390, flexShrink: 0 } : undefined}>
-                <Section
-                  first={desktop}
-                  title="About this analysis"
-                  desktop={desktop}
-                  icon={BookOpen}
-                >
-                  {sectionEntries("About this analysis").map((e) =>
-                    renderEntry(e),
-                  )}
-                </Section>
-                <Section title="Help" desktop={desktop} icon={CirclePlay}>
-                  {sectionEntries("Help").map((e) => renderEntry(e))}
-                </Section>
-                <Section
-                  title="Common questions"
-                  desktop={desktop}
-                  icon={Lightbulb}
-                >
-                  {sectionEntries("Common questions").map((e) =>
-                    renderEntry(e),
-                  )}
-                </Section>
-                <View {...resourcesTarget}>
-                  <Section title="Resources" desktop={desktop} icon={Globe}>
-                    {sectionEntries("Resources").map((e) => renderEntry(e))}
-                  </Section>
-                </View>
-                {cloudAvailable && (
-                  <View {...accountTarget}>
-                    <Section
-                      title="Account"
-                      desktop={desktop}
-                      icon={CircleUser}
-                    >
-                      {sectionEntries("Account").map((e) => renderEntry(e))}
-                    </Section>
-                  </View>
+                  ),
+                },
+                { title: "Help", icon: CirclePlay, target: helpTarget },
+                {
+                  title: "Resources",
+                  icon: Globe,
+                  target: resourcesTarget,
+                },
+                {
+                  title: "Saved versions",
+                  icon: Bookmark,
+                  target: savedTarget,
+                },
+              ]
+                .sort((a, b) => a.title.localeCompare(b.title))
+                .map(
+                  ({
+                    title,
+                    icon,
+                    target,
+                    lead,
+                  }: {
+                    title: string;
+                    icon: LucideIcon;
+                    target?: object;
+                    lead?: ReactNode;
+                  }) => (
+                    <View key={title} {...target}>
+                      <Section title={title} desktop={desktop} icon={icon}>
+                        {lead}
+                        {sectionEntries(title).map((e) => renderEntry(e))}
+                      </Section>
+                    </View>
+                  ),
                 )}
-              </View>
             </View>
           )}
 
@@ -1796,31 +1802,16 @@ function Section({
   children,
   desktop,
   icon: Icon,
-  first = false,
 }: {
   title: string;
   children: ReactNode;
   desktop?: boolean;
   icon: LucideIcon;
-  /** The first section in its column has no divider above it. */
-  first?: boolean;
 }) {
   const c = useTheme();
   const [open, toggle] = useSectionOpen(`menu.${title}`);
   return (
-    <View
-      style={{
-        gap: 10,
-        // A clear line between sections, 16px above and below; the lines
-        // between items inside a card are lighter (`divider`).
-        ...(!first && {
-          marginTop: 16,
-          paddingTop: 16,
-          borderTopWidth: 1,
-          borderColor: c.sectionDivider,
-        }),
-      }}
-    >
+    <FullSection style={{ gap: 6, paddingBottom: open ? 16 : 24 }}>
       <SectionToggle open={open} onToggle={toggle} label={title}>
         <Row style={{ justifyContent: "flex-start", gap: 8 }}>
           <Icon size={18} strokeWidth={2} color={c.primaryText} />
@@ -1830,17 +1821,9 @@ function Section({
         </Row>
       </SectionToggle>
       <Collapsible open={open}>
-        <View
-          style={{
-            ...cardStyle(c),
-            paddingHorizontal: 18,
-            paddingBottom: 4,
-          }}
-        >
-          <View style={{ marginTop: -1 }}>{children}</View>
-        </View>
+        <View>{children}</View>
       </Collapsible>
-    </View>
+    </FullSection>
   );
 }
 

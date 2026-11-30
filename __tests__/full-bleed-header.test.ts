@@ -1,7 +1,7 @@
-// Nothing is pinned at the top of the app. Each screen's header carries the
-// navy up behind the phone's status bar and scrolls away with the page; the
-// status bar uses dark text over the light page. See "Scrolling headers, no
-// pinned top" in AGENTS.md.
+// The status bar area is always the header color: a solid strip exactly the
+// height of the status bar (no blur or gradient), with the header itself
+// scrolling away. Headers are flat. Nothing else is pinned at the top. See
+// "Solid status bar area and flat headers" in AGENTS.md.
 import { expect, it } from "@jest/globals";
 import { execSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -19,38 +19,45 @@ const walk = (dir: string): string[] =>
         : [];
   });
 
-it("uses a default (dark text) status bar over the light page", () => {
+it("keeps the status bar area the solid header color", () => {
   const html = read("src/app/+html.tsx");
   expect(html).toMatch(/viewport-fit=cover/);
   expect(html).toMatch(
-    /apple-mobile-web-app-status-bar-style"\s+content="default"/,
+    /apple-mobile-web-app-status-bar-style"\s+content="black-translucent"/,
   );
-  expect(html).toMatch(/name="theme-color" content="#F4F5FA"/);
-  expect(html).toMatch(/html,body\{background-color:#F4F5FA\}/);
-  expect(read("src/services/webApp.css")).toMatch(
-    /html,\s*body\s*\{\s*background-color:\s*#f4f5fa;/i,
-  );
+  expect(html).toMatch(/name="theme-color" content="#263577"/);
+  expect(html).toMatch(/html,body\{background-color:#263577\}/);
+  const css = read("src/services/webApp.css");
+  expect(css).toMatch(/html,\s*body\s*\{\s*background-color:\s*#263577;/i);
+  // The strip: fixed, solid, exactly the status bar's height.
+  const strip = css.slice(css.indexOf("body::before"));
+  expect(strip).toMatch(/position:\s*fixed/);
+  expect(strip).toMatch(/height:\s*var\(--nf-safe-top, env\(safe-area-inset-top/);
+  expect(strip).toMatch(/background-color:\s*var\(--nf-top/);
   const chrome = read("src/services/webApp.web.ts");
-  expect(chrome).toMatch(/document\.body\.style\.backgroundColor = background/);
-  expect(chrome).toMatch(/meta\.content = background/);
+  expect(chrome).toMatch(/meta\.content = headerColor/);
+  expect(chrome).toMatch(/--nf-top", headerColor/);
+  expect(read("src/app/_layout.tsx")).toMatch(/syncWebChrome\(c\.statusBar/);
+  expect(read("src/components/StatusBarStrip.tsx")).toMatch(
+    /height: insets\.top/,
+  );
 });
 
-it("pins nothing at the top: no fixed strip, backdrop or overlay", () => {
+it("pins nothing else at the top and draws flat headers", () => {
   const css = read("src/services/webApp.css");
-  expect(css).not.toMatch(/body::before/);
-  expect(css).not.toMatch(/position:\s*(fixed|sticky)/);
+  // Only the status bar strip is fixed.
+  expect(css.match(/position:\s*fixed/g)?.length).toBe(1);
+  expect(css).not.toMatch(/position:\s*sticky/);
   for (const file of walk(join(root, "src"))) {
     const text = readFileSync(file, "utf8");
-    expect([file, /StatusBarBackdrop|position:\s*"sticky"/.test(text)]).toEqual(
-      [file, false],
-    );
+    expect([file, /position:\s*"sticky"/.test(text)]).toEqual([file, false]);
   }
-  // Screen and InfoPage can't draw anything over their scroll area.
   expect(read("src/components/ui.tsx")).not.toMatch(/overlay\?:/);
   expect(read("src/components/InfoPage.tsx")).not.toMatch(/overlay/);
-  // The tab layout and InfoPage no longer pad a navy area above the scroll.
-  expect(read("src/app/(tabs)/_layout.tsx")).not.toMatch(/safeTop\(/);
-  expect(read("src/components/InfoPage.tsx")).not.toMatch(/safeTop\(/);
+  // Headers are flat: no rounded bottom corners.
+  const ui = read("src/components/ui.tsx");
+  const band = ui.slice(ui.indexOf("export function HeaderBand"));
+  expect(band.slice(0, 2000)).not.toMatch(/borderBottom(Left|Right)Radius/);
 });
 
 it("puts the safe-area navy inside the scrolling header or content", () => {
@@ -65,7 +72,6 @@ it("puts the safe-area navy inside the scrolling header or content", () => {
     "src/app/welcome.tsx",
     "src/app/import.tsx",
     "src/app/diagnostics.tsx",
-    "src/app/videos.tsx",
     "src/app/data/[topic].tsx",
   ])
     expect([file, /<Screen\s+topBand/.test(read(file))]).toEqual([file, true]);

@@ -60,7 +60,8 @@ export default function TabLayout() {
                 height: tabBarHeight(insets.bottom),
                 paddingBottom: Math.max(insets.bottom, 8),
                 paddingTop: 8,
-                // Navy, like the headers; the selected tab gets a gold pill.
+                // The header color; the selected tab gets a pill in a tint of
+                // the app color.
                 backgroundColor: c.header,
                 borderTopLeftRadius: 22,
                 borderTopRightRadius: 22,
@@ -84,12 +85,14 @@ export default function TabLayout() {
                         borderRadius: 18,
                         alignItems: "center",
                         justifyContent: "center",
-                        backgroundColor: active ? c.accent : "transparent",
+                        // The pill follows the app color (light tint on dark
+                        // headers, dark tint on light ones), always readable.
+                        backgroundColor: active ? c.tabPill : "transparent",
                       }}
                     >
                       <Icon
                         size={20}
-                        color={active ? c.onAccent : c.onHeaderMuted}
+                        color={active ? c.onTabPill : c.onHeaderMuted}
                         strokeWidth={2}
                       />
                     </View>

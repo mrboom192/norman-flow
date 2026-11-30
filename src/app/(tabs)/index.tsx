@@ -30,7 +30,7 @@ import { useTourTarget } from "../../components/tourTargets";
 import { PegasusGlyph } from "../../components/Pegasus";
 import { CoverageDonut, HomeStatTiles } from "../../components/HomeStats";
 import {
-  cardStyle,
+  FullSection,
   HeaderBand,
   IconTile,
   Logo,
@@ -38,6 +38,7 @@ import {
   Screen,
   T,
   nativeLabel,
+  ScreenInset,
 } from "../../components/ui";
 import { combine, useFlow } from "../../store/useFlow";
 import { colors, fonts, useTheme } from "../../theme";
@@ -63,20 +64,18 @@ export default function Home() {
       {...mapTarget}
       style={desktop ? { flex: 1.3, minWidth: 0 } : undefined}
     >
-      <MapPreviewCard />
+      {/* The map runs edge to edge, like the sections below it. */}
+      <FullSection style={{ paddingHorizontal: 0, paddingVertical: 0 }}>
+        <MapPreviewCard flat />
+      </FullSection>
     </View>
   );
   const analysis = (
     <View
       {...dataTarget}
-      // A white card with a soft shadow, like the Menu sections.
-      style={{
-        ...cardStyle(c),
-        gap: 12,
-        padding: 20,
-        ...(desktop && { flex: 1, minWidth: 0 }),
-      }}
+      style={desktop ? { flex: 1, minWidth: 0 } : undefined}
     >
+      <FullSection style={{ gap: 14 }}>
       <SectionHeader
         title="Data in this analysis"
         subtitle={`${dataset.label} · updated ${
@@ -125,6 +124,7 @@ export default function Home() {
         subtitle="Cause codes recorded on police crash reports"
         onPress={() => router.push("/about/reasons")}
       />
+      </FullSection>
     </View>
   );
 
@@ -157,12 +157,15 @@ export default function Home() {
           <HomeStatTiles />
         </View>
         {desktop ? (
-          <View
-            style={{ flexDirection: "row", gap: 24, alignItems: "flex-start" }}
-          >
-            {map}
-            {analysis}
-          </View>
+          // Side by side on desktop: the sections fill their column.
+          <ScreenInset.Provider value={0}>
+            <View
+              style={{ flexDirection: "row", gap: 24, alignItems: "flex-start" }}
+            >
+              {map}
+              {analysis}
+            </View>
+          </ScreenInset.Provider>
         ) : (
           <>
             {map}
@@ -171,14 +174,11 @@ export default function Home() {
         )}
         <CoverageDonut />
 
-        <View
-          // The Ask card keeps its dark fill, with the same rounded 1px-border
-          // card edge as the other sections.
+        <FullSection
+          // The Ask section keeps its dark fill, edge to edge.
           style={{
             backgroundColor: colors.ink,
-            borderRadius: 20,
-            boxShadow: c.cardShadow,
-            padding: 20,
+            borderColor: colors.ink,
             gap: 12,
           }}
         >
@@ -238,7 +238,7 @@ export default function Home() {
               <ArrowUpRight size={17} color={colors.darkMuted} />
             </Pressable>
           ))}
-        </View>
+        </FullSection>
       </FocusFade>
     </Screen>
   );

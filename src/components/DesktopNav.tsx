@@ -57,7 +57,7 @@ export function DesktopNav() {
           >
             {links.map(({ href, label, icon: Icon }) => {
               const active = pathname === href;
-              const color = active ? c.onAccent : c.onHeader;
+              const color = active ? c.onTabPill : c.onHeader;
               return (
                 <Link key={href} href={href} asChild>
                   <Pressable accessibilityState={{ selected: active }}>
@@ -77,7 +77,7 @@ export function DesktopNav() {
                           paddingHorizontal: 14,
                           borderRadius: 16,
                           backgroundColor: active
-                            ? c.accent
+                            ? c.tabPill
                             : hovered || pressed
                               ? "rgba(255, 255, 255, 0.12)"
                               : "transparent",
