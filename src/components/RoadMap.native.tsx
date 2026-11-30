@@ -1,7 +1,11 @@
 import { segmentGap } from "../analysis/dataGaps";
 import { displayRoad } from "../analysis/roads";
 import { useShallow } from "zustand/react/shallow";
-import { defaultLayerStyle, type MapLayer } from "../analysis/mapLayers";
+import {
+  defaultLayerStyle,
+  type MapLayer,
+  wardLabelScale as wardLabelZoomScale,
+} from "../analysis/mapLayers";
 import { withAlpha } from "../theme/palette";
 import type { RankKind } from "../analysis/types";
 import type { SegmentStyle } from "../analysis/mapViews";
@@ -44,6 +48,7 @@ export function RoadMap({
         crashPointsVisible: s.crashPointsVisible,
         mapReset: s.mapReset,
         mapLayerStyles: s.mapLayerStyles,
+        mapWardFills: s.mapWardFills,
         selected: s.selected,
         set: s.set,
       })),
@@ -110,6 +115,9 @@ export function RoadMap({
     latitudeDelta: 0.25,
     longitudeDelta: 0.25,
   });
+  // Ward names: smaller at the normal view, hidden when zoomed out past the
+  // city (0.25° of latitude is the whole-city view, zoom 1).
+  const wardLabelZoom = wardLabelZoomScale(0.25 / region.latitudeDelta);
   const locationIndex = useMemo(
     () => (crashDots ? createCrashLocationIndex(crashPoints) : undefined),
     [crashDots, crashPoints],
@@ -245,7 +253,8 @@ export function RoadMap({
             fillColor={withAlpha(
               c.wardFills[(w.id - 1) % c.wardFills.length],
               // In a ward view, the other wards fade so the focus ward stands out.
-              c.wardFillOpacity *
+              // Ward colors off: no shading; the boundary lines stay.
+              (!preview && !state.mapWardFills ? 0 : c.wardFillOpacity) *
                 (wardScope && w.id !== wardScope ? 0.3 : 1) *
                 layerStyle("wards").opacity,
             )}
@@ -463,9 +472,10 @@ export function RoadMap({
           </Marker>
         ))}
         {/* Ward names, so wards never have to be matched by color. */}
-        {wardLabels.map((w) => (
+        {(wardLabelZoom ? wardLabels : []).map((w) => (
           <Marker
-            key={`ward-label-${w.id}`}
+            // The size is part of the key: markers don't redraw on their own.
+            key={`ward-label-${w.id}-${wardLabelZoom}`}
             coordinate={{ latitude: w.point[0], longitude: w.point[1] }}
             anchor={{ x: 0.5, y: 0.5 }}
             tracksViewChanges={false}
@@ -481,7 +491,10 @@ export function RoadMap({
                 backgroundColor: withAlpha(c.surface, 0.85),
               }}
             >
-              <T size={11} style={{ color: c.ink, fontWeight: "700" }}>
+              <T
+                size={11 * wardLabelZoom}
+                style={{ color: c.ink, fontWeight: "700" }}
+              >
                 Ward {w.id}
               </T>
             </View>

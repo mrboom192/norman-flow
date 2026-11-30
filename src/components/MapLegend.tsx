@@ -218,6 +218,8 @@ function GapLegend({ segments }: { segments: SegmentResult[] }) {
 
 function WardSwatches({ focus }: { focus?: number }) {
   const c = useTheme();
+  const names = useFlow((s) => s.mapWardNames);
+  const fills = useFlow((s) => s.mapWardFills);
   return (
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
@@ -242,7 +244,8 @@ function WardSwatches({ focus }: { focus?: number }) {
                   borderRadius: 2,
                   borderWidth: 1.5,
                   borderColor: c.wardStrokes[index],
-                  backgroundColor: fill,
+                  // Ward colors off: outline only, like the map.
+                  backgroundColor: fills ? fill : "transparent",
                 }}
               />
               <T muted size={11}>
@@ -253,9 +256,9 @@ function WardSwatches({ focus }: { focus?: number }) {
         })}
       </View>
       <T muted size={11}>
-        {focus === undefined
-          ? "Wards 1–8, named on the map"
-          : `Ward ${focus} in focus`}
+        {focus !== undefined
+          ? `Ward ${focus} in focus`
+          : `Wards 1–8${names ? ", named on the map" : " (names hidden)"}${fills ? "" : ", outlines only"}`}
       </T>
     </View>
   );

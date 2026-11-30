@@ -31,6 +31,14 @@ export const logoFaq = {
 
 export const faqs: Faq[] = [
   {
+    question: "How do I hide the ward names or colors on the map?",
+    topic: "Map",
+    keywords:
+      /\bward (names?|labels?|colou?rs?|shading)\b|(hide|turn off|remove).*\bward|\bward.*\b(hide|turn off)/i,
+    answer:
+      "On the map, open Data layers. The Ward boundaries card has two switches: Ward names turns the “Ward 1” to “Ward 8” labels on or off, and Ward colors turns the shading on or off. Boundaries, roads and filters stay as they are, and a tapped road still shows its ward. Your choice is saved on this device, and in your account when you’re signed in. Labels also shrink or hide when you zoom far out.",
+  },
+  {
     question: "What does a V/C of 1.0 mean?",
     topic: "Rankings",
     keywords: /(v\/?c|ratio).*(1(\.0)?|one|over|above|mean)|over capacity/i,

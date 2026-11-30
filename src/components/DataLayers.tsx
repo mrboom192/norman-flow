@@ -29,6 +29,7 @@ import {
 import { describeRanked, rankedRows } from "../analysis/mapViews";
 import type { SegmentResult } from "../analysis/types";
 import { fileDisplayName } from "../services/displayNames";
+import { setAccountPrefs } from "../services/cloud/prefs";
 import { useFlow, visibleGeometry } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
 import { LayerThumb } from "./MapThumbs";
@@ -205,6 +206,7 @@ export function DataLayers({
                     }
                   />
                 </View>
+                {layer === "wards" && <WardDisplay />}
                 {expanded && (
                   <LayerSettings>
                     {!on && (
@@ -493,6 +495,64 @@ function LayerSettings({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * Ward names and Ward colors: their own rows on the Ward boundaries card,
+ * always visible (no need to open the card). Names turns only the “Ward 1”
+ * to “Ward 8” labels on or off; Colors turns only the shading on or off. The
+ * boundaries, roads and filters stay. Saved on the device, and in the
+ * account when signed in.
+ */
+function WardDisplay() {
+  const c = useTheme();
+  const names = useFlow((s) => s.mapWardNames);
+  const fills = useFlow((s) => s.mapWardFills);
+  const row = (
+    label: string,
+    hint: string,
+    value: boolean,
+    onChange: (next: boolean) => void,
+  ) => (
+    <Row
+      style={{
+        minHeight: 52,
+        paddingHorizontal: 12,
+        borderTopWidth: 1,
+        borderColor: c.divider,
+      }}
+    >
+      <View style={{ flex: 1, paddingVertical: 6 }}>
+        <T size={13} style={{ fontFamily: fonts.bold }}>
+          {label}
+        </T>
+        <T muted size={11}>
+          {hint}
+        </T>
+      </View>
+      <Toggle
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onChange}
+      />
+    </Row>
+  );
+  return (
+    <View testID="ward-display">
+      {row(
+        "Ward names",
+        "Show “Ward 1” to “Ward 8” on the map.",
+        names,
+        (mapWardNames) => void setAccountPrefs({ mapWardNames }),
+      )}
+      {row(
+        "Ward colors",
+        "Shade each ward. Boundaries stay either way.",
+        fills,
+        (mapWardFills) => void setAccountPrefs({ mapWardFills }),
+      )}
+    </View>
+  );
+}
+
 function WardFocus({
   segments,
   rankLayer,
@@ -504,7 +564,6 @@ function WardFocus({
 }) {
   const results = useFlow((s) => s.results);
   const scopeWard = useFlow((s) => s.mapScopeWard);
-  const wardNames = useFlow((s) => s.mapWardNames);
   const set = useFlow((s) => s.set);
   const onScopeWard = (mapScopeWard?: number) => set({ mapScopeWard });
   const rows = useMemo(() => {
@@ -517,21 +576,6 @@ function WardFocus({
   }, [scopeWard, rankLayer, results, segments]);
   return (
     <>
-      <Row style={{ minHeight: 44 }}>
-        <View style={{ flex: 1 }}>
-          <T size={13} style={{ fontFamily: fonts.bold }}>
-            Ward names
-          </T>
-          <T muted size={11}>
-            Show “Ward 1” to “Ward 8” on the map.
-          </T>
-        </View>
-        <Toggle
-          accessibilityLabel="Ward names"
-          value={wardNames}
-          onValueChange={(mapWardNames) => set({ mapWardNames })}
-        />
-      </Row>
       <View style={{ gap: 2 }}>
         <T size={13} style={{ fontFamily: fonts.bold }}>
           Ward focus

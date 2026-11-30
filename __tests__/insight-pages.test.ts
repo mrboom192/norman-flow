@@ -123,7 +123,7 @@ it("fills the recommendations' numbers from the data", () => {
 });
 
 it("defines every glossary term the brief asks for, with search", () => {
-  expect(glossary).toHaveLength(47);
+  expect(glossary).toHaveLength(48);
   expect(new Set(glossary.map((g) => g.term)).size).toBe(glossary.length);
   expect(searchGlossary("v/c").map((g) => g.term)).toContain("V/C ratio");
   // Matches the definition text too, not case-sensitive.

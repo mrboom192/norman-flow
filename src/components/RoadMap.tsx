@@ -13,7 +13,11 @@ import {
   useContext,
 } from "react";
 import { CrashDensity } from "./CrashDensity";
-import { defaultLayerStyle, type MapLayer } from "../analysis/mapLayers";
+import {
+  defaultLayerStyle,
+  type MapLayer,
+  wardLabelScale as wardLabelZoomScale,
+} from "../analysis/mapLayers";
 import type { RankKind } from "../analysis/types";
 import { fromMercator, mercator } from "../analysis/mapProjection";
 import {
@@ -419,6 +423,7 @@ export function RoadMap({
       crashPointsVisible: s.crashPointsVisible,
       mapReset: s.mapReset,
       mapLayerStyles: s.mapLayerStyles,
+      mapWardFills: s.mapWardFills,
       selected: s.selected,
       set: s.set,
     })),
@@ -450,7 +455,9 @@ export function RoadMap({
   const vision = useVision();
   const ls = vision.scale;
   // Small wards sit close together, so ward names stop growing at 120%.
-  const wardLabelScale = Math.min(ls, 1.2);
+  // Smaller at the normal view, hidden when zoomed out past the city.
+  const wardLabelZoom = wardLabelZoomScale(zoom);
+  const wardLabelScale = Math.min(ls, 1.2) * wardLabelZoom;
   const labelFont = resolveFontFamily(fonts.bold, vision.font, vision.bold);
   // Segments picked on the map stay put; selections from elsewhere zoom to fit.
   const tapped = useRef<string | null>(null);
@@ -637,10 +644,14 @@ export function RoadMap({
               onPress={null}
               fill={c.wardFills[(w.id - 1) % c.wardFills.length]}
               // In a ward view, the other wards fade so the focus ward stands out.
+              // Ward colors off: no shading; the boundary lines stay (the
+              // Home preview always uses the default look).
               fillOpacity={
-                wardScope && w.id !== wardScope
-                  ? c.wardFillOpacity * 0.3
-                  : c.wardFillOpacity
+                !preview && !state.mapWardFills
+                  ? 0
+                  : wardScope && w.id !== wardScope
+                    ? c.wardFillOpacity * 0.3
+                    : c.wardFillOpacity
               }
               stroke={
                 wardScope && w.id !== wardScope
@@ -768,7 +779,7 @@ export function RoadMap({
             />
           ))}
         {/* Ward names, so wards never have to be matched by color. */}
-        {wardLabels.map((w) => {
+        {(wardLabelZoom ? wardLabels : []).map((w) => {
           const [x, y] = project(w.point).split(",").map(Number);
           const faded = wardScope !== undefined && w.id !== wardScope;
           return (

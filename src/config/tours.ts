@@ -112,7 +112,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/search",
       target: "map-tools",
       title: "Layers, filters, zoom and reset",
-      body: "Data layers turns each layer on or off, sets its order, opacity and thickness, and has the Ward names switch. The filter button narrows the roads by ward, ranking, watch list, traffic count, collisions, lane type and crash years. Use plus and minus to zoom, and Reset view to clear everything.",
+      body: "Data layers turns each layer on or off and sets its order, opacity and thickness. On the Ward boundaries card, Ward names turns the “Ward 1” to “Ward 8” labels on or off and Ward colors turns the shading on or off. The filter button narrows the roads by ward, ranking, watch list, traffic count, collisions, lane type and crash years. Use plus and minus to zoom, and Reset view to clear everything.",
     },
     {
       route: "/search",

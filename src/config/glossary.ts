@@ -150,6 +150,12 @@ export const glossary: GlossaryEntry[] = [
     definition: "A smaller road that feeds arterials. Not ranked.",
   },
   {
+    term: "Data layers",
+    category: "Roads & wards",
+    definition:
+      "The map’s Layers panel: turn each layer on or off and set its order. The Ward boundaries card has Ward names (the “Ward 1” to “Ward 8” labels) and Ward colors (the shading) switches.",
+  },
+  {
     term: "Ward",
     category: "Roads & wards",
     definition:

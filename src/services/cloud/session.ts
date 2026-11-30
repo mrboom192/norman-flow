@@ -14,6 +14,7 @@ import {
   usernameProblem,
 } from "./accounts";
 import { authRedirectUrl, getSupabase } from "./client";
+import { applyAccountPrefs } from "./prefs";
 import { cloudConfig, cloudConfigured } from "./config";
 import {
   addCloudVersion,
@@ -75,6 +76,8 @@ export async function startCloud() {
       useFlow.setState({
         cloudUser: { id: user.id, email: user.email ?? "" },
       });
+      // The account's map choices (ward names, ward colors) follow the user.
+      applyAccountPrefs(user.user_metadata);
       // A sign-in link opened in a phone's browser, not the installed app.
       const env = webEnv();
       if (

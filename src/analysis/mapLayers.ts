@@ -150,3 +150,14 @@ export function normalizeLayerStyles(
     ]),
   ) as Record<MapLayer, LayerStyle>;
 }
+
+/**
+ * Ward-name label size for a map zoom (1 = the whole city fits): hidden when
+ * zoomed out past the city so labels don't cover roads, smaller at the
+ * normal view, full size once zoomed in. 0 means hidden.
+ */
+export function wardLabelScale(zoom: number) {
+  if (!Number.isFinite(zoom) || zoom < 0.8) return 0;
+  if (zoom < 1.5) return 0.85;
+  return 1;
+}
