@@ -52,6 +52,7 @@ import {
   Row,
   T,
   WebOnlyText,
+  boxRadius,
 } from "../../components/ui";
 import { faqs } from "../../config/faq";
 import { combine, useFlow } from "../../store/useFlow";
@@ -219,7 +220,10 @@ export default function Chat() {
           minWidth: 0,
           ...(desktop && {
             backgroundColor: c.surface,
-            borderRadius: 24,
+            borderRadius: boxRadius,
+            borderWidth: 1,
+            borderColor: c.divider,
+            boxShadow: c.cardShadow,
             overflow: "hidden",
           }),
         }}

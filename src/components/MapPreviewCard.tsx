@@ -8,7 +8,7 @@ import { RoadMap } from "./RoadMap";
 import type { BasemapStatus } from "./GoogleBasemap";
 import { useDesktopLayout } from "./desktopLayout";
 import { SegmentLengthLegend } from "./SegmentLengthLegend";
-import { IconButton, T } from "./ui";
+import { boxRadius, IconButton, T } from "./ui";
 
 /**
  * Home's map card: one rounded card with the "Norman map" label and the
@@ -32,9 +32,11 @@ export function MapPreviewCard() {
   return (
     <View
       style={{
-        borderRadius: 22,
+        borderRadius: boxRadius,
         overflow: "hidden",
         backgroundColor: c.surface,
+        borderWidth: 1,
+        borderColor: c.divider,
         boxShadow: c.cardShadow,
       }}
     >

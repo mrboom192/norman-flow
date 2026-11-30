@@ -46,10 +46,9 @@ export function DesktopNav() {
         } as object)}
         style={{
           width: collapsed ? railWidth : sidebarWidth,
+          // A full-height, square-cornered panel along the whole left edge.
           height: "100%",
           backgroundColor: c.header,
-          borderTopRightRadius: 28,
-          borderBottomRightRadius: 28,
         }}
       >
         <ScrollView

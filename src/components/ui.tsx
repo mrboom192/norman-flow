@@ -274,20 +274,34 @@ export function FullSection({
 }) {
   const c = useTheme();
   const inset = useContext(ScreenInset);
+  const desktop = useDesktopLayout();
   return (
     <View
       testID={testID}
       style={[
-        {
-          marginHorizontal: -inset,
-          paddingHorizontal: Math.max(inset, 20),
-          paddingVertical: 24,
-          gap: 16,
-          backgroundColor: c.surface,
-          borderTopWidth: 1,
-          borderBottomWidth: 1,
-          borderColor: c.divider,
-        },
+        desktop
+          ? // Desktop: a rounded white box inside the content margins, with
+            // a soft border and shadow so it stands out from the page.
+            {
+              paddingHorizontal: 24,
+              paddingVertical: 24,
+              gap: 16,
+              backgroundColor: c.surface,
+              borderRadius: boxRadius,
+              borderWidth: 1,
+              borderColor: c.divider,
+              boxShadow: c.cardShadow,
+            }
+          : {
+              marginHorizontal: -inset,
+              paddingHorizontal: Math.max(inset, 20),
+              paddingVertical: 24,
+              gap: 16,
+              backgroundColor: c.surface,
+              borderTopWidth: 1,
+              borderBottomWidth: 1,
+              borderColor: c.divider,
+            },
         style,
       ]}
     >
@@ -296,11 +310,14 @@ export function FullSection({
   );
 }
 
+/** The corner radius of every white box on desktop (and of cards). */
+export const boxRadius = 20;
+
 /** White card look: 20px corners and a soft shadow (no hard border). */
 export function cardStyle(c: { surface: string; cardShadow: string }) {
   return {
     backgroundColor: c.surface,
-    borderRadius: 20,
+    borderRadius: boxRadius,
     boxShadow: c.cardShadow,
   } satisfies ViewStyle;
 }

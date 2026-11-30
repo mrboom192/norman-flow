@@ -45,6 +45,7 @@ import {
   HeaderBand,
   Input,
   Row,
+  boxRadius,
   Screen,
   T,
   Toggle,
@@ -316,6 +317,28 @@ export default function Rankings() {
     setHighlight({ id, key: Date.now() });
   }
   const [listOpen, toggleList] = useSectionOpen(`ranks.list.${kind}`);
+  // Desktop: the ranked list sits in one rounded white box, split across
+  // its two containers (the first row is the tour target).
+  const listBox = (half: "top" | "bottom") =>
+    ({
+      backgroundColor: c.surface,
+      borderColor: c.divider,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      overflow: "hidden",
+      ...(half === "top"
+        ? {
+            borderTopWidth: 1,
+            borderTopLeftRadius: boxRadius,
+            borderTopRightRadius: boxRadius,
+            paddingTop: 16,
+          }
+        : {
+            borderBottomWidth: 1,
+            borderBottomLeftRadius: boxRadius,
+            borderBottomRightRadius: boxRadius,
+          }),
+    }) as const;
   const listHeader = (
     <>
       <Row style={{ alignItems: "flex-end" }}>
@@ -678,6 +701,8 @@ export default function Rankings() {
               firstTarget.onLayout(e);
               containerY.current.first = e.nativeEvent.layout.y;
             }}
+            // Desktop: the list is one rounded white box (top half here).
+            style={desktop ? listBox("top") : undefined}
           >
             {/* Rows run edge to edge; the header and notes keep the padding. */}
             <View style={{ paddingHorizontal: 20 }}>{listHeaderToggle}</View>
@@ -750,7 +775,7 @@ export default function Rankings() {
             onLayout={(e) => {
               containerY.current.rest = e.nativeEvent.layout.y;
             }}
-            style={{ marginTop: -16 }}
+            style={[{ marginTop: -16 }, desktop && listBox("bottom")]}
           >
             <Collapsible open={listOpen}>
               <FadeUp key={listKey}>

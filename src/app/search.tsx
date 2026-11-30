@@ -55,7 +55,7 @@ import { RoadMap } from "../components/RoadMap";
 import { SegmentCard } from "../components/SegmentCard";
 import type { BasemapStatus } from "../components/GoogleBasemap";
 import { Sheet } from "../components/Sheet";
-import { Button, Empty, Row, T, IconButton } from "../components/ui";
+import { Button, boxRadius, Empty, Row, T, IconButton } from "../components/ui";
 import { openRoad } from "../services/roadLinks";
 import { combine, useFlow, visibleGeometry } from "../store/useFlow";
 import { colors, fonts, format, segmentLengthColor, useTheme } from "../theme";
@@ -548,7 +548,7 @@ export default function SearchScreen() {
       {...summaryTarget}
       style={{
         backgroundColor: c.surface,
-        borderRadius: 24,
+        borderRadius: boxRadius,
         padding: 16,
         gap: 12,
         ...float,
@@ -876,7 +876,7 @@ export default function SearchScreen() {
                 flex: 1,
                 minWidth: 0,
                 overflow: "hidden",
-                borderRadius: 24,
+                borderRadius: boxRadius,
                 backgroundColor: c.mapBackground,
               }}
             >

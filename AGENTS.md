@@ -964,3 +964,10 @@ Supersedes the per-color header branches in "App color choices" and the lavender
 - **Unchanged in every color:** status pills (red Over capacity, gold Watch list, green Room to spare; the Room to spare edge darkened to `#6FBF8A` so it shows on every tint), #1/#2/#3 badges, map segment and ward colors, and the delete red.
 - **Shades:** Orange `#fab176` (the message's value; the pushed commit had `#ef985e`), Yellow `#f0ce5c`, Green `#0d7719`, Purple `#de9bfd`, Pink `#fa8abb`. `savedAppColor` (store merge) moves older shades to these (`formerShades`: old Orange `#C2410C`/`#F4A261`/`#ef985e`, Yellow `#E9B824`, Green `#1a8f26`/`#188523`, Purple `#C96FF2`, Pink `#f6b0e8`); only the very first default `#c2255c` goes to Navy. (Earlier, anyone on Pink `#f6b0e8` was reset to Navy on every load; fixed.)
 - Tests: `__tests__/color-families.test.ts` loops every app color in light and dark (text, buttons, tabs, pills, badges, delete red, no lavender), plus `app-color-highlights.test.ts` and `design-tokens.test.ts`.
+
+### Desktop: square sidebar, rounded white boxes (November 30, 2026)
+
+Desktop web only; phones are unchanged.
+
+- `DesktopNav` is a full-height, square-cornered panel along the whole left edge (no rounded right corners), on every screen including the map.
+- Every white box uses `boxRadius` (20px, `src/components/ui.tsx`): `FullSection` on desktop is a rounded white box inside the content margins with a 1px `divider` border and `cardShadow` (phones keep the full-width sections with top and bottom lines), so Menu sections (Settings, About this analysis…), Home, About and road pages all match. The map card, the chat panel, the map and its side panel, and the Rankings list (one rounded box split across its two containers, `listBox`) use the same radius. Test: `__tests__/desktop-boxes.test.ts`.
