@@ -3,6 +3,7 @@
 // V/C. Pure TypeScript. These describe the numbers; they never say why crashes
 // happen or recommend projects (City rules).
 import { rankSegments } from "./rankings";
+import { roadLabel } from "./chatRoads";
 import { displayRoad, normalizeRoad, roadNames } from "./roads";
 import type { RankKind, Results, Segment, SegmentResult } from "./types";
 
@@ -12,13 +13,15 @@ const num = (n: number) => n.toLocaleString("en-US");
 const vc2 = (v?: number) => (v === undefined ? "N/A" : v.toFixed(2));
 const titleCase = displayRoad;
 
-/** "Lindsey St, segment 3 (Berry Rd to Jenkins Ave)" */
+/**
+ * "Lindsey St (Berry Rd → Jenkins Ave)": the road with its From → To, never
+ * the internal key. `withEnds: false` gives the short "Lindsey St, segment 3"
+ * (only for pages that show the ends next to it).
+ */
 export function segmentLabel(s: Segment, withEnds = true) {
-  const ends =
-    withEnds && s.from && s.to
-      ? ` (${titleCase(s.from)} to ${titleCase(s.to)})`
-      : "";
-  return `${titleCase(s.road)}, segment ${s.index}${ends}`;
+  return withEnds || !s.from || !s.to
+    ? roadLabel(s)
+    : `${titleCase(s.road)}, segment ${s.index}`;
 }
 
 /** Ranked lists for one ward, or citywide. */
@@ -112,8 +115,8 @@ export function compareSegments(
   if (missing.length) {
     const notIn = missing.map(([s]) =>
       scope !== "city" && !s.wards.includes(scope)
-        ? `${segmentLabel(s, false)} isn’t in Ward ${scope}`
-        : `${segmentLabel(s, false)} isn’t in the combined list (it needs both a traffic count and at least one collision)`,
+        ? `${segmentLabel(s)} isn’t in Ward ${scope}`
+        : `${segmentLabel(s)} isn’t in the combined list (it needs both a traffic count and at least one collision)`,
     );
     return `I can’t compare them ${where}: ${notIn.join("; ")}.`;
   }
@@ -125,7 +128,7 @@ export function compareSegments(
       ? [A, B]
       : [B, A];
   const line = (s: SegmentResult) =>
-    `${segmentLabel(s, false)}: V/C rank ${s.vcRank} (V/C ${vc2(s.vc)}) + collision rank ${s.collisionRank} (${num(s.collisions ?? 0)} collisions) = score ${s.combinedScore}, combined rank #${s.combinedRank}.`;
+    `- ${segmentLabel(s)}: V/C rank ${s.vcRank} (V/C ${vc2(s.vc)}) + collision rank ${s.collisionRank} (${num(s.collisions ?? 0)} collisions) = score ${s.combinedScore}, combined rank #${s.combinedRank}.`;
   const parts = [`Ranked ${where}:`, line(first), line(second)];
   if (first.combinedScore === second.combinedScore)
     parts.push(
@@ -150,10 +153,11 @@ export function compareSegments(
             ? `its collision rank is ${second.collisionRank! - first.collisionRank!} places better, which outweighs its V/C rank being ${first.vcRank! - second.vcRank!} places worse`
             : "its ranks add up to a lower score";
     parts.push(
-      `${segmentLabel(first, false)} is ahead by ${gap} point${gap === 1 ? "" : "s"} because ${why}. A lower score ranks higher.`,
+      `${segmentLabel(first)} is ahead by ${gap} point${gap === 1 ? "" : "s"} because ${why}. A lower score ranks higher.`,
     );
   }
-  return parts.join(" ");
+  // The two segments go on their own lines (road blocks with buttons in chat).
+  return [parts.slice(0, 3).join("\n"), parts.slice(3).join(" ")].join("\n");
 }
 
 /** Median segment length (miles) of the given segments. */

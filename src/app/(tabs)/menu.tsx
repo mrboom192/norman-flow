@@ -34,6 +34,7 @@ import {
   Lightbulb,
   CalendarRange,
   SquareTerminal,
+  FileSpreadsheet,
   BookA,
   Info,
   Bookmark,
@@ -522,6 +523,15 @@ export default function Menu() {
       keywords: "notebook python ipynb video rerun",
       icon: SquareTerminal,
       onPress: () => router.push("/about/colab"),
+    },
+    {
+      key: "excel",
+      section: "About this analysis",
+      title: "Excel tool",
+      subtitle: "Download the workbook; updating needs Excel on a computer",
+      keywords: "xlsm macro workbook update rankings import spreadsheet",
+      icon: FileSpreadsheet,
+      onPress: () => router.push("/about/excel"),
     },
     {
       key: "downloads",

@@ -1,3 +1,6 @@
+import { officialCapacities } from "../analysis/capacity";
+import { crashCleaning } from "./crashCleaning";
+import { excelToolNotice } from "./excelTool";
 import logoKnowledge from "./logoKnowledge.json";
 import { watchLineLabel, watchLineRecommendation } from "./watchLine";
 
@@ -42,6 +45,13 @@ export const faqs: Faq[] = [
       "Combined score = V/C rank + collision rank, both within the same ward. For example, 2nd in collisions and 4th in V/C gives a score of 6. The lowest score ranks first. Only segments with both a V/C and at least one collision are in the combined list.",
   },
   {
+    question: "Can I use the Excel tool on a phone?",
+    topic: "Using the app",
+    keywords:
+      /(?:excel|xlsm|macro|workbook|update rankings).*(?:phone|iphone|ipad|tablet|android|mobile|on the web|excel online|browser)|(?:phone|iphone|ipad|tablet|android|mobile).*(?:excel|xlsm|macro|workbook)/i,
+    answer: `${excelToolNotice.text} You can still download it on a phone and open it later on a computer, or copy the link from Menu → Excel tool and open it there. After clicking Update Rankings and saving, choose the workbook in Add new data & re-rank on any device.`,
+  },
+  {
     question: "How are ties ranked?",
     topic: "Rankings",
     keywords: /\btie|tied|same rank|equal/i,
@@ -52,7 +62,7 @@ export const faqs: Faq[] = [
     question: "What is the watch line?",
     topic: "Rankings",
     keywords: /watch ?line|(?:^|[^\d.])0?\.90?(?!\d)/i,
-    answer: `The watch line is V/C ${watchLineLabel}. Segments at or above it are close to or over capacity. We suggest the City track which segments cross it each year, after new counts come in. Right now only Lindsey St, Berry Rd to Jenkins Ave, is over 1.0 (V/C 1.06).`,
+    answer: `The watch line is V/C ${watchLineLabel}. Segments at or above it are close to or over capacity. We suggest the City track which segments cross it each year, after new counts come in. Ask “Which segments are at or above the watch line?” to see them in the loaded data.`,
   },
   {
     question: "Why does one segment rank above another?",
@@ -82,8 +92,7 @@ export const faqs: Faq[] = [
     question: "How is V/C calculated?",
     topic: "Rankings",
     keywords: /v\/?c|capacity|capacities|ratio|los e/i,
-    answer:
-      "V/C is the highest recorded two-way daily traffic volume divided by the road’s LOS E capacity. Capacity comes from the ACOG table, using the segment’s lane count (from City street data or a team aerial check) and facility type. For example, the guidelines list 17,100 vehicles per day for a 2-lane arterial and 38,000 for a 4-lane divided arterial.",
+    answer: `V/C is the highest recorded two-way daily traffic volume divided by the road’s LOS E capacity. Capacity comes from the ACOG table, using the segment’s lane count (from City street data or a team aerial check) and facility type. For example, the guidelines list ${officialCapacities["2-lane arterial"].e.toLocaleString("en-US")} vehicles per day for a 2-lane arterial and ${officialCapacities["4-lane arterial, divided"].e.toLocaleString("en-US")} for a 4-lane divided arterial.`,
     source: "ACOG roadway capacity guidelines",
   },
   {
@@ -106,8 +115,7 @@ export const faqs: Faq[] = [
     topic: "Data",
     keywords:
       /missing|gap|limit|weak|uncounted|no count|strength|how (good|reliable)/i,
-    answer:
-      "The biggest gaps: 242 segments have no usable traffic count, so they can’t be ranked; 532 crash records had no usable location; and the City records traffic counts as text (for example “NB 2,009vpd - 55mph / SB 1,889vpd”), which has to be read carefully. Strengths: 24 ranked lists (3 lists in each of 8 wards), a repeatable tool, and lane counts checked by the team. See Menu → What’s strong / what’s missing.",
+    answer: `The biggest gaps: {noCountSegments} have no usable traffic count, so they can’t be ranked; ${crashCleaning.noUsableLocation.toLocaleString("en-US")} crash records had no usable location; and the City records traffic counts as text (for example “NB 2,009vpd - 55mph / SB 1,889vpd”), which has to be read carefully. Strengths: 24 ranked lists (3 lists in each of 8 wards), a repeatable tool, and lane counts checked by the team. See Menu → What’s strong / what’s missing.`,
   },
   {
     question: "Which traffic count is used?",
@@ -122,8 +130,7 @@ export const faqs: Faq[] = [
     topic: "Data",
     keywords:
       /which years|years? of (crash|collision)|2016|2026|how (old|recent)|date range/i,
-    answer:
-      "Police crash records from January 1, 2016 to August 11, 2026 (2026 is a partial year). Duplicates, parking-lot crashes and crashes with no usable location are removed first. An intersection crash counts for both roads that meet there.",
+    answer: `Police crash records from ${crashCleaning.dateRange} (the last year is partial). Duplicates, parking-lot crashes and crashes with no usable location are removed first. An intersection crash counts for both roads that meet there.`,
   },
   {
     question: "Where does the data come from?",

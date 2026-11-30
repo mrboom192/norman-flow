@@ -75,6 +75,10 @@ export const colors = {
   onDanger: "#FFFFFF",
   /** Red text, icons and outlines for reset/warning actions (4.5:1 or more). */
   dangerText: "#C62828",
+  /** Yellow information banners (e.g. "needs Excel on a computer"). */
+  noticeFill: "#FFF4C2",
+  noticeBorder: "#E0B000",
+  onNotice: "#3D2E00",
   // Heat-mode map views. V/C runs light to dark red; collisions light to
   // dark purple so the two never read as the same metric; combined uses four
   // rank tiers (top 3, 4–5, 6–10, 11+), darkest for the best ranks.
@@ -260,6 +264,9 @@ export function buildTheme(
           sectionDivider: "#3F4987",
           // The light-mode red is too dark on navy surfaces.
           dangerText: "#FF8A80",
+          noticeFill: "#3A3000",
+          noticeBorder: "#C9A227",
+          onNotice: "#FFF1B8",
         }
       : {}),
     ...themeFills(primary, dark),

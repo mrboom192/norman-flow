@@ -48,6 +48,7 @@ import { rankingsPdf } from "../../services/rankingsPdf";
 import { describeDataset } from "../../services/dataset";
 import { exportWorkbook } from "../../services/export";
 import { useFlow } from "../../store/useFlow";
+import { roadLabel } from "../../analysis/chatRoads";
 import { displayRoad } from "../../analysis/roads";
 import { fonts, useTheme } from "../../theme";
 
@@ -113,9 +114,13 @@ export default function Rankings() {
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false),
     [allWards, setAllWards] = useState(false),
-    [highlight, setHighlight] = useState<{ id: string; key: number } | null>(
-      null,
-    ),
+    [highlight, setHighlight] = useState<{
+      id: string;
+      key: number;
+      /** Outline only for a few seconds (from the chatbot). */
+      brief?: boolean;
+    } | null>(null),
+    [faded, setFaded] = useState(0),
     [notice, setNotice] = useState(""),
     [handledFocus, setHandledFocus] = useState(0);
   // The map's "See its rank" asks to show one segment: pick a list that has it,
@@ -127,22 +132,41 @@ export default function Rankings() {
     setQuery("");
     setSort("rank");
     setDirection(undefined);
-    const lists = result.wards[rankFocus.ward];
-    const found = ([kind, "combined", "vc", "collisions"] as RankKind[]).find(
-      (k) => lists?.[k].some((s) => s.id === rankFocus.id),
-    );
+    // A ward that doesn't have the segment falls back to citywide.
+    const city =
+      rankFocus.ward === "all" ||
+      !result.segments
+        .find((s) => s.id === rankFocus.id)
+        ?.wards.includes(rankFocus.ward);
+    const lists = city
+      ? rankSegments(result.segments)
+      : result.wards[rankFocus.ward as number];
+    const found = (
+      [
+        rankFocus.kind ?? kind,
+        kind,
+        "combined",
+        "vc",
+        "collisions",
+      ] as RankKind[]
+    ).find((k) => lists?.[k].some((s) => s.id === rankFocus.id));
     if (found) {
       const index = lists[found].findIndex((s) => s.id === rankFocus.id);
+      setAllWards(city);
       setKind(found);
       setLimit(Math.max(20, Math.ceil((index + 1) / 20) * 20));
-      setHighlight({ id: rankFocus.id, key: rankFocus.key });
+      setHighlight({
+        id: rankFocus.id,
+        key: rankFocus.key,
+        brief: rankFocus.brief,
+      });
       setNotice("");
     } else {
       const segment = result.segments.find((s) => s.id === rankFocus.id);
       setHighlight(null);
       setNotice(
         segment
-          ? `${displayRoad(segment.road)}, segment ${segment.index}, isn’t ranked in Ward ${rankFocus.ward}${segment.preparedStatus ? ` (${segment.preparedStatus.replace(/^Not ranked - /, "")})` : ""}.`
+          ? `${roadLabel(segment)} isn’t ranked ${rankFocus.ward === "all" ? "citywide" : `in Ward ${rankFocus.ward}`}${segment.preparedStatus ? ` (${segment.preparedStatus.replace(/^Not ranked - /, "")})` : ""}.`
           : "That segment isn’t in the loaded rankings.",
       );
     }
@@ -167,8 +191,10 @@ export default function Rankings() {
   >({});
   useEffect(() => {
     if (!highlight) return;
-    // Wait for the list to lay out at its new length before scrolling.
-    const timer = setTimeout(() => {
+    // Wait for the list to lay out at its new length before scrolling, then
+    // once more in case a list switch (the V/C chart appearing, another tab
+    // coming into view) moved the row while scrolling.
+    const go = () => {
       const row = rowY.current[highlight.id];
       if (row)
         scroll.current?.scrollTo({
@@ -178,9 +204,21 @@ export default function Rankings() {
           ),
           animated: true,
         });
-    }, 350);
-    return () => clearTimeout(timer);
+    };
+    const first = setTimeout(go, 350);
+    const second = setTimeout(go, 900);
+    // A brief highlight (from the chatbot) drops its outline after 4 s.
+    const fade = highlight.brief
+      ? setTimeout(() => setFaded(highlight.key), 4000)
+      : undefined;
+    return () => {
+      clearTimeout(first);
+      clearTimeout(second);
+      if (fade) clearTimeout(fade);
+    };
   }, [highlight]);
+  const outlined = (id: string) =>
+    highlight?.id === id && faded !== highlight.key;
   const clearFocus = () => {
     setHighlight(null);
     setNotice("");
@@ -590,7 +628,7 @@ export default function Rankings() {
                       kind={kind}
                       ties={ties}
                       desktop={desktop}
-                      highlighted={highlight?.id === rows[0].id}
+                      highlighted={outlined(rows[0].id)}
                     />
                   </FadeUp>
                 </View>
@@ -641,7 +679,7 @@ export default function Rankings() {
                       kind={kind}
                       ties={ties}
                       desktop={desktop}
-                      highlighted={highlight?.id === segment.id}
+                      highlighted={outlined(segment.id)}
                     />
                   </View>
                 ))}

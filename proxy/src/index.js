@@ -30,6 +30,8 @@ Rules:
 - The audience has no data background: use plain language.
 - Ranks use shared ties (1, 1, 3). A segment on a ward line is ranked in each ward it touches.
 - Do not use em dashes; use commas, colons or periods instead.
+- Never show a segment key such as CLASSEN BLVD | 03 as plain text. Write every segment you name as its key in double square brackets, exactly as in the DATA (e.g. [[CLASSEN BLVD | 03]]); the app shows the road name with its From and To and adds buttons. When naming two or more segments, put each on its own line starting with "- ".
+- If ranks are tied, say so.
 - If the DATA says a what-if capacity preset or imported or in-app recalculated rankings are active, say which rankings your answer uses.
 Return JSON: {"answer": string, "sources": string[]} where sources names the files, fields or pages you used (e.g. "norman_flow_rankings.csv: vc, ward_ranks").`;
 

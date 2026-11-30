@@ -12,6 +12,7 @@ import {
   viewBundledFile,
 } from "../services/bundledFiles";
 import { fonts } from "../theme";
+import { ConfirmDialog, type DialogAction } from "./ConfirmDialog";
 import { Sheet } from "./Sheet";
 import { Button, T } from "./ui";
 
@@ -24,26 +25,70 @@ import { Button, T } from "./ui";
 export function OpenFileButton({
   file,
   label = file.buttonLabel ?? `Open ${file.label}`,
+  confirm,
 }: {
   file: BundledFile;
   label?: string;
+  /** Ask first (e.g. the Excel tool on a phone), with an optional extra choice. */
+  confirm?: {
+    title: string;
+    body: string;
+    confirmLabel: string;
+    extra?: DialogAction;
+  };
 }) {
   const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState("");
   const report = (e: unknown) =>
     setMessage(e instanceof Error ? e.message : String(e));
+  const go = () => {
+    setMessage("");
+    if (Platform.OS === "web") setOpen(true);
+    else openBundledFile(file).catch(report);
+  };
   return (
     <View style={{ gap: 6 }}>
       <Button
         outline
         icon={FileText}
         label={label}
-        onPress={() => {
-          setMessage("");
-          if (Platform.OS === "web") setOpen(true);
-          else openBundledFile(file).catch(report);
-        }}
+        onPress={() => (confirm ? setAsking(true) : go())}
       />
+      {confirm && (
+        <ConfirmDialog
+          visible={asking}
+          title={confirm.title}
+          body={confirm.body}
+          onDismiss={() => setAsking(false)}
+          actions={[
+            {
+              label: confirm.confirmLabel,
+              tone: "default",
+              onPress: () => {
+                setAsking(false);
+                go();
+              },
+            },
+            ...(confirm.extra
+              ? [
+                  {
+                    ...confirm.extra,
+                    onPress: () => {
+                      setAsking(false);
+                      confirm.extra!.onPress();
+                    },
+                  },
+                ]
+              : []),
+            {
+              label: "Cancel",
+              tone: "cancel",
+              onPress: () => setAsking(false),
+            },
+          ]}
+        />
+      )}
       {!!message && <T size={12}>{message}</T>}
       {Platform.OS === "web" && (
         <Sheet

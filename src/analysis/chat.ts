@@ -9,8 +9,24 @@ import {
   segmentLabel,
 } from "./explain";
 import type { Inputs, Results, Segment } from "./types";
+import { gapCounts } from "./dataGaps";
 import { displayRoad, normalizeRoad } from "./roads";
-import { watchLevels, watchLineLabel } from "../config/watchLine";
+import {
+  isOverCapacity,
+  overCapacityLabel,
+  watchLevels,
+  watchLineLabel,
+} from "../config/watchLine";
+
+// "Which road is over capacity?", "over 1.0 V/C", "V/C above 1".
+const overCapacityQuestion =
+  /over[ -]capacity|\b(?:over|above|exceeds?|at least|greater than)\s+(?:a\s+)?(?:v\/c\s+(?:of\s+)?)?1(?:\.0+)?(?![\d.])/i;
+// Asking for roads ("Which road…", "What are 3 streets…"), not what it means.
+const listQuestion =
+  /^(?!.*\b(?:mean|means|bad|why|how is|how do)\b).*\b(?:which|what|list|show|name|any|top|\d+\s+(?:streets?|roads?|segments?))\b/i;
+// "approaching V/C 1.0", "close to capacity", "nearly over capacity".
+const approachingQuestion =
+  /\b(?:approach\w*|close to|closest to|near(?:ly|ing)?|almost|getting close)\b[^?]*\b(?:capacity|v\/c|1\.0)/i;
 
 // "watch line", or the line's number written alone (0.80 → 0.8, 0.80, .8).
 const watchLineQuestion = new RegExp(
@@ -44,6 +60,17 @@ function segmentRankSummary(results: Results, s: Segment) {
       `Citywide: V/C rank ${city.vcRank} + collision rank ${city.collisionRank} = score ${city.combinedScore}, #${city.combinedRank}.`,
     );
   return lines;
+}
+
+/** Fills FAQ placeholders from the loaded results ({noCountSegments}). */
+export function fillFaq(answer: string, results: Results | null) {
+  const n = results ? gapCounts(results.segments)["no-count"] : undefined;
+  return answer.replace(
+    "{noCountSegments}",
+    n === undefined
+      ? "some segments"
+      : `${n.toLocaleString("en-US")} segment${n === 1 ? "" : "s"}`,
+  );
 }
 
 export function answerQuestion(
@@ -96,14 +123,14 @@ export function answerQuestion(
     const examples = collisionHeavySegments(results);
     if (examples.length)
       return {
-        text: `Ranked segments that are much higher on collisions than on V/C (citywide): ${examples
+        text: `Ranked segments that are much higher on collisions than on V/C (citywide):\n${examples
           .map(
             (s) =>
-              `${segmentLabel(s, false)} (collision rank ${s.collisionRank}, V/C rank ${s.vcRank})`,
+              `- ${segmentLabel(s)}: collision rank ${s.collisionRank}, V/C rank ${s.vcRank}`,
           )
           .join(
-            "; ",
-          )}. V/C depends on traffic and capacity (lanes); collisions are counted separately, so the two ranks can differ a lot. Ask about one by name, for example “Why is ${segmentLabel(examples[0], false).replace(", segment", " segment")} high on collisions but lower on V/C?”, and I’ll show its lanes, capacity, traffic, length and crash total.`,
+            "\n",
+          )}\nV/C depends on traffic and capacity (lanes); collisions are counted separately, so the two ranks can differ a lot. Ask about one by name, for example “Why is ${displayRoad(examples[0].road)} segment ${examples[0].index} high on collisions but lower on V/C?”, and I’ll show its lanes, capacity, traffic, length and crash total.`,
       };
   }
 
@@ -120,14 +147,71 @@ export function answerQuestion(
     };
   }
 
+  // Over capacity: V/C 1.0 or higher, citywide or in a named ward.
+  if (
+    results &&
+    overCapacityQuestion.test(question) &&
+    listQuestion.test(question)
+  ) {
+    const list = rankScope(results, wardAsked ?? "city")?.vc ?? [];
+    const rows = list.filter((s) => isOverCapacity(s.vc ?? 0));
+    const where = wardAsked ? `in Ward ${wardAsked}` : "citywide";
+    return {
+      text: rows.length
+        ? `${rows.length === 1 ? "One ranked segment is" : `${rows.length} ranked segments are`} over capacity (V/C ${overCapacityLabel} or higher) ${where}:\n${rows
+            .map(
+              (s) =>
+                `- ${segmentLabel(s)}: V/C ${s.vc!.toFixed(2)}, V/C rank #${s.vcRank}`,
+            )
+            .join("\n")}`
+        : `No ranked segment is over capacity (V/C ${overCapacityLabel} or higher) ${where}.${list[0] ? `\nThe highest V/C ${where}:\n- ${segmentLabel(list[0])}: V/C ${list[0].vc!.toFixed(2)}` : ""}`,
+    };
+  }
+
+  // Approaching capacity: the highest V/C values still under 1.0.
+  if (
+    results &&
+    approachingQuestion.test(question) &&
+    listQuestion.test(question)
+  ) {
+    const asked = Number(
+      question.match(/\b(\d{1,2})\s+(?:streets?|roads?|segments?)\b/i)?.[1],
+    );
+    const list = (rankScope(results, wardAsked ?? "city")?.vc ?? []).filter(
+      (s) => s.vc !== undefined && !isOverCapacity(s.vc),
+    );
+    const band = list.filter((s) => s.vc! >= watchLevels.watchLine);
+    const rows = asked
+      ? list.slice(0, asked)
+      : band.length
+        ? band
+        : list.slice(0, 3);
+    const where = wardAsked ? `in Ward ${wardAsked}` : "citywide";
+    const below = rows.filter((s) => s.vc! < watchLevels.watchLine).length;
+    return {
+      text: rows.length
+        ? `The ${rows.length === 1 ? "segment" : `${rows.length} segments`} closest to V/C ${overCapacityLabel} without reaching it (${where}):\n${rows
+            .map(
+              (s) =>
+                `- ${segmentLabel(s)}: V/C ${s.vc!.toFixed(2)}, V/C rank #${s.vcRank}`,
+            )
+            .join("\n")}\n${
+            below
+              ? `${band.length} ${band.length === 1 ? "is" : "are"} at or above the ${watchLineLabel} watch line; the rest are below it.`
+              : `All ${rows.length === 1 ? "of it is" : "are"} at or above the ${watchLineLabel} watch line.`
+          }`
+        : `No ranked segment ${where} has a V/C under ${overCapacityLabel}.`,
+    };
+  }
+
   // Watch line (src/config/watchLine.ts) and above. Also answers its number
   // on its own ("0.8", "0.80", ".8"), not "2.8" or "0.85".
   if (results && watchLineQuestion.test(question)) {
     const rows = rankScope(results, "city")!
       .vc.filter((s) => (s.vc ?? 0) >= watchLevels.watchLine)
-      .map((s) => `${segmentLabel(s)}: V/C ${s.vc!.toFixed(2)}`);
+      .map((s) => `- ${segmentLabel(s)}: V/C ${s.vc!.toFixed(2)}`);
     return {
-      text: `The watch line is V/C ${watchLineLabel}: segments at or above it are close to or over capacity and worth tracking every year. ${rows.length ? `At or above it now: ${rows.join("; ")}.` : "No ranked segment is at or above it now."}`,
+      text: `The watch line is V/C ${watchLineLabel}: segments at or above it are close to or over capacity and worth tracking every year. ${rows.length ? `At or above it now (citywide):\n${rows.join("\n")}` : "No ranked segment is at or above it now."}`,
     };
   }
 
@@ -139,11 +223,16 @@ export function answerQuestion(
       question.replace(ward[0], ""),
     )
   ) {
-    const row = results?.wards[Number(ward[1])].combined[0];
+    const list = results?.wards[Number(ward[1])].combined ?? [];
+    const top = list.filter((r) => r.combinedRank === list[0]?.combinedRank);
+    const line = (r: (typeof list)[number]) =>
+      `- ${segmentLabel(r)}: score ${r.combinedScore} (V/C rank ${r.vcRank} + collision rank ${r.collisionRank})`;
     return {
-      text: row
-        ? `${displayRoad(row.road)}, segment ${row.index} of ${row.of}, is ranked #${row.combinedRank} in Ward ${ward[1]}’s combined list. Score: ${row.combinedScore} (V/C rank ${row.vcRank} + collision rank ${row.collisionRank}).`
-        : `There are no computed combined rankings for Ward ${ward[1]} yet. Import the data to calculate them.`,
+      text: !top.length
+        ? `There are no computed combined rankings for Ward ${ward[1]} yet. Import the data to calculate them.`
+        : top.length === 1
+          ? `This segment is ranked #${top[0].combinedRank} in Ward ${ward[1]}’s combined list:\n${line(top[0])}`
+          : `It’s a tie: ${top.length} segments share #${top[0].combinedRank} in Ward ${ward[1]}’s combined list, because their scores are equal (ties share a rank, so the next one is #${top[0].combinedRank! + top.length}). The one with the higher V/C is listed first.\n${top.map(line).join("\n")}`,
     };
   }
   if (/collision|crash/i.test(question) && /segment\s*\d+/i.test(question)) {
@@ -165,12 +254,12 @@ export function answerQuestion(
         s?.collisions === null
           ? "The supplied data has no collision total for that segment."
           : s
-            ? `${displayRoad(s.road)}, segment ${s.index}, has ${s.collisions} matched collisions${s.maxVolume === undefined ? " and no matched traffic count; it is excluded from rankings" : ""}.`
+            ? `${segmentLabel(s)} has ${s.collisions} matched collisions${s.maxVolume === undefined ? " and no matched traffic count; it is excluded from rankings" : ""}.`
             : "I couldn’t find that road segment in the loaded analysis. Try the full road name and segment number.",
     };
   }
   const faq = faqs.find((f) => f.keywords.test(question));
-  if (faq) return { text: faq.answer, source: faq.source };
+  if (faq) return { text: fillFaq(faq.answer, results), source: faq.source };
   if (results && mentions.roadsOnly.length && compareWords.test(question))
     return {
       text: `Which segments do you mean? Each road is split into numbered segments of about a mile. Name them with a number, for example “${mentions.roadsOnly[0]} segment 2”. The Rankings tab shows every segment number.`,

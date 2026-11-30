@@ -1,5 +1,5 @@
 import { expect, it } from "@jest/globals";
-import { answerQuestion } from "../src/analysis/chat";
+import { answerQuestion, fillFaq } from "../src/analysis/chat";
 import { faqs } from "../src/config/faq";
 import { askChat } from "../src/services/aiChat";
 
@@ -7,7 +7,7 @@ it("answers every suggested question with its own FAQ entry", () => {
   for (const faq of faqs)
     expect([faq.question, answerQuestion(faq.question, null).text]).toEqual([
       faq.question,
-      faq.answer,
+      fillFaq(faq.answer, null),
     ]);
 });
 

@@ -1,6 +1,7 @@
 // The DATA the AI chatbot answers from: the loaded results, capacities, crash
 // points and the "Data in this analysis" page text. Pure TypeScript.
 import { officialCapacities } from "./capacity";
+import { roadLabel } from "./chatRoads";
 import { computeStats } from "./dataStats";
 import type { CrashStats } from "./crashStats";
 import type { Inputs, Results } from "./types";
@@ -16,6 +17,13 @@ export const cityRules = [
   "No crash severity analysis: every crash counts the same.",
   `The only recommendations allowed: review the top-ranked segments first; re-count traffic where it matters, including uncounted roads; ${watchLineRecommendation.replace("Track", "track")}; improve data quality at the source.`,
   "If the DATA can't answer a question, say so instead of guessing.",
+];
+
+/** How the AI names road segments, so the app can add buttons to each one. */
+export const namingRules = [
+  "Never show a segment key such as CLASSEN BLVD | 03 as plain text. Every time you name a segment, write its key in double square brackets, exactly as in the DATA, e.g. [[CLASSEN BLVD | 03]]. The app replaces it with the road name and its From → To, and adds buttons.",
+  'When you name two or more segments, put each one on its own line starting with "- ", followed by [[key]] and a colon, then its numbers (e.g. "- [[LINDSEY ST | 03]]: V/C 1.06").',
+  "If ranks are tied, say so (ties share a rank).",
 ];
 
 export function buildChatContext({
@@ -35,6 +43,9 @@ export function buildChatContext({
     "CITY RULES (always follow):",
     ...cityRules.map((r) => `- ${r}`),
     "",
+    "HOW TO NAME ROADS (always follow):",
+    ...namingRules.map((r) => `- ${r}`),
+    "",
     dataset,
   ];
   const preset = results?.settings.capacityPreset;
@@ -47,10 +58,11 @@ export function buildChatContext({
     );
     lines.push(
       "",
-      "RANKED SEGMENTS (key | road | from → to | wards | miles | highest volume vpd | facility | lane source | LOS E capacity | V/C (2 decimals as shown in app) | collisions)",
+      "RANKED SEGMENTS (key | road name as shown in the app | road | from → to | wards | miles | highest volume vpd | facility | lane source | LOS E capacity | V/C (2 decimals as shown in app) | collisions)",
       ...ranked.map((s) =>
         [
           s.id,
+          roadLabel(s),
           s.road,
           `${s.from ?? ""} → ${s.to ?? ""}`,
           s.wards.map((w) => `Ward ${w}`).join(", "),

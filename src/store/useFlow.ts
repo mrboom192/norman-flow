@@ -11,6 +11,7 @@ import {
   Settings,
   RawRow,
   CapacityPreset,
+  RankKind,
 } from "../analysis/types";
 import { defaultSettings, runPipeline } from "../analysis/pipeline";
 import { compareResults, type ChangeSummary } from "../analysis/whatChanged";
@@ -196,7 +197,17 @@ type State = {
    * One-off request from the map's "See its rank": Rankings scrolls to and
    * highlights this segment in this ward. `key` changes on every request.
    */
-  rankFocus: { id: string; ward: number; key: number } | null;
+  /**
+   * Show one segment on Rankings: in a ward or citywide ("all"), in a given
+   * ranking when it's in it; `brief` drops the outline after a few seconds.
+   */
+  rankFocus: {
+    id: string;
+    ward: number | "all";
+    key: number;
+    kind?: RankKind;
+    brief?: boolean;
+  } | null;
   /** Saved versions of the rankings on this device. Saved. */
   savedVersions: SavedVersion[];
   /** The saved version currently loaded, if any (cleared by imports and restore). */

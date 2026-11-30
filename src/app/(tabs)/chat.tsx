@@ -2,8 +2,16 @@ import {
   desktopContentWidth,
   useDesktopLayout,
 } from "../../components/desktopLayout";
-import { useLocalSearchParams } from "expo-router";
-import { ArrowUp, FileText, Lightbulb, RotateCcw } from "lucide-react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import {
+  ArrowUp,
+  FileText,
+  Lightbulb,
+  ListOrdered,
+  MapPin,
+  RotateCcw,
+  type LucideIcon,
+} from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
@@ -19,7 +27,14 @@ import {
   computeCrashStats,
   policeLocationSplit,
 } from "../../analysis/crashStats";
+import {
+  answerBlocks,
+  rankTarget,
+  type AnswerBlock,
+} from "../../analysis/chatRoads";
 import { prettifyRoadNames, segmentNames } from "../../analysis/roads";
+import type { RankKind } from "../../analysis/types";
+import { openRoad } from "../../services/roadLinks";
 import { askChat } from "../../services/aiChat";
 import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
@@ -27,7 +42,14 @@ import { QuestionList, useDataQuestions } from "../../components/ChatQuestions";
 import { Sheet } from "../../components/Sheet";
 import { PegasusGlyph } from "../../components/Pegasus";
 import { FocusFade } from "../../components/motion";
-import { HeaderBand, Input, Row, T } from "../../components/ui";
+import {
+  HeaderBand,
+  Input,
+  nativeLabel,
+  Row,
+  T,
+  WebOnlyText,
+} from "../../components/ui";
 import { faqs } from "../../config/faq";
 import { combine, useFlow } from "../../store/useFlow";
 import { colors, fonts, useTheme } from "../../theme";
@@ -36,8 +58,12 @@ type Message = {
   role: "bot" | "user";
   text: string;
   source?: string;
-  /** "How I got this": files, fields or pages the AI answer used. */
+  /** "How I got this": the data used, and files, fields or pages. */
   sources?: string[];
+  /** The answer split into text and named roads (each with buttons). */
+  blocks?: AnswerBlock[];
+  /** Which ranking and ward "View in Rankings" opens. */
+  target?: { kind?: RankKind; ward: number | "all" };
 };
 
 const greeting: Message = {
@@ -51,6 +77,11 @@ export default function Chat() {
     results = useFlow((s) => s.results),
     files = useFlow((s) => s.files),
     settings = useFlow((s) => s.settings),
+    loadedVersion = useFlow((s) =>
+      [...s.savedVersions, ...s.cloudVersions].find(
+        (v) => v.id === s.activeVersionId,
+      ),
+    ),
     [thinking, setThinking] = useState(false),
     [aiUnavailable, setAiUnavailable] = useState(false),
     params = useLocalSearchParams<{ question?: string; ask?: string }>(),
@@ -88,6 +119,15 @@ export default function Chat() {
     setMessages((m) => [...m, { role: "user", text: question }]);
     setDraft("");
     setThinking(true);
+    // The data this answer uses: whatever is loaded right now (bundled FY26,
+    // an import, a restore or a saved version).
+    const dataset = describeDataset(results, files, settings);
+    const dataUsed = loadedVersion
+      ? `Saved version: ${loadedVersion.name}`
+      : dataset.viewing
+          .replace(/^Viewing /, "")
+          .replace(/^\w/, (x) => x.toUpperCase())
+          .replace(/\.$/, "");
     const answer = await askChat({
       question,
       history,
@@ -97,20 +137,42 @@ export default function Chat() {
         inputs,
         results,
         crashes,
-        dataset: describeDataset(results, files, settings).header,
+        dataset: [`Data in use: ${dataUsed}.`, dataset.header, dataset.whatIf]
+          .filter(Boolean)
+          .join(" "),
       }),
     });
     // "Start a new chat" while waiting: drop the old chat's reply.
     if (chat !== chatId.current) return;
     setAiUnavailable(answer.mode === "basic");
+    // Segment keys become "Road (From → To)"; named roads get their own line.
+    const names = segmentNames(inputs.segments);
+    const segments = results?.segments ?? inputs.segments;
+    const blocks = answerBlocks(answer.text, segments).map((b) =>
+      b.type === "text"
+        ? { ...b, text: prettifyRoadNames(b.text, names) }
+        : { ...b, detail: b.detail && prettifyRoadNames(b.detail, names) },
+    );
     setMessages((m) => [
       ...m,
       {
         role: "bot",
-        // Show the City's all-caps names in title case, and SH-9.
-        text: prettifyRoadNames(answer.text, segmentNames(inputs.segments)),
+        text: blocks
+          .map((b) =>
+            b.type === "text"
+              ? b.text
+              : `• ${b.label}${b.detail ? `: ${b.detail}` : ""}`,
+          )
+          .join("\n"),
+        blocks,
+        target: rankTarget(question, answer.text),
         source: answer.source,
-        sources: answer.sources,
+        sources: [
+          `Data used: ${dataUsed}${dataset.whatIf ? ` (${dataset.whatIf})` : ""}`,
+          ...(answer.mode === "basic"
+            ? ["Built-in answers from the loaded rankings"]
+            : (answer.sources ?? [])),
+        ],
       },
     ]);
     setThinking(false);
@@ -428,12 +490,26 @@ function Bubble({ message: m }: { message: Message }) {
           backgroundColor: user ? c.primary : c.dataSurface,
         }}
       >
-        <T
-          size={14}
-          style={{ color: user ? c.onPrimary : c.ink, lineHeight: 20 }}
-        >
-          {m.text}
-        </T>
+        {m.blocks ? (
+          <View style={{ gap: 10 }}>
+            {m.blocks.map((b, i) =>
+              b.type === "text" ? (
+                <T key={i} size={14} style={{ color: c.ink, lineHeight: 20 }}>
+                  {b.text}
+                </T>
+              ) : (
+                <RoadItem key={`${b.id}-${i}`} block={b} target={m.target} />
+              ),
+            )}
+          </View>
+        ) : (
+          <T
+            size={14}
+            style={{ color: user ? c.onPrimary : c.ink, lineHeight: 20 }}
+          >
+            {m.text}
+          </T>
+        )}
       </View>
       {m.source && (
         <Row
@@ -470,6 +546,141 @@ function Bubble({ message: m }: { message: Message }) {
       )}
       {!!m.sources?.length && <HowIGotThis sources={m.sources} />}
     </View>
+  );
+}
+
+/**
+ * One named road in an answer: its name (opens the road page), the numbers
+ * the answer gave, and View in Rankings / View on map.
+ */
+function RoadItem({
+  block,
+  target,
+}: {
+  block: Extract<AnswerBlock, { type: "road" }>;
+  target?: Message["target"];
+}) {
+  const c = useTheme();
+  const viewInRankings = () => {
+    const state = useFlow.getState();
+    const segment = state.results?.segments.find((s) => s.id === block.id);
+    const asked = target?.ward ?? "all";
+    // A ward the road isn't in falls back to citywide.
+    const ward =
+      asked !== "all" && segment?.wards.includes(asked) ? asked : "all";
+    state.set({
+      ...(ward !== "all" && { ward }),
+      rankFocus: {
+        id: block.id,
+        ward,
+        kind: target?.kind,
+        brief: true,
+        key: (state.rankFocus?.key ?? 0) + 1,
+      },
+    });
+    router.navigate("/ranks");
+  };
+  const viewOnMap = () => {
+    useFlow.getState().set({ selected: block.id });
+    router.push("/search");
+  };
+  return (
+    <View style={{ flexDirection: "row", gap: 8 }}>
+      <T size={14} style={{ lineHeight: 44 }} aria-hidden>
+        •
+      </T>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={nativeLabel(`${block.label}. Opens road details`)}
+          onPress={() => openRoad(block.id)}
+          style={({ pressed }) => ({
+            minHeight: 44,
+            justifyContent: "center",
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <T
+            size={14}
+            style={{
+              fontFamily: fonts.bold,
+              color: c.primaryText,
+              textDecorationLine: "underline",
+              lineHeight: 20,
+            }}
+          >
+            {block.label}
+            <WebOnlyText>. Opens road details</WebOnlyText>
+          </T>
+        </Pressable>
+        {!!block.detail && (
+          <T size={13} style={{ color: c.ink, lineHeight: 19 }}>
+            {block.detail}
+          </T>
+        )}
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 8,
+            marginTop: 6,
+          }}
+        >
+          <RoadAction
+            icon={ListOrdered}
+            label="View in Rankings"
+            road={block.label}
+            onPress={viewInRankings}
+          />
+          <RoadAction
+            icon={MapPin}
+            label="View on map"
+            road={block.label}
+            onPress={viewOnMap}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function RoadAction({
+  icon: Icon,
+  label,
+  road,
+  onPress,
+}: {
+  icon: LucideIcon;
+  label: string;
+  road: string;
+  onPress: () => void;
+}) {
+  const c = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      // Screen readers hear which road ("View in Rankings: Lindsey St (…)").
+      accessibilityLabel={nativeLabel(`${label}: ${road}`)}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 14,
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: c.inputBorder,
+        backgroundColor: c.surface,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Icon size={16} color={c.ink} />
+      <T size={13} style={{ fontFamily: fonts.bold }}>
+        {label}
+        <WebOnlyText>{`: ${road}`}</WebOnlyText>
+      </T>
+    </Pressable>
   );
 }
 
