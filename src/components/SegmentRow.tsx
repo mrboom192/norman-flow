@@ -9,6 +9,7 @@ import { useFlow } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
 import { capacityStatus, StatusPill, statusLabels, VcChip } from "./decor";
 import { moveSpoken, moveText, type RankMove } from "../analysis/rankMoves";
+import { CompareWithButton, noteRoadOpened } from "./CompareWith";
 import { RankShield } from "./RankShield";
 import { Button, nativeLabel, Row, T, WebOnlyText } from "./ui";
 
@@ -98,7 +99,6 @@ export function SegmentRow({
 }) {
   const [expanded, setExpanded] = useState(highlighted),
     c = useTheme();
-  const presenting = useFlow((st) => st.presenting);
   const rank =
     kind === "combined"
       ? s.combinedRank
@@ -286,7 +286,11 @@ export function SegmentRow({
           accessibilityRole="button"
           accessibilityLabel={`${expanded ? "Collapse" : "Expand"} ${road} details`}
           accessibilityState={{ expanded }}
-          onPress={() => setExpanded(!expanded)}
+          onPress={() => {
+            // Expanding a card counts as opening the road (Compare with …).
+            if (!expanded) noteRoadOpened(s.id);
+            setExpanded(!expanded);
+          }}
           hitSlop={4}
           style={({ pressed }) => ({
             width: chevronWidth,
@@ -414,16 +418,10 @@ export function SegmentRow({
               style={desktop ? { alignSelf: "flex-start" } : undefined}
               onPress={() => openRoad(s.id)}
             />
-            {!presenting && (
-              <Button
-                outline
-                label="Compare"
-                style={desktop ? { alignSelf: "flex-start" } : undefined}
-                onPress={() =>
-                  router.push({ pathname: "/compare", params: { a: s.id } })
-                }
-              />
-            )}
+            <CompareWithButton
+              id={s.id}
+              style={desktop ? { alignSelf: "flex-start" } : undefined}
+            />
           </View>
         </>
       )}

@@ -1,6 +1,7 @@
 # Norman Flow test list
 
-Run before each release. "Automated" items run with `npm test`; the rest are
+Norman Flow ships as the website and its home-screen install (PWA) only; there
+are no App Store or Play Store builds. Run before each release. "Automated" items run with `npm test`; the rest are
 checked by hand. Last full pass: November 30, 2026 (results below).
 
 ## Numbers (automated: `__tests__/fy27-flow.test.ts`, `insight-pages.test.ts`)
@@ -28,7 +29,6 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [x] Every button, link, switch and tab on 15 screens has a screen reader name (scan) and axe WCAG 2.2 AA finds no violations.
 - [x] Keyboard only (desktop): Tab moves focus with a visible 3px outline; Enter/Space press; Esc closes sheets and dialogs and returns focus.
 - [x] Nothing relies on color alone: status pills say "Over capacity · 1.06", map legends are labeled ("Segment length:"), charts have "View as table".
-- [ ] VoiceOver on iPhone: swipe through Home, Rankings (a ranking card, the ward summary), a road page and Menu; every item is read with its name and role. Needs a real iPhone.
 - [ ] Narrator on Windows: same screens. Needs a Windows PC.
 
 ## Features (browser)

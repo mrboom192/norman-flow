@@ -1,6 +1,7 @@
 // Compare two road segments: a plain-language line for each saying why it
 // ranks higher or lower on the combined list. Pure TypeScript. Crash details
 // stay police-recorded counts: no causes or suggested fixes.
+import type { SegmentGap } from "./dataGaps";
 import type { RankSet } from "./roadDetail";
 
 const kindName = { vc: "V/C", collisions: "collision" } as const;
@@ -15,13 +16,20 @@ export function compareLines(
   a: RankSet,
   b: RankSet,
   scope = "citywide",
+  /** Why each road isn't ranked, when it isn't. */
+  gaps: [SegmentGap | undefined, SegmentGap | undefined] = [
+    undefined,
+    undefined,
+  ],
 ): [string, string] {
   if (a.combined === undefined || b.combined === undefined) {
-    const line = (r: RankSet) =>
+    const line = (r: RankSet, gap?: SegmentGap) =>
       r.combined === undefined
-        ? "Not ranked: no traffic count yet."
+        ? gap === "collector"
+          ? "Not ranked: collector road (City rule)."
+          : "Not ranked: no traffic count yet."
         : `Ranked #${r.combined} on combined ${scope}.`;
-    return [line(a), line(b)];
+    return [line(a, gaps[0]), line(b, gaps[1])];
   }
   if (a.combined === b.combined) {
     const tie = `Ties on combined ${scope} (#${a.combined}).`;

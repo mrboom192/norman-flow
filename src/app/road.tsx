@@ -1,7 +1,7 @@
 import { TourSpot } from "../components/TourSpot";
 import { useTourTarget } from "../components/tourTargets";
 import { router, useLocalSearchParams } from "expo-router";
-import { Clock, GitCompare, MapPin, Share2 } from "lucide-react-native";
+import { Clock, MapPin, Share2 } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Platform, Share, View } from "react-native";
 import { countReasons, reasonsNote } from "../analysis/crashReasons";
@@ -15,6 +15,10 @@ import { StatusPill, VcChip } from "../components/decor";
 import { InfoPage, InfoSection, NumberList } from "../components/InfoPage";
 import { ReasonBars } from "../components/ReasonBars";
 import { BarChart } from "../components/BarChart";
+import {
+  CompareWithButton,
+  useNoteRoadOpened,
+} from "../components/CompareWith";
 import { useIsPhoneOrTablet } from "../services/deviceKind";
 import { TrendChart } from "../components/TrendChart";
 import { Button, Empty, Row, T } from "../components/ui";
@@ -72,6 +76,8 @@ export default function RoadPage() {
   const [shareStatus, setShareStatus] = useState("");
   const isPhone = useIsPhoneOrTablet();
   const presenting = useFlow((s) => s.presenting);
+  // Opening a road page counts for "Compare with …" on the next road.
+  useNoteRoadOpened(detail?.segment.id);
   const shareTarget = useTourTarget("road-share");
 
   if (!detail)
@@ -162,16 +168,7 @@ export default function RoadPage() {
             <Button outline icon={Share2} label="Share" onPress={share} />
           </View>
         )}
-        {!presenting && (
-          <Button
-            outline
-            icon={GitCompare}
-            label="Compare"
-            onPress={() =>
-              router.push({ pathname: "/compare", params: { a: s.id } })
-            }
-          />
-        )}
+        <CompareWithButton id={s.id} />
       </View>
       {!!shareStatus && (
         <T muted size={12} accessibilityLiveRegion="polite">

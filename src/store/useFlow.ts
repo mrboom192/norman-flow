@@ -218,6 +218,11 @@ type State = {
    * lines, secondary controls hidden, the screen kept awake. Saved.
    */
   presenting: boolean;
+  /**
+   * The last two road segments opened (road page, map card or an expanded
+   * ranking card), most recent first, for "Compare with …". Not saved.
+   */
+  recentRoads: string[];
   /** The device has an internet connection (see src/services/network.ts). Not saved. */
   online: boolean;
   /** When the "needs an internet connection" message was last shown. Not saved. */
@@ -399,6 +404,7 @@ export const useFlow = create<State>()(
       tourResume: null,
       presenting: false,
       online: true,
+      recentRoads: [],
       offlineNotice: 0,
       rankMovesFrom: null,
       hideRankMoves: false,

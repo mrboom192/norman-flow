@@ -53,7 +53,10 @@ export default function Compare() {
     d.segment.wards.includes(ward) ? ward : d.segment.wards[0];
   const wardRanks = (d: RoadDetail) =>
     d.wards.find((w) => w.ward === wardFor(d))?.ranks ?? {};
-  const lines = a && b ? compareLines(a.citywide, b.citywide) : undefined;
+  const lines =
+    a && b
+      ? compareLines(a.citywide, b.citywide, "citywide", [a.gap, b.gap])
+      : undefined;
 
   return (
     <InfoPage

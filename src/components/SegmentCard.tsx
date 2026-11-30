@@ -10,6 +10,7 @@ import { displayRoad } from "../analysis/roads";
 import type { Results, SegmentResult } from "../analysis/types";
 import { fonts, format, useTheme } from "../theme";
 import { OverCapacityTag, VcChip } from "./decor";
+import { CompareWithButton, useNoteRoadOpened } from "./CompareWith";
 import { Button, T } from "./ui";
 
 export function SegmentCard({
@@ -26,6 +27,7 @@ export function SegmentCard({
   style?: ViewStyle;
 }) {
   const c = useTheme();
+  useNoteRoadOpened(s.id);
   const ranks = useMemo(() => {
     if (!results || s.vc === undefined) return undefined;
     const city = rankSegments(results.segments);
@@ -128,6 +130,8 @@ export function SegmentCard({
         </T>
       )}
       <Button label="View details" onPress={onDetails} />
+      {/* Compare with the last other road opened (or pick one). */}
+      <CompareWithButton id={s.id} />
     </View>
   );
 }

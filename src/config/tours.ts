@@ -167,7 +167,7 @@ function presentationSteps(): TourStep[] {
           : undefined,
       target: "road-compare",
       title: "Compare two roads",
-      body: "Compare puts two segments side by side: V/C and status, traffic, capacity, lanes, police-recorded crashes, ranks and a crash trend, with one line on why one ranks higher.",
+      body: "Open one road, then tap another on the map or a ranking card: “Compare with …” names the road you opened before and puts the two side by side (V/C and status, traffic, capacity, lanes, police-recorded crashes, ranks and a crash trend), with one line on why one ranks higher. With no earlier road, “Compare…” lets you search for one.",
     },
     {
       route: "/about/watch",
@@ -386,7 +386,7 @@ function detailedSteps(): TourStep[] {
       route: "/search",
       target: "map-summary",
       title: "Tap a segment or a ward",
-      body: "Tap a road for a card with its wards, V/C, crashes and ranks, then View details for its road page. Tap inside a ward for its counts and a shortcut to its rankings. The segment length legend explains the road colors.",
+      body: "Tap a road for a card with its wards, V/C, crashes and ranks, View details for its road page, and Compare with the last road you opened. Tap inside a ward for its counts and a shortcut to its rankings. The segment length legend explains the road colors.",
     },
     {
       route: "/ranks",
@@ -487,7 +487,7 @@ function detailedSteps(): TourStep[] {
           : undefined,
       target: "road-compare",
       title: "Compare two roads",
-      body: "Compare puts two segments side by side: V/C and status, traffic, capacity, lanes, police-recorded crashes, ranks and a crash trend, with one line on why one ranks higher.",
+      body: "Open one road, then tap another on the map or a ranking card: “Compare with …” names the road you opened before and puts the two side by side (V/C and status, traffic, capacity, lanes, police-recorded crashes, ranks and a crash trend), with one line on why one ranks higher. With no earlier road, “Compare…” lets you search for one.",
     },
     {
       route: "/about/watch",
