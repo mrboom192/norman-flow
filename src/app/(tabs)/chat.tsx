@@ -42,6 +42,7 @@ import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
 import { QuestionList, useDataQuestions } from "../../components/ChatQuestions";
 import { Sheet } from "../../components/Sheet";
+import { HeaderButtons } from "../../components/HeaderButtons";
 import { PegasusGlyph } from "../../components/Pegasus";
 import { FocusFade } from "../../components/motion";
 import {
@@ -250,10 +251,17 @@ export default function Chat() {
                 style={{
                   paddingHorizontal: 20,
                   paddingTop: 20,
-                  paddingBottom: 12,
+                  paddingBottom: 10,
                 }}
               >
-                <Row style={{ flex: 1, justifyContent: "flex-start", gap: 12 }}>
+                <Row
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    justifyContent: "flex-start",
+                    gap: 12,
+                  }}
+                >
                   <View
                     style={{
                       height: 44,
@@ -304,48 +312,66 @@ export default function Chat() {
                     </T>
                   </View>
                 </Row>
-                <Row style={{ gap: 8 }}>
+                <HeaderButtons onHeader={!desktop} />
+              </Row>
+              {/* The chat's own actions, as labeled pills under the title. */}
+              <Row
+                style={{
+                  justifyContent: "flex-start",
+                  gap: 8,
+                  paddingHorizontal: 20,
+                  paddingBottom: 12,
+                }}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityHint="Opens suggested and common questions"
+                  onPress={() => setQuestionsOpen(true)}
+                  style={({ pressed }) => ({
+                    minHeight: 44,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                    paddingHorizontal: 14,
+                    borderRadius: 22,
+                    backgroundColor: c.dataSurface,
+                    opacity: pressed ? 0.7 : 1,
+                  })}
+                >
+                  <Lightbulb size={18} color={c.ink} />
+                  <T size={13} style={{ fontFamily: fonts.bold, color: c.ink }}>
+                    Questions
+                  </T>
+                </Pressable>
+                {started && (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Questions"
-                    accessibilityHint="Opens suggested and common questions"
-                    onPress={() => setQuestionsOpen(true)}
+                    onPress={() => {
+                      chatId.current += 1;
+                      setMessages([greeting]);
+                      setThinking(false);
+                      setAiUnavailable(false);
+                    }}
                     style={({ pressed }) => ({
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
+                      minHeight: 44,
+                      flexDirection: "row",
                       alignItems: "center",
-                      justifyContent: "center",
+                      gap: 6,
+                      paddingHorizontal: 14,
+                      borderRadius: 22,
                       backgroundColor: c.dataSurface,
                       opacity: pressed ? 0.7 : 1,
                     })}
                   >
-                    <Lightbulb size={20} color={c.ink} />
-                  </Pressable>
-                  {started && (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Start a new chat"
-                      onPress={() => {
-                        chatId.current += 1;
-                        setMessages([greeting]);
-                        setThinking(false);
-                        setAiUnavailable(false);
-                      }}
-                      style={({ pressed }) => ({
-                        width: 44,
-                        height: 44,
-                        borderRadius: 22,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        backgroundColor: c.dataSurface,
-                        opacity: pressed ? 0.7 : 1,
-                      })}
+                    <RotateCcw size={17} color={c.ink} />
+                    <T
+                      size={13}
+                      style={{ fontFamily: fonts.bold, color: c.ink }}
                     >
-                      <RotateCcw size={19} color={c.ink} />
-                    </Pressable>
-                  )}
-                </Row>
+                      New chat
+                    </T>
+                  </Pressable>
+                )}
               </Row>
             </HeaderBand>
             <FocusFade

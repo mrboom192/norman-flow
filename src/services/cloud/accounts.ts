@@ -99,3 +99,28 @@ export function linkDetails(url: string) {
     recovery: params.get("type") === "recovery",
   };
 }
+
+type NamedUser = {
+  username?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+} | null;
+
+/** Home's greeting: "Hi, Chloé", "Hi, chloe_li", or the guest welcome. */
+export function greetingFor(user: NamedUser) {
+  if (!user) return "Welcome to Norman Flow";
+  const first = user.firstName?.trim();
+  if (first) return `Hi, ${first}`;
+  if (user.username) return `Hi, ${user.username}`;
+  return "Welcome back";
+}
+
+/** The account button's letters: first and last initials, or the username's first letter. */
+export function initialsFor(user: NamedUser) {
+  if (!user) return "";
+  const letter = (s?: string | null) =>
+    (s?.trim()?.[0] ?? "").toLocaleUpperCase("en-US");
+  const fromName = letter(user.firstName) + letter(user.lastName);
+  if (fromName) return fromName;
+  return letter(user.username);
+}

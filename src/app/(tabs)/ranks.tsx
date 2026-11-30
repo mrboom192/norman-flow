@@ -24,6 +24,7 @@ import {
 } from "../../analysis/rankings";
 import type { RankKind, SegmentResult } from "../../analysis/types";
 import { DataChip } from "../../components/DataChip";
+import { HeaderButtons } from "../../components/HeaderButtons";
 import { SegmentColumns, SegmentRow } from "../../components/SegmentRow";
 import { VcChart } from "../../components/VcChart";
 import {
@@ -463,9 +464,12 @@ export default function Rankings() {
         >
           <HeaderBand bleed={0} top={0} style={{ paddingTop: 20 }}>
             <View style={{ paddingHorizontal: desktop ? 0 : 20, gap: 8 }}>
-              <T heading size={30}>
-                Rankings
-              </T>
+              <Row style={{ gap: 12 }}>
+                <T heading size={30} style={{ flex: 1 }}>
+                  Rankings
+                </T>
+                <HeaderButtons onHeader={!desktop} />
+              </Row>
               <DataChip />
             </View>
           </HeaderBand>

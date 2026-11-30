@@ -138,3 +138,23 @@ $$;
 
 revoke all on function public.email_for_username(text) from public, anon, authenticated;
 grant execute on function public.email_for_username(text) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- First and last name (added November 30, 2026). Safe to run again.
+-- ---------------------------------------------------------------------------
+-- Optional, used only for the app's greeting and the initials button. Private:
+-- the profiles policies above let each person read and change only their own
+-- row, so nobody else ever sees them.
+alter table public.profiles
+  add column if not exists first_name text
+    check (first_name is null or char_length(first_name) <= 40);
+alter table public.profiles
+  add column if not exists last_name text
+    check (last_name is null or char_length(last_name) <= 40);
+
+-- Usernames: one per account and unique regardless of case. The column is
+-- already unique and stored lowercase (the check above); this index also
+-- guards against mixed-case values, so two people can never hold the same
+-- name, even if they choose it at the same moment.
+create unique index if not exists profiles_username_lower_key
+  on public.profiles (lower(username));

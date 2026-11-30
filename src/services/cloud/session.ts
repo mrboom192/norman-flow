@@ -156,17 +156,77 @@ export async function loadProfile() {
   const client = getSupabase();
   const user = useFlow.getState().cloudUser;
   if (!client || !user) return;
-  const { data, error } = await client
-    .from("profiles")
-    .select("username")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  // First and last name need the November 30, 2026 SQL; before it runs,
+  // read the username alone.
+  type Row = {
+    username?: string;
+    first_name?: string | null;
+    last_name?: string | null;
+  } | null;
+  const read = async (columns: string) => {
+    const res = await client
+      .from("profiles")
+      .select(columns)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    return { data: res.data as unknown as Row, error: res.error };
+  };
+  let { data, error } = await read("username, first_name, last_name");
+  if (error) ({ data, error } = await read("username"));
   if (error) return; // Leave it unknown; the rest of the account still works.
+  const row = data;
   const current = useFlow.getState().cloudUser;
   if (current?.id === user.id)
     useFlow.setState({
-      cloudUser: { ...current, username: data?.username ?? null },
+      cloudUser: {
+        ...current,
+        username: row?.username ?? null,
+        firstName: row?.first_name ?? null,
+        lastName: row?.last_name ?? null,
+      },
     });
+}
+
+/** Saves the optional first and last name (blank clears them). */
+export async function saveProfileNames(firstName: string, lastName: string) {
+  const client = requireSupabase();
+  const user = useFlow.getState().cloudUser;
+  if (!user) throw new Error("Sign in first.");
+  const clean = (s: string) => s.trim().replace(/\s+/g, " ").slice(0, 40) || null;
+  const first_name = clean(firstName),
+    last_name = clean(lastName);
+  const { error } = await client
+    .from("profiles")
+    .update({ first_name, last_name })
+    .eq("user_id", user.id);
+  if (error)
+    throw new Error(
+      error.code === "42703"
+        ? "Names need a small database update first (see supabase/README.md)."
+        : accountText.offline,
+    );
+  useFlow.setState({
+    cloudUser: { ...user, firstName: first_name, lastName: last_name },
+  });
+}
+
+/** Changes the username; the database refuses one that's taken (any case). */
+export async function changeUsername(name: string) {
+  const problem = usernameProblem(name);
+  if (problem) throw new Error(problem);
+  const client = requireSupabase();
+  const user = useFlow.getState().cloudUser;
+  if (!user) throw new Error("Sign in first.");
+  const username = normalizeUsername(name);
+  if (username === user.username) return;
+  const { error } = user.username
+    ? await client.from("profiles").update({ username }).eq("user_id", user.id)
+    : await client.from("profiles").insert({ user_id: user.id, username });
+  if (error) {
+    if (error.code === "23505") throw new Error(accountText.usernameTaken);
+    throw new Error(accountText.offline);
+  }
+  useFlow.setState({ cloudUser: { ...user, username } });
 }
 
 /** "available", "taken" or "invalid" for a username; "unknown" if offline. */

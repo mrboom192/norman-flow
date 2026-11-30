@@ -59,7 +59,6 @@ import { openInstall, useInstallAvailable } from "../../components/Install";
 import { CapacityPresets } from "../../components/CapacityPresets";
 import { describeWhen } from "../../components/WhatChanged";
 import {
-  AccountMenuButton,
   AccountPanel,
   GuestNotice,
   AccountSheet,
@@ -94,7 +93,7 @@ import {
   versionToFile,
 } from "../../services/savedVersions";
 import { credits } from "../../config/credits";
-import { scrollToTarget, useTourTarget } from "../../components/tourTargets";
+import { useTourTarget } from "../../components/tourTargets";
 import {
   Button,
   Chip,
@@ -124,6 +123,7 @@ import { didYouMean } from "../../services/fuzzy";
 import { isOnline, showOfflineMessage } from "../../services/network";
 import { colab } from "../../config/insightPages";
 import { teamWalkthrough } from "../../config/videos";
+import { HeaderButtons } from "../../components/HeaderButtons";
 import { PresentingButton } from "../../components/Presenting";
 import { TeamWalkthrough } from "../../components/WalkthroughVideo";
 import { tourNames, tourSteps } from "../../config/tours";
@@ -180,13 +180,6 @@ export default function Menu() {
   const tourResume = useFlow((s) => s.tourResume);
   const cloudAvailable = useFlow((s) => s.cloudAvailable);
   const accountTarget = useTourTarget("menu-account", scroll);
-  // The header's account sheet: open Saved versions and scroll to it.
-  const showSavedVersions = () => {
-    useFlow.setState((s) => ({
-      collapsed: { ...s.collapsed, "menu.Saved versions": false },
-    }));
-    setTimeout(() => scrollToTarget("menu-saved"), 50);
-  };
   function saveSettings() {
     const meters = Number(distance);
     if (!Number.isFinite(meters) || meters <= 0) {
@@ -839,10 +832,7 @@ export default function Menu() {
                 onPress={() => router.push("/import")}
               />
               <PresentingButton onHeader={false} />
-              <AccountMenuButton
-                onShowSavedVersions={showSavedVersions}
-                onMessage={setStatus}
-              />
+              <HeaderButtons onHeader={false} />
             </Row>
           </Row>
         ) : (
@@ -852,10 +842,7 @@ export default function Menu() {
                 Menu
               </T>
               <PresentingButton />
-              <AccountMenuButton
-                onShowSavedVersions={showSavedVersions}
-                onMessage={setStatus}
-              />
+              <HeaderButtons />
             </Row>
           </HeaderBand>
         )}

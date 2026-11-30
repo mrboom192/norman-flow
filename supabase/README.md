@@ -33,6 +33,10 @@ email.
    returned."
 3. To check: left sidebar → **Table Editor** → `saved_versions` should be
    listed with the label **RLS enabled**.
+4. Already set up before November 30, 2026? Run just the block at the end of
+   `schema.sql` that starts "First and last name" once. It adds the optional
+   first and last name columns used by the greeting and initials. Until then
+   the app works, but names can't be saved.
 
 ## 3. Turn on email sign-in (password and links)
 

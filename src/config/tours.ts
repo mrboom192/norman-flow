@@ -65,6 +65,12 @@ function presentationSteps(): TourStep[] {
     },
     {
       route: "/",
+      target: "home-greeting",
+      title: "Your greeting",
+      body: "Home greets you by name when you’re signed in (“Hi, Chloé”, or your username), and says “Welcome to Norman Flow” for guests. The Norman Flow logo and name stay above it.",
+    },
+    {
+      route: "/",
       title: "Install it as an app",
       body: "In a browser, the Install banner (and Menu → Help → Install app) adds Norman Flow to your home screen or desktop. It works on phones and computers, full screen and offline.",
     },
@@ -74,10 +80,10 @@ function presentationSteps(): TourStep[] {
       body: "Without internet, a small banner says “Offline: showing saved data.” Rankings, road pages and the loaded map keep working; signing in, syncing, map tiles and links wait until you’re back online.",
     },
     {
-      route: "/menu",
-      target: "menu-account",
+      route: "/",
+      target: "home-account",
       title: "Sign in, or use it as a guest",
-      body: "Sign in or create an account with a username or email and a password (Forgot password? is on the sign-in screen). An account keeps saved versions across devices. Everything else works as a guest.",
+      body: "The account button at the top right of every main screen opens Sign in or Create account (a username or email and a password; Forgot password? is on the sign-in screen). Signed in, it shows your initials. An account keeps saved versions across devices; everything else works as a guest.",
     },
     {
       route: "/",
@@ -258,16 +264,16 @@ function presentationSteps(): TourStep[] {
       body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it in Appearance or from the Menu header.",
     },
     {
-      route: "/menu",
-      target: "menu-account",
+      route: "/account",
+      target: "account-page",
       title: "Your account",
-      body: "Sign out from Menu → Account. Your saved versions stay in your account, and nothing on this device is deleted.",
+      body: "The account page (your initials, or Menu → Account): change your username (checked as you type), add an optional first and last name for the greeting, change or reset your password, see your saved versions, and sign out. Your saved versions stay in your account.",
     },
     {
-      route: "/menu",
-      target: "menu-help",
+      route: "/",
+      target: "home-help",
       title: "That’s the tour",
-      body: "Find all three tours again in Menu → Help → Replay tutorial, or Home’s help button.",
+      body: "The ? button at the top of every main screen opens all three tours again (also Menu → Help → Replay tutorial).",
     },
   ];
 }
@@ -284,6 +290,18 @@ function detailedSteps(): TourStep[] {
       title: "Welcome to Norman Flow",
       body: (ctx) =>
         `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes. Data in this analysis counts the loaded data: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap any item to open that list.`,
+    },
+    {
+      route: "/",
+      target: "home-greeting",
+      title: "Your greeting",
+      body: "Home greets you by name when you’re signed in (“Hi, Chloé”, or your username), and says “Welcome to Norman Flow” for guests. The Norman Flow logo and name stay above it.",
+    },
+    {
+      route: "/",
+      target: "home-account",
+      title: "Help and account buttons",
+      body: "Every main screen has two round buttons at the top right: ? for the tours, and the account button (your initials when signed in, a person icon for guests, which opens Sign in or Create account).",
     },
     {
       route: "/",
@@ -641,16 +659,16 @@ function detailedSteps(): TourStep[] {
       body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it in Appearance or from the Menu header.",
     },
     {
-      route: "/menu",
-      target: "menu-account",
-      title: "Your account",
-      body: "Sign in or create an account (username or email and password; Forgot password? on the sign-in screen), or sign out. Everything else works as a guest.",
+      route: "/account",
+      target: "account-page",
+      title: "Your account page",
+      body: "Open it from your initials or Menu → Account: username (changeable, checked as you type; no two accounts share one), email, optional first and last name (only for your greeting and initials), Change password or Reset password by email, your saved versions, Sign out and Delete my account.",
     },
     {
-      route: "/menu",
-      target: "menu-help",
+      route: "/",
+      target: "home-help",
       title: "Help and the tours",
-      body: "Replay tutorial reopens all three tours; Resume tour picks up where you stopped; Install app adds Norman Flow to your device.",
+      body: "The ? button at the top of every main screen reopens all three tours (also Menu → Help → Replay tutorial); Resume tour in Menu → Help picks up where you stopped.",
     },
   ];
 }

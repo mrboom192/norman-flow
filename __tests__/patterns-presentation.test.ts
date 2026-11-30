@@ -104,6 +104,7 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
   };
   expect(steps.map((s) => s.title)).toEqual([
     "Welcome to Norman Flow",
+    "Your greeting",
     "Install it as an app",
     "Offline",
     "Sign in, or use it as a guest",

@@ -54,7 +54,11 @@ export type TourTargetId =
   | "road-share"
   | "road-compare"
   | "menu-presenting"
-  | "findings-list";
+  | "findings-list"
+  | "account-page"
+  | "home-greeting"
+  | "home-help"
+  | "home-account";
 
 type Target = {
   view: TargetView | null;

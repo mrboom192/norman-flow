@@ -207,6 +207,10 @@ export default function Layout() {
               <Stack.Screen name="layers" />
               <Stack.Screen name="road" options={{ presentation: "modal" }} />
               <Stack.Screen
+                name="account"
+                options={{ presentation: "modal" }}
+              />
+              <Stack.Screen
                 name="compare"
                 options={{ presentation: "modal" }}
               />

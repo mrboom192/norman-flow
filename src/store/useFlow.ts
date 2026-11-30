@@ -260,7 +260,14 @@ type State = {
    * loads and null for accounts made with a sign-in link before usernames,
    * which are asked to pick one. Not saved (Supabase keeps the session).
    */
-  cloudUser: { id: string; email: string; username?: string | null } | null;
+  cloudUser: {
+    id: string;
+    email: string;
+    username?: string | null;
+    /** Optional, private: only for the greeting and the initials. */
+    firstName?: string | null;
+    lastName?: string | null;
+  } | null;
   /**
    * A sign-in message to show once: "browser" when a sign-in link opened in a
    * phone's browser instead of the installed app, "recovery" when a password

@@ -4,7 +4,6 @@ import { router } from "expo-router";
 import {
   ArrowRight,
   ArrowUpRight,
-  CircleHelp,
   type LucideIcon,
   Gauge,
   Map,
@@ -21,7 +20,6 @@ import { type ReactNode, useMemo, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { computeStats } from "../../analysis/dataStats";
 import { DataStatCard } from "../../components/DataStatCard";
-import { LogoAccountButton } from "../../components/AccountSheets";
 import { useVision } from "../../theme/vision";
 import { dataPages, fillStats } from "../../config/dataPages";
 import { DatasetBanner } from "../../components/DatasetBanner";
@@ -33,6 +31,8 @@ import { PegasusGlyph } from "../../components/Pegasus";
 import { CoverageDonut } from "../../components/HomeStats";
 import { homeStats } from "../../analysis/homeStats";
 import { useDataDate } from "../../components/DataChip";
+import { HeaderButtons } from "../../components/HeaderButtons";
+import { greetingFor } from "../../services/cloud/accounts";
 import { watchLineLabel } from "../../config/watchLine";
 import {
   FullSection,
@@ -60,6 +60,10 @@ export default function Home() {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const mapTarget = useTourTarget("home-map", scroll);
   const dataTarget = useTourTarget("home-data", scroll);
+  const greetingTarget = useTourTarget("home-greeting", scroll);
+  const helpTarget = useTourTarget("home-help", scroll);
+  const accountTarget = useTourTarget("home-account", scroll);
+  const user = useFlow((s) => s.cloudUser);
   // Counted from the loaded results (src/analysis/homeStats.ts).
   const head = useMemo(() => homeStats(state.results), [state.results]);
   const headline = [
@@ -182,23 +186,25 @@ export default function Home() {
   return (
     <Screen wide scrollRef={scroll} style={{ gap: 26 }}>
       <HeaderBand>
-        <Row>
-          {desktop ? (
-            <T heading size={34}>
-              Overview
-            </T>
-          ) : (
-            <LogoAccountButton>
-              <Logo />
-              <T heading size={23}>
+        <Row style={{ gap: 12 }}>
+          {/* The greeting, with the small logo and app name above it. */}
+          <View {...greetingTarget} style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+            >
+              <Logo size={desktop ? 26 : 24} />
+              <T muted size={13} style={{ fontFamily: fonts.bold }}>
                 Norman Flow
               </T>
-            </LogoAccountButton>
-          )}
-          <RoundButton
-            icon={CircleHelp}
-            label="How to use the app"
-            onPress={() => router.push("/welcome")}
+            </View>
+            <T heading size={desktop ? 32 : 26} accessibilityRole="header">
+              {greetingFor(user)}
+            </T>
+          </View>
+          <HeaderButtons
+            onHeader={!desktop}
+            helpTarget={helpTarget}
+            accountTarget={accountTarget}
           />
         </Row>
       </HeaderBand>
@@ -319,36 +325,6 @@ function SectionHeader({
       </View>
       {action}
     </Row>
-  );
-}
-
-function RoundButton({
-  icon: Icon,
-  label,
-  onPress,
-}: {
-  icon: LucideIcon;
-  label: string;
-  onPress: () => void;
-}) {
-  const c = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: c.dataSurface,
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      <Icon size={20} color={c.ink} />
-    </Pressable>
   );
 }
 

@@ -44,12 +44,16 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [x] Desktop: collapse the side menu to an icon rail and open it again; it stays collapsed on every screen and after a reload.
 - [x] Desktop map: hide and show the Explore Norman panel; remembered after a reload; the map's buttons stay.
 - [x] Phone Rankings: no dots on the toolbar buttons and nothing overlapping the chips row.
+- [x] Home greeting ("Welcome to Norman Flow" as a guest) with the small logo and name; Rankings, Chatbot and Menu keep their titles.
+- [x] Help (?) and account buttons, both 46×46, on the right of every main header (phone and desktop); presenting mode keeps only Help. axe color-contrast: 0 failures in all 11 app colors, light and dark, and presenting mode.
 
 ## Accounts (by hand, needs real email)
 - [x] One popup at a time (automated: `account-prompts.test.tsx`): reset link → only "Set a new password" (+ username when missing); no username → only "Pick a username" with a required password.
 - [ ] Sign up with a username and password; confirm the email.
 - [ ] Sign in with the username, then with the email; wrong password shows one plain message.
 - [ ] Forgot password: the reset email arrives and Set a new password works.
+- [ ] Run the November 30 name SQL (end of `supabase/schema.sql`), then on the account page save a first and last name: Home says "Hi, <first name>" and the header shows the initials.
+- [ ] Change the username on the account page: a name another account uses shows "Username taken" (any letter case).
 - [ ] Sign out shows "Signed out."; device versions stay; signing back in brings back account versions, the ward and ranking, ward names and colors.
 
 ## Install (by hand)

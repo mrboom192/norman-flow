@@ -898,3 +898,13 @@ No changes to the rankings.
 - **Navy accent:** the selected tab, chips, main buttons, switches and the data chip use periwinkle `#B9C2F2` with navy `#263577` text and icons. Gold stays only for the Watch list pill and the #1 rank badge.
 - **Rankings toolbar:** no "changed" dots on any button (ward, ranking type, sort); the labels say the selection. The ward summary shows "#1 on Collisions · N crashes" once and leaves out "Most crashes" on the Collisions list.
 - **Netlify Drawer:** Netlify's collaboration toolbar (a "›" tab on the left edge for people signed in to Netlify) is hidden on phones by `webApp.css`; it can also be turned off in Netlify (Project configuration → Build & deploy → Collaboration).
+
+### Greeting, header buttons and account page (November 30, 2026)
+
+Header layout only; colors, fonts, data and rankings unchanged.
+
+- **Home greeting:** the header keeps the small logo and "Norman Flow" and adds `greetingFor(user)` (`src/services/cloud/accounts.ts`): "Hi, <first name>", else "Hi, <username>", guests "Welcome to Norman Flow". No date. Rankings, Chatbot and Menu keep their titles; Chatbot's Questions and New chat moved to a row under the title.
+- **`HeaderButtons` (`src/components/HeaderButtons.tsx`):** Help (?, "Tours and help", opens `/welcome`) then the account button, both 46×46, on the right of Home, Rankings, Chatbot and Menu (phone header and desktop title row). Signed in: initials (`initialsFor`: first + last name, else the username's first letter) on `tabPill`/`onTabPill` (on the light page `primary`), opens `/account`, label "Account". Guest: a person icon, label "Sign in", opens the Sign in / Create account sheet. Hidden in presenting mode and when sign-in isn't available.
+- **Account page (`src/app/account.tsx`, modal):** from the initials button and Menu → Account ("Open account page"). Username (live check: "Available", "Username taken", "Your username"; `changeUsername`), email, optional first and last name (`saveProfileNames`; only for the greeting and initials), Change password, Reset password by email, Saved versions count (opens Menu's Saved versions), Sign out, Delete my account.
+- **Database:** usernames were already unique and lowercase; a `lower(username)` unique index was added anyway. `profiles.first_name` / `last_name` (≤ 40 chars) come from the "First and last name" block at the end of `supabase/schema.sql`; `loadProfile` falls back to the username alone until it's run, and saving names says a database update is needed.
+- **Tours:** "Your greeting" after Welcome in both tours, "Help and account buttons" in the detailed tour; account steps open `/account`, help steps point at `home-help`. Tests: `__tests__/greeting-account.test.tsx`.

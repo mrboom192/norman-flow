@@ -129,7 +129,11 @@ export function StrengthHint({ password }: { password: string }) {
 }
 
 /** "Checking…", "Available", "Taken" under the username field. */
-function useUsernameStatus(username: string) {
+/**
+ * Checks a username while it's typed: "Available" or "Username taken" (not
+ * case-sensitive). `current` (the account's own username) counts as fine.
+ */
+export function useUsernameStatus(username: string, current?: string | null) {
   const name = normalizeUsername(username);
   const problem = name ? usernameProblem(name) : null;
   const [result, setResult] = useState<{ name: string; status: string }>({
@@ -151,11 +155,10 @@ function useUsernameStatus(username: string) {
   }, [name]);
   if (!name) return { text: "", ok: false };
   if (problem) return { text: problem, ok: false };
+  if (current && name === current) return { text: "Your username", ok: true };
   if (result.name !== name) return { text: "Checking…", ok: false };
-  if (result.status === "available")
-    return { text: `“${name}” is available.`, ok: true };
-  if (result.status === "taken")
-    return { text: accountText.usernameTaken, ok: false };
+  if (result.status === "available") return { text: "Available", ok: true };
+  if (result.status === "taken") return { text: "Username taken", ok: false };
   // Couldn't check (offline): let them try; sign-up checks again.
   return { text: "Couldn’t check right now.", ok: true };
 }
@@ -1143,6 +1146,14 @@ export function AccountPanel() {
           </T>
         </View>
       </View>
+      {user && (
+        // The same account page as the header's initials button.
+        <Button
+          label="Open account page"
+          onPress={() => router.push("/account")}
+          style={{ alignSelf: "flex-start" }}
+        />
+      )}
       {user ? (
         <Button
           outline
