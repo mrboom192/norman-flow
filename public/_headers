@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: script-src 'self' 'sha256-67fhrP0+BkBqmgGGXTtgiVO/9EQs3QruYNU/7fnRkI8=' https://maps.googleapis.com https://maps.gstatic.com
+  Content-Security-Policy: script-src 'self' 'sha256-67fhrP0+BkBqmgGGXTtgiVO/9EQs3QruYNU/7fnRkI8=' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com; worker-src 'self' blob:
 
 /sw.js
   Cache-Control: no-cache

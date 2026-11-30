@@ -2,9 +2,11 @@
  * - Pages: network first, cached copy when offline (falls back to the home page).
  * - Hashed bundles and assets (/_expo/static, /assets): cache first; they never change in place.
  * - Other same-origin files: stale-while-revalidate.
- * Cross-origin requests (Google Maps, the chat proxy) are never cached.
+ * Cross-origin requests (Google Maps, the chat proxy) are never intercepted or cached:
+ *   Google Maps hosts (googleapis, gstatic, google, ggpht, googleusercontent) are
+ *   skipped by name first, so the browser fetches them straight from the network.
  * Bump VERSION to drop old caches after a breaking change. */
-const VERSION = "v4";
+const VERSION = "v5";
 const SHELL = `norman-flow-shell-${VERSION}`;
 const RUNTIME = `norman-flow-runtime-${VERSION}`;
 const PRECACHE = [
@@ -15,6 +17,9 @@ const PRECACHE = [
   "/icons/apple-touch-icon.png",
   "/icons/favicon-32.png",
 ];
+
+const GOOGLE_HOST =
+  /(^|\.)(googleapis|gstatic|google|ggpht|googleusercontent)\.com$/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -80,6 +85,8 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
+  // Google Maps (script, modules, tiles, fonts): never touched by the worker.
+  if (GOOGLE_HOST.test(url.hostname)) return;
   if (url.origin !== self.location.origin) return;
   if (url.pathname === "/sw.js") return;
   if (request.mode === "navigate") {

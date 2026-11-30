@@ -54,7 +54,7 @@ function keepNetlifyBadgeClear() {
 function registerServiceWorker() {
   if (__DEV__ || !("serviceWorker" in navigator)) return;
   const register = () =>
-    navigator.serviceWorker.register("/sw.js").catch(() => {
+    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {
       // Offline support is optional; the app works without it.
     });
   if (document.readyState === "complete") register();

@@ -161,8 +161,8 @@ export default function Welcome() {
             style={{ borderWidth: 0 }}
           />
           <T muted size={12} style={{ textAlign: "center" }}>
-            Start any tour later from Home’s help button or Menu’s Replay
-            tutorial.
+            Start any tour later from Home’s help button or the Tours tile in
+            Menu.
           </T>
         </View>
       </Screen>

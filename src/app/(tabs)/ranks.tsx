@@ -600,7 +600,13 @@ export default function Rankings() {
                   muted
                   size={12}
                   accessibilityLiveRegion="polite"
-                  style={{ flexGrow: 1, flexBasis: 110, flexShrink: 1 }}
+                  // Phones: the full row above the icon buttons, so
+                  // "Ward 1 · Collisions · 12 ranked" stays on one line.
+                  style={
+                    desktop
+                      ? { flexGrow: 1, flexBasis: 110, flexShrink: 1 }
+                      : { width: "100%" }
+                  }
                 >
                   {summary}
                 </T>

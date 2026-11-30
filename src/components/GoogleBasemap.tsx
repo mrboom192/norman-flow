@@ -78,6 +78,9 @@ function loadMaps(key: string) {
   return api;
 }
 
+/** How long the map may be on screen without loading before it says so. */
+export const basemapTimeoutMs = 12_000;
+
 export const googleMapsWebKey =
   process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY?.trim();
 
@@ -116,7 +119,33 @@ export function GoogleBasemap({
     const fail = () => {
       if (!cancelled) setStatus("unavailable");
     };
-    const timeout = window.setTimeout(fail, 12_000);
+    // Gives up after 12 seconds of the map being on screen without tiles (or
+    // without the script). While it's hidden (under Welcome on a first
+    // visit, in a background tab, on another tab of the app) the clock waits,
+    // so a slow first visit doesn't end in "Map couldn't load".
+    let timeout = 0;
+    const onScreen = () => {
+      if (document.visibilityState !== "visible") return false;
+      const box = element.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0) return false;
+      // Showing means the map is what's on top at its center: not covered
+      // by Welcome or another screen, and not scrolled out of view.
+      const hit = document.elementFromPoint(
+        box.left + box.width / 2,
+        box.top + box.height / 2,
+      );
+      // (The Home preview ignores taps, so the hit is the card around it.)
+      return Boolean(
+        hit && (hit.contains(element) || element.parentElement?.contains(hit)),
+      );
+    };
+    let waited = 0;
+    const tick = () => {
+      if (onScreen()) waited += 1000;
+      if (waited >= basemapTimeoutMs) fail();
+      else timeout = window.setTimeout(tick, 1000);
+    };
+    timeout = window.setTimeout(tick, 1000);
     authListeners.add(fail);
     loadMaps(googleMapsWebKey)
       .then((maps) => {

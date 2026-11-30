@@ -225,7 +225,7 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords: /video|walkthrough|tutorial|watch/i,
     answer:
-      "Yes: the Excel walkthrough plays in Menu → Update data → Excel tool, and on Downloads. It shows importing the data files and updating the rankings. The guided tours (Menu → Help → Replay tutorial) walk through the app itself.",
+      "Yes: the Excel walkthrough plays in Menu → Update data → Excel tool, and on Downloads. It shows importing the data files and updating the rankings. The guided tours (the Tours tile in Menu) walk through the app itself.",
   },
   {
     question: "Does the app recommend projects?",
