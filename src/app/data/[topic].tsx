@@ -3,7 +3,6 @@ import { ArrowRight, X } from "lucide-react-native";
 import { useMemo, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SafeTopBand } from "../../components/SafeTopBand";
 import { computeStats } from "../../analysis/dataStats";
 import { Button, IconButton, Row, Screen, T } from "../../components/ui";
 import { useTourTarget } from "../../components/tourTargets";
@@ -38,8 +37,7 @@ export default function DataPage() {
         edges={["left", "right", "bottom"]}
         style={{ flex: 1, backgroundColor: c.background }}
       >
-        <SafeTopBand />
-        <Screen>
+        <Screen topBand>
           <T heading size={24}>
             Page not found
           </T>
@@ -57,8 +55,7 @@ export default function DataPage() {
       edges={["left", "right", "bottom"]}
       style={{ flex: 1, backgroundColor: c.background }}
     >
-      <SafeTopBand />
-      <Screen scrollRef={scroll} style={{ gap: 22 }}>
+      <Screen topBand scrollRef={scroll} style={{ gap: 22 }}>
         <Row>
           <T heading size={27} style={{ flex: 1 }}>
             {page.title}

@@ -96,8 +96,8 @@ export default function Rankings() {
     ward = useFlow((s) => s.ward),
     result = useFlow((s) => s.results);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  // The toolbar stays above the scrolling list, so its targets need no scroll.
-  const wardsTarget = useTourTarget("ranks-wards");
+  // The toolbar scrolls with the list (first in the scroll content).
+  const wardsTarget = useTourTarget("ranks-wards", scroll);
   const firstTarget = useTourTarget("ranks-first", scroll);
   const metricsTarget = useTourTarget("ranks-metrics");
   const sortTarget = useTourTarget("ranks-sort");
@@ -176,16 +176,6 @@ export default function Rankings() {
   const containerY = useRef({ first: 0, rest: 0 });
   // Offset of the content wrapper (below the header) in the scroll view.
   const contentY = useRef(0);
-  // Sticky list header: pinned to the top while its list is scrolled past.
-  const listHeaderH = useRef(0);
-  const restBottom = useRef(0);
-  const [pinned, setPinned] = useState(false);
-  const onScroll = (y: number) => {
-    const top = contentY.current + containerY.current.first;
-    const end = contentY.current + restBottom.current - listHeaderH.current;
-    const next = listOpen && listHeaderH.current > 0 && y > top && y < end;
-    if (next !== pinned) setPinned(next);
-  };
   const rowY = useRef<
     Record<string, { container: "first" | "rest"; y: number }>
   >({});
@@ -408,161 +398,128 @@ export default function Rankings() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      {/* Header and toolbar stay put; the list scrolls below them. */}
-      <View
-        style={{
-          width: "100%",
-          maxWidth: desktop ? desktopContentWidth : undefined,
-          alignSelf: "center",
-          paddingHorizontal: desktop ? 36 : 0,
-          paddingTop: desktop ? 28 : 0,
-        }}
-      >
-        <HeaderBand bleed={0} top={0} style={{ paddingTop: 20 }}>
-          <Row style={{ paddingHorizontal: desktop ? 0 : 20 }}>
-            <T heading size={30}>
-              Rankings
-            </T>
-          </Row>
-        </HeaderBand>
-        <View
-          {...wardsTarget}
-          style={{
-            paddingHorizontal: desktop ? 0 : 20,
-            paddingTop: 10,
-            paddingBottom: 6,
-            gap: 6,
-            borderBottomWidth: 1,
-            borderColor: c.divider,
-          }}
-        >
-          {searchOpen ? (
-            <Input
-              search
-              autoFocus
-              placeholder="Search roads"
-              accessibilityLabel="Search roads"
-              value={query}
-              onChangeText={(value) => {
-                setQuery(value);
-                setLimit(20);
-              }}
-              returnKeyType="search"
-              autoCorrect={false}
-              style={{ minHeight: 48 }}
-              trailing={
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Close search"
-                  onPress={closeSearch}
-                  style={{
-                    width: 44,
-                    height: 44,
-                    marginRight: -10,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <X size={20} color={c.muted} />
-                </Pressable>
-              }
-            />
-          ) : (
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-            >
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={{ flex: 1 }}
-                contentContainerStyle={{ gap: 4, alignItems: "center" }}
-                accessibilityLabel="Ranking options"
-              >
-                <View {...metricsTarget}>
-                  <ToolButton
-                    label={kindInfo.label}
-                    accessibilityLabel={`Ranking: ${kindInfo.label}`}
-                    changed={changed.kind}
-                    onPress={() => setSheet("kind")}
-                  />
-                </View>
-                <ToolButton
-                  label={scope}
-                  accessibilityLabel={`Ward: ${scope}`}
-                  changed={changed.ward}
-                  onPress={() => setSheet("ward")}
-                />
-                <View {...sortTarget}>
-                  <ToolButton
-                    icon={ArrowUpDown}
-                    // Phones show the icon only, so the row fits at 390 px.
-                    label={desktop ? "Sort" : undefined}
-                    accessibilityLabel={`Sort: ${sorts[sort]}, ${orderLabels[order]}`}
-                    changed={changed.sort}
-                    onPress={() => setSheet("sort")}
-                  />
-                </View>
-              </ScrollView>
-              <ToolButton
-                icon={Search}
-                accessibilityLabel={
-                  query ? `Search roads: ${query}` : "Search roads"
-                }
-                changed={!!query}
-                onPress={() => setSearchOpen(true)}
-              />
-              <View {...exportTarget}>
-                <ToolButton
-                  icon={Download}
-                  accessibilityLabel="Download"
-                  onPress={() => setSheet("download")}
-                />
-              </View>
-            </View>
-          )}
-          <T muted size={12} accessibilityLiveRegion="polite">
-            {summary}
-          </T>
-        </View>
-      </View>
       <Screen
         wide
         scrollRef={scroll}
-        style={{ paddingHorizontal: desktop ? 8 : 0, paddingTop: 14 }}
-        onScroll={onScroll}
-        overlay={
-          pinned && (
-            // The pinned copy: solid, with a thin border so rows don't show through.
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                backgroundColor: c.background,
-                borderBottomWidth: 1,
-                borderColor: c.border,
-              }}
-            >
-              <View
-                style={{
-                  width: "100%",
-                  maxWidth: desktopContentWidth,
-                  alignSelf: "center",
-                  paddingHorizontal: desktop ? 36 : 20,
-                  paddingTop: 10,
-                  paddingBottom: desktop ? 0 : 4,
-                }}
-              >
-                {listHeaderToggle}
-                {desktop && rows.length > 0 && <SegmentColumns />}
-              </View>
-            </View>
-          )
-        }
+        style={{ paddingHorizontal: desktop ? 8 : 0, paddingTop: 0 }}
       >
+        {/* The title and toolbar scroll with the list: nothing is pinned. */}
+        <View
+          style={{
+            width: "100%",
+            maxWidth: desktop ? desktopContentWidth : undefined,
+            alignSelf: "center",
+            paddingHorizontal: desktop ? 20 : 0,
+            paddingTop: desktop ? 28 : 0,
+          }}
+        >
+          <HeaderBand bleed={0} top={0} style={{ paddingTop: 20 }}>
+            <Row style={{ paddingHorizontal: desktop ? 0 : 20 }}>
+              <T heading size={30}>
+                Rankings
+              </T>
+            </Row>
+          </HeaderBand>
+          <View
+            {...wardsTarget}
+            style={{
+              paddingHorizontal: desktop ? 0 : 20,
+              paddingTop: 10,
+              paddingBottom: 6,
+              gap: 6,
+              borderBottomWidth: 1,
+              borderColor: c.divider,
+            }}
+          >
+            {searchOpen ? (
+              <Input
+                search
+                autoFocus
+                placeholder="Search roads"
+                accessibilityLabel="Search roads"
+                value={query}
+                onChangeText={(value) => {
+                  setQuery(value);
+                  setLimit(20);
+                }}
+                returnKeyType="search"
+                autoCorrect={false}
+                style={{ minHeight: 48 }}
+                trailing={
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Close search"
+                    onPress={closeSearch}
+                    style={{
+                      width: 44,
+                      height: 44,
+                      marginRight: -10,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <X size={20} color={c.muted} />
+                  </Pressable>
+                }
+              />
+            ) : (
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+              >
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={{ flex: 1 }}
+                  contentContainerStyle={{ gap: 4, alignItems: "center" }}
+                  accessibilityLabel="Ranking options"
+                >
+                  <View {...metricsTarget}>
+                    <ToolButton
+                      label={kindInfo.label}
+                      accessibilityLabel={`Ranking: ${kindInfo.label}`}
+                      changed={changed.kind}
+                      onPress={() => setSheet("kind")}
+                    />
+                  </View>
+                  <ToolButton
+                    label={scope}
+                    accessibilityLabel={`Ward: ${scope}`}
+                    changed={changed.ward}
+                    onPress={() => setSheet("ward")}
+                  />
+                  <View {...sortTarget}>
+                    <ToolButton
+                      icon={ArrowUpDown}
+                      // Phones show the icon only, so the row fits at 390 px.
+                      label={desktop ? "Sort" : undefined}
+                      accessibilityLabel={`Sort: ${sorts[sort]}, ${orderLabels[order]}`}
+                      changed={changed.sort}
+                      onPress={() => setSheet("sort")}
+                    />
+                  </View>
+                </ScrollView>
+                <ToolButton
+                  icon={Search}
+                  accessibilityLabel={
+                    query ? `Search roads: ${query}` : "Search roads"
+                  }
+                  changed={!!query}
+                  onPress={() => setSearchOpen(true)}
+                />
+                <View {...exportTarget}>
+                  <ToolButton
+                    icon={Download}
+                    accessibilityLabel="Download"
+                    onPress={() => setSheet("download")}
+                  />
+                </View>
+              </View>
+            )}
+            <T muted size={12} accessibilityLiveRegion="polite">
+              {summary}
+            </T>
+          </View>
+        </View>
         <FocusFade
           style={{ gap: 16 }}
           onLayout={(e) => {
@@ -588,13 +545,7 @@ export default function Rankings() {
             }}
             style={{ paddingHorizontal: 20 }}
           >
-            <View
-              onLayout={(e) => {
-                listHeaderH.current = e.nativeEvent.layout.height;
-              }}
-            >
-              {listHeaderToggle}
-            </View>
+            {listHeaderToggle}
             <Collapsible open={listOpen}>
               {!!notice && (
                 <T
@@ -656,8 +607,6 @@ export default function Rankings() {
           <View
             onLayout={(e) => {
               containerY.current.rest = e.nativeEvent.layout.y;
-              restBottom.current =
-                e.nativeEvent.layout.y + e.nativeEvent.layout.height;
             }}
             style={{ paddingHorizontal: 20, marginTop: -16 }}
           >

@@ -1,5 +1,7 @@
 import { LucideIcon, Search } from "lucide-react-native";
-import React from "react";
+import React, { useContext } from "react";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { safeTop } from "./safeTop";
 import {
   Platform,
   Pressable,
@@ -133,6 +135,9 @@ export function HeaderBand({
 }) {
   const c = useTheme();
   const desktop = useDesktopLayout();
+  // The navy reaches up behind the phone's status bar as part of the band,
+  // so it scrolls away with the page (nothing is pinned at the top).
+  const insets = useContext(SafeAreaInsetsContext);
   if (desktop) return <>{children}</>;
   return (
     <OnHeader.Provider value>
@@ -156,6 +161,7 @@ export function HeaderBand({
           style,
         ]}
       >
+        <View style={{ height: safeTop(insets?.top ?? 0) }} />
         {children}
       </View>
     </OnHeader.Provider>
@@ -169,7 +175,7 @@ export function Screen({
   wide = false,
   backgroundColor,
   onScroll,
-  overlay,
+  topBand = false,
 }: {
   children: React.ReactNode;
   style?: ViewStyle;
@@ -177,11 +183,28 @@ export function Screen({
   wide?: boolean;
   backgroundColor?: string;
   onScroll?: (y: number) => void;
-  /** Drawn over the top of the scroll area (e.g. a pinned header). */
-  overlay?: React.ReactNode;
+  /**
+   * For screens without a header band: the navy safe-area padding (behind
+   * the phone's status bar) as the first thing in the scrolling content, so
+   * it scrolls away too.
+   */
+  topBand?: boolean;
 }) {
   const c = useTheme();
   const desktop = useDesktopLayout();
+  const insets = useContext(SafeAreaInsetsContext);
+  const content = [
+    { padding: 20, gap: 16, paddingBottom: 32 },
+    desktop && {
+      width: "100%" as const,
+      maxWidth: wide ? desktopContentWidth : 760,
+      alignSelf: "center" as const,
+      padding: 28,
+      paddingBottom: 36,
+    },
+    style,
+  ];
+  // Nothing is drawn over the scroll area: no pinned headers or bars.
   return (
     <View style={{ flex: 1, backgroundColor: backgroundColor ?? c.background }}>
       <ScrollView
@@ -190,21 +213,23 @@ export function Screen({
         style={{ flex: 1 }}
         onScroll={onScroll && ((e) => onScroll(e.nativeEvent.contentOffset.y))}
         scrollEventThrottle={16}
-        contentContainerStyle={[
-          { padding: 20, gap: 16, paddingBottom: 32 },
-          desktop && {
-            width: "100%",
-            maxWidth: wide ? desktopContentWidth : 760,
-            alignSelf: "center",
-            padding: 28,
-            paddingBottom: 36,
-          },
-          style,
-        ]}
+        contentContainerStyle={topBand ? undefined : content}
       >
-        {children}
+        {topBand ? (
+          <>
+            <View
+              testID="safe-top-band"
+              style={{
+                height: safeTop(insets?.top ?? 0),
+                backgroundColor: c.header,
+              }}
+            />
+            <View style={content}>{children}</View>
+          </>
+        ) : (
+          children
+        )}
       </ScrollView>
-      {overlay}
     </View>
   );
 }

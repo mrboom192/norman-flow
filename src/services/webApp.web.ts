@@ -60,46 +60,34 @@ function registerServiceWorker() {
 }
 
 /**
- * Keeps the browser's own chrome in the app's colors: the theme color (the
- * iOS status bar of the installed app, Android's status bar, Safari's tab
- * bar) and the page background behind the app, so no white strip shows at
- * the top or bottom in dark mode. Follows the in-app Dark mode setting, not
- * just the system's.
+ * Keeps the browser's own chrome in the app's colors. The page scrolls under
+ * the phone's status bar (nothing is pinned at the top), so the theme color
+ * and the page behind the app are the light page color: the status bar uses
+ * dark text ("default"), readable over the content. Each screen's header
+ * carries the navy up behind the status bar at the top of the page. Follows
+ * the in-app Dark mode setting.
  */
-export function syncWebChrome(
-  themeColor: string,
-  background: string,
-  dark: boolean,
-  /** The header color, shown behind the iOS status bar in Safari. */
-  topColor: string = themeColor,
-  /** Behind the installed app's always-white status bar icons. */
-  topColorInstalled: string = topColor,
-) {
+export function syncWebChrome(background: string, dark: boolean) {
   if (typeof document === "undefined") return;
   const metas = document.querySelectorAll<HTMLMetaElement>(
     'meta[name="theme-color"]',
   );
   metas.forEach((meta, i) => {
     if (i === 0) {
-      meta.content = themeColor;
+      meta.content = background;
       meta.removeAttribute("media");
     } else meta.remove();
   });
   if (!metas.length) {
     const meta = document.createElement("meta");
     meta.name = "theme-color";
-    meta.content = themeColor;
+    meta.content = background;
     document.head.appendChild(meta);
   }
   const root = document.documentElement;
-  // Behind the app: the header color (Safari's status-bar area and any
-  // overscroll show it); screens paint `background` on their own content.
-  root.style.backgroundColor = themeColor;
+  root.style.backgroundColor = background;
   root.style.colorScheme = dark ? "dark" : "light";
-  // Full-bleed header: the fixed strip behind the status bar (webApp.css).
-  root.style.setProperty("--nf-top", topColor);
-  root.style.setProperty("--nf-top-installed", topColorInstalled);
   // Keyboard focus outline: 3:1 or more on the page in either mode.
   root.style.setProperty("--nf-focus", dark ? "#A8C1FF" : "#1D4ED8");
-  document.body.style.backgroundColor = themeColor;
+  document.body.style.backgroundColor = background;
 }

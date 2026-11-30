@@ -22,8 +22,9 @@ export default function RootHtml({ children }: PropsWithChildren) {
         />
         {/* Progressive Web App: install metadata and home-screen icons. */}
         <link rel="manifest" href="/manifest.webmanifest?v=2" />
-        {/* The navy header color; the app keeps it in sync with the theme. */}
-        <meta name="theme-color" content="#263577" />
+        {/* The light page color: content scrolls under the status bar, so
+            the clock uses dark text. The app keeps it in sync with Dark mode. */}
+        <meta name="theme-color" content="#F4F5FA" />
         {/* ?v=2 makes browsers fetch the new pegasus icons instead of cached ones. */}
         <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
         <link
@@ -42,19 +43,15 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Norman Flow" />
-        {/* The page draws under the iOS status bar (white icons), and the app
-            pads its navy header with the safe-area inset. */}
-        <meta
-          name="apple-mobile-web-app-status-bar-style"
-          content="black-translucent"
-        />
+        {/* Dark clock text over the page (content scrolls under it). Each
+            screen's header pads its navy with the safe-area inset. */}
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <ScrollViewStyleReset />
-        {/* First paint: the navy header color behind everything, so no light
-            strip shows above the header before the app's CSS loads. */}
+        {/* First paint: the light page color behind the app. */}
         <style
           dangerouslySetInnerHTML={{
             __html:
-              "html,body{background-color:#263577}#root{background-color:inherit}",
+              "html,body{background-color:#F4F5FA}#root{background-color:inherit}",
           }}
         />
         {headNodes}

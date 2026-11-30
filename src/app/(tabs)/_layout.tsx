@@ -9,7 +9,6 @@ import { useTheme } from "../../theme";
 import { DesktopNav } from "../../components/DesktopNav";
 import { InstallBanner } from "../../components/Install";
 import { tabBarHeight } from "../../components/tabBar";
-import { safeTop } from "../../components/safeTop";
 import { useDesktopLayout } from "../../components/desktopLayout";
 import { T } from "../../components/ui";
 import { useFlow } from "../../store/useFlow";
@@ -29,15 +28,9 @@ export default function TabLayout() {
     if (hydrated && !seen) router.push("/welcome");
   }, [hydrated, seen]);
   return (
-    <View
-      style={{
-        flex: 1,
-        // The status bar area matches the header band on phones.
-        backgroundColor: desktop ? c.background : c.header,
-        // Full-bleed header: see "Full-bleed header" in AGENTS.md.
-        paddingTop: safeTop(insets.top),
-      }}
-    >
+    // Nothing is pinned at the top: each screen's header band carries the
+    // navy behind the status bar and scrolls away (see AGENTS.md).
+    <View style={{ flex: 1, backgroundColor: c.background }}>
       <Tabs
         screenLayout={({ children }) =>
           desktop ? <DesktopPage>{children}</DesktopPage> : children

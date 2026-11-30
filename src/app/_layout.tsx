@@ -17,7 +17,6 @@ import { WhatChangedSheet } from "../components/WhatChanged";
 import { CloudPrompts } from "../components/CloudPrompts";
 import { StartupScreen } from "../components/StartupScreen";
 import { SafeTopBand } from "../components/SafeTopBand";
-import { StatusBarBackdrop } from "../components/StatusBarBackdrop";
 import { VisionProvider } from "../components/VisionProvider";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { initializeData, StartupProgress } from "../services/startup";
@@ -68,21 +67,9 @@ export default function Layout() {
   const [ready, setReady] = useState(false);
   const [issues, setIssues] = useState<string[] | null>(null);
   useEffect(setupWebApp, []);
-  // The browser's top bar continues the app header; the page behind the app
-  // follows the theme background.
-  useEffect(
-    () =>
-      syncWebChrome(
-        c.statusBar,
-        c.background,
-        dark,
-        // Safari: the header color runs behind the status bar.
-        c.header,
-        // Installed app (always-white icons): a dark shade on light headers.
-        c.onHeader !== c.white ? c.accent : c.header,
-      ),
-    [c.statusBar, c.background, dark, c.onHeader, c.white, c.accent, c.header],
-  );
+  // The browser's chrome and the page behind the app use the page color;
+  // headers carry the navy behind the status bar and scroll away.
+  useEffect(() => syncWebChrome(c.background, dark), [c.background, dark]);
   useEffect(() => {
     initializeData(setProgress)
       .then((warnings) => {
@@ -160,7 +147,6 @@ export default function Layout() {
             {splash}
           </Pressable>
         )}
-        <StatusBarBackdrop />
       </SafeAreaProvider>
     );
   return (
@@ -175,8 +161,9 @@ export default function Layout() {
               alignSelf: "center",
             }}
           >
-            {/* Dark icons on light headers (Yellow, White), white elsewhere. */}
-            <StatusBar style={c.onHeader === c.white ? "light" : "dark"} />
+            {/* Content scrolls under the status bar: dark icons, like the
+                web app's "default" status bar. */}
+            <StatusBar style={dark ? "light" : "dark"} />
             <Stack
               screenLayout={({ children, route }) => (
                 <ScreenTransition
@@ -256,7 +243,6 @@ export default function Layout() {
           )}
         </View>
       </VisionProvider>
-      <StatusBarBackdrop />
     </SafeAreaProvider>
   );
 }

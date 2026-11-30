@@ -223,116 +223,11 @@ export default function Chat() {
           }),
         }}
       >
-        <HeaderBand bleed={0} top={0} style={{ paddingBottom: 0 }}>
-          <Row
-            style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 }}
-          >
-            <Row style={{ flex: 1, justifyContent: "flex-start", gap: 12 }}>
-              <View
-                style={{
-                  height: 44,
-                  width: 44,
-                  borderRadius: 14,
-                  // A white tile on dark header bands; dark on desktop and on
-                  // light (Yellow, White) headers.
-                  backgroundColor:
-                    desktop || c.onHeader !== colors.white
-                      ? colors.ink
-                      : colors.white,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <PegasusGlyph
-                  color={
-                    desktop || c.onHeader !== colors.white
-                      ? colors.white
-                      : c.header
-                  }
-                  size={28}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Row style={{ justifyContent: "flex-start", gap: 8 }}>
-                  <T heading size={28}>
-                    Chatbot
-                  </T>
-                  <View
-                    style={{
-                      paddingHorizontal: 8,
-                      paddingVertical: 2,
-                      borderRadius: 999,
-                      backgroundColor: c.accent,
-                    }}
-                  >
-                    <T
-                      size={11}
-                      style={{ fontFamily: fonts.bold, color: c.onAccent }}
-                    >
-                      Beta
-                    </T>
-                  </View>
-                </Row>
-                <T muted size={12}>
-                  AI answers from the data in this analysis
-                </T>
-              </View>
-            </Row>
-            <Row style={{ gap: 8 }}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Questions"
-                accessibilityHint="Opens suggested and common questions"
-                onPress={() => setQuestionsOpen(true)}
-                style={({ pressed }) => ({
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: c.dataSurface,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <Lightbulb size={20} color={c.ink} />
-              </Pressable>
-              {started && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Start a new chat"
-                  onPress={() => {
-                    chatId.current += 1;
-                    setMessages([greeting]);
-                    setThinking(false);
-                    setAiUnavailable(false);
-                  }}
-                  style={({ pressed }) => ({
-                    width: 44,
-                    height: 44,
-                    borderRadius: 22,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: c.dataSurface,
-                    opacity: pressed ? 0.7 : 1,
-                  })}
-                >
-                  <RotateCcw size={19} color={c.ink} />
-                </Pressable>
-              )}
-            </Row>
-          </Row>
-        </HeaderBand>
-        <FocusFade style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
           <ScrollView
             ref={scroll}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{
-              paddingHorizontal: 20,
-              paddingTop: 4,
-              paddingBottom: 16,
-              gap: 12,
-              flexGrow: 1,
-            }}
+            contentContainerStyle={{ paddingBottom: 16, flexGrow: 1 }}
             scrollEventThrottle={32}
             onScroll={({
               nativeEvent: { contentSize, contentOffset, layoutMeasurement },
@@ -349,10 +244,118 @@ export default function Chat() {
               scroll.current?.scrollToEnd({ animated: true })
             }
           >
-            {messages.map((m, i) => (
-              <Bubble key={i} message={m} />
-            ))}
-            {thinking && <Thinking />}
+            {/* The header scrolls away with the messages: nothing is pinned. */}
+            <HeaderBand bleed={0} top={0} style={{ paddingBottom: 0 }}>
+              <Row
+                style={{
+                  paddingHorizontal: 20,
+                  paddingTop: 20,
+                  paddingBottom: 12,
+                }}
+              >
+                <Row style={{ flex: 1, justifyContent: "flex-start", gap: 12 }}>
+                  <View
+                    style={{
+                      height: 44,
+                      width: 44,
+                      borderRadius: 14,
+                      // A white tile on dark header bands; dark on desktop and on
+                      // light (Yellow, White) headers.
+                      backgroundColor:
+                        desktop || c.onHeader !== colors.white
+                          ? colors.ink
+                          : colors.white,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <PegasusGlyph
+                      color={
+                        desktop || c.onHeader !== colors.white
+                          ? colors.white
+                          : c.header
+                      }
+                      size={28}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Row style={{ justifyContent: "flex-start", gap: 8 }}>
+                      <T heading size={28}>
+                        Chatbot
+                      </T>
+                      <View
+                        style={{
+                          paddingHorizontal: 8,
+                          paddingVertical: 2,
+                          borderRadius: 999,
+                          backgroundColor: c.accent,
+                        }}
+                      >
+                        <T
+                          size={11}
+                          style={{ fontFamily: fonts.bold, color: c.onAccent }}
+                        >
+                          Beta
+                        </T>
+                      </View>
+                    </Row>
+                    <T muted size={12}>
+                      AI answers from the data in this analysis
+                    </T>
+                  </View>
+                </Row>
+                <Row style={{ gap: 8 }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Questions"
+                    accessibilityHint="Opens suggested and common questions"
+                    onPress={() => setQuestionsOpen(true)}
+                    style={({ pressed }) => ({
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: c.dataSurface,
+                      opacity: pressed ? 0.7 : 1,
+                    })}
+                  >
+                    <Lightbulb size={20} color={c.ink} />
+                  </Pressable>
+                  {started && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Start a new chat"
+                      onPress={() => {
+                        chatId.current += 1;
+                        setMessages([greeting]);
+                        setThinking(false);
+                        setAiUnavailable(false);
+                      }}
+                      style={({ pressed }) => ({
+                        width: 44,
+                        height: 44,
+                        borderRadius: 22,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: c.dataSurface,
+                        opacity: pressed ? 0.7 : 1,
+                      })}
+                    >
+                      <RotateCcw size={19} color={c.ink} />
+                    </Pressable>
+                  )}
+                </Row>
+              </Row>
+            </HeaderBand>
+            <FocusFade
+              style={{ paddingHorizontal: 20, paddingTop: 4, gap: 12 }}
+            >
+              {messages.map((m, i) => (
+                <Bubble key={i} message={m} />
+              ))}
+              {thinking && <Thinking />}
+            </FocusFade>
           </ScrollView>
 
           {aiUnavailable && (
@@ -456,7 +459,7 @@ export default function Chat() {
               </Pressable>
             </Row>
           </View>
-        </FocusFade>
+        </View>
       </View>
       <Sheet
         title="Questions"

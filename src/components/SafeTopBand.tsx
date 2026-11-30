@@ -5,10 +5,10 @@ import { useTheme } from "../theme";
 import { safeTop } from "./safeTop";
 
 /**
- * The header color behind the phone's status bar, for screens whose own top
- * row isn't a header band (Welcome, Add new data, Analysis review, Videos,
- * Data layers). Exactly as tall as the top safe area; 0px elsewhere. Use it
- * with SafeAreaView edges that leave out "top".
+ * The header color behind the phone's status bar, exactly as tall as the top
+ * safe area (0px elsewhere). Put it first inside a screen's scroll view so it
+ * scrolls away (Data layers), or at the top of a screen that doesn't scroll
+ * (the loading screen). Screens built on Screen use its `topBand` prop.
  */
 export function SafeTopBand() {
   const c = useTheme();

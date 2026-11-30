@@ -1,14 +1,9 @@
 import { router } from "expo-router";
 import { Car, type LucideIcon, MapPin, Route, X } from "lucide-react-native";
-import { type ReactNode, useContext } from "react";
+import type { ReactNode } from "react";
 import { type ScrollView, View } from "react-native";
-import {
-  SafeAreaInsetsContext,
-  SafeAreaView,
-} from "react-native-safe-area-context";
-import { safeTop } from "./safeTop";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { fonts, useTheme } from "../theme";
-import { useDesktopLayout } from "./desktopLayout";
 import { FocusFade } from "./motion";
 import { HeaderBand, IconButton, Row, Screen, T } from "./ui";
 
@@ -19,7 +14,6 @@ export function InfoPage({
   children,
   scrollRef,
   onScroll,
-  overlay,
 }: {
   title: string;
   intro?: string;
@@ -27,32 +21,18 @@ export function InfoPage({
   /** For pages that scroll to a spot (the Glossary's A–Z bar). */
   scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
   onScroll?: (y: number) => void;
-  /** Drawn over the top of the scroll area (a pinned bar). */
-  overlay?: ReactNode;
 }) {
   const c = useTheme();
-  const desktop = useDesktopLayout();
-  // Null outside a SafeAreaProvider (component tests): no inset then.
-  const insets = useContext(SafeAreaInsetsContext);
   const close = () =>
     router.canGoBack() ? router.back() : router.replace("/");
   return (
     <SafeAreaView
-      // Top padding comes from safeTop (CSS env() on the web), so the header
-      // color reaches the top edge behind the status bar.
+      // No top edge: the header band pads its navy with the safe-area inset
+      // and scrolls away with the page.
       edges={["left", "right"]}
-      style={{
-        flex: 1,
-        backgroundColor: desktop ? c.background : c.header,
-        paddingTop: safeTop(insets?.top ?? 0),
-      }}
+      style={{ flex: 1, backgroundColor: c.background }}
     >
-      <Screen
-        style={{ gap: 22 }}
-        scrollRef={scrollRef}
-        onScroll={onScroll}
-        overlay={overlay}
-      >
+      <Screen style={{ gap: 22 }} scrollRef={scrollRef} onScroll={onScroll}>
         <HeaderBand>
           <Row style={{ alignItems: "flex-start" }}>
             <View style={{ flex: 1, gap: 6 }}>

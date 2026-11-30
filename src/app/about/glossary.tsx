@@ -30,26 +30,17 @@ export default function Glossary() {
   const groups = glossaryByLetter(results);
   const letters = groups.map((g) => g.letter);
 
-  // A–Z jump bar: inline under the filters, and pinned over the top of the
-  // page once it has scrolled past.
+  // A–Z jump bar, inline under the filters (it scrolls with the page).
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const letterViews = useRef(
     new Map<string, React.ComponentRef<typeof View> | null>(),
   );
-  const barView = useRef<React.ComponentRef<typeof View> | null>(null);
-  const [barY, setBarY] = useState<number | null>(null);
-  const [pinned, setPinned] = useState(false);
-  const measureBar = () => {
-    const content = scroll.current?.getInnerViewRef?.();
-    if (barView.current && content)
-      barView.current.measureLayout(content, (_x, y) => setBarY(y));
-  };
   const jump = (letter: string) => {
     const view = letterViews.current.get(letter);
     const content = scroll.current?.getInnerViewRef?.();
     if (!view || !content) return;
     view.measureLayout(content, (_x, y) =>
-      scroll.current?.scrollTo({ y: Math.max(0, y - barHeight - 8) }),
+      scroll.current?.scrollTo({ y: Math.max(0, y - 12) }),
     );
   };
 
@@ -58,25 +49,6 @@ export default function Glossary() {
       title="Glossary"
       intro="The words used in Norman Flow, in plain English, A to Z. Tap a term to see what it means."
       scrollRef={scroll}
-      onScroll={(y) => setPinned(barY !== null && y > barY)}
-      overlay={
-        pinned && letters.length > 1 ? (
-          <View
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              backgroundColor: c.background,
-              borderBottomWidth: 1,
-              borderColor: c.border,
-              paddingHorizontal: 12,
-            }}
-          >
-            <JumpBar letters={letters} onJump={jump} />
-          </View>
-        ) : null
-      }
     >
       <View style={{ gap: 10 }}>
         <Input
@@ -135,7 +107,7 @@ export default function Glossary() {
       </View>
 
       {letters.length > 1 && (
-        <View ref={barView} onLayout={measureBar} collapsable={false}>
+        <View>
           <JumpBar letters={letters} onJump={jump} />
         </View>
       )}

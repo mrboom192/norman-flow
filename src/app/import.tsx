@@ -12,7 +12,6 @@ import {
   X,
 } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SafeTopBand } from "../components/SafeTopBand";
 import {
   Button,
   Card,
@@ -214,8 +213,7 @@ export default function Import() {
       edges={["left", "right", "bottom"]}
       style={{ flex: 1, backgroundColor: c.background }}
     >
-      <SafeTopBand />
-      <Screen>
+      <Screen topBand>
         <Row>
           <T heading size={27}>
             Add new data

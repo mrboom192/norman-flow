@@ -4,7 +4,6 @@ import { CirclePlay, Clock, X } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SafeTopBand } from "../components/SafeTopBand";
 import { IconButton, Row, Screen, T } from "../components/ui";
 import { ColabWalkthrough } from "../components/WalkthroughVideo";
 import { tools, toolVideos, type ToolVideo } from "../config/toolVideos";
@@ -30,8 +29,7 @@ export default function Videos() {
       edges={["left", "right", "bottom"]}
       style={{ flex: 1, backgroundColor: c.background }}
     >
-      <SafeTopBand />
-      <Screen style={{ gap: 22 }}>
+      <Screen topBand style={{ gap: 22 }}>
         <Row>
           <T heading size={27} style={{ flex: 1 }}>
             Reusable tools videos

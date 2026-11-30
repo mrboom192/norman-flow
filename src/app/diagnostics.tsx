@@ -3,7 +3,6 @@ import { View } from "react-native";
 import { useTourTarget } from "../components/tourTargets";
 import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SafeTopBand } from "../components/SafeTopBand";
 import { router } from "expo-router";
 import { X } from "lucide-react-native";
 import { InfoSection, NumberList } from "../components/InfoPage";
@@ -28,8 +27,7 @@ export default function Diagnostics() {
       edges={["left", "right", "bottom"]}
       style={{ flex: 1, backgroundColor: c.background }}
     >
-      <SafeTopBand />
-      <Screen>
+      <Screen topBand>
         <View {...reviewTarget}>
           <Row>
             <T heading size={27}>
