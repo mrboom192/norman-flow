@@ -21,7 +21,7 @@ it("links each source to City of Norman Open Data", () => {
     "https://norman-gis-open-data-normanok.hub.arcgis.com/datasets/c49151dc955e46c8917c4b35f2759980/explore?location=35.235520%2C-97.396421%2C11",
   );
   expect(link("wards")).toBe(
-    "https://norman-gis-open-data-normanok.hub.arcgis.com/",
+    "https://norman-gis-open-data-normanok.hub.arcgis.com/datasets/6cc446cda3074f46a9bef86eb471160f_1/explore?location=35.218267%2C-97.393188%2C12",
   );
 });
 

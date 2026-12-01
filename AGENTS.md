@@ -1068,5 +1068,5 @@ No data or ranking changes.
 
 ### City of Norman Open Data links (November 30, 2026)
 
-- Sources: "City street centerlines with lanes" links to its Open Data dataset (`cityLinks.centerlines`) and "City Council ward boundaries" links to the Open Data home page (`cityLinks.openData`) until the exact Council Wards dataset link is known; swap it in `src/config/cityLinks.ts`. `Source.link` in `aboutPages.ts` drives this.
+- Sources: "City street centerlines with lanes" links to its Open Data dataset (`cityLinks.centerlines`) and "City Council ward boundaries" links to its Council Wards dataset (`cityLinks.councilWards`). `Source.link` in `aboutPages.ts` drives this.
 - Downloads has a "City map sources" section with the same two links. Both use `SourceLink` (`src/components/SourceLink.tsx`, "View on City of Norman Open Data"), which opens through `openExternal` (a new tab on the web). Test: `__tests__/source-links.test.tsx`.

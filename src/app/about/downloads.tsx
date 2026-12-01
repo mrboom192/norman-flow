@@ -46,9 +46,9 @@ export default function Downloads() {
         </Item>
         <Item
           name="City Council ward boundaries"
-          about="The 8 council wards. Find the Council Wards layer on the City’s Open Data site."
+          about="The 8 council wards. Used to put each segment in its ward or wards."
         >
-          <SourceLink url={cityLinks.openData} />
+          <SourceLink url={cityLinks.councilWards} />
         </Item>
       </InfoSection>
 

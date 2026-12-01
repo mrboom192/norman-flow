@@ -83,8 +83,7 @@ export const sources: Source[] = [
     usedFor:
       "Putting each segment in the ward or wards it touches. A segment on a ward line is ranked in every ward it touches.",
     files: ["norman_wards.geojson"],
-    // The Open Data home page until we have the exact Council Wards dataset link.
-    link: cityLinks.openData,
+    link: cityLinks.councilWards,
   },
   {
     id: "lane-checks",
