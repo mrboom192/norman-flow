@@ -99,7 +99,7 @@ export function InstallSheet() {
   const platform: InstallPlatform = override
     ? { ...install.platform, guide: override, inApp: undefined }
     : install.platform;
-  const guide = installGuide(platform);
+  const guide = installGuide(platform, { picked: !!override });
   const androidInApp = !override && platform.inApp && platform.os === "android";
 
   async function nativeInstall() {

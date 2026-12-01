@@ -160,3 +160,45 @@ it("shows the two screenshots only in the iPhone Safari steps", () => {
     ]);
   }
 });
+
+it("picked iPhone steps always start with the More step for either look", () => {
+  const maybe =
+    "If you see a ⋯ or this button next to the address bar, tap it first. On older iPhones, skip to Share.";
+  for (const key of [
+    "iphoneSafari",
+    "iphoneSafari26",
+    "androidChrome",
+  ] as const) {
+    const p = { ...detect(ua[key]), guide: "ios-safari" as const };
+    const steps = installGuide(p, { picked: true }).steps;
+    // Detected iOS 26 keeps its own wording; everything else gets "maybe".
+    expect(steps[0].text).toBe(
+      key === "iphoneSafari26"
+        ? "Tap the More button (⋯) next to the address bar. On newer iPhones it may look like this instead:"
+        : maybe,
+    );
+    expect(steps[0].control?.label).toBe("More");
+    expect(steps[0].image?.id).toBe("more-button");
+    expect(steps[1].control?.label).toBe("Share");
+  }
+  // Detected (not picked) older iPhones still start at Share.
+  expect(installGuide(detect(ua.iphoneSafari)).steps[0].control?.label).toBe(
+    "Share",
+  );
+});
+
+it("the Install sheet's header shows the rounded app icon", () => {
+  const src = require("node:fs").readFileSync(
+    require("node:path").join(__dirname, "../src/components/Install.tsx"),
+    "utf8",
+  );
+  expect(src).toMatch(
+    /<AppIcon size=\{52\} \/>\s*<View style=\{\{ flex: 1, gap: 2 \}\}>\s*<T heading size=\{19\}>\s*Norman Flow/,
+  );
+  const ui = require("node:fs").readFileSync(
+    require("node:path").join(__dirname, "../src/components/ui.tsx"),
+    "utf8",
+  );
+  expect(ui).toMatch(/app-icon-small\.png/);
+  expect(ui).toMatch(/borderRadius: Math\.round\(size \* 0\.23\)/);
+});

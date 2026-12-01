@@ -56,16 +56,33 @@ const done: GuideStep = {
   text: `Open ${appName} from your home screen. It opens full screen, like any other app.`,
 };
 
-function iosSafari(p: InstallPlatform, ipad: boolean): InstallGuide {
+/** Both looks of Safari's first button: the ⋯ chip and the page-menu button. */
+const moreImage = {
+  id: "more-button" as const,
+  alt: "The page menu button on the left of Safari’s address bar.",
+  size: "button" as const,
+};
+
+function iosSafari(
+  p: InstallPlatform,
+  ipad: boolean,
+  picked: boolean,
+): InstallGuide {
   // iOS 26 moved Share into the ⋯ menu of Safari's compact tab bar.
   const moreFirst = !ipad && (p.iosVersion ?? 0) >= 26;
+  // Steps picked by hand ("Show the steps for: iPhone"), or an iPhone whose
+  // version we can't read: the More step for either look, or skip it.
+  const moreMaybe =
+    !ipad && !moreFirst && (picked || p.iosVersion === undefined);
   return {
     title: ipad ? "Add to your iPad Home Screen" : "Add to your Home Screen",
     intro: ipad
       ? "In Safari, the Share button is at the top, next to the address bar."
       : moreFirst
         ? "In Safari, start with the ⋯ button next to the address bar."
-        : "In Safari, the Share button is in the toolbar at the bottom (or the top, if your address bar is at the top).",
+        : moreMaybe
+          ? "In Safari, start with the button next to the address bar if you see one, otherwise with Share."
+          : "In Safari, the Share button is in the toolbar at the bottom (or the top, if your address bar is at the top).",
     steps: [
       ...(moreFirst
         ? [
@@ -73,14 +90,19 @@ function iosSafari(p: InstallPlatform, ipad: boolean): InstallGuide {
               icon: "more" as const,
               text: "Tap the More button (⋯) next to the address bar. On newer iPhones it may look like this instead:",
               control: { icon: "more" as const, label: "More" },
-              image: {
-                id: "more-button" as const,
-                alt: "The page menu button on the left of Safari’s address bar.",
-                size: "button" as const,
-              },
+              image: moreImage,
             },
           ]
-        : []),
+        : moreMaybe
+          ? [
+              {
+                icon: "more" as const,
+                text: "If you see a ⋯ or this button next to the address bar, tap it first. On older iPhones, skip to Share.",
+                control: { icon: "more" as const, label: "More" },
+                image: moreImage,
+              },
+            ]
+          : []),
       {
         icon: "share",
         text: "Tap Share.",
@@ -107,11 +129,6 @@ function iosSafari(p: InstallPlatform, ipad: boolean): InstallGuide {
       },
       done,
     ],
-    // Steps picked by hand (or an unknown iOS version): mention iOS 26's ⋯.
-    note:
-      !ipad && p.iosVersion === undefined
-        ? "On iOS 26 and later, tap the ⋯ button next to the address bar first, then Share."
-        : undefined,
   };
 }
 
@@ -399,9 +416,13 @@ const guides: Record<
   },
 };
 
-export function installGuide(p: InstallPlatform): InstallGuide {
-  if (p.guide === "ios-safari") return iosSafari(p, false);
-  if (p.guide === "ipados-safari") return iosSafari(p, true);
+/** `picked`: the person chose these steps under "Show the steps for". */
+export function installGuide(
+  p: InstallPlatform,
+  { picked = false }: { picked?: boolean } = {},
+): InstallGuide {
+  if (p.guide === "ios-safari") return iosSafari(p, false, picked);
+  if (p.guide === "ipados-safari") return iosSafari(p, true, picked);
   return guides[p.guide];
 }
 
