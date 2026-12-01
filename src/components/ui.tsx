@@ -3,6 +3,7 @@ import React, { useContext } from "react";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { safeTop } from "./safeTop";
 import {
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -668,6 +669,22 @@ export function Empty({
 export function Logo({ size = 40 }: { size?: number }) {
   return <PegasusMark size={size} />;
 }
+const appIconSmall = require("../../assets/images/app-icon-small.png");
+/** The app icon (pegasus on pink-lavender), rounded like a home-screen icon. */
+export function AppIcon({ size = 44 }: { size?: number }) {
+  return (
+    <Image
+      testID="app-icon"
+      source={appIconSmall}
+      accessibilityIgnoresInvertColors
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.23),
+      }}
+    />
+  );
+}
 /** Switch with a visible off-state track so it lines up with row edges on every platform. */
 export function Toggle(props: SwitchProps) {
   const c = useTheme();
@@ -709,4 +726,3 @@ export function FileBadge({ label }: { label: string }) {
     </View>
   );
 }
-

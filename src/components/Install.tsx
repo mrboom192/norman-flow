@@ -44,7 +44,7 @@ import { fonts, useTheme } from "../theme";
 import { useDesktopLayout } from "./desktopLayout";
 import { Sheet } from "./Sheet";
 import { tabBarHeight } from "./tabBar";
-import { Button, Logo, T } from "./ui";
+import { AppIcon, Button, Logo, T } from "./ui";
 
 const icons: Record<GuideIcon, LucideIcon> = {
   share: Share,
@@ -118,7 +118,8 @@ export function InstallSheet() {
     <Sheet title="Install Norman Flow" visible={open} onClose={close}>
       <View style={{ gap: 16, paddingBottom: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Logo size={52} />
+          {/* The app icon, as it appears on the Add to Home Screen sheet. */}
+          <AppIcon size={52} />
           <View style={{ flex: 1, gap: 2 }}>
             <T heading size={19}>
               Norman Flow
