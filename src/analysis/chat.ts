@@ -1,4 +1,5 @@
 import { guideMatches } from "../config/appGuide";
+import { timeline } from "../config/aboutPages";
 import { faqs, logoFaq } from "../config/faq";
 import {
   collisionHeavySegments,
@@ -9,7 +10,7 @@ import {
   rankScope,
   segmentLabel,
 } from "./explain";
-import type { Inputs, Results, Segment } from "./types";
+import type { Inputs, Results, Segment, SegmentResult } from "./types";
 import { gapCounts } from "./dataGaps";
 import { displayRoad, normalizeRoad } from "./roads";
 import {
@@ -65,13 +66,17 @@ function segmentRankSummary(results: Results, s: Segment) {
 
 /** Fills FAQ placeholders from the loaded results ({noCountSegments}). */
 export function fillFaq(answer: string, results: Results | null) {
-  const n = results ? gapCounts(results.segments)["no-count"] : undefined;
-  return answer.replace(
-    "{noCountSegments}",
+  const gaps = results ? gapCounts(results.segments) : undefined;
+  const count = (n: number | undefined, unknown: string) =>
     n === undefined
-      ? "some segments"
-      : `${n.toLocaleString("en-US")} segment${n === 1 ? "" : "s"}`,
-  );
+      ? unknown
+      : `${n.toLocaleString("en-US")} segment${n === 1 ? "" : "s"}`;
+  return answer
+    .replace("{noCountSegments}", count(gaps?.["no-count"], "some segments"))
+    .replace(
+      "{collectorSegments}",
+      count(gaps?.collector, "some segments"),
+    );
 }
 
 export function answerQuestion(
@@ -217,23 +222,97 @@ export function answerQuestion(
   }
 
   const ward = question.match(/ward\s*([1-8])/i);
-  // "#1", "number 1", "top", "first": not any "1" (e.g. "more than 100").
+  const allWards =
+    /\b(?:across )?all (?:8 |eight )?wards\b|\bcitywide\b|\bcity[- ]wide\b|\bin (?:the city|norman)\b/i.test(
+      question,
+    );
+  const scope: "city" | number | undefined = ward
+    ? Number(ward[1])
+    : allWards
+      ? "city"
+      : undefined;
+  const where = (sc: "city" | number) =>
+    sc === "city" ? "across all wards" : `in Ward ${sc}`;
+  // Which list: V/C, collisions or combined (the default).
+  const kind: "vc" | "collisions" | "combined" =
+    /\bv\/?c\b|capacity|traffic load|congest|busiest|most traffic/i.test(question)
+      ? "vc"
+      : /collision|crash|accident/i.test(question)
+        ? "collisions"
+        : "combined";
+  const listName = {
+    vc: "V/C",
+    collisions: "collision",
+    combined: "combined",
+  }[kind];
+  const rankOf = (r: SegmentResult) =>
+    kind === "vc"
+      ? r.vcRank
+      : kind === "collisions"
+        ? r.collisionRank
+        : r.combinedRank;
+  const valueOf = (r: SegmentResult) =>
+    kind === "vc"
+      ? `V/C ${r.vc!.toFixed(2)}`
+      : kind === "collisions"
+        ? `${r.collisions?.toLocaleString("en-US")} crashes`
+        : `score ${r.combinedScore} (V/C rank ${r.vcRank} + collision rank ${r.collisionRank})`;
+
+  // Ties in a ward (or across all wards): which segments share a rank.
+  if (results && scope !== undefined && /\bties?\b|\btied\b/i.test(question)) {
+    const lists = rankScope(results, scope);
+    const kinds =
+      /v\/?c|collision|crash|combined|score/i.test(question)
+        ? [kind]
+        : (["combined", "vc", "collisions"] as const);
+    const parts: string[] = [];
+    for (const k of kinds) {
+      const list = lists?.[k] ?? [];
+      const rank = (r: SegmentResult) =>
+        k === "vc" ? r.vcRank : k === "collisions" ? r.collisionRank : r.combinedRank;
+      const groups = new Map<number, SegmentResult[]>();
+      for (const r of list) {
+        const n = rank(r);
+        if (n !== undefined) groups.set(n, [...(groups.get(n) ?? []), r]);
+      }
+      const tied = [...groups].filter(([, rs]) => rs.length > 1).slice(0, 4);
+      const name = { vc: "V/C", collisions: "collision", combined: "combined" }[k];
+      parts.push(
+        tied.length
+          ? `${name[0].toUpperCase()}${name.slice(1)} list:\n${tied
+              .map(
+                ([n, rs]) =>
+                  `- #${n} (tie): ${rs.map((r) => segmentLabel(r)).join("; ")}`,
+              )
+              .join("\n")}`
+          : `${name[0].toUpperCase()}${name.slice(1)} list: no ties.`,
+      );
+    }
+    return {
+      text: `Ties ${where(scope)} (ties share the best rank, so the next one skips: 1, 1, 3):\n${parts.join("\n")}`,
+    };
+  }
+
+  // "#1", "number 1", "top", "first", "most", "highest": not any "1" (e.g.
+  // "more than 100").
   if (
-    ward &&
-    /\b(?:top|first|1st|highest|number one)\b|#\s*1(?!\d)|\b(?:number|no\.?|rank(?:ed)?)\s*1(?!\d)/i.test(
-      question.replace(ward[0], ""),
+    scope !== undefined &&
+    /\b(?:top|first|1st|highest|number one|most|biggest|worst)\b|#\s*1(?!\d)|\b(?:number|no\.?|rank(?:ed)?)\s*1(?!\d)/i.test(
+      ward ? question.replace(ward[0], "") : question,
     )
   ) {
-    const list = results?.wards[Number(ward[1])].combined ?? [];
-    const top = list.filter((r) => r.combinedRank === list[0]?.combinedRank);
-    const line = (r: (typeof list)[number]) =>
-      `- ${segmentLabel(r)}: score ${r.combinedScore} (V/C rank ${r.vcRank} + collision rank ${r.collisionRank})`;
+    const list = (results && rankScope(results, scope)?.[kind]) ?? [];
+    const first = list[0] ? rankOf(list[0]) : undefined;
+    const top = list.filter((r) => rankOf(r) === first);
+    const line = (r: SegmentResult) => `- ${segmentLabel(r)}: ${valueOf(r)}`;
+    const name = scope === "city" ? "the list across all wards" : `Ward ${scope}’s ${listName} list`;
+    const named = scope === "city" ? `the ${listName} list across all wards` : name;
     return {
       text: !top.length
-        ? `There are no computed combined rankings for Ward ${ward[1]} yet. Import the data to calculate them.`
+        ? `There are no computed ${listName} rankings ${where(scope)} yet. Import the data to calculate them.`
         : top.length === 1
-          ? `This segment is ranked #${top[0].combinedRank} in Ward ${ward[1]}’s combined list:\n${line(top[0])}`
-          : `It’s a tie: ${top.length} segments share #${top[0].combinedRank} in Ward ${ward[1]}’s combined list, because their scores are equal (ties share a rank, so the next one is #${top[0].combinedRank! + top.length}). The one with the higher V/C is listed first.\n${top.map(line).join("\n")}`,
+          ? `This segment is ranked #${first} in ${named}:\n${line(top[0])}`
+          : `It’s a tie: ${top.length} segments share #${first} in ${named}, because their ${kind === "combined" ? "scores" : kind === "vc" ? "V/C ratios" : "crash counts"} are equal (ties share a rank, so the next one is #${first! + top.length}).${kind === "combined" ? " The one with the higher V/C is listed first." : ""}\n${top.map(line).join("\n")}`,
     };
   }
   if (/collision|crash/i.test(question) && /segment\s*\d+/i.test(question)) {
@@ -258,6 +337,29 @@ export function answerQuestion(
             ? `${segmentLabel(s)} has ${s.collisions} matched collisions${s.maxVolume === undefined ? " and no matched traffic count; it is excluded from rankings" : ""}.`
             : "I couldn’t find that road segment in the loaded analysis. Try the full road name and segment number.",
     };
+  }
+  // "When did you build the Excel tool?": the matching Timeline step(s).
+  if (/\bwhen\b|\bwhat date\b|\bhow long\b/i.test(question)) {
+    const topics: [RegExp, RegExp][] = [
+      [/excel/i, /excel/i],
+      [/colab|notebook/i, /colab|notebook/i],
+      [/power ?bi|dashboard/i, /power bi/i],
+      [/\blanes?\b/i, /lanes/i],
+      [/segments?/i, /road segments/i],
+      [/crash|collision/i, /crash/i],
+      [/traffic counts?/i, /traffic counts/i],
+      [/\bcity\b.*\b(?:answer|question|email)/i, /city answered/i],
+      [/rankings?\b/i, /ran the rankings/i],
+      [/\b(?:app|norman flow)\b/i, /norman flow app/i],
+    ];
+    const topic = topics.find(([asked]) => asked.test(question));
+    const steps = topic
+      ? timeline.filter((t) => topic[1].test(t.title))
+      : [];
+    if (steps.length)
+      return {
+        text: `${steps.map((t) => `${t.date}: ${t.title}. ${t.body}`).join("\n")}\nMenu → About → Timeline has every step.`,
+      };
   }
   const faq = faqs.find((f) => f.keywords.test(question));
   if (faq) return { text: fillFaq(faq.answer, results), source: faq.source };

@@ -8,12 +8,16 @@
 import logoKnowledge from "../../src/config/logoKnowledge.json" with { type: "json" };
 
 const MODEL = "gemini-3.1-flash-lite";
+// Tried when the main model is still overloaded (500/503) after the retries.
+const FALLBACK_MODEL = "gemini-2.5-flash";
+// Waits before each retry of the main model when Google is overloaded.
+const RETRY_DELAYS_MS = [500, 1500];
 const MAX_BODY_BYTES = 250_000;
 const MAX_QUESTION_CHARS = 500;
 
 // Fixed on the server so a modified app can't change the rules.
 const SYSTEM_RULES = `You are the Norman Flow assistant for City of Norman transportation staff.
-Answer in plain English, in at most 120 words. Use only the DATA provided in the request (rankings, segments, wards, capacities, crash points, the "Data in this analysis" pages and the APP GUIDE) and the logo reference below. Use the logo reference only for questions about the app's logo.
+Answer in plain English, in at most 120 words. For a rank or a ward's #1, read it from "#1 ON EACH LIST" and the ward's V/C, collision or combined list in the DATA; never work ranks out yourself, and name every segment in a tie. Use only the DATA provided in the request (rankings, segments, wards, capacities, crash points, the "Data in this analysis" pages and the APP GUIDE) and the logo reference below. Use the logo reference only for questions about the app's logo.
 
 ${logoKnowledge.title}:
 ${logoKnowledge.detailedAnswer}
@@ -55,6 +59,72 @@ function cors(request, env) {
     "Access-Control-Allow-Headers": "Content-Type",
     Vary: "Origin",
   };
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Google is overloaded or failed on its side: worth trying again. */
+const overloaded = (response) =>
+  response.status === 500 || response.status === 503;
+
+// Gemini 3 models take a thinking level; Gemini 2.5 models take a token
+// budget. Thinking is allowed a little room; maxOutputTokens covers both the
+// thinking and the (120-word) answer, so answers aren't cut off.
+function thinkingFor(model) {
+  return model.startsWith("gemini-3")
+    ? { thinkingLevel: "low" }
+    : { thinkingBudget: 1024 };
+}
+
+async function callModel(model, apiKey, request) {
+  try {
+    return await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          ...request,
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 2048,
+            thinkingConfig: thinkingFor(model),
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                answer: { type: "STRING" },
+                sources: { type: "ARRAY", items: { type: "STRING" } },
+              },
+              required: ["answer"],
+            },
+          },
+        }),
+      },
+    );
+  } catch {
+    // A dropped connection counts like an overloaded server.
+    return new Response("{}", { status: 503 });
+  }
+}
+
+/**
+ * The main model, retried after 0.5 s and 1.5 s while Google answers 500 or
+ * 503 (overloaded), then the fallback model once. A 429 (quota) is returned
+ * straight away, as before.
+ */
+export async function generate(apiKey, request, wait = sleep) {
+  let response = await callModel(MODEL, apiKey, request);
+  for (const delay of RETRY_DELAYS_MS) {
+    if (!overloaded(response)) return response;
+    await wait(delay);
+    response = await callModel(MODEL, apiKey, request);
+  }
+  if (!overloaded(response)) return response;
+  return callModel(FALLBACK_MODEL, apiKey, request);
 }
 
 function json(body, status, headers) {
@@ -111,33 +181,10 @@ export default {
         parts: [{ text: `DATA:\n${context}\n\nQUESTION: ${question}` }],
       },
     ];
-    const upstream = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_RULES }] },
-          contents,
-          generationConfig: {
-            temperature: 0.1,
-            maxOutputTokens: 600,
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "OBJECT",
-              properties: {
-                answer: { type: "STRING" },
-                sources: { type: "ARRAY", items: { type: "STRING" } },
-              },
-              required: ["answer"],
-            },
-          },
-        }),
-      },
-    );
+    const upstream = await generate(apiKey, {
+      systemInstruction: { parts: [{ text: SYSTEM_RULES }] },
+      contents,
+    });
     if (upstream.status === 429)
       return json({ error: "Model quota reached" }, 429, headers);
     if (!upstream.ok) {
@@ -163,7 +210,9 @@ export default {
       );
     }
     const result = await upstream.json();
+    // Thinking stays on the server: thought parts (if any) are left out.
     const text = (result.candidates?.[0]?.content?.parts ?? [])
+      .filter((p) => !p.thought)
       .map((p) => p.text ?? "")
       .join("");
     try {

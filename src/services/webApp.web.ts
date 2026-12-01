@@ -1,6 +1,7 @@
 import { trackInputModality } from "./focusRing";
 import "./webApp.css";
 import { tabBarContent } from "../components/tabBar";
+import { installedAppHeight } from "./appHeight";
 
 /**
  * Web-only setup that makes the PWA feel native: global touch/press CSS
@@ -14,6 +15,43 @@ export function setupWebApp() {
   keepNetlifyBadgeClear();
   trackInputModality();
   trackScrolledTop();
+  fitInstalledAppHeight();
+}
+
+/**
+ * Installed iPhone app: stretch html, body and #root to the full screen.
+ * iOS makes their `height: 100%` one status-bar height short there, which
+ * left a band under the tab bar (see appHeight.ts). Rechecked on rotation
+ * and resize; a root that's already full height is left alone.
+ */
+function fitInstalledAppHeight() {
+  const root = document.documentElement;
+  const nodes = () =>
+    [root, document.body, document.getElementById("root")].filter(
+      (n): n is HTMLElement => n !== null,
+    );
+  const apply = () => {
+    nodes().forEach((n) => n.style.removeProperty("height"));
+    const height = installedAppHeight({
+      ios: CSS.supports?.("-webkit-touch-callout", "none") ?? false,
+      standalone:
+        matchMedia("(display-mode: standalone)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone ===
+          true,
+      screenWidth: screen.width,
+      screenHeight: screen.height,
+      portrait: matchMedia("(orientation: portrait)").matches,
+      rootHeight: root.clientHeight,
+    });
+    if (height !== null)
+      nodes().forEach((n) => n.style.setProperty("height", `${height}px`));
+  };
+  apply();
+  window.addEventListener("resize", apply);
+  window.addEventListener("orientationchange", () => setTimeout(apply, 300));
+  // #root mounts after this runs on a cold start.
+  window.addEventListener("load", apply, { once: true });
+  setTimeout(apply, 0);
 }
 
 /**

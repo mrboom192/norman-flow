@@ -4,7 +4,9 @@ import { officialCapacities } from "./capacity";
 import { roadLabel } from "./chatRoads";
 import { computeStats } from "./dataStats";
 import type { CrashStats } from "./crashStats";
-import type { Inputs, Results } from "./types";
+import { rankSegments } from "./rankings";
+import type { Inputs, Results, SegmentResult } from "./types";
+import { glossary } from "../config/glossary";
 import { aboutText } from "../config/aboutPages";
 import { appGuideText } from "../config/appGuide";
 import {
@@ -93,17 +95,64 @@ export function buildChatContext({
         ].join(" | "),
       ),
       "",
-      "WARD RANKINGS (combined rank: key, V/C rank + collision rank = score). Ties share a rank.",
+      "WARD RANKINGS. Each ward has three lists. Ties share a rank (1, 1, 3). Use these ranks exactly; never work them out yourself.",
     );
-    for (let w = 1; w <= 8; w++) {
-      const list = results.wards[w]?.combined ?? [];
+    const city = rankSegments(results.segments);
+    const scopes: [
+      string,
+      Record<"vc" | "collisions" | "combined", SegmentResult[]> | undefined,
+    ][] = [
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map(
+        (
+          w,
+        ): [
+          string,
+          Record<"vc" | "collisions" | "combined", SegmentResult[]> | undefined,
+        ] => [`Ward ${w}`, results.wards[w]],
+      ),
+      ["All wards (for reference)", city],
+    ];
+    // The #1 on every list, ties included, so the model never has to search.
+    const firsts = (
+      list: SegmentResult[],
+      rank: (s: SegmentResult) => number | undefined,
+    ) => {
+      const top = list[0] ? rank(list[0]) : undefined;
+      return list.filter((s) => rank(s) === top);
+    };
+    lines.push("#1 ON EACH LIST (ties listed together):");
+    for (const [name, lists] of scopes) {
+      if (!lists) continue;
+      const vc = firsts(lists.vc, (s) => s.vcRank).map(
+        (s) => `${s.id} (V/C ${s.vc?.toFixed(2)})`,
+      );
+      const col = firsts(lists.collisions, (s) => s.collisionRank).map(
+        (s) => `${s.id} (${s.collisions} collisions)`,
+      );
+      const comb = firsts(lists.combined, (s) => s.combinedRank).map(
+        (s) => `${s.id} (score ${s.combinedScore})`,
+      );
       lines.push(
-        `Ward ${w} (${list.length} ranked): ` +
-          list
+        `- ${name}: V/C #1 ${vc.join(" and ") || "none"}; collisions #1 ${col.join(" and ") || "none"}; combined #1 ${comb.join(" and ") || "none"}`,
+      );
+    }
+    for (const [name, lists] of scopes) {
+      if (!lists) continue;
+      lines.push(
+        `${name} combined (${lists.combined.length} ranked; key, V/C rank + collision rank = score): ` +
+          lists.combined
             .map(
               (s) =>
                 `#${s.combinedRank} ${s.id} (${s.vcRank}+${s.collisionRank}=${s.combinedScore})`,
             )
+            .join("; "),
+        `${name} V/C list: ` +
+          lists.vc
+            .map((s) => `#${s.vcRank} ${s.id} (${s.vc?.toFixed(2)})`)
+            .join("; "),
+        `${name} collision list: ` +
+          lists.collisions
+            .map((s) => `#${s.collisionRank} ${s.id} (${s.collisions})`)
             .join("; "),
       );
     }
@@ -151,6 +200,11 @@ export function buildChatContext({
     excelToolNotice.text,
   );
   lines.push("", appGuideText());
+  lines.push(
+    "",
+    "GLOSSARY (Menu → Data → Glossary)",
+    ...glossary.map((g) => `- ${g.term}: ${g.definition}`),
+  );
   lines.push("", "ABOUT THIS ANALYSIS PAGES", aboutText());
   const stats = computeStats(inputs, results);
   lines.push("", "DATA IN THIS ANALYSIS PAGES");

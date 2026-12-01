@@ -2,7 +2,12 @@ import { officialCapacities } from "../analysis/capacity";
 import { crashCleaning } from "./crashCleaning";
 import { excelToolAbout, excelToolDetails, excelToolNotice } from "./excelTool";
 import logoKnowledge from "./logoKnowledge.json";
-import { watchLineLabel, watchLineRecommendation } from "./watchLine";
+import { timeline } from "./aboutPages";
+import {
+  overCapacityLabel,
+  watchLineLabel,
+  watchLineRecommendation,
+} from "./watchLine";
 
 // Offline answers for the Chatbot. Order matters: the first matching entry answers, so specific
 // questions sit above broad ones (e.g. "V/C of 1.0" before "How is V/C calculated?").
@@ -99,9 +104,23 @@ export const faqs: Faq[] = [
     question: "Why are only some segments ranked?",
     topic: "Rankings",
     keywords:
-      /only some|not ranked|unranked|why.*segments.*ranked|missing.*rank|left out/i,
+      /only some|not ranked|n[’']?t ranked|unranked|why.*(?:segments|roads).*ranked|missing.*rank|left out/i,
     answer:
-      "A segment needs a usable traffic count to get a V/C. Segments with no usable count, and collector roads the City asked to leave out, stay on the map but don’t enter the rankings.",
+      "A segment needs a usable traffic count to get a V/C. Right now {noCountSegments} have no usable count yet, and {collectorSegments} are collector roads the City asked to leave out. They stay on the map but don’t enter the rankings. The combined list also needs at least one placed crash.",
+  },
+  {
+    question: "What is LOS E?",
+    topic: "Rankings",
+    keywords: /\blos\s*e\b|level of service/i,
+    answer: `LOS E (level of service E) is the most daily traffic a road can carry before it turns stop-and-go. The ACOG guidelines give a LOS E capacity for each road type, for example ${officialCapacities["2-lane arterial"].e.toLocaleString("en-US")} vehicles per day for a 2-lane arterial. V/C divides a segment’s highest traffic count by its LOS E capacity, so V/C ${overCapacityLabel} means the road carries as much as that capacity.`,
+    source: "ACOG roadway capacity guidelines",
+  },
+  {
+    question: "How does a divided road change capacity?",
+    topic: "Rankings",
+    keywords: /\b(?:un)?divided\b|median/i,
+    answer: `A divided road (with a median) carries more than an undivided one with the same lanes. LOS E capacities from the ACOG table: 4-lane undivided ${officialCapacities["4-lane arterial, undivided"].e.toLocaleString("en-US")}, 4-lane divided ${officialCapacities["4-lane arterial, divided"].e.toLocaleString("en-US")}, 6-lane undivided ${officialCapacities["6-lane arterial, undivided"].e.toLocaleString("en-US")} and 6-lane divided ${officialCapacities["6-lane arterial, divided"].e.toLocaleString("en-US")} vehicles per day. When the data doesn’t say whether a 4- or 6-lane road is divided, the undivided (lower) capacity is used and the segment is flagged.`,
+    source: "ACOG roadway capacity guidelines",
   },
   {
     question: "How is V/C calculated?",
@@ -139,6 +158,35 @@ export const faqs: Faq[] = [
       /which (traffic )?count|highest (count|volume)|traffic count|volume/i,
     answer:
       "Each segment uses its highest two-way count across all years (City rule: 18,000 in 2019 and 20,000 in 2025 → 20,000). Collector-class counts are left out. Adding a new year of counts keeps the old years and picks the highest again.",
+  },
+  {
+    question: "What is a collector road?",
+    topic: "Data",
+    keywords: /collector/i,
+    answer:
+      "Collector roads are the smaller streets that carry traffic from neighborhoods to the main (arterial) roads. City rule: they’re left out of the rankings, so their {collectorSegments} stay on the map (gray on the Data gaps layer) but aren’t ranked, and collector-class traffic counts aren’t used.",
+  },
+  {
+    question: "How did 23,595 crash records become 17,981?",
+    topic: "Data",
+    keywords:
+      /23,?595|17,?981|21,?153|duplicate|parking[- ]lot|crash(?:es)?.*(?:clean|removed|dropped|funnel)|how many crash(?:es)? (?:were )?(?:removed|left out|dropped)/i,
+    answer: `The City’s ${crashCleaning.rawRecords.toLocaleString("en-US")} police crash records were cleaned in steps: ${crashCleaning.duplicates.toLocaleString("en-US")} duplicates removed, ${crashCleaning.privateProperty.toLocaleString("en-US")} parking-lot (private property) crashes removed and ${crashCleaning.noUsableLocation.toLocaleString("en-US")} with no usable location removed, leaving ${crashCleaning.usableLocation.toLocaleString("en-US")}. Of those, ${crashCleaning.placedOnStudySegment.toLocaleString("en-US")} were placed on one of the study road segments; the other ${crashCleaning.notOnStudySegment.toLocaleString("en-US")} were on streets outside the study.`,
+    source: crashCleaning.source,
+  },
+  {
+    question: "How were crashes placed on road segments?",
+    topic: "Data",
+    keywords:
+      /(?:crash|collision|accident)e?s?\b.*\b(?:placed|assigned|matched|put on|counted on|end up)|\b(?:plac|assign|match)\w*\b.*\b(?:crash|collision|accident)/i,
+    answer:
+      "Each police report names the street and a cross street. A crash coded “at” an intersection counts for both roads that meet there. A crash coded some distance “from” an intersection is moved that far along its own street and placed on the segment it lands in. Duplicates, parking-lot crashes and crashes with no usable location are left out first. Menu → Crashes → Crash data shows them by segment, ward and year.",
+  },
+  {
+    question: "Why is 2026 a partial year?",
+    topic: "Data",
+    keywords: /partial|incomplete year|why.*2026|2026.*(?:fewer|lower|less|only)/i,
+    answer: `The crash records run from ${crashCleaning.dateRange}, so 2026 only covers part of the year and has fewer crashes than a full year. Charts mark it as partial. Rankings use every year together, so the partial year doesn’t change how they’re calculated.`,
   },
   {
     question: "Which years of crashes are included?",
@@ -221,9 +269,21 @@ export const faqs: Faq[] = [
       "The City asked for segments of about one mile so each one has its own traffic count, crash count and ward. Each road is cut only at real intersections with major roads, and where the number of lanes changes, choosing the cuts closest to one mile; most segments are 0.97–1.03 miles. Collision rankings use raw counts, not counts per mile.",
   },
   {
+    question: "Where is the watch list?",
+    topic: "Using the app",
+    keywords: /watch\s*list/i,
+    answer: `Menu → Findings → Watch list. It lists every ranked segment at V/C ${watchLineLabel} or higher (the watch line), with the ones over capacity (V/C ${overCapacityLabel} or higher) first. Tap a road to open it in Rankings. Home’s “Watch list” card opens it too.`,
+  },
+  {
+    question: "What’s the project timeline?",
+    topic: "Using the app",
+    keywords: /timeline|when did (?:you|the team|we)|when was|how long did|schedule/i,
+    answer: `${timeline.map((t) => `${t.date}: ${t.title}.`).join(" ")} Menu → About → Timeline has the details.`,
+  },
+  {
     question: "Is there a video walkthrough?",
     topic: "Using the app",
-    keywords: /video|walkthrough|tutorial|watch/i,
+    keywords: /video|walkthrough|tutorial|\bwatch\b(?!\s*(?:list|line))/i,
     answer:
       "Yes: the Excel walkthrough plays in Menu → Update data → Excel tool, and on Downloads. It shows importing the data files and updating the rankings. The guided tours (the Tours tile in Menu) walk through the app itself.",
   },

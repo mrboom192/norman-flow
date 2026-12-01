@@ -24,7 +24,7 @@ export async function askChat({
   context,
   results,
   data,
-  timeoutMs = 20000,
+  timeoutMs = 30000,
   url = chatProxyUrl,
 }: {
   question: string;

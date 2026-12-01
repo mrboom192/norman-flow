@@ -944,9 +944,15 @@ function useKeyboardInset(active: boolean) {
       // so put the page back first, then measure what the keyboard covers.
       if (window.scrollY || document.documentElement.scrollTop)
         window.scrollTo(0, 0);
+      // The app's own height: in the installed iPhone app it's stretched to
+      // the full screen (appHeight.ts), taller than innerHeight there.
+      const appHeight = Math.max(
+        window.innerHeight,
+        document.documentElement.clientHeight,
+      );
       const covered = Math.max(
         0,
-        window.innerHeight - vv.height - Math.max(0, vv.offsetTop),
+        appHeight - vv.height - Math.max(0, vv.offsetTop),
       );
       return covered < 80 ? 0 : Math.round(covered);
     };

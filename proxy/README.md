@@ -5,7 +5,10 @@ API key is never in the app or in requests from a device. The Worker holds the
 key as a secret, applies the grounding rules (answer only from the app's data,
 quote numbers exactly, say when something isn't in the data, no project or cost
 recommendations), limits requests per client, and calls Google Gemini
-(`gemini-3.1-flash-lite`).
+(`gemini-3.1-flash-lite`, with thinking on at level "low" and up to 2,048
+output tokens). When Google answers 500 or 503 (overloaded), the Worker retries
+after 0.5 s and 1.5 s, then tries `gemini-2.5-flash` (thinking budget 1,024)
+once before giving up. A 429 (quota) is returned to the app straight away.
 
 ## Deploy
 
