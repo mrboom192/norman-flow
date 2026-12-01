@@ -163,8 +163,9 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
   expect(body("Crash data, How crashes happen and Crash reasons")).toMatch(
     /police-recorded/,
   );
+  // One sentence listing the four recommendations.
   expect(
-    body("What’s strong, what’s missing, and recommendations").split("\n"),
+    body("What’s strong, what’s missing, and recommendations").split("; "),
   ).toHaveLength(4);
   // Only numbers the app counts: no typed-in totals in the step text.
   expect(

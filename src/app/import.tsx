@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   TriangleAlert,
   Upload,
-  X,
+  ArrowLeft,
 } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -213,17 +213,19 @@ export default function Import() {
       style={{ flex: 1, backgroundColor: c.background }}
     >
       <Screen topBand>
-        <Row>
-          <T heading size={27}>
-            Add new data
-          </T>
+        <Row style={{ justifyContent: "flex-start", gap: 12 }}>
           <IconButton
-            icon={X}
-            label="Close import"
+            icon={ArrowLeft}
+            label="Back"
             onPress={() => {
-              if (!busy) router.back();
+              if (busy) return;
+              if (router.canGoBack()) router.back();
+              else router.replace("/");
             }}
           />
+          <T heading size={27} style={{ flex: 1 }}>
+            Add new data
+          </T>
         </Row>
         <OfficialNote body={importNote} />
         <View {...filesTarget}>

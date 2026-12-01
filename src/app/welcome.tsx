@@ -1,6 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeTopBand } from "../components/SafeTopBand";
+import { pageColorTop } from "../services/webApp";
 import { router } from "expo-router";
 import { Compass, Map, Presentation, X } from "lucide-react-native";
 import {
@@ -30,6 +32,8 @@ export default function Welcome() {
   const [sheet, setSheet] = useState<"skip" | null>(null);
   const skipPending = useRef(false);
   const [intro, setIntro] = useState(false);
+  // No navy at the top here: the page color runs up behind the status bar.
+  useEffect(() => pageColorTop(c.background), [c.background]);
 
   function finish(mode?: TourMode) {
     useFlow.getState().set({
@@ -44,10 +48,13 @@ export default function Welcome() {
       edges={["left", "right", "bottom"]}
       style={{ flex: 1, backgroundColor: c.background }}
     >
-      <Screen
-        topBand
-        style={{ padding: 24, paddingTop: desktop ? 48 : 32, gap: 24 }}
-      >
+      <Screen style={{ padding: 24, paddingTop: 0, gap: 24 }}>
+        {/* Room for the status bar, in the page color (no navy band). */}
+        <View>
+          <SafeTopBand color={c.background} />
+          {/* 32 (48 on desktop) above the close button, less the gap. */}
+          <View style={{ height: desktop ? 24 : 8 }} />
+        </View>
         {/* Close (top right): for someone who opened this by accident. It
             asks the same "Skip the tour?" question as Skip for now. */}
         <View style={{ alignItems: "flex-end", marginBottom: -12 }}>

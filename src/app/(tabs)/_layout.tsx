@@ -1,10 +1,11 @@
 import { DesktopPage } from "../../components/DesktopPage";
-import { Tabs, router } from "expo-router";
+import { Tabs, router, useFocusEffect } from "expo-router";
 import { View, Pressable } from "react-native";
 import { Home, ChartNoAxesColumn, Menu } from "lucide-react-native";
 import { PegasusGlyph } from "../../components/Pegasus";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
+import { tabBarBehind } from "../../services/webApp";
 import { fonts, useTheme } from "../../theme";
 import { DesktopNav } from "../../components/DesktopNav";
 import { InstallBanner } from "../../components/Install";
@@ -27,6 +28,15 @@ export default function TabLayout() {
     seen = useFlow((s) => s.welcomeSeen),
     // The chat box has focus on a phone: hide the tab bar for the keyboard.
     typing = useChats((s) => s.typing);
+  // Phones: the tab bar's color behind the app while a tab is showing, so
+  // the home-indicator zone under the tab bar is one color with no seam.
+  const showTabBar = !desktop && !typing;
+  useFocusEffect(
+    useCallback(
+      () => tabBarBehind(showTabBar ? c.header : null),
+      [showTabBar, c.header],
+    ),
+  );
   useEffect(() => {
     // A shared road link opens straight to that road, even on a first visit.
     const sharedRoad =

@@ -10,14 +10,19 @@ import { safeTop } from "./safeTop";
  * scrolls away (Data layers), or at the top of a screen that doesn't scroll
  * (the loading screen). Screens built on Screen use its `topBand` prop.
  */
-export function SafeTopBand() {
+export function SafeTopBand({
+  color,
+}: {
+  /** Defaults to the header color; the tour picker uses the page color. */
+  color?: string;
+} = {}) {
   const c = useTheme();
   // The context is missing in component tests; the inset is then 0.
   const top = useContext(SafeAreaInsetsContext)?.top ?? 0;
   return (
     <View
       testID="safe-top-band"
-      style={{ height: safeTop(top), backgroundColor: c.header }}
+      style={{ height: safeTop(top), backgroundColor: color ?? c.header }}
     />
   );
 }

@@ -1,5 +1,5 @@
 import { DesktopPage } from "../components/DesktopPage";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import { useFonts } from "expo-font";
 import { Nunito_800ExtraBold } from "@expo-google-fonts/nunito/800ExtraBold";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
@@ -20,7 +20,11 @@ import { SafeTopBand } from "../components/SafeTopBand";
 import { VisionProvider } from "../components/VisionProvider";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { initializeData, StartupProgress } from "../services/startup";
-import { setupWebApp, syncWebChrome } from "../services/webApp";
+import {
+  setScrolledTop,
+  setupWebApp,
+  syncWebChrome,
+} from "../services/webApp";
 // Loaded early so the browser's install event is caught during startup.
 import "../services/installPrompt";
 import { ScreenTransition } from "../components/ScreenTransition";
@@ -76,6 +80,9 @@ export default function Layout() {
   const [ready, setReady] = useState(false);
   const [issues, setIssues] = useState<string[] | null>(null);
   useEffect(setupWebApp, []);
+  // A new screen starts at the top: no status-bar strip until it scrolls.
+  const pathname = usePathname();
+  useEffect(() => setScrolledTop(false), [pathname]);
   useEffect(startNetworkWatch, []);
   // The status bar area, the browser's bar and the page behind the app use
   // the header color; light headers get a darker shade behind the installed
@@ -83,9 +90,11 @@ export default function Layout() {
   const primary = useFlow((s) => s.primary);
   const lightHeaderTheme = lightHeader(primary);
   const installedTop = lightHeaderTheme ? c.tabPill : c.statusBar;
+  // The page color sits behind the app (and the bottom safe area), so pages
+  // run to the bottom edge with no navy band.
   useEffect(
-    () => syncWebChrome(c.statusBar, dark, installedTop),
-    [c.statusBar, dark, installedTop],
+    () => syncWebChrome(c.statusBar, dark, installedTop, c.background),
+    [c.statusBar, dark, installedTop, c.background],
   );
   useEffect(() => {
     initializeData(setProgress)

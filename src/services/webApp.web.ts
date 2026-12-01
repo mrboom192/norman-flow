@@ -13,6 +13,42 @@ export function setupWebApp() {
   registerServiceWorker();
   keepNetlifyBadgeClear();
   trackInputModality();
+  trackScrolledTop();
+}
+
+/**
+ * Marks `<html data-scrolled>` while the page on screen is scrolled down, so
+ * the status-bar strip (webApp.css) only appears once content actually runs
+ * under it. At the top, a page's own header sits behind the clock. Sideways
+ * scrollers and sheets don't count.
+ */
+function trackScrolledTop() {
+  const root = document.documentElement;
+  document.addEventListener(
+    "scroll",
+    (event) => {
+      const target = event.target;
+      const box =
+        target === document || target === document.documentElement
+          ? document.scrollingElement
+          : target instanceof Element
+            ? target
+            : null;
+      if (!box || box.closest("dialog")) return;
+      if (box.scrollHeight <= box.clientHeight + 1) return;
+      setScrolledTop(box.scrollTop > 4);
+      void root;
+    },
+    { capture: true, passive: true },
+  );
+}
+
+/** Shows or hides the status-bar strip (a new screen starts at the top). */
+export function setScrolledTop(scrolled: boolean) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  if (scrolled) root.dataset.scrolled = "1";
+  else delete root.dataset.scrolled;
 }
 
 /**
@@ -75,6 +111,8 @@ export function syncWebChrome(
   dark: boolean,
   /** Behind the installed app's always-white status bar icons. */
   installedTop: string = headerColor,
+  /** The page color: behind the app, so the bottom safe area matches the page. */
+  pageColor: string = headerColor,
 ) {
   if (typeof document === "undefined") return;
   const metas = document.querySelectorAll<HTMLMetaElement>(
@@ -93,12 +131,50 @@ export function syncWebChrome(
     document.head.appendChild(meta);
   }
   const root = document.documentElement;
-  root.style.backgroundColor = headerColor;
+  root.style.backgroundColor = pageColor;
   root.style.colorScheme = dark ? "dark" : "light";
   // The solid strip behind the status bar (webApp.css).
   root.style.setProperty("--nf-top", headerColor);
   root.style.setProperty("--nf-top-installed", installedTop);
   // Keyboard focus outline: 3:1 or more on the page in either mode.
   root.style.setProperty("--nf-focus", dark ? "#A8C1FF" : "#1D4ED8");
-  document.body.style.backgroundColor = headerColor;
+  document.body.style.backgroundColor = pageColor;
+}
+
+/**
+ * A screen without a header band (the tour picker) puts the page color
+ * behind the status bar while it's open; returns a function that undoes it.
+ */
+export function pageColorTop(pageColor: string) {
+  const root = document.documentElement;
+  const before = {
+    top: root.style.getPropertyValue("--nf-top"),
+    installed: root.style.getPropertyValue("--nf-top-installed"),
+  };
+  root.style.setProperty("--nf-top", pageColor);
+  root.style.setProperty("--nf-top-installed", pageColor);
+  root.dataset.pageTop = "1";
+  return () => {
+    root.style.setProperty("--nf-top", before.top);
+    root.style.setProperty("--nf-top-installed", before.installed);
+    delete root.dataset.pageTop;
+  };
+}
+
+/**
+ * Phones on a tab screen: the tab bar's color behind the app, so the area
+ * under the tab bar (the home indicator zone) matches it. `null` (another
+ * page, desktop, typing in the chat) puts the page color back. Returns the
+ * undo for useFocusEffect.
+ */
+export function tabBarBehind(color: string | null) {
+  if (typeof document === "undefined") return () => {};
+  const root = document.documentElement;
+  if (color) {
+    root.style.setProperty("--nf-tabbar", color);
+    root.dataset.tabs = "1";
+  } else delete root.dataset.tabs;
+  return () => {
+    delete root.dataset.tabs;
+  };
 }

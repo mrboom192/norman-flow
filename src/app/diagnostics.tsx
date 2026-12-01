@@ -4,7 +4,7 @@ import { useTourTarget } from "../components/tourTargets";
 import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { X } from "lucide-react-native";
+import { ArrowLeft } from "lucide-react-native";
 import { InfoSection, NumberList } from "../components/InfoPage";
 import { Card, Chip, IconButton, Row, Screen, T } from "../components/ui";
 import { colabRun } from "../config/colabRun";
@@ -29,15 +29,17 @@ export default function Diagnostics() {
     >
       <Screen topBand>
         <View {...reviewTarget}>
-          <Row>
-            <T heading size={27}>
+          <Row style={{ justifyContent: "flex-start", gap: 12 }}>
+            <IconButton
+              icon={ArrowLeft}
+              label="Back"
+              onPress={() =>
+                router.canGoBack() ? router.back() : router.replace("/")
+              }
+            />
+            <T heading size={27} style={{ flex: 1 }}>
               Analysis review
             </T>
-            <IconButton
-              icon={X}
-              label="Close diagnostics"
-              onPress={() => router.back()}
-            />
           </Row>
         </View>
         {result ? (

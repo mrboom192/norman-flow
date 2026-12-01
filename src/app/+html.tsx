@@ -50,12 +50,13 @@ export default function RootHtml({ children }: PropsWithChildren) {
           content="black-translucent"
         />
         <ScrollViewStyleReset />
-        {/* First paint: the header color behind the app (screens paint the
-            light page color on their own content). */}
+        {/* First paint: the page color behind the app, so the bottom safe
+            area matches the page (no navy band). The status bar strip
+            (#nf-status) carries the header color. */}
         <style
           dangerouslySetInnerHTML={{
             __html:
-              "html,body{background-color:#263577}#root{background-color:inherit}",
+              "html,body{background-color:#EEF0FB}#root{background-color:inherit}",
           }}
         />
         {headNodes}

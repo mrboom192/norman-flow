@@ -133,12 +133,19 @@ html[data-input="pointer"] :focus-visible {
   outline: none !important;
 }
 
-/* Behind the app: the header color (syncWebChrome keeps it in sync with the
-   app color; +html.tsx sets the first paint), so Safari's status-bar area and
-   any overscroll show it. Screens paint the light page color themselves. */
+/* Behind the app: the page color (syncWebChrome keeps it in sync with the
+   app color and Dark mode; +html.tsx sets the first paint), so the bottom
+   safe area under a page matches the page, with no navy band. */
 html,
 body {
-  background-color: #263577;
+  background-color: #eef0fb;
+}
+/* Phones on a tab screen: the tab bar's color behind the app, so the home
+   indicator zone under the tab bar is one color (tabBarBehind). Beats the
+   inline page color syncWebChrome sets. */
+html[data-tabs],
+html[data-tabs] body {
+  background-color: var(--nf-tabbar, #263577) !important;
 }
 #root {
   background-color: inherit;
@@ -159,6 +166,13 @@ body {
   background-color: var(--nf-top, #263577);
   z-index: 2147483000;
   pointer-events: none;
+  /* Only once content scrolls under the status bar (data-scrolled, set by
+     webApp.web.ts). At the top, the page's own header is behind the clock,
+     so nothing blurs or shades the header while it's in view. */
+  display: none;
+}
+html[data-scrolled] #nf-status {
+  display: block;
 }
 /* iOS 26 Safari (in a tab) reports no top inset, finds no fixed bar to take
    its status bar color from, and fades the scrolling page into the status

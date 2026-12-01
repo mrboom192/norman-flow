@@ -5,7 +5,6 @@ import {
   type LucideIcon,
   MapPin,
   Route,
-  X,
 } from "lucide-react-native";
 import { type ReactNode, useRef } from "react";
 import { type ScrollView, View } from "react-native";
@@ -15,18 +14,17 @@ import { FocusFade } from "./motion";
 import { TourScrollContext } from "./tourTargets";
 import { FullSection, HeaderBand, IconButton, Row, Screen, T } from "./ui";
 
-/** Layout for the "About this analysis" pages: title, close button, scrolling content. */
+/** Layout for pushed pages: a back arrow and title, then scrolling content. */
 export function InfoPage({
   title,
   intro,
   children,
   scrollRef,
   onScroll,
-  back = false,
   headerExtra,
 }: {
   title: string;
-  /** A Back button on the left instead of the Close button on the right. */
+  /** Kept for older callers: every page now has the back arrow on the left. */
   back?: boolean;
   /** Controls under the title, inside the header (e.g. a ward picker). */
   headerExtra?: ReactNode;
@@ -56,13 +54,12 @@ export function InfoPage({
             {/* Back or Close and the title share one row, centered on the
                 button; the intro runs below at full width. */}
             <Row style={{ alignItems: "center", gap: 12 }}>
-              {back && (
-                <IconButton icon={ArrowLeft} label="Back" onPress={close} />
-              )}
+              {/* Every pushed page goes back with the arrow on the left; X
+                  is only for popups and bottom sheets. */}
+              <IconButton icon={ArrowLeft} label="Back" onPress={close} />
               <T heading size={27} style={{ flex: 1 }}>
                 {title}
               </T>
-              {!back && <IconButton icon={X} label="Close" onPress={close} />}
             </Row>
             {intro && (
               <T muted size={14} style={{ lineHeight: 21, marginTop: 8 }}>

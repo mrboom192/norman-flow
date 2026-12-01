@@ -5,4 +5,12 @@ export function syncWebChrome(
   _headerColor: string,
   _dark: boolean,
   _installedTop?: string,
+  _pageColor?: string,
 ) {}
+export function setScrolledTop(_scrolled: boolean) {}
+export function pageColorTop(_pageColor: string) {
+  return () => {};
+}
+export function tabBarBehind(_color: string | null) {
+  return () => {};
+}

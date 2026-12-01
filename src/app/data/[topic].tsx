@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { ArrowRight, X } from "lucide-react-native";
+import { ArrowLeft, ArrowRight } from "lucide-react-native";
 import { useMemo, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -56,11 +56,11 @@ export default function DataPage() {
       style={{ flex: 1, backgroundColor: c.background }}
     >
       <Screen topBand scrollRef={scroll} style={{ gap: 24 }}>
-        <Row>
+        <Row style={{ justifyContent: "flex-start", gap: 12 }}>
+          <IconButton icon={ArrowLeft} label="Back" onPress={close} />
           <T heading size={27} style={{ flex: 1 }}>
             {page.title}
           </T>
-          <IconButton icon={X} label="Close" onPress={close} />
         </Row>
         {sections.map(([title, paragraphs]) => (
           <View

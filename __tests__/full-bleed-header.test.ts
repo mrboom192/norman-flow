@@ -26,9 +26,15 @@ it("keeps the status bar area the solid header color", () => {
     /apple-mobile-web-app-status-bar-style"\s+content="black-translucent"/,
   );
   expect(html).toMatch(/name="theme-color" content="#263577"/);
-  expect(html).toMatch(/html,body\{background-color:#263577\}/);
+  // Behind the app: the page color, so the bottom safe area has no navy
+  // band; the header color is the strip's and (on phone tab screens) the
+  // tab bar's.
+  expect(html).toMatch(/html,body\{background-color:#EEF0FB\}/);
   const css = read("src/services/webApp.css");
-  expect(css).toMatch(/html,\s*body\s*\{\s*background-color:\s*#263577;/i);
+  expect(css).toMatch(/html,\s*body\s*\{\s*background-color:\s*#eef0fb;/i);
+  expect(css).toMatch(/html\[data-tabs\],\s*html\[data-tabs\] body\s*\{\s*background-color:\s*var\(--nf-tabbar/);
+  // The strip shows only once content scrolls under it.
+  expect(css).toMatch(/#nf-status \{[\s\S]*?display: none;[\s\S]*?\}\s*html\[data-scrolled\] #nf-status \{\s*display: block;/);
   // The strip: fixed, solid, exactly the status bar's height.
   // A real element (iOS 26 Safari ignores pseudo-elements for its tint).
   expect(html).toMatch(/<div id="nf-status" aria-hidden="true" \/>/);
@@ -44,7 +50,10 @@ it("keeps the status bar area the solid header color", () => {
   const chrome = read("src/services/webApp.web.ts");
   expect(chrome).toMatch(/meta\.content = headerColor/);
   expect(chrome).toMatch(/--nf-top", headerColor/);
-  expect(read("src/app/_layout.tsx")).toMatch(/syncWebChrome\(c\.statusBar/);
+  expect(read("src/app/_layout.tsx")).toMatch(
+    /syncWebChrome\(c\.statusBar, dark, installedTop, c\.background\)/,
+  );
+  expect(chrome).toMatch(/root\.style\.backgroundColor = pageColor/);
   expect(read("src/components/StatusBarStrip.tsx")).toMatch(
     /height: insets\.top/,
   );
@@ -75,8 +84,13 @@ it("puts the safe-area navy inside the scrolling header or content", () => {
   );
   expect(ui).toMatch(/topBand\?: boolean/);
   expect(read("src/components/safeTop.ts")).toMatch(/env\(safe-area-inset-top/);
+  // The tour picker has no navy band: the page color runs up behind the
+  // status bar.
+  const welcome = read("src/app/welcome.tsx");
+  expect(welcome).not.toMatch(/topBand/);
+  expect(welcome).toMatch(/<SafeTopBand color=\{c\.background\} \/>/);
+  expect(welcome).toMatch(/pageColorTop\(c\.background\)/);
   for (const file of [
-    "src/app/welcome.tsx",
     "src/app/import.tsx",
     "src/app/diagnostics.tsx",
     "src/app/data/[topic].tsx",
