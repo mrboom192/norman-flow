@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { ChevronDown, MapPin, TriangleAlert } from "lucide-react-native";
+import { ChevronDown, MapPin } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { openRoad } from "../services/roadLinks";
@@ -11,7 +11,7 @@ import { capacityStatus, StatusPill, statusLabels, VcChip } from "./decor";
 import { moveSpoken, moveText, type RankMove } from "../analysis/rankMoves";
 import { CompareWithButton, noteRoadOpened } from "./CompareWith";
 import { RankShield } from "./RankShield";
-import { Button, nativeLabel, Row, T, WebOnlyText } from "./ui";
+import { Button, nativeLabel, T, WebOnlyText } from "./ui";
 
 // The desktop table: one column spec shared by the header and every row, so
 // each value sits under its own heading. The table is capped in width so the
@@ -76,6 +76,9 @@ export function SegmentColumns() {
 }
 
 /** A ranked segment as a flush list row that expands to show its details. */
+/** "1.00 mi" with a no-break space, so the number and unit stay together. */
+export const lengthText = (mi: number) => `${mi.toFixed(2)}\u00a0mi`;
+
 export function SegmentRow({
   segment: s,
   kind = "combined",
@@ -188,26 +191,41 @@ export function SegmentRow({
               fill={c.dataSurface}
             />
           </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
             <T size={14} style={{ fontFamily: fonts.bold }}>
               {road}
             </T>
-            <T muted size={12}>
-              {ends || `Segment ${s.index} of ${s.of}`} ·{" "}
-              {s.lengthMi.toFixed(2)} mi
+            {/* From → To stays on one line ("…" when it doesn't fit). */}
+            <T muted size={12} numberOfLines={1} testID="row-ends">
+              {ends || `Segment ${s.index} of ${s.of}`}
             </T>
-            {/* Status in words: Over capacity, Watch list, Room to spare or
-                No count yet. "Show status labels" (Rankings' sort sheet)
-                hides them all together. */}
-            {showStatus && (
-              <StatusPill
-                vc={s.vc}
-                // The V/C view already shows the number in the chip.
-                showValue={kind !== "vc"}
-                missing
-                style={{ marginTop: 6 }}
-              />
-            )}
+            {/* Status in words (Over capacity, Watch list, Room to spare or
+                No count yet), then the length. "Show status labels"
+                (Rankings' sort sheet) hides the pills. The length uses a
+                no-break space so "mi" never sits alone. */}
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "center",
+                columnGap: 6,
+                rowGap: 4,
+                marginTop: 6,
+              }}
+            >
+              {showStatus && (
+                <StatusPill
+                  vc={s.vc}
+                  // The V/C view already shows the number in the chip.
+                  showValue={kind !== "vc"}
+                  missing
+                />
+              )}
+              <T muted size={12} testID="row-length">
+                {showStatus ? "· " : ""}
+                {lengthText(s.lengthMi)}
+              </T>
+            </View>
           </View>
           {desktop ? (
             desktopValues.map((metric, i) => (
@@ -397,31 +415,12 @@ export function SegmentRow({
               </View>
             ))}
           </View>
-          {s.flags.map((f) => (
-            <Row
-              key={f}
-              style={{
-                justifyContent: "flex-start",
-                gap: 8,
-                padding: 10,
-                borderRadius: 14,
-                backgroundColor: c.chipTint,
-              }}
-            >
-              <TriangleAlert size={16} color={c.primaryDeep} />
-              <T size={12} style={{ flex: 1, color: c.primaryDeep }}>
-                {f}
-              </T>
-            </Row>
-          ))}
-          <T muted size={11}>
-            Segment {s.index} of {s.of} · Start {s.start.join(", ")} · End{" "}
-            {s.end.join(", ")}
-          </T>
           <View
             style={{
+              // Each button keeps its full label; 12px between them.
               flexDirection: desktop ? "row" : "column",
-              gap: 8,
+              flexWrap: desktop ? "wrap" : "nowrap",
+              gap: 12,
             }}
           >
             <Button

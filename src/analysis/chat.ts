@@ -1,3 +1,4 @@
+import { guideMatches } from "../config/appGuide";
 import { faqs, logoFaq } from "../config/faq";
 import {
   collisionHeavySegments,
@@ -260,6 +261,9 @@ export function answerQuestion(
   }
   const faq = faqs.find((f) => f.keywords.test(question));
   if (faq) return { text: fillFaq(faq.answer, results), source: faq.source };
+  // "How do I…" / "Where is…": the app guide says where it is.
+  const guide = guideMatches(question)[0];
+  if (guide) return { text: `${guide.where}. ${guide.text}` };
   if (results && mentions.roadsOnly.length && compareWords.test(question))
     return {
       text: `Which segments do you mean? Each road is split into numbered segments of about a mile. Name them with a number, for example “${mentions.roadsOnly[0]} segment 2”. The Rankings tab shows every segment number.`,
@@ -269,6 +273,6 @@ export function answerQuestion(
       text: "Each ward is ranked separately, and ties share the best rank (1, 1, 3), as in our Excel tool. The combined score adds the V/C rank and collision rank: the lowest score comes first, and higher V/C breaks a score tie. Only segments with a V/C and at least one matched collision enter the combined list.",
     };
   return {
-    text: "I can’t answer that from the data in this analysis, so I won’t guess. Try one of the suggested questions, ask “What’s #1 in Ward 3?”, ask why one segment ranks above another, or ask for collisions on a named road segment.",
+    text: "I’m not sure about that, so I won’t guess. If it’s about the app, try the Menu search or the tours. Otherwise try one of the suggested questions, ask “What’s #1 in Ward 3?”, ask why one segment ranks above another, or ask for collisions on a named road segment.",
   };
 }

@@ -29,7 +29,6 @@ import { useFlow } from "../store/useFlow";
 import { lightHeader, useTheme } from "../theme";
 import { StatusBarStrip } from "../components/StatusBarStrip";
 import { OfflineBanner } from "../components/OfflineBanner";
-import { PresentingEffects } from "../components/Presenting";
 import { startNetworkWatch } from "../services/network";
 
 // Stack routes that slide in from the side; the rest open as modals from below.
@@ -170,7 +169,6 @@ export default function Layout() {
             <StatusBar style={lightHeaderTheme ? "dark" : "light"} />
             <StatusBarStrip />
             <OfflineBanner />
-            <PresentingEffects />
             <Stack
               screenLayout={({ children, route }) => (
                 <ScreenTransition

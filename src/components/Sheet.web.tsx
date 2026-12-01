@@ -36,7 +36,7 @@ export function Sheet({
     const dialog = ref.current;
     if (!dialog) return;
     if (visible) {
-      dialog.classList.remove("is-closing");
+      dialog.classList.remove("is-closing", "has-drag");
       dialog.style.removeProperty("--sheet-drag");
       if (!dialog.open) {
         opener.current = document.activeElement as HTMLElement | null;
@@ -52,7 +52,7 @@ export function Sheet({
     const timer = setTimeout(
       () => {
         dialog.close();
-        dialog.classList.remove("is-closing");
+        dialog.classList.remove("is-closing", "has-drag");
         dialog.style.removeProperty("--sheet-drag");
         restoreFocus(opener.current);
         opener.current = null;
@@ -63,8 +63,55 @@ export function Sheet({
     return () => clearTimeout(timer);
   }, [visible, onDismiss]);
 
-  const setDrag = (dy: number) =>
-    ref.current?.style.setProperty("--sheet-drag", `${dy}px`);
+  // Phones: put the sheet's top edge exactly where the visible bottom is,
+  // measured from the top of the visual viewport, so what you see and what
+  // you tap line up in iOS Safari (which misplaced taps on bottom-anchored
+  // sheets after its toolbar changed size).
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!visible || !dialog) return;
+    const place = () => {
+      if (!window.matchMedia(phoneQuery).matches) {
+        dialog.style.removeProperty("--sheet-top");
+        dialog.style.removeProperty("--sheet-bottom");
+        return;
+      }
+      const vv = window.visualViewport;
+      const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      const top = Math.max(0, bottom - dialog.offsetHeight);
+      // Height comes from the content (not top + bottom), so it can grow.
+      dialog.style.setProperty("--sheet-bottom", "auto");
+      dialog.style.setProperty("--sheet-top", `${Math.round(top)}px`);
+    };
+    place();
+    const observer =
+      typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+    observer?.observe(dialog);
+    window.visualViewport?.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("scroll", place);
+    window.addEventListener("resize", place);
+    return () => {
+      observer?.disconnect();
+      window.visualViewport?.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
+  }, [visible]);
+
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Follows a swipe; the transform is only there while dragging or settling. */
+  const setDrag = (dy: number) => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (settle.current) clearTimeout(settle.current);
+    dialog.classList.add("has-drag");
+    dialog.style.setProperty("--sheet-drag", `${dy}px`);
+    if (dy === 0)
+      settle.current = setTimeout(() => {
+        dialog.classList.remove("has-drag");
+        settle.current = null;
+      }, 280);
+  };
 
   return (
     <dialog

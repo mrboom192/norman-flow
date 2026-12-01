@@ -156,7 +156,6 @@ beforeEach(() => {
   useFlow.setState({
     online: true,
     cloudAvailable: true,
-    presenting: false,
     cloudUser: {
       id: "user-1",
       email: "staff@example.test",

@@ -56,7 +56,6 @@ export type TourTargetId =
   | "ranks-pdf"
   | "road-share"
   | "road-compare"
-  | "menu-presenting"
   | "findings-list"
   | "account-page"
   | "home-greeting"

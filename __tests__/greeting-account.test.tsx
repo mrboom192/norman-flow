@@ -53,7 +53,6 @@ beforeEach(() => {
   useFlow.setState({
     cloudAvailable: true,
     cloudUser: null,
-    presenting: false,
   });
 });
 
@@ -72,7 +71,7 @@ it("shows Tours and help plus Sign in for guests, the same size", async () => {
   expect(size(help)).toEqual(size(account));
 });
 
-it("shows initials when signed in, and hides the account button while presenting", async () => {
+it("shows initials when signed in", async () => {
   useFlow.setState({
     cloudUser: {
       id: "u1",
@@ -85,9 +84,6 @@ it("shows initials when signed in, and hides the account button while presenting
   await render(<HeaderButtons />);
   expect(screen.getByRole("button", { name: "Account" })).toBeTruthy();
   expect(screen.getByText("CL", { includeHiddenElements: true })).toBeTruthy();
-  useFlow.setState({ presenting: true });
-  await render(<HeaderButtons />);
-  expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
   expect(screen.getByRole("button", { name: "Tours and help" })).toBeTruthy();
 });
 

@@ -20,9 +20,8 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [x] Detailed tour: 58 of 58 steps; the intro popup first (Start tour / Cancel).
 - [x] Finishing mid-way offers Resume tour in Menu → Help.
 
-## Every app color, dark mode, presenting mode (browser, axe color-contrast)
+## Every app color and dark mode (browser, axe color-contrast)
 - [x] Home, Rankings, Menu and a road page in all 11 app colors, light and dark: no text under 4.5:1.
-- [x] Presenting mode in Navy, Yellow, White and Black, light and dark: no text under 4.5:1.
 - [x] Tab pill, header text, chips, switches, rows and outlines: `app-color-highlights.test.ts`.
 
 ## Accessibility
@@ -35,20 +34,19 @@ checked by hand. Last full pass: November 30, 2026 (results below).
 - [x] Compare two roads: side by side, plain-language line, swap and clear.
 - [x] Ward summary: each line opens its road or list.
 - [x] Offline: "Offline: showing saved data." appears and clears with the connection; links show "Needs an internet connection…".
-- [x] Presenting mode: larger text and map lines, PDF/Download/Share/Compare hidden, "Presenting" tag.
 
 ## Layout (browser)
 - [x] Desktop: collapse the side menu to an icon rail and open it again; it stays collapsed on every screen and after a reload.
 - [x] Desktop map: hide and show the Explore Norman panel; remembered after a reload; the map's buttons stay.
 - [x] Phone Rankings: no dots on the toolbar buttons and nothing overlapping the chips row.
 - [x] Home greeting ("Welcome to Norman Flow" as a guest) with the small logo and name; Rankings, Chatbot and Menu keep their titles.
-- [x] Help (?) and account buttons, both 46×46, on the right of every main header (phone and desktop); presenting mode keeps only Help. axe color-contrast: 0 failures in all 11 app colors, light and dark, and presenting mode.
+- [x] Help (?) and account buttons, both 46×46, on the right of every main header (phone and desktop). axe color-contrast: 0 failures in all 11 app colors, light and dark.
 
 - [x] Welcome: the X at the top right and Skip for now both ask "Skip the tour?" before going Home.
 - [x] Home: greeting, dataset line, centered map with the legend below it, three key cards (119 / 1 / 5), At a glance and More about this data; Data in this analysis (Menu) shows the six cards with the same numbers.
 - [x] Rankings: At a glance opens the summary page for the selected scope (back button, ward picker, tappable rows); Sort → Show status labels hides all pills and is remembered.
 - [x] Focus rings: none after a tap; Tab shows a full ring on the filter buttons (not clipped).
-- [x] Settings: Appearance first (App color, Font, Text size dropdowns), Presenting mode last; Easy-read shows Atkinson Hyperlegible; 11 colors in the new order.
+- [x] Settings: Appearance first (App color, Font, Text size dropdowns); Easy-read shows Atkinson Hyperlegible; 11 colors in the new order.
 - [x] Home map card: rounded, inside the margins, legend inside; a scroll over the map scrolls the page (browser).
 - [ ] Real iPhone: one finger over the Home map scrolls the page; a tap opens the full map.
 - [ ] Real iPhone (Safari and the installed app) and desktop: pinch, double-tap and + / − zoom smoothly with all layers on; the page doesn't scroll or bounce behind the full map.

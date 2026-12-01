@@ -24,6 +24,7 @@ import {
 } from "../../analysis/rankings";
 import type { RankKind, SegmentResult } from "../../analysis/types";
 import { DataChip } from "../../components/DataChip";
+import { kinds, sortFields, sorts } from "../../config/rankingOptions";
 import { HeaderButtons } from "../../components/HeaderButtons";
 import { SegmentColumns, SegmentRow } from "../../components/SegmentRow";
 import { VcChart } from "../../components/VcChart";
@@ -58,43 +59,7 @@ import { roadLabel } from "../../analysis/chatRoads";
 import { displayRoad } from "../../analysis/roads";
 import { fonts, useTheme } from "../../theme";
 
-const sorts: Record<RankingSort, string> = {
-  rank: "Final rank",
-  combinedScore: "Combined score",
-  vc: "V/C ratio",
-  collisions: "Collisions",
-  maxVolume: "Traffic volume",
-  lanes: "Lanes",
-  road: "Road name",
-};
-// The Sort sheet lists the four main fields first, then the others.
-const sortFields: RankingSort[] = [
-  "rank",
-  "vc",
-  "collisions",
-  "road",
-  "maxVolume",
-  "lanes",
-  "combinedScore",
-];
 const directions = ["ascending", "descending"] as const;
-const kinds: { key: RankKind; label: string; description: string }[] = [
-  {
-    key: "collisions",
-    label: "Collisions",
-    description: "Crashes on the segment",
-  },
-  {
-    key: "vc",
-    label: "V/C ratio",
-    description: "Traffic volume ÷ LOS E capacity",
-  },
-  {
-    key: "combined",
-    label: "Combined",
-    description: "V/C rank + collision rank",
-  },
-];
 
 export default function Rankings() {
   const desktop = useDesktopLayout();
@@ -210,7 +175,6 @@ export default function Rankings() {
         )
       : undefined;
   const openChanges = () => useFlow.getState().set({ changeOpen: true });
-  const presenting = useFlow((s) => s.presenting);
   // Remember the ward and list for next time (device and account), and
   // open the map's ward focus on the same ward.
   useEffect(() => {
@@ -631,25 +595,20 @@ export default function Rankings() {
                       onPress={() => setSearchOpen(true)}
                     />
                   )}
-                  {/* Save as PDF and Download: hidden in presenting mode. */}
-                  {!presenting && (
-                    <View {...pdfTarget}>
-                      <ToolButton
-                        icon={FileText}
-                        accessibilityLabel="Save as PDF"
-                        onPress={() => void savePdf()}
-                      />
-                    </View>
-                  )}
-                  {!presenting && (
-                    <View {...exportTarget}>
-                      <ToolButton
-                        icon={Download}
-                        accessibilityLabel="Download rankings"
-                        onPress={() => setSheet("download")}
-                      />
-                    </View>
-                  )}
+                  <View {...pdfTarget}>
+                    <ToolButton
+                      icon={FileText}
+                      accessibilityLabel="Save as PDF"
+                      onPress={() => void savePdf()}
+                    />
+                  </View>
+                  <View {...exportTarget}>
+                    <ToolButton
+                      icon={Download}
+                      accessibilityLabel="Download rankings"
+                      onPress={() => setSheet("download")}
+                    />
+                  </View>
                 </View>
                 <View {...glanceTarget}>
                   <ToolButton
@@ -661,7 +620,7 @@ export default function Rankings() {
                 </View>
               </View>
             </View>
-            {showMoves && !presenting && (
+            {showMoves && (
               // Arrows show how roads moved since the last data change.
               <View
                 style={{

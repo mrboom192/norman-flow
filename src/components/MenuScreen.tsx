@@ -45,7 +45,6 @@ import {
   CircleUser,
   LogIn,
   LogOut,
-  Presentation,
   Star,
   Database,
   ChevronDown,
@@ -178,7 +177,6 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
   const savedTarget = useTourTarget("menu-saved", scroll);
   const resourcesTarget = useTourTarget("menu-resources", scroll);
   const helpTarget = useTourTarget("menu-help", scroll);
-  const presentingTarget = useTourTarget("menu-presenting", scroll);
   const tourResume = useFlow((s) => s.tourResume);
   const cloudAvailable = useFlow((s) => s.cloudAvailable);
   const accountTarget = useTourTarget("menu-account", scroll);
@@ -370,22 +368,6 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
           accessibilityLabel="Dark mode"
           value={state.dark}
           onValueChange={(dark) => state.set({ dark })}
-        />
-      ),
-    },
-    {
-      key: "presenting",
-      section: "Settings",
-      order: 9,
-      title: "Presenting mode",
-      subtitle: "For projectors and big screens",
-      keywords: "projector big screen present demo larger",
-      icon: Presentation,
-      trailing: (
-        <Toggle
-          accessibilityLabel="Presenting mode"
-          value={state.presenting}
-          onValueChange={(presenting) => state.set({ presenting })}
         />
       ),
     },
@@ -829,7 +811,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
     : [];
   // Items inside each section run A–Z (a pinned item first), so new items
   // fall into place automatically. Settings uses a fixed order: Appearance
-  // first, Presenting mode last.
+  // first.
   const sectionEntries = (section: string) =>
     entries
       .filter((e) => e.section === section && e.inSection !== false)
@@ -1269,20 +1251,11 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
             </View>
           ) : (
             <>
-              {/* Quick tiles: Presenting mode, Dark mode, Tours. */}
+              {/* Quick tiles: Dark mode and Tours, side by side. */}
               <View
                 {...tilesTarget}
                 style={{ flexDirection: "row", gap: 12, alignItems: "stretch" }}
               >
-                <View {...presentingTarget} style={{ flex: 1 }}>
-                  <QuickTile
-                    icon={Presentation}
-                    label="Presenting"
-                    state={state.presenting ? "On" : "Off"}
-                    checked={state.presenting}
-                    onPress={() => state.set({ presenting: !state.presenting })}
-                  />
-                </View>
                 <View style={{ flex: 1 }}>
                   <QuickTile
                     icon={Moon}
@@ -1425,7 +1398,7 @@ function QuickTile({
   icon: LucideIcon;
   label: string;
   state: string;
-  /** Presenting and Dark mode are switches; Tours opens a page. */
+  /** Dark mode is a switch; Tours opens a page. */
   checked?: boolean;
   onPress: () => void;
 }) {

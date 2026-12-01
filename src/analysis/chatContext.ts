@@ -6,6 +6,7 @@ import { computeStats } from "./dataStats";
 import type { CrashStats } from "./crashStats";
 import type { Inputs, Results } from "./types";
 import { aboutText } from "../config/aboutPages";
+import { appGuideText } from "../config/appGuide";
 import {
   excelToolAbout,
   excelToolNotice,
@@ -23,6 +24,12 @@ export const cityRules = [
   "No crash severity analysis: every crash counts the same.",
   `The only recommendations allowed: review the top-ranked segments first; re-count traffic where it matters, including uncounted roads; ${watchLineRecommendation.replace("Track", "track")}; improve data quality at the source.`,
   "If the DATA can't answer a question, say so instead of guessing.",
+];
+
+/** How the AI answers questions about using the app. */
+export const appRules = [
+  "For questions about using the app (where something is, how to do something, whether a feature exists), answer from the APP GUIDE and name where it is (for example: Map → Data layers → Ward boundaries).",
+  "Never say a feature doesn't exist. If the APP GUIDE doesn't mention it, say you're not sure and suggest the Menu search or the tours.",
 ];
 
 /** How the AI names road segments, so the app can add buttons to each one. */
@@ -51,6 +58,9 @@ export function buildChatContext({
     "",
     "HOW TO NAME ROADS (always follow):",
     ...namingRules.map((r) => `- ${r}`),
+    "",
+    "APP QUESTIONS (always follow):",
+    ...appRules.map((r) => `- ${r}`),
     "",
     dataset,
   ];
@@ -139,6 +149,7 @@ export function buildChatContext({
     "Steps: " + excelToolSteps.map((x, i) => `${i + 1}. ${x}`).join(" "),
     excelToolNotice.text,
   );
+  lines.push("", appGuideText());
   lines.push("", "ABOUT THIS ANALYSIS PAGES", aboutText());
   const stats = computeStats(inputs, results);
   lines.push("", "DATA IN THIS ANALYSIS PAGES");

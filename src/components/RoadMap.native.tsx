@@ -51,8 +51,7 @@ export function RoadMap({
         mapLayerStyles: s.mapLayerStyles,
         mapWardFills: s.mapWardFills,
         wardOverrides: s.wardOverrides,
-        presenting: s.presenting,
-        selected: s.selected,
+          selected: s.selected,
         set: s.set,
       })),
     ),
@@ -226,11 +225,8 @@ export function RoadMap({
   const layerZ = (layer: MapLayer) =>
     (hotspotIndex - shown.indexOf(layer)) * 10;
   // The Home preview keeps the default look; the map uses the saved styles.
-  // Presenting mode draws every line half again as thick.
-  const layerStyle = (layer: MapLayer) => {
-    const style = preview ? defaultLayerStyle : state.mapLayerStyles[layer];
-    return state.presenting ? { ...style, width: style.width * 1.5 } : style;
-  };
+  const layerStyle = (layer: MapLayer) =>
+    preview ? defaultLayerStyle : state.mapLayerStyles[layer];
   const rankLayer = (kind: RankKind) => (
     <RankLayer
       kind={kind}

@@ -273,7 +273,7 @@ function presentationSteps(): TourStep[] {
       route: "/menu",
       target: "menu-list",
       title: "The Menu",
-      body: "Tiles for Presenting, Dark mode and Tours, who’s signed in, then one list where each row opens its own page. Sign out is at the bottom.",
+      body: "Tiles for Dark mode and Tours, who’s signed in, then one list where each row opens its own page. Sign out is at the bottom.",
     },
     {
       route: "/section/update",
@@ -285,13 +285,7 @@ function presentationSteps(): TourStep[] {
       route: "/section/settings",
       target: "menu-appearance",
       title: "Settings",
-      body: "Appearance first (App color, Font, Text size), then Dark mode, Bold text and Colorblind colors. Presenting mode is at the bottom.",
-    },
-    {
-      route: "/menu",
-      target: "menu-presenting",
-      title: "Presenting mode",
-      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it from the Presenting tile at the top of the Menu, or at the bottom of Settings.",
+      body: "Appearance first (App color, Font, Text size), then Dark mode, Bold text and Colorblind colors.",
     },
     {
       route: "/account",
@@ -716,13 +710,7 @@ function detailedSteps(): TourStep[] {
       route: "/section/settings",
       target: "menu-appearance",
       title: "Settings",
-      body: "Appearance first: App color, Font (Default or Easy-read) and Text size, each with a preview. Then Dark mode, Bold text, Colorblind colors and Reset. Presenting mode is last.",
-    },
-    {
-      route: "/menu",
-      target: "menu-presenting",
-      title: "Presenting mode",
-      body: "For big screens and projectors: larger text and map lines, fewer small controls, and the screen stays on. Switch it from the Presenting tile at the top of the Menu, or at the bottom of Settings.",
+      body: "Appearance first: App color, Font (Default or Easy-read) and Text size, each with a preview. Then Dark mode, Bold text, Colorblind colors and Reset.",
     },
     {
       route: "/account",
@@ -775,7 +763,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/menu",
       target: "menu-data",
       title: "Update the results",
-      body: "Run the Excel tool or Colab, then Menu → Update data → Add new data & re-rank. The tiles at the top switch Presenting and Dark mode and open the tours.",
+      body: "Run the Excel tool or Colab, then Menu → Update data → Add new data & re-rank. The tiles at the top switch Dark mode and open the tours.",
     },
   ],
   detailed: detailedSteps(),

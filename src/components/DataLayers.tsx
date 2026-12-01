@@ -8,7 +8,7 @@ import {
   MapPin,
   Upload,
 } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PanResponder,
   Platform,
@@ -76,6 +76,26 @@ export function DataLayers({
   const set = useFlow((s) => s.set);
   const [reordering, setReordering] = useState(false);
   const [open, setOpen] = useState<Partial<Record<MapLayer, boolean>>>({});
+  // A chatbot "Open Data layers" button: scroll to that card and outline it
+  // for a few seconds (e.g. Ward boundaries, with its Ward names switch).
+  const focus = useFlow((s) => s.layersFocus);
+  const cards = useRef<Partial<Record<MapLayer, unknown>>>({});
+  useEffect(() => {
+    if (!focus) return;
+    // Twice: once the page or panel has opened, and again in case its
+    // content was still loading.
+    const frame = setTimeout(() => scrollToCard(cards.current[focus]), 350);
+    const again = setTimeout(() => scrollToCard(cards.current[focus]), 1000);
+    const done = setTimeout(
+      () => useFlow.setState({ layersFocus: undefined }),
+      4000,
+    );
+    return () => {
+      clearTimeout(frame);
+      clearTimeout(again);
+      clearTimeout(done);
+    };
+  }, [focus]);
   const roads = useMemo(() => {
     if (segments) return segments;
     const ids = new Set(visibleGeometry(files).segments.map((s) => s.id));
@@ -156,7 +176,10 @@ export function DataLayers({
               <View
                 key={layer}
                 testID={`layer-card-${layer}`}
-                style={
+                ref={(node) => {
+                  cards.current[layer] = node;
+                }}
+                style={[
                   desktop
                     ? {
                         borderRadius: 20,
@@ -169,8 +192,14 @@ export function DataLayers({
                         borderTopWidth: index ? 1 : 0,
                         borderColor: c.divider,
                         backgroundColor: c.surface,
-                      }
-                }
+                      },
+                  focus === layer && {
+                    outlineWidth: 2,
+                    outlineStyle: "solid",
+                    outlineColor: c.primaryOutline,
+                    outlineOffset: -2,
+                  },
+                ]}
               >
                 <View
                   style={{
@@ -1050,4 +1079,28 @@ function ListLine({ text, onPress }: { text: string; onPress: () => void }) {
       <T size={12}>{text}</T>
     </Pressable>
   );
+}
+
+/**
+ * Scrolls the nearest scrolling list (the Data layers page or panel) so the
+ * card sits in the middle. Only that list moves: scrollIntoView would also
+ * nudge the map's overflow-hidden containers. Web only (DOM nodes).
+ */
+function scrollToCard(node: unknown) {
+  if (typeof HTMLElement === "undefined" || !(node instanceof HTMLElement))
+    return;
+  let box = node.parentElement;
+  while (box) {
+    const { overflowY } = getComputedStyle(box);
+    if (/auto|scroll/.test(overflowY) && box.scrollHeight > box.clientHeight)
+      break;
+    box = box.parentElement;
+  }
+  if (!box) return;
+  const top =
+    node.getBoundingClientRect().top -
+    box.getBoundingClientRect().top +
+    box.scrollTop -
+    (box.clientHeight - node.offsetHeight) / 2;
+  box.scrollTop = Math.max(0, top);
 }

@@ -75,7 +75,6 @@ export default function RoadPage() {
   );
   const [shareStatus, setShareStatus] = useState("");
   const isPhone = useIsPhoneOrTablet();
-  const presenting = useFlow((s) => s.presenting);
   // Opening a road page counts for "Compare with …" on the next road.
   useNoteRoadOpened(detail?.segment.id);
   const shareTarget = useTourTarget("road-share");
@@ -163,11 +162,9 @@ export default function RoadPage() {
             router.push("/search");
           }}
         />
-        {!presenting && (
-          <View {...shareTarget}>
-            <Button outline icon={Share2} label="Share" onPress={share} />
-          </View>
-        )}
+        <View {...shareTarget}>
+          <Button outline icon={Share2} label="Share" onPress={share} />
+        </View>
         <CompareWithButton id={s.id} />
       </View>
       {!!shareStatus && (
@@ -442,6 +439,16 @@ export default function RoadPage() {
           {detail.gap ? gapLabels[detail.gap] : s.preparedStatus}
         </T>
       )}
+      {s.flags.map((f) => (
+        <T key={f} muted size={12}>
+          {f}
+        </T>
+      ))}
+      {/* Segment number and end coordinates, small and gray at the bottom. */}
+      <T muted size={12} testID="road-coords">
+        Segment {s.index} of {s.of} · Start {s.start.join(", ")} · End{" "}
+        {s.end.join(", ")}
+      </T>
     </InfoPage>
   );
 }

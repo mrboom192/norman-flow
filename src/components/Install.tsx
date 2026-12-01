@@ -376,7 +376,6 @@ export function InstallBanner() {
     welcomeSeen = useFlow((s) => s.welcomeSeen),
     touring = useFlow((s) => s.tour !== null),
     sheetOpen = useFlow((s) => s.installOpen),
-    presenting = useFlow((s) => s.presenting),
     // Typing in the Chatbot: the keyboard needs the space.
     typing = useChats((s) => s.typing),
     // On the Chatbot page the banner sits above the text box and the
@@ -399,8 +398,6 @@ export function InstallBanner() {
     touring ||
     sheetOpen ||
     typing ||
-    // Presenting mode keeps the screen clear.
-    presenting ||
     !install.available ||
     // No way to install here: only Menu's Install app explains why.
     guide === "unsupported" ||

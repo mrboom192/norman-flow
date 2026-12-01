@@ -1,0 +1,312 @@
+// The chatbot's guide to every screen and setting in the app: what each one
+// does and where to find it. It is sent with every AI question
+// (src/analysis/chatContext.ts), answers "how do I…" questions offline
+// (src/analysis/chat.ts), and gives the "Open …" buttons under answers
+// (src/analysis/chatLinks.ts).
+//
+// Lists that exist in code (map layers, sort options, ranking types, Menu
+// groups, app colors, fonts, text sizes) are read from that code, so they
+// can't drift. `__tests__/app-guide.test.ts` fails when a Menu item or map
+// layer is missing here, or a link points at a page that doesn't exist.
+// Pure TypeScript: no React Native imports.
+import { mapLayerInfo } from "../analysis/mapLayers";
+import { appColors } from "../theme/palette";
+import { fontChoices, textSizes } from "../theme/vision";
+import { menuGroups } from "./menuGroups";
+import { kinds, sortFields, sorts } from "./rankingOptions";
+import { watchLineLabel } from "./watchLine";
+
+export type GuideLink = { label: string; path: string };
+
+export type GuideEntry = {
+  id: string;
+  /** Where it is, e.g. "Map → Data layers → Ward boundaries". */
+  where: string;
+  /** What it does and how to use it, in plain words. */
+  text: string;
+  /** Questions this entry answers. */
+  keywords: RegExp;
+  /** A button under the answer that goes straight there. */
+  link?: GuideLink;
+};
+
+const list = (items: readonly string[]) =>
+  items.length < 2
+    ? items.join("")
+    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+const layerNames = Object.values(mapLayerInfo).map((l) => l.label);
+const layerLines = Object.values(mapLayerInfo)
+  .map((l) => `${l.label} (${l.description.replace(/\.$/, "")})`)
+  .join("; ");
+
+export const appGuide: GuideEntry[] = [
+  // Home
+  {
+    id: "home",
+    where: "Home tab",
+    text: "Home shows a greeting, which data is loaded, a small map of Norman (tap it to open the full map), three key cards (Ranked roads, Over capacity, Watch list; each opens its list), and two buttons: At a glance and More about this data. The ? button at the top opens the tours; the round account button opens Sign in or your Account page.",
+    keywords: /\bhome\b(?: page| screen| tab)?|\bkey cards?\b|\bgreeting\b/i,
+    link: { label: "Open Home", path: "/" },
+  },
+  // Map
+  {
+    id: "map",
+    where: "Map (the Search screen)",
+    text: "Open the map from Home's map card. At the top: a street search (it suggests spellings and has Browse all roads), the Filters button and the basemap button. On the right: Data layers, Reset view and zoom in/out. Pinch, scroll or double-tap to zoom. Tap a road to see its card (V/C, crashes, ranks, View details, Compare). Tap inside a ward to see that ward's card. On a computer, the side panel can be hidden to give the map the full screen.",
+    keywords:
+      /\b(?:the )?map\b(?! layers)|\bzoom|\bpan\b|\bsearch (?:for )?(?:a )?(?:street|road)|\bbrowse all roads\b|\breset view\b|\bsegment card\b/i,
+    link: { label: "Open the map", path: "/search" },
+  },
+  {
+    id: "basemap",
+    where: "Map → basemap button (top right)",
+    text: "The basemap button switches between Map and Satellite. With Satellite, Labels on imagery shows street names on the photo. Your choice is saved.",
+    keywords: /\bbasemap|satellite|aerial (?:view|imagery|photo)|map type|street labels? on/i,
+    link: { label: "Open the map", path: "/search" },
+  },
+  {
+    id: "layers",
+    where: "Map → Data layers (the layers button on the right)",
+    text: `Data layers lists every map layer with an on/off switch: ${layerLines}. Only one ranking layer (Combined, V/C ratio or Collisions) shows at a time. Tap a layer to open its settings: Opacity, and Line thickness (Border thickness for wards). Reorder changes which layers draw on top. Source file switches and Add data files are at the bottom. On phones Data layers is its own page; on a computer it's a panel beside the map.`,
+    keywords:
+      /\b(?:data )?layers?\b|\bopacity\b|\bline thickness\b|\breorder\b|\bcrash hotspots?\b|\bdata gaps?\b|\bheat ?map\b/i,
+    link: { label: "Open Data layers", path: "/search?panel=layers" },
+  },
+  {
+    id: "ward-display",
+    where: "Map → Data layers → Ward boundaries",
+    text: "The Ward boundaries card always shows two switches: Ward names turns the “Ward 1” to “Ward 8” labels on or off, and Ward colors turns the shading on or off. Boundaries, roads and filters stay either way. Both choices are saved (and synced to your account when signed in). Ward labels also shrink or hide when you zoom far out.",
+    keywords:
+      /\bward (?:names?|labels?|colou?rs?|shading|fills?)\b|(?:hide|turn off|remove|show|turn on)\b[^?]*\bwards?\b|\bwards?\b[^?]*\b(?:hide|turn off|remove)\b/i,
+    link: {
+      label: "Open Data layers",
+      path: "/search?panel=layers&focus=wards",
+    },
+  },
+  {
+    id: "ward-styles",
+    where: "Map → Data layers → Ward boundaries → settings",
+    text: "Open the Ward boundaries card's settings. Apply to picks All wards or one ward (1 to 8). Opacity changes the ward color (0% turns the color off and keeps the boundary) and Border thickness changes the outline. A ward with its own look shows “Custom”; Reset this ward and Reset all put the defaults back.",
+    keywords:
+      /\bward (?:opacity|borders?|outlines?|styles?)\b|\bborder thickness\b|\bapply to\b|\b(?:one|single|each) ward'?s? (?:colou?r|look|style)/i,
+    link: {
+      label: "Open Data layers",
+      path: "/search?panel=layers&focus=wards",
+    },
+  },
+  {
+    id: "ward-focus",
+    where: "Map → Data layers → Ward boundaries → Ward focus",
+    text: "Ward focus (Citywide or Ward 1 to 8) zooms the map to one ward, fades the others, ranks the ranking layer within that ward and lists its top 5 roads. Each road in the list opens its road page.",
+    keywords: /\bward focus\b|\bfocus on (?:a |one )?ward\b|\bzoom (?:in )?to (?:a |one )?ward\b/i,
+    link: {
+      label: "Open Data layers",
+      path: "/search?panel=layers&focus=wards",
+    },
+  },
+  {
+    id: "hotspots",
+    where: "Map → Data layers → Crash hotspots",
+    text: "Crash hotspots shows crash density, numbers the top 10 crash segments, and has a year filter and a Crash locations switch for the crash points. It's off by default.",
+    keywords: /\bhotspots?\b|\bcrash (?:locations?|points?|density)\b/i,
+    link: { label: "Open Data layers", path: "/search?panel=layers" },
+  },
+  {
+    id: "filters",
+    where: "Map → Filters",
+    text: `Filters on the map: Ward (Citywide or 1 to 8), Ranking with Show only (all, Top 10, Top 20, all ranked), Watch list (V/C ${watchLineLabel}+ or over capacity 1.0+), Traffic count (has one or none), Has collisions, Lane type, and a crash-year range. Active filters show as removable chips; Reset filters clears them. Filters only change what the map shows, never the rankings.`,
+    keywords: /\bfilters?\b|\blane type\b|\bshow only\b|\btop (?:10|20) (?:on|only)/i,
+    link: { label: "Open the map", path: "/search" },
+  },
+  // Rankings
+  {
+    id: "rankings",
+    where: "Ranks tab",
+    text: `Rankings lists the ranked road segments. The toolbar: Ranking (${list(kinds.map((k) => `${k.label}: ${k.description}`))}), Ward (Citywide or Ward 1 to 8), Sort, Search, Save as PDF, Download and At a glance. Tap a row to open its road page; tap the arrow to expand it (V/C rank, collision rank, highest traffic, LOS E capacity, then Show on map, Road details and Compare). Ties share a rank and show “(tie)”. Your last ward and ranking type are remembered.`,
+    keywords:
+      /\branks?\b(?: tab| page| screen)|\brankings? (?:page|screen|tab|list)\b|\bexpand (?:a )?row\b|\bchange (?:the )?ward\b|\bpick (?:a )?ward\b|\bward picker\b|\branking type\b/i,
+    link: { label: "Open Rankings", path: "/ranks" },
+  },
+  {
+    id: "sort",
+    where: "Ranks → Sort",
+    text: `Sort by ${list(sortFields.map((f) => sorts[f]))} (Combined score only on the Combined list), with Order ascending or descending. The Sort sheet also has the Show status labels switch, which turns the Over capacity, Watch list, Room to spare and No count yet labels on the rows on or off. Sorting never changes the ranks.`,
+    keywords: /\bsort|\border (?:by|of)\b|\bstatus labels?\b|\broom to spare (?:labels?|pills?)\b|\bhide (?:the )?labels?\b|\bascending|descending/i,
+    link: { label: "Open Rankings", path: "/ranks" },
+  },
+  {
+    id: "rank-search",
+    where: "Ranks → Search",
+    text: "The search button on the Rankings toolbar opens a box that filters the list by road name. The X closes and clears it.",
+    keywords: /\bsearch (?:the )?(?:rankings?|list)\b|\bfind a road in (?:the )?rankings?\b/i,
+    link: { label: "Open Rankings", path: "/ranks" },
+  },
+  {
+    id: "report",
+    where: "Ranks → Save as PDF and Download",
+    text: "Save as PDF makes a report of every row in the ward and ranking showing (rank, road, from → to, V/C, crashes, combined, status, ties marked). Download saves the rankings as an Excel workbook: the current ward or all wards, with All segments, Unmatched and Run info sheets.",
+    keywords: /\bpdf\b|\breport\b|\bdownload (?:the )?rankings?\b|\bexport\b|\bexcel (?:file|download|export)\b|\bprint\b/i,
+    link: { label: "Open Rankings", path: "/ranks" },
+  },
+  {
+    id: "glance",
+    where: "Ranks → At a glance (also on Home)",
+    text: "At a glance sums up Citywide or one ward: ranked roads, over capacity, watch list, the #1 road on the current list and roads with no traffic count yet. Every line opens its road or list. Pick the ward at the top.",
+    keywords: /\bat a glance\b|\bward summary\b|\bsummary (?:of|for) (?:a |the )?ward\b/i,
+    link: { label: "Open At a glance", path: "/glance" },
+  },
+  {
+    id: "moves",
+    where: "Ranks → rank changes",
+    text: "After an import, a saved version or a restore, rows show ↑N, ↓N or New for how their rank moved; tapping one opens What changed. Hide changes above the list turns these off.",
+    keywords: /\b(?:rank )?(?:moves?|changes?) (?:arrows?|since)\b|\bhide changes\b|\bwhat changed\b/i,
+    link: { label: "Open Rankings", path: "/ranks" },
+  },
+  // Road pages and Compare
+  {
+    id: "road-page",
+    where: "Road details page (tap a road in Rankings, the map card or the watch list)",
+    text: "A road page shows the road, from → to, length, wards, lanes and LOS E capacity; its V/C, crashes, highest count and ranks (citywide and per ward, ties marked); traffic counts by year and crashes by year; the top police-recorded crash reasons; and buttons for Show on map, Share and Compare. The segment number and its start and end coordinates are at the bottom.",
+    keywords: /\broad (?:details?|page)\b|\bsegment (?:details?|page)\b|\bshare (?:a )?road\b|\bcoordinates\b|\blat(?:itude)?\b|\bstart and end\b/i,
+    link: { label: "Open Rankings", path: "/ranks" },
+  },
+  {
+    id: "compare",
+    where: "Compare (from a road page, a ranking row or the map card)",
+    text: "Compare puts two roads side by side: status, traffic, capacity, lanes, crashes, ward and citywide ranks, and a police-recorded crash trend. The Compare button offers the last other road you opened (“Compare with …”) or a search. Swap road and Clear comparison are on the page.",
+    keywords: /\bcompar(?:e|ing|ison)\b|\bside by side\b/i,
+    link: { label: "Open Compare", path: "/compare" },
+  },
+  // Chatbot
+  {
+    id: "chats",
+    where: "Chatbot → Chats",
+    text: "The Chats button lists your past chats newest first. Start a New chat, rename or delete one, or Delete all chats. Signed in, chats are saved to your account; as a guest they last for this visit only. Questions opens suggested questions from the data and common questions.",
+    keywords: /\bchats?\b(?! ?bot)|\bchat history\b|\bnew chat\b|\bdelete (?:a |my |all )?chats?\b|\bsuggested questions\b/i,
+    link: { label: "Open the Chatbot", path: "/chat" },
+  },
+  // Menu
+  {
+    id: "menu",
+    where: "Menu tab",
+    text: `The Menu has a search box, tiles for Dark mode and Tours, who's signed in, and one list: ${list(menuGroups.map((g) => `${g.title} (${g.summary})`))}. Sign out (or Sign in) is at the bottom.`,
+    keywords: /\bmenu\b|\bmenu search\b|\bwhere (?:is|are|can i find)\b/i,
+    link: { label: "Open the Menu", path: "/menu" },
+  },
+  {
+    id: "findings",
+    where: "Menu → Findings",
+    text: `Findings has Key findings (over capacity, the watch list, #1 citywide and each ward's top road), the Watch list (V/C ${watchLineLabel} and up, citywide) and Year by year (each count year ranked on its own, with that year's top 20).`,
+    keywords: /\bkey findings\b|\bwatch list\b|\byear by year\b|\bfindings\b/i,
+    link: { label: "Open Findings", path: "/section/findings" },
+  },
+  {
+    id: "how-it-works",
+    where: "Menu → How it works",
+    text: "How it works has How a score is calculated (with a worked example), the Glossary (search terms, A to Z) and ACOG network capacities (the capacity table and what-if presets).",
+    keywords: /\bhow (?:a |the )?score is calculated\b|\bglossary\b|\bacog (?:network )?capacit|\bpresets?\b|\bwhat-?if\b/i,
+    link: { label: "Open How it works", path: "/section/how-it-works" },
+  },
+  {
+    id: "crashes",
+    where: "Menu → Crashes",
+    text: "Crashes has Crash data (by segment, ward and year), Crash reasons (police-recorded, for reference only) and How crashes happen (time of day, day of week, month and season, intersection or along the road).",
+    keywords: /\bcrash (?:data|reasons?|pages?)\b|\bhow crashes happen\b|\btime of day\b|\bday of (?:the )?week\b/i,
+    link: { label: "Open Crashes", path: "/section/crashes" },
+  },
+  {
+    id: "data",
+    where: "Menu → Data",
+    text: "Data has Data in this analysis, Sources (each with its link to City of Norman Open Data where there is one), Downloads (the City count files, our results and tools) and the City of Norman interactive map and City Council ward map.",
+    keywords: /\bsources?\b|\bdownloads?\b(?! (?:the )?rankings)|\bdata in this analysis\b|\bopen data\b|\bcity (?:council )?(?:ward )?map\b/i,
+    link: { label: "Open Data", path: "/section/data" },
+  },
+  {
+    id: "update",
+    where: "Menu → Update data",
+    text: "Update data has three groups. Update: Add new data & re-rank (choose the Excel tool workbook after Update Rankings, or the Colab CSV), What changed last update, Data files, the Excel tool, Google Colab and Analysis settings. Saved versions: Save current rankings, Open a saved file, and Load, Rename, Download or Delete each version. Start over: Restore original rankings (asks first and offers to save) and Undo last analysis run.",
+    keywords:
+      /\bupdate (?:the )?data\b|\badd (?:new )?data\b|\bre-?rank\b|\bimport\b|\bupload\b|\bnew (?:counts?|files?|data)\b|\bsaved versions?\b|\bsave (?:my |current )?rankings\b|\brestore\b|\bundo\b|\bstart over\b|\banalysis settings\b|\bdata files\b/i,
+    link: { label: "Open Update data", path: "/section/update" },
+  },
+  {
+    id: "excel",
+    where: "Menu → Update data → Excel tool (also on Downloads)",
+    text: "The Excel tool page has the macro-enabled workbook to download (it needs Excel on a computer), a walkthrough video and a view-only web preview. In the workbook: Start Here → 1. Import data files → 2. Update Rankings, save, then choose the workbook in Add new data & re-rank.",
+    keywords: /\bexcel tool\b|\bxlsm\b|\bmacro/i,
+    link: { label: "Open the Excel tool", path: "/about/excel" },
+  },
+  {
+    id: "colab",
+    where: "Menu → Update data → Google Colab (also on Downloads)",
+    text: "The Google Colab page has step-by-step instructions, Open in Colab, the notebook download and the files used in its steps. The notebook makes norman_flow_rankings.csv, which you choose in Add new data & re-rank.",
+    keywords: /\bcolab\b|\bnotebook\b|\bpython\b/i,
+    link: { label: "Open Google Colab", path: "/about/colab" },
+  },
+  {
+    id: "settings",
+    where: "Menu → Settings",
+    text: `Settings: Appearance with App color (${list(appColors.map(([name]) => name))}), Font (${list(fontChoices.map((f) => f.label))}) and Text size (${list(textSizes.map((t) => t.label))}); then Dark mode, Bold text, Colorblind-friendly colors and Reset appearance. Dark mode is also a tile at the top of the Menu.`,
+    keywords:
+      /\bsettings?\b|\bapp colou?r\b|\btheme\b|\bfont\b|\btext size\b|\bbigger text\b|\blarger text\b|\bdark mode\b|\bbold text\b|\bcolou?r ?blind\b|\breset appearance\b|\bappearance\b/i,
+    link: { label: "Open Settings", path: "/section/settings" },
+  },
+  {
+    id: "help",
+    where: "Menu → Help",
+    text: "Help has Tours, Resume tour (after you leave one early), Chatbot tips (common questions) and Install app (add Norman Flow to your home screen).",
+    keywords: /\bhelp\b|\binstall\b|\bhome screen\b|\bchatbot tips\b|\bcommon questions\b/i,
+    link: { label: "Open Help", path: "/section/help" },
+  },
+  {
+    id: "tours",
+    where: "Tours (the ? button, the Tours tile in Menu, or Menu → Help → Tours)",
+    text: "Three tours: Short, Detailed (every screen and setting) and Presentation (in the team's presentation order). Each step shows “Step N of M” (tap it to jump), with Back, Next and Finish tour. If you stop early, Menu → Help → Resume tour picks up where you left off.",
+    keywords: /\btours?\b|\btutorial\b|\bwalkthrough\b|\bguide me\b|\bshow me around\b/i,
+    link: { label: "Open Tours", path: "/welcome" },
+  },
+  {
+    id: "about",
+    where: "Menu → About and Recommendations",
+    text: "About has About Norman Flow (the team, course and version), What's strong / what's missing and Timeline & lessons learned. Recommendations is its own row in the Menu.",
+    keywords: /\babout (?:norman flow|the (?:app|team))\b|\bteam\b|\bversion\b|\btimeline\b|\bwhat'?s strong\b|\brecommendations? page\b/i,
+    link: { label: "Open About", path: "/section/about" },
+  },
+  {
+    id: "account",
+    where: "Account page (the round account button, or Menu → Account)",
+    text: "Sign in is optional. The Account page changes your Name (for the greeting), Username, Email and Password (Change, or Reset by email), with Sign out and Delete account last; both ask first. Signed in, saved versions, chats and some map choices follow you across devices.",
+    keywords:
+      /\baccount\b|\bsign (?:in|out|up)\b|\blog ?(?:in|out)\b|\bpassword\b|\busername\b|\bemail\b|\bdelete (?:my )?account\b|\bcreate (?:an )?account\b/i,
+    link: { label: "Open Account", path: "/account" },
+  },
+];
+
+/** Every map layer by name, so a guide test can check none is missing. */
+export const guideLayerNames = layerNames;
+
+/** The guide as text for the AI's context. */
+export function appGuideText() {
+  return [
+    "APP GUIDE (every screen and setting, and where it is):",
+    ...appGuide.map((g) => `- ${g.where}: ${g.text}`),
+  ].join("\n");
+}
+
+// A question about using the app ("how do I…", "where is…", "hide…").
+const usageQuestion =
+  /\b(?:how (?:do|can|to|would)|where|can i|could i|is there|are there|find|open|hide|show|turn|change|switch|toggle|set|use|get to|go to|take me|button|page|screen|tab|menu)\b/i;
+
+/** Guide entries that answer a question, best first (most specific first). */
+export function guideMatches(question: string): GuideEntry[] {
+  if (!usageQuestion.test(question)) return [];
+  return appGuide
+    .map((g, i) => {
+      const m = question.match(g.keywords);
+      return m ? { g, score: m[0].length * 100 - i } : null;
+    })
+    .filter((x): x is { g: GuideEntry; score: number } => x !== null)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.g);
+}

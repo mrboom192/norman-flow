@@ -238,7 +238,7 @@ export default function Chat() {
         .join("\n"),
       blocks,
       target: rankTarget(question, answer.text),
-      links: pageLinks(question),
+      links: pageLinks(question, answer.text),
       source: answer.source,
       sources: [
         `Data used: ${dataUsed}${dataset.whatIf ? ` (${dataset.whatIf})` : ""}`,
@@ -949,22 +949,46 @@ function useKeyboardInset(active: boolean) {
   const [inset, setInset] = useState(0);
   useEffect(() => {
     const vv = typeof window !== "undefined" ? window.visualViewport : null;
-    if (Platform.OS !== "web" || !vv) return;
-    const update = () => {
-      const covered = active
-        ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
-        : 0;
-      setInset(covered < 80 ? 0 : Math.round(covered));
-      // iOS scrolls the page up to show the box; the padding does that now.
-      if (active && window.scrollY) window.scrollTo(0, 0);
+    if (Platform.OS !== "web" || !vv || !active) return;
+    const measure = () => {
+      // iOS scrolls the page to show the box; the padding does that instead,
+      // so put the page back first, then measure what the keyboard covers.
+      if (window.scrollY || document.documentElement.scrollTop)
+        window.scrollTo(0, 0);
+      const covered = Math.max(
+        0,
+        window.innerHeight - vv.height - Math.max(0, vv.offsetTop),
+      );
+      return covered < 80 ? 0 : Math.round(covered);
     };
-    const t = setTimeout(update, 0);
+    const update = () => setInset(measure());
+    // On the first tap iOS opens the keyboard and scrolls the page over a few
+    // hundred milliseconds, and doesn't always send a last resize event, so
+    // keep measuring each frame until the value has settled (or 1.5 s).
+    let frame = 0;
+    let last = -1;
+    let steady = 0;
+    const started = performance.now();
+    const settle = () => {
+      const next = measure();
+      setInset(next);
+      steady = next === last && !window.scrollY ? steady + 1 : 0;
+      last = next;
+      if (steady < 8 && performance.now() - started < 1500)
+        frame = requestAnimationFrame(settle);
+    };
+    frame = requestAnimationFrame(settle);
+    // Background tabs pause animation frames; a timer catches up.
+    const late = setTimeout(update, 600);
     vv.addEventListener("resize", update);
     vv.addEventListener("scroll", update);
+    window.addEventListener("scroll", update);
     return () => {
-      clearTimeout(t);
+      cancelAnimationFrame(frame);
+      clearTimeout(late);
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
+      window.removeEventListener("scroll", update);
     };
   }, [active]);
   return active ? inset : 0;

@@ -205,12 +205,12 @@ it("Cancel at either delete step deletes nothing", async () => {
   expect(onDelete).not.toHaveBeenCalled();
 });
 
-it("Settings: Appearance dropdowns first, Presenting mode last; color order and Easy-read only", () => {
+it("Settings: Appearance dropdowns first; color order and Easy-read only", () => {
   const menu = read("src/components/MenuScreen.tsx");
   expect(menu).toMatch(/settings: SettingsIcon/);
   expect(menu).not.toMatch(/section: "Appearance"/);
   expect(menu).toMatch(/key: "appearance",[\s\S]*?order: 1,/);
-  expect(menu).toMatch(/key: "presenting",\s*section: "Settings",\s*order: 9,/);
+  expect(menu).not.toMatch(/key: "presenting"/);
   expect(read("src/theme/vision.ts")).not.toMatch(
     /OpenDyslexic_|label: "Dyslexia-friendly"/,
   );

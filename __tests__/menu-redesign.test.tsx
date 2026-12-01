@@ -62,7 +62,6 @@ beforeEach(() => {
   useFlow.setState({
     cloudAvailable: true,
     cloudUser: null,
-    presenting: false,
     dark: false,
     tourResume: null,
   });
@@ -87,12 +86,9 @@ it("lists the ten groups in order, each with its “•” summary", () => {
 it("shows tiles, the guest line, one list of rows, and Sign in; no accordions", async () => {
   await render(<MenuScreen />);
   expect(screen.getByLabelText("Search the menu")).toBeTruthy();
-  for (const tile of [
-    "Presenting, Off",
-    "Dark mode, Off",
-    "Tours, Choose a tour",
-  ])
+  for (const tile of ["Dark mode, Off", "Tours, Choose a tour"])
     expect(screen.getByLabelText(tile)).toBeTruthy();
+  expect(screen.queryByLabelText(/Presenting/)).toBeNull();
   // The guest line and the bottom pill both say Sign in.
   expect(screen.getByText(/Using as a guest/)).toBeTruthy();
   // The header's account button and the bottom pill.
@@ -105,13 +101,11 @@ it("shows tiles, the guest line, one list of rows, and Sign in; no accordions", 
   );
 });
 
-it("tiles switch Presenting and Dark mode and open the tours", async () => {
+it("tiles switch Dark mode and open the tours", async () => {
   await render(<MenuScreen />);
   await fireEvent.press(screen.getByLabelText("Dark mode, Off"));
   expect(useFlow.getState().dark).toBe(true);
   expect(screen.getByLabelText("Dark mode, On")).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Presenting, Off"));
-  expect(useFlow.getState().presenting).toBe(true);
   await fireEvent.press(screen.getByLabelText("Tours, Choose a tour"));
   expect(router.push).toHaveBeenCalledWith("/welcome");
 });

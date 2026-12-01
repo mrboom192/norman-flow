@@ -534,7 +534,6 @@ export function RoadMap({
       mapLayerStyles: s.mapLayerStyles,
       mapWardFills: s.mapWardFills,
       wardOverrides: s.wardOverrides,
-      presenting: s.presenting,
       selected: s.selected,
       set: s.set,
     })),
@@ -748,21 +747,12 @@ export function RoadMap({
       projection.y + (y - 180) / scale,
     );
   // The Home preview keeps the default look; the map uses the saved styles.
-  // Presenting mode draws every line half again as thick.
-  const layerStyle = (layer: MapLayer) => {
-    const style = preview ? defaultLayerStyle : state.mapLayerStyles[layer];
-    return state.presenting ? { ...style, width: style.width * 1.5 } : style;
-  };
+  const layerStyle = (layer: MapLayer) =>
+    preview ? defaultLayerStyle : state.mapLayerStyles[layer];
   // Ward look: the all-wards setting with any per-ward overrides (the Home
-  // preview uses them too). Presenting mode thickens the borders.
-  const wardLook = (ward: number) => {
-    const look = wardStyle(
-      state.mapLayerStyles.wards,
-      state.wardOverrides,
-      ward,
-    );
-    return state.presenting ? { ...look, width: look.width * 1.5 } : look;
-  };
+  // preview uses them too).
+  const wardLook = (ward: number) =>
+    wardStyle(state.mapLayerStyles.wards, state.wardOverrides, ward);
   const rankLayer = (kind: RankKind) => (
     <RankLayer
       kind={kind}

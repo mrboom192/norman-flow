@@ -41,7 +41,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   useFlow.setState({
     recentRoads: [],
-    presenting: false,
     results: {
       segments: [
         seg("L", "LINDSEY ST", "BERRY RD", "JENKINS AVE"),
@@ -72,12 +71,6 @@ it("compares the tapped road with the last road opened", async () => {
     pathname: "/compare",
     params: { a: "L", b: "R" },
   });
-});
-
-it("is hidden in presenting mode", async () => {
-  useFlow.setState({ presenting: true });
-  await render(<CompareWithButton id="R" />);
-  expect(screen.queryByText(/Compare/)).toBeNull();
 });
 
 it("words the plain-language line for ranked, tied and unranked roads", () => {

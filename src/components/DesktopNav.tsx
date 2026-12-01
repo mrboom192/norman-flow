@@ -12,7 +12,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { LogoAccountButton } from "./AccountSheets";
-import { Logo, OnHeader, PresentingTag, T } from "./ui";
+import { Logo, OnHeader, T } from "./ui";
 
 const links = [
   { href: "/", label: "Home", icon: Home },
@@ -109,7 +109,6 @@ export function DesktopNav() {
               )}
             </Pressable>
           </View>
-          {!collapsed && <PresentingTag />}
           <View
             accessibilityRole="navigation"
             accessibilityLabel="Main navigation"

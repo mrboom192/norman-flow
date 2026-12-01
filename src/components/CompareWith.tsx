@@ -1,7 +1,7 @@
 // "Compare with Lindsey St · Berry Rd → Jenkins Ave": compares the road
 // segment shown with the last other road the person opened (road page, map
 // card or an expanded ranking card). With no other road yet it reads
-// "Compare…" and opens the search picker. Hidden in presenting mode.
+// "Compare…" and opens the search picker.
 import { router } from "expo-router";
 import { GitCompare } from "lucide-react-native";
 import { useEffect } from "react";
@@ -43,9 +43,7 @@ export function CompareWithButton({
   style?: ViewStyle;
   outline?: boolean;
 }) {
-  const presenting = useFlow((s) => s.presenting);
   const other = useCompareTarget(id);
-  if (presenting) return null;
   return (
     <Button
       outline={outline}

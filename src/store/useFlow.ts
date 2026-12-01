@@ -201,6 +201,11 @@ type State = {
   wardOverrides: WardOverrides;
   /** Ward focus from the ward layer; undefined is citywide. Not saved. */
   mapScopeWard: number | undefined;
+  /**
+   * A Data layers card to scroll to and outline once (a chatbot "Open Data
+   * layers" button). Not saved.
+   */
+  layersFocus: MapLayer | undefined;
   /** "Ward 1–8" names printed on the map (Data layers → Ward boundaries). Saved. */
   mapWardNames: boolean;
   /** Ward color shading on the map (boundaries stay). Saved; synced to the account. */
@@ -225,11 +230,6 @@ type State = {
    * spare, No count yet). Saved; default on.
    */
   showStatusLabels: boolean;
-  /**
-   * Presenting mode (big screens and projectors): larger text and map
-   * lines, secondary controls hidden, the screen kept awake. Saved.
-   */
-  presenting: boolean;
   /**
    * The last two road segments opened (road page, map card or an expanded
    * ranking card), most recent first, for "Compare with …". Not saved.
@@ -358,7 +358,6 @@ type SavedState = Pick<
   | "lastChange"
   | "dataEvent"
   | "tourResume"
-  | "presenting"
   | "sidebarCollapsed"
   | "mapPanelCollapsed"
   | "rankMovesFrom"
@@ -423,6 +422,7 @@ export const useFlow = create<State>()(
       mapLayerStyles: normalizeLayerStyles(undefined),
       wardOverrides: {},
       mapScopeWard: undefined,
+      layersFocus: undefined,
       mapWardNames: true,
       mapWardFills: true,
       mapCrashYear: undefined,
@@ -430,7 +430,6 @@ export const useFlow = create<State>()(
       basemapLabels: true,
       tour: null,
       tourResume: null,
-      presenting: false,
       online: true,
       sidebarCollapsed: false,
       mapPanelCollapsed: false,
@@ -690,6 +689,8 @@ export const useFlow = create<State>()(
         // `colorblind` was an earlier, removed setting; the current one is
         // `colorblindMode`, so an old saved value never turns it on.
         delete saved.colorblind;
+        // Presenting mode was removed; drop an old saved value.
+        delete (saved as { presenting?: unknown }).presenting;
         const savedWard =
           typeof saved.ward === "number" &&
           Number.isInteger(saved.ward) &&
@@ -756,7 +757,6 @@ export const useFlow = create<State>()(
         lastChange: s.lastChange,
         dataEvent: s.dataEvent,
         tourResume: s.tourResume,
-        presenting: s.presenting,
         sidebarCollapsed: s.sidebarCollapsed,
         mapPanelCollapsed: s.mapPanelCollapsed,
         rankMovesFrom: s.rankMovesFrom,

@@ -139,7 +139,6 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "The Menu",
     "Saved versions",
     "Settings",
-    "Presenting mode",
     "Your account",
     "Sign out and delete account",
     "That’s the tour",

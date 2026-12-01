@@ -35,7 +35,11 @@ import { useDesktopLayout } from "../components/desktopLayout";
 import { getTourStep } from "../config/tours";
 import { useTourTarget } from "../components/tourTargets";
 import { DatasetBanner } from "../components/DatasetBanner";
-import { visibleLayers } from "../analysis/mapLayers";
+import {
+  mapLayerInfo,
+  type MapLayer,
+  visibleLayers,
+} from "../analysis/mapLayers";
 import { crashYears } from "../analysis/crashReasons";
 import {
   activeFilterCount,
@@ -69,7 +73,11 @@ export default function SearchScreen() {
   const c = useTheme(),
     insets = useSafeAreaInsets(),
     state = useFlow(),
-    params = useLocalSearchParams<{ q?: string; panel?: string }>();
+    params = useLocalSearchParams<{
+      q?: string;
+      panel?: string;
+      focus?: string;
+    }>();
   const [query, setQuery] = useState(params.q ?? ""),
     [basemapStatus, setBasemapStatus] = useState<BasemapStatus>("unavailable"),
     [requestedSheet, setSheetContent] =
@@ -136,10 +144,13 @@ export default function SearchScreen() {
   useFocusEffect(useCallback(() => () => setSheet(""), [setSheet]));
   useEffect(() => {
     if (params.panel === "layers") {
+      // "?focus=wards" (chatbot buttons) scrolls Data layers to that card.
+      if (params.focus && params.focus in mapLayerInfo)
+        state.set({ layersFocus: params.focus as MapLayer });
       // Present the sheet after the map screen has mounted and received focus.
       const frame = requestAnimationFrame(() => {
         openLayers();
-        router.setParams({ panel: undefined });
+        router.setParams({ panel: undefined, focus: undefined });
       });
       return () => cancelAnimationFrame(frame);
     }

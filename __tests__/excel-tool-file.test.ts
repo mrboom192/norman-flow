@@ -84,5 +84,7 @@ it("takes people to the Excel tool from the chatbot", () => {
   expect(text).toContain("Menu → Update data → Excel tool");
   expect(text).toContain("1. Import data files");
   expect(text).toContain("needs Excel on a computer");
-  expect(pageLinks("How do I export the rankings?")).toEqual([]);
+  expect(pageLinks("How do I export the rankings?")).toEqual([
+    { label: "Open Rankings", path: "/ranks" },
+  ]);
 });

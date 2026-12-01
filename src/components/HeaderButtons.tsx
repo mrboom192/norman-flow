@@ -1,7 +1,6 @@
 // The two round buttons on the right of every main screen's header: Help (?)
 // opens the tours, and the account button (the person's initials in the app
-// color when signed in, a person icon for guests). Same size, 46×46. In
-// presenting mode only Help shows.
+// color when signed in, a person icon for guests). Same size, 46×46.
 import { router } from "expo-router";
 import { CircleHelp, UserRound } from "lucide-react-native";
 import { Pressable, View } from "react-native";
@@ -63,18 +62,16 @@ export function HelpButton({ onHeader = true }: { onHeader?: boolean }) {
 /**
  * Signed in: initials (first and last name, or the username's first letter)
  * on the app color; opens the account page. Guest: a person icon; opens Sign
- * in / Create account. Hidden in presenting mode and when sign-in isn't
- * available.
+ * in / Create account. Hidden when sign-in isn't available.
  */
 export function AccountButton({ onHeader = true }: { onHeader?: boolean }) {
   const c = useTheme();
-  const presenting = useFlow((s) => s.presenting);
   const user = useFlow((s) => s.cloudUser);
   const account = useAccountSheets({
     onShowSavedVersions: openSavedVersions,
     onMessage: () => {},
   });
-  if (presenting || !account.available) return null;
+  if (!account.available) return null;
   const initials = initialsFor(user);
   const fill = onHeader ? c.tabPill : c.primary;
   const onFill = onHeader ? c.onTabPill : c.onPrimary;

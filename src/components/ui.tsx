@@ -1,4 +1,4 @@
-import { LucideIcon, Presentation, Search } from "lucide-react-native";
+import { LucideIcon, Search } from "lucide-react-native";
 import React, { useContext } from "react";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { safeTop } from "./safeTop";
@@ -139,7 +139,6 @@ export function HeaderBand({
   top?: number;
   style?: ViewStyle;
 }) {
-  const presenting = useFlow((st) => st.presenting);
   const c = useTheme();
   const desktop = useDesktopLayout();
   // The navy reaches up behind the phone's status bar as part of the band,
@@ -169,11 +168,6 @@ export function HeaderBand({
         ]}
       >
         <View style={{ height: safeTop(insets?.top ?? 0) }} />
-        {presenting && (
-          <View style={{ alignItems: "flex-end", marginBottom: 4 }}>
-            <PresentingTag />
-          </View>
-        )}
         {children}
       </View>
     </OnHeader.Provider>
@@ -427,6 +421,8 @@ export function Button({
           minHeight: 46,
           borderRadius: 999,
           paddingHorizontal: 16,
+          // Room for a label that wraps at large text sizes.
+          paddingVertical: 10,
           alignItems: "center",
           justifyContent: "center",
           flexDirection: "row",
@@ -454,6 +450,7 @@ export function Button({
           fontFamily: fonts.bold,
           color: textColor,
           textAlign: "center",
+          flexShrink: 1,
         }}
       >
         {label}
@@ -713,31 +710,3 @@ export function FileBadge({ label }: { label: string }) {
   );
 }
 
-/** The small "Presenting" tag shown in headers while the mode is on. */
-export function PresentingTag({ onHeader = true }: { onHeader?: boolean }) {
-  const c = useTheme();
-  const presenting = useFlow((s) => s.presenting);
-  if (!presenting) return null;
-  const color = onHeader ? c.onTabPill : c.onPrimary;
-  return (
-    <View
-      accessibilityRole="text"
-      accessibilityLabel="Presenting mode is on"
-      style={{
-        alignSelf: "flex-end",
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 5,
-        paddingHorizontal: 9,
-        paddingVertical: 3,
-        borderRadius: 999,
-        backgroundColor: onHeader ? c.tabPill : c.primary,
-      }}
-    >
-      <Presentation size={13} color={color} />
-      <T size={11} style={{ color, fontFamily: fonts.bold }}>
-        Presenting
-      </T>
-    </View>
-  );
-}
