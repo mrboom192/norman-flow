@@ -1,4 +1,5 @@
 // Wording for the "About this analysis" pages (Menu → About this analysis).
+import { cityLinks } from "./cityLinks";
 import { watchLineRecommendation } from "./watchLine";
 // Sources come from the team's data files and the "Norman Flow: Scripted
 // Method (Google Colab)" guide. Numbers that can be counted from the loaded
@@ -16,6 +17,8 @@ export type Source = {
   /** Bundled files by name; "acog-pdf" is the ACOG capacity PDF. */
   files: string[];
   note?: string;
+  /** A web page for the source (opens in a new tab). */
+  link?: string;
 };
 
 export const sources: Source[] = [
@@ -69,6 +72,7 @@ export const sources: Source[] = [
     usedFor:
       "Cutting the 54 main roads into 383 segments of about a mile, setting each segment’s lanes, and telling whether a crash was at an intersection or along the road.",
     files: ["norman_segments.geojson", "Final_Segments.kmz"],
+    link: cityLinks.centerlines,
   },
   {
     id: "wards",
@@ -79,6 +83,8 @@ export const sources: Source[] = [
     usedFor:
       "Putting each segment in the ward or wards it touches. A segment on a ward line is ranked in every ward it touches.",
     files: ["norman_wards.geojson"],
+    // The Open Data home page until we have the exact Council Wards dataset link.
+    link: cityLinks.openData,
   },
   {
     id: "lane-checks",

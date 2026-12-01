@@ -1065,3 +1065,8 @@ No data or ranking changes.
 - **404s:** `public/apple-touch-icon.png`, `apple-touch-icon-precomposed.png` (iOS and some browsers request these at the root) and `robots.txt` now exist.
 - Tour picker footer: "…or the Tours tile in Menu." Rankings: on phones the summary ("Ward 1 · Collisions · 12 ranked") takes the full row above the icon buttons. Tests: `__tests__/live-site-fixes.test.ts`.
 - **Install banner on the Chatbot (November 30, 2026):** it still shows on every page as before; on `/chat` it's lifted by the height of the text box and suggested questions (`inputHeight` in `useChats`, measured by chat.tsx), so it floats above them on phones and desktop and never covers them. It still hides while typing.
+
+### City of Norman Open Data links (November 30, 2026)
+
+- Sources: "City street centerlines with lanes" links to its Open Data dataset (`cityLinks.centerlines`) and "City Council ward boundaries" links to the Open Data home page (`cityLinks.openData`) until the exact Council Wards dataset link is known; swap it in `src/config/cityLinks.ts`. `Source.link` in `aboutPages.ts` drives this.
+- Downloads has a "City map sources" section with the same two links. Both use `SourceLink` (`src/components/SourceLink.tsx`, "View on City of Norman Open Data"), which opens through `openExternal` (a new tab on the web). Test: `__tests__/source-links.test.tsx`.

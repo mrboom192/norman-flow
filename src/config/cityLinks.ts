@@ -10,7 +10,15 @@ export const cityLinks = {
     "https://experience.arcgis.com/experience/123a997164fb4e3bbcdd4120d8e7560c/",
   /** The City page that lists both maps. */
   cityMaps: "https://www.normanok.gov/residents-visitors/city-maps",
+  /** City of Norman Open Data (ArcGIS Hub) home page. */
+  openData: "https://norman-gis-open-data-normanok.hub.arcgis.com/",
+  /** Street centerlines with lanes, on City of Norman Open Data. */
+  centerlines:
+    "https://norman-gis-open-data-normanok.hub.arcgis.com/datasets/c49151dc955e46c8917c4b35f2759980/explore?location=35.235520%2C-97.396421%2C11",
 };
+
+/** The label for links to City of Norman Open Data. */
+export const openDataLabel = "View on City of Norman Open Data";
 
 /** The public Norman Flow website, for shared links from the phone apps. */
 export const siteUrl = "https://normanflow.netlify.app";

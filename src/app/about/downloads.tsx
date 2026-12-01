@@ -6,6 +6,8 @@ import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { ColabSection } from "../../components/ColabSection";
 import { ExcelToolSection } from "../../components/ExcelToolSection";
 import { OpenFileButton } from "../../components/OpenFileButton";
+import { SourceLink } from "../../components/SourceLink";
+import { cityLinks } from "../../config/cityLinks";
 import { T } from "../../components/ui";
 import {
   bundledDataFile,
@@ -30,6 +32,24 @@ export default function Downloads() {
         {cityCountFiles.map((file) => (
           <OpenFileButton key={file.name} file={file} />
         ))}
+      </InfoSection>
+
+      <InfoSection
+        title="City map sources"
+        note="The City layers our road segments and wards come from."
+      >
+        <Item
+          name="City street centerlines with lanes"
+          about="Street names, lanes and one-way streets. Used to cut the 383 segments."
+        >
+          <SourceLink url={cityLinks.centerlines} />
+        </Item>
+        <Item
+          name="City Council ward boundaries"
+          about="The 8 council wards. Find the Council Wards layer on the City’s Open Data site."
+        >
+          <SourceLink url={cityLinks.openData} />
+        </Item>
       </InfoSection>
 
       <TourSpot id="downloads-tools">

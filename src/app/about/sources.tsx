@@ -4,6 +4,7 @@ import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { T, FullSection } from "../../components/ui";
 import { cityRulesNote, sources } from "../../config/aboutPages";
 import { OpenFileButton } from "../../components/OpenFileButton";
+import { SourceLink } from "../../components/SourceLink";
 import { acogPdf, bundledDataFile } from "../../services/bundledFiles";
 import { fonts, useTheme } from "../../theme";
 
@@ -72,6 +73,7 @@ export default function Sources() {
                 {s.note}
               </T>
             )}
+            {s.link && <SourceLink url={s.link} />}
             {s.files.map((name) => {
               const file =
                 name === "acog-pdf" ? acogPdf : bundledDataFile(name);
