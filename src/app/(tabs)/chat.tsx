@@ -502,6 +502,14 @@ export default function Chat() {
           {/* The text box: pinned under the messages, set apart by a border. */}
           <View
             {...inputTarget}
+            // The install banner sits above this block (text box and
+            // suggested questions) on this page, so it never covers it.
+            onLayout={(e) => {
+              inputTarget.onLayout(e);
+              useChats.setState({
+                inputHeight: Math.round(e.nativeEvent.layout.height),
+              });
+            }}
             style={{
               borderTopWidth: 1,
               borderColor: c.border,

@@ -86,6 +86,8 @@ type ChatState = {
   error: string;
   /** The chat box has focus on a phone: the tab bar hides for the keyboard. */
   typing: boolean;
+  /** Height of the chat's text box and suggested questions (the install banner sits above it). */
+  inputHeight: number;
 };
 
 /** Not persisted: guest chats end with the visit; account chats load from Supabase. */
@@ -96,6 +98,7 @@ export const useChats = create<ChatState>(() => ({
   loading: false,
   error: "",
   typing: false,
+  inputHeight: 0,
 }));
 
 /** Adds or replaces a chat in the list. */

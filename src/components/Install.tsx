@@ -19,6 +19,7 @@ import {
   SquarePlus,
   X,
 } from "lucide-react-native";
+import { usePathname } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -377,7 +378,12 @@ export function InstallBanner() {
     sheetOpen = useFlow((s) => s.installOpen),
     presenting = useFlow((s) => s.presenting),
     // Typing in the Chatbot: the keyboard needs the space.
-    typing = useChats((s) => s.typing);
+    typing = useChats((s) => s.typing),
+    // On the Chatbot page the banner sits above the text box and the
+    // suggested questions, never over them.
+    chatInput = useChats((s) => s.inputHeight),
+    onChat = usePathname() === "/chat";
+  const lift = onChat ? chatInput : 0;
   const [delayed, setDelayed] = useState(false);
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
@@ -422,8 +428,12 @@ export function InstallBanner() {
         position: "absolute",
         zIndex: 20,
         ...(desktop
-          ? { right: 24, bottom: 24, width: 380 }
-          : { left: 12, right: 12, bottom: tabBarHeight(insets.bottom) + 10 }),
+          ? { right: 24, bottom: 24 + lift, width: 380 }
+          : {
+              left: 12,
+              right: 12,
+              bottom: tabBarHeight(insets.bottom) + 10 + lift,
+            }),
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
