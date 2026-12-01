@@ -3,12 +3,14 @@
 // summary is the one "•"-separated line under the title. Items are assigned
 // to a group by `section` in src/components/MenuScreen.tsx.
 export type MenuGroupId =
+  | "inbox"
   | "findings"
   | "how-it-works"
   | "crashes"
   | "data"
   | "update"
   | "recommendations"
+  | "feedback"
   | "settings"
   | "help"
   | "about"
@@ -20,10 +22,19 @@ export type MenuGroup = {
   title: string;
   summary: string;
   /** Opens this page directly instead of a group page. */
-  href?: "/about/recommendations" | "/account";
+  href?: "/about/recommendations" | "/account" | "/feedback" | "/inbox";
+  /** Shown only to City admins (the inbox). */
+  adminOnly?: boolean;
 };
 
 export const menuGroups: readonly MenuGroup[] = [
+  {
+    id: "inbox",
+    title: "Inbox",
+    summary: "Feedback sent to the City",
+    href: "/inbox",
+    adminOnly: true,
+  },
   {
     id: "findings",
     title: "Findings",
@@ -54,6 +65,12 @@ export const menuGroups: readonly MenuGroup[] = [
     title: "Notes on the data",
     summary: "Improving the data behind the lists",
     href: "/about/recommendations",
+  },
+  {
+    id: "feedback",
+    title: "Send feedback to the City",
+    summary: "A road problem, a signal or this app’s data",
+    href: "/feedback",
   },
   {
     id: "settings",

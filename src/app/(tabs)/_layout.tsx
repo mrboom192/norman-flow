@@ -9,6 +9,7 @@ import { tabBarBehind } from "../../services/webApp";
 import { fonts, useTheme } from "../../theme";
 import { DesktopNav } from "../../components/DesktopNav";
 import { InstallBanner } from "../../components/Install";
+import { InboxWatcher } from "../../components/InboxWatcher";
 import { tabBarHeight } from "../../components/tabBar";
 import { useDesktopLayout } from "../../components/desktopLayout";
 import { T } from "../../components/ui";
@@ -145,6 +146,7 @@ export default function TabLayout() {
         ))}
       </Tabs>
       <InstallBanner />
+      <InboxWatcher />
     </View>
   );
 }

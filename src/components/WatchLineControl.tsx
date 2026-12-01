@@ -1,8 +1,9 @@
-// "Watch line (V/C)": the number box with − / + (steps of 0.05), typing from
-// 0.05 to 1.50, Reset to 0.80, and the one-line explanation. On the Watch list
-// page and in Menu → Settings; both change the same saved setting (synced to
-// the account when signed in), and everything that uses the watch line
-// follows it right away.
+// "Watch line (V/C)" for City admins only: the number box with − / + (steps
+// of 0.05), typing from 0.05 to 1.50, Reset to 0.80, and the notes. On the
+// Watch list page and in Settings → Admin. It's the admin's own setting
+// (profiles.watch_line): it only changes their view, and everyone else sees
+// 0.80. Non-admins never see it (it renders nothing), and the database
+// refuses the value from them anyway.
 import { Minus, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -16,24 +17,35 @@ import {
   watchLineMax,
   watchLineMin,
 } from "../config/watchLine";
-import { setAccountPrefs } from "../services/cloud/prefs";
-import { useWatchLine } from "../store/useFlow";
+import { saveAdminWatchLine } from "../services/cloud/session";
+import { useIsAdmin, useWatchLine } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { Input, T } from "./ui";
 
 export const watchLineHelp = `Roads at or above this V/C show on the Watch list. Over capacity stays at ${overCapacityLabel}.`;
-
-/** Saves the watch line on the device and, when signed in, to the account. */
-export const saveWatchLine = (watchLine: number) =>
-  setAccountPrefs({ watchLine });
+export const watchLineAdminNote = `Only changes your view. Everyone else sees ${watchLineLabel}.`;
 
 export function WatchLineControl() {
+  const admin = useIsAdmin();
+  return admin ? <AdminWatchLine /> : null;
+}
+
+function AdminWatchLine() {
   const c = useTheme();
   const line = useWatchLine();
   // What's in the box while typing; null shows the saved value.
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState("");
   const text = draft ?? formatWatchLine(line);
+  // Saves to the admin's profile; the screen updates right away and goes
+  // back if saving fails.
+  const [saveError, setSaveError] = useState("");
+  const saveWatchLine = (value: number) => {
+    setSaveError("");
+    return saveAdminWatchLine(value).catch((e: unknown) =>
+      setSaveError(e instanceof Error ? e.message : String(e)),
+    );
+  };
   const set = (value: number) => {
     setDraft(null);
     setError("");
@@ -97,8 +109,17 @@ export function WatchLineControl() {
           {error} Kept {formatWatchLine(line)}.
         </T>
       )}
+      {!!saveError && (
+        <T
+          size={13}
+          accessibilityLiveRegion="polite"
+          style={{ color: c.dangerText }}
+        >
+          {saveError}
+        </T>
+      )}
       <T muted size={13} style={{ lineHeight: 19 }}>
-        {watchLineHelp}
+        {watchLineHelp} {watchLineAdminNote}
       </T>
       <Pressable
         accessibilityRole="button"

@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, UserX } from "lucide-react-native";
+import { KeyRound, LogOut, UserX, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import {
@@ -161,6 +161,7 @@ export default function AccountPage() {
               <T muted size={13}>
                 {user.email}
               </T>
+              {user.role === "admin" && <AdminBadge />}
             </View>
           </View>
         </InfoSection>
@@ -316,5 +317,31 @@ export default function AccountPage() {
       {signOutConfirm.dialog}
       {deleteConfirm.dialog}
     </InfoPage>
+  );
+}
+
+/** "Admin · City of Norman" on a City admin's account page. */
+function AdminBadge() {
+  const c = useTheme();
+  return (
+    <View
+      testID="admin-badge"
+      style={{
+        alignSelf: "flex-start",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        marginTop: 6,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 999,
+        backgroundColor: c.primaryTint,
+      }}
+    >
+      <ShieldCheck size={14} color={c.primaryText} />
+      <T size={12} style={{ color: c.primaryText, fontFamily: fonts.bold }}>
+        Admin · City of Norman
+      </T>
+    </View>
   );
 }

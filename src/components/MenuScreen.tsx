@@ -50,6 +50,8 @@ import {
   Database,
   ChevronDown,
   Settings as SettingsIcon,
+  Inbox as InboxIcon,
+  MessageSquareWarning,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -120,10 +122,15 @@ import { colab } from "../config/insightPages";
 import { teamWalkthrough } from "../config/videos";
 import { HeaderButtons } from "./HeaderButtons";
 import { TeamWalkthrough } from "./WalkthroughVideo";
-import { tourNames, tourSteps } from "../config/tours";
+import { tourNames, tourStepsFor } from "../config/tours";
 import { matchesQuery, type Searchable } from "../services/menuSearch";
 import { setForYouHidden } from "../services/homePins";
-import { useFlow } from "../store/useFlow";
+import {
+  effectiveWatchLine,
+  tourAccessState,
+  useFlow,
+  useIsAdmin,
+} from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { appColors, defaultPrimary, toggleThumb } from "../theme/palette";
 import { formatWatchLine, watchLineLabel } from "../config/watchLine";
@@ -182,6 +189,10 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
   const appearanceTarget = useTourTarget("menu-appearance", scroll);
   const savedTarget = useTourTarget("menu-saved", scroll);
   const resourcesTarget = useTourTarget("menu-resources", scroll);
+  const feedbackTarget = useTourTarget("menu-feedback", scroll);
+  const inboxTarget = useTourTarget("menu-inbox", scroll);
+  const admin = useIsAdmin();
+  const inboxUnread = useFlow((st) => st.inboxUnread);
   const helpTarget = useTourTarget("menu-help", scroll);
   const tourResume = useFlow((s) => s.tourResume);
   const cloudAvailable = useFlow((s) => s.cloudAvailable);
@@ -395,27 +406,22 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
         />
       ),
     },
-    {
-      key: "watch-line",
-      section: "Settings",
-      order: 6,
-      title: "Watch line (V/C)",
-      subtitle: "The V/C number for the Watch list",
-      keywords: `watch line watch list v/c threshold level number ${watchLineLabel} close to capacity`,
-      icon: Eye,
-      render: () => (
-        <View
-          key="watch-line"
-          style={{
-            paddingVertical: 12,
-            borderTopWidth: 1,
-            borderColor: c.divider,
-          }}
-        >
-          <WatchLineControl />
-        </View>
-      ),
-    },
+    // Settings → Admin: City admins only (never listed, or found in search,
+    // for anyone else). Add more admin settings to AdminGroup.
+    ...(admin
+      ? [
+          {
+            key: "admin",
+            section: "Settings",
+            order: 8,
+            title: "Admin",
+            subtitle: "Your watch line (only changes your view)",
+            keywords: `admin city of norman watch line watch list v/c threshold ${watchLineLabel}`,
+            icon: ShieldCheck,
+            render: () => <AdminGroup key="admin" />,
+          } satisfies MenuEntry,
+        ]
+      : []),
     {
       key: "colorblind",
       section: "Settings",
@@ -606,7 +612,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       section: "Findings",
       order: 2,
       title: "Watch list",
-      subtitle: `Roads at V/C ${formatWatchLine(state.watchLine)} or higher`,
+      subtitle: `Roads at V/C ${formatWatchLine(effectiveWatchLine(state))} or higher`,
       keywords: `over capacity congestion watch line ${watchLineLabel}`,
       icon: TriangleAlert,
       onPress: () => router.push("/about/watch"),
@@ -744,14 +750,15 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
         ]
       : []),
     // A tour closed mid-way can pick up where it stopped.
-    ...(tourResume && tourSteps[tourResume.mode][tourResume.step]
+    ...(tourResume &&
+    tourStepsFor(tourResume.mode, tourAccessState(state))[tourResume.step]
       ? [
           {
             key: "resume-tour",
             section: "Help",
             order: 2,
             title: "Resume tour",
-            subtitle: `${tourNames[tourResume.mode]} · step ${tourResume.step + 1} of ${tourSteps[tourResume.mode].length}`,
+            subtitle: `${tourNames[tourResume.mode]} · step ${tourResume.step + 1} of ${tourStepsFor(tourResume.mode, tourAccessState(state)).length}`,
             keywords: "tour continue tutorial walkthrough",
             icon: Play,
             onPress: () =>
@@ -1317,7 +1324,10 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                     icon={CirclePlay}
                     label="Tours"
                     state={
-                      tourResume && tourSteps[tourResume.mode][tourResume.step]
+                      tourResume &&
+                      tourStepsFor(tourResume.mode, tourAccessState(state))[
+                        tourResume.step
+                      ]
                         ? "Resume or start"
                         : "Choose a tour"
                     }
@@ -1374,6 +1384,9 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                 <MenuList desktop={desktop}>
                   {menuGroups
                     .filter((g) => g.id !== "account" || cloudAvailable)
+                    .filter((g) => g.id !== "feedback" || cloudAvailable)
+                    // The inbox is for City admins only (hidden for everyone else).
+                    .filter((g) => !g.adminOnly || admin)
                     .map((g, i) => (
                       <View
                         key={g.id}
@@ -1383,7 +1396,11 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                             ? resourcesTarget
                             : g.id === "help"
                               ? helpTarget
-                              : {})}
+                              : g.id === "feedback"
+                                ? feedbackTarget
+                                : g.id === "inbox"
+                                  ? inboxTarget
+                                  : {})}
                       >
                         <MenuRow
                           first={i === 0}
@@ -1392,6 +1409,14 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                           subtitle={g.summary}
                           page
                           onPress={() => openGroup(g)}
+                          trailing={
+                            g.id === "inbox" && inboxUnread > 0 ? (
+                              <CountBadge
+                                count={inboxUnread}
+                                label={`${inboxUnread} unread`}
+                              />
+                            ) : undefined
+                          }
                         />
                       </View>
                     ))}
@@ -1543,17 +1568,74 @@ function MenuList({
 }
 
 const groupIcons: Record<MenuGroupId, LucideIcon> = {
+  inbox: InboxIcon,
   findings: Star,
   "how-it-works": Calculator,
   crashes: TriangleAlert,
   data: Database,
   update: FolderOpen,
   recommendations: Lightbulb,
+  feedback: MessageSquareWarning,
   settings: SettingsIcon,
   help: CirclePlay,
   about: Info,
   account: CircleUser,
 };
+
+/**
+ * Settings → Admin (City admins only). Admins have exactly two extra powers:
+ * their own watch line (here and on the Watch list page) and the feedback
+ * Inbox (in the Menu). Roles are set only in the Supabase dashboard.
+ */
+function AdminGroup() {
+  const c = useTheme();
+  const target = useTourTarget("settings-admin");
+  return (
+    <View
+      {...target}
+      style={{
+        paddingVertical: 12,
+        gap: 10,
+        borderTopWidth: 1,
+        borderColor: c.divider,
+      }}
+    >
+      <T heading size={17} accessibilityRole="header">
+        Admin
+      </T>
+      <T muted size={13}>
+        City of Norman admin settings.
+      </T>
+      <WatchLineControl />
+    </View>
+  );
+}
+
+/** The inbox's unread count: a small pill, then the page chevron. */
+function CountBadge({ count, label }: { count: number; label: string }) {
+  const c = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View
+        accessibilityLabel={label}
+        style={{
+          minWidth: 26,
+          height: 22,
+          paddingHorizontal: 7,
+          borderRadius: 11,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: c.primary,
+        }}
+      >
+        <T size={12} style={{ color: c.onPrimary, fontFamily: fonts.bold }}>
+          {count > 99 ? "99+" : String(count)}
+        </T>
+      </View>
+      <ChevronRight size={18} color={c.muted} />
+    </View>
+  );
+}
 
 /**
  * Saved versions on this device: save the current rankings under a name,

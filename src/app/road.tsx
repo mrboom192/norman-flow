@@ -1,9 +1,8 @@
 import { TourSpot } from "../components/TourSpot";
 import { PinButton } from "../components/PinButton";
 import { noteRoadPage } from "../services/homePins";
-import { useTourTarget } from "../components/tourTargets";
 import { router, useLocalSearchParams } from "expo-router";
-import { Clock, MapPin, Share2 } from "lucide-react-native";
+import { Clock, MapPin, MessageSquareWarning, Share2 } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Platform, Share, View } from "react-native";
 import { countReasons, reasonsNote } from "../analysis/crashReasons";
@@ -87,8 +86,6 @@ export default function RoadPage() {
   useEffect(() => {
     if (viewedId) noteRoadPage(viewedId);
   }, [viewedId]);
-  const pinTarget = useTourTarget("road-pin");
-  const shareTarget = useTourTarget("road-share");
 
   if (!detail)
     return (
@@ -173,14 +170,27 @@ export default function RoadPage() {
             router.push("/search");
           }}
         />
-        <View {...shareTarget}>
+        <TourSpot id="road-share">
           <Button outline icon={Share2} label="Share" onPress={share} />
-        </View>
-        <CompareWithButton id={s.id} />
+        </TourSpot>
+        <TourSpot id="road-compare-button">
+          <CompareWithButton id={s.id} />
+        </TourSpot>
       </View>
-      <View {...pinTarget}>
+      <TourSpot id="road-pin" style={{ alignSelf: "flex-start" }}>
         <PinButton pin={{ type: "road", id: s.id }} />
-      </View>
+      </TourSpot>
+      {/* Feedback to the City about this road (it fills in the road). */}
+      <TourSpot id="road-report" style={{ alignSelf: "flex-start" }}>
+        <Button
+          outline
+          icon={MessageSquareWarning}
+          label="Report something about this road"
+          onPress={() =>
+            router.push({ pathname: "/feedback", params: { segment: s.id } })
+          }
+        />
+      </TourSpot>
       {!!shareStatus && (
         <T muted size={12} accessibilityLiveRegion="polite">
           {shareStatus}

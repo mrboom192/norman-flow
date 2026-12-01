@@ -135,3 +135,9 @@ a username (and may add a password) the next time they sign in.
 - iOS/Android builds with EAS need the same two variables in the EAS project
   (expo.dev → project → **Environment variables**). Phone sign-in links come
   back through `normanflow://menu`.
+
+## City admins, feedback and the inbox
+
+Run `supabase/migrations/20261201_admin_feedback.sql` in the SQL Editor after
+`schema.sql`. Roles are set only in the dashboard (Table Editor → profiles →
+role). Details: `docs/admin-setup.md`.

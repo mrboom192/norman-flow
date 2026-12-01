@@ -75,12 +75,12 @@ export default function Rankings() {
   // The toolbar scrolls with the list (first in the scroll content).
   const wardsTarget = useTourTarget("ranks-wards", scroll);
   const firstTarget = useTourTarget("ranks-first", scroll);
-  const metricsTarget = useTourTarget("ranks-metrics");
-  const sortTarget = useTourTarget("ranks-sort");
-  const exportTarget = useTourTarget("ranks-export");
-  const pdfTarget = useTourTarget("ranks-pdf");
-  const glanceTarget = useTourTarget("ranks-glance");
-  const pinTarget = useTourTarget("ranks-pin");
+  const metricsTarget = useTourTarget("ranks-metrics", scroll);
+  const sortTarget = useTourTarget("ranks-sort", scroll);
+  const exportTarget = useTourTarget("ranks-export", scroll);
+  const pdfTarget = useTourTarget("ranks-pdf", scroll);
+  const glanceTarget = useTourTarget("ranks-glance", scroll);
+  const pinTarget = useTourTarget("ranks-pin", scroll);
   const showStatus = useFlow((st) => st.showStatusLabels);
   const watchLine = useWatchLine();
   // Opens on the ward and list last viewed (saved, and synced to the account).

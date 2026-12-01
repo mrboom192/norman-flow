@@ -1,6 +1,6 @@
 // Preferences that follow a signed-in user across devices: the ward names and
 // ward colors switches, ward opacity and borders (all wards and per ward),
-// the ward and ranking list last viewed, and the watch line. Kept in the
+// and the ward and ranking list last viewed. Kept in the
 // account's auth user metadata (`prefs`), so no database table is needed.
 // Signed out, they're saved on the device only (with the app's settings).
 import {
@@ -10,7 +10,6 @@ import {
   type WardOverrides,
 } from "../../analysis/mapLayers";
 import type { RankKind } from "../../analysis/types";
-import { cleanWatchLine } from "../../config/watchLine";
 import { useFlow } from "../../store/useFlow";
 import { getSupabase } from "./client";
 
@@ -21,7 +20,6 @@ export const accountPrefKeys = [
   "rankKind",
   "rankCitywide",
   "wardOverrides",
-  "watchLine",
 ] as const;
 export type AccountPrefs = {
   /** Ward opacity and border for all wards, and per-ward overrides. */
@@ -32,8 +30,6 @@ export type AccountPrefs = {
   ward?: number;
   rankKind?: RankKind;
   rankCitywide?: boolean;
-  /** The watch line (V/C), 0.05 to 1.50. */
-  watchLine?: number;
 };
 
 /** The account's saved preferences from user metadata (unknown values dropped). */
@@ -56,8 +52,6 @@ export function readAccountPrefs(metadata: unknown): AccountPrefs {
     out.ward = p.ward;
   if (p.rankKind === "collisions" || p.rankKind === "vc" || p.rankKind === "combined")
     out.rankKind = p.rankKind;
-  const line = cleanWatchLine(p.watchLine);
-  if (line !== null) out.watchLine = line;
   if (p.wardAll && typeof p.wardAll === "object")
     out.wardAll = normalizeLayerStyles({ wards: p.wardAll }).wards;
   if (p.wardOverrides && typeof p.wardOverrides === "object")

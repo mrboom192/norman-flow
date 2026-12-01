@@ -4,6 +4,7 @@
 // stored by the app (state, device storage or Supabase tables).
 import * as Linking from "expo-linking";
 import { Platform } from "react-native";
+import { cleanWatchLine, defaultWatchLine } from "../../config/watchLine";
 import { useFlow } from "../../store/useFlow";
 import { cleanVersionName, newVersionId } from "../savedVersions";
 import type { InstallEnv } from "../installPlatform";
@@ -160,12 +161,15 @@ export async function loadProfile() {
   const client = getSupabase();
   const user = useFlow.getState().cloudUser;
   if (!client || !user) return;
-  // First and last name need the November 30, 2026 SQL; before it runs,
-  // read the username alone.
+  // Each step needs a later SQL update (names: November 30; role and the
+  // admin watch line: supabase/migrations/20261201_admin_feedback.sql).
+  // Before those run, read what's there.
   type Row = {
     username?: string;
     first_name?: string | null;
     last_name?: string | null;
+    role?: string | null;
+    watch_line?: number | string | null;
   } | null;
   const read = async (columns: string) => {
     const res = await client
@@ -175,11 +179,15 @@ export async function loadProfile() {
       .maybeSingle();
     return { data: res.data as unknown as Row, error: res.error };
   };
-  let { data, error } = await read("username, first_name, last_name");
+  let { data, error } = await read(
+    "username, first_name, last_name, role, watch_line",
+  );
+  if (error) ({ data, error } = await read("username, first_name, last_name"));
   if (error) ({ data, error } = await read("username"));
   if (error) return; // Leave it unknown; the rest of the account still works.
   const row = data;
   const current = useFlow.getState().cloudUser;
+  const role = row?.role === "admin" ? "admin" : "user";
   if (current?.id === user.id)
     useFlow.setState({
       cloudUser: {
@@ -187,8 +195,37 @@ export async function loadProfile() {
         username: row?.username ?? null,
         firstName: row?.first_name ?? null,
         lastName: row?.last_name ?? null,
+        role,
+        // Only admins have one; the database refuses it for everyone else.
+        watchLine:
+          role === "admin" ? cleanWatchLine(Number(row?.watch_line)) : null,
       },
     });
+}
+
+/**
+ * A City admin's own watch line (null puts back 0.80). It only changes that
+ * admin's view; the database refuses it for anyone who isn't an admin.
+ * Updates the screen right away and puts it back if saving fails.
+ */
+export async function saveAdminWatchLine(line: number | null) {
+  const client = getSupabase();
+  const before = useFlow.getState().cloudUser;
+  requireOnline();
+  if (!client || !before || before.role !== "admin")
+    throw new Error("Only City admins can change the watch line.");
+  const value = line === null || line === defaultWatchLine ? null : line;
+  useFlow.setState({ cloudUser: { ...before, watchLine: value } });
+  const { error } = await client
+    .from("profiles")
+    .update({ watch_line: value })
+    .eq("user_id", before.id);
+  if (error) {
+    const now = useFlow.getState().cloudUser;
+    if (now?.id === before.id)
+      useFlow.setState({ cloudUser: { ...now, watchLine: before.watchLine } });
+    throw new Error("Couldn’t save the watch line. Please try again.");
+  }
 }
 
 /** The SQL that adds the name columns (also in supabase/schema.sql). */

@@ -67,14 +67,16 @@ beforeEach(() => {
   });
 });
 
-it("lists the ten groups in order, each with its “•” summary", () => {
+it("lists the groups in order, each with its “•” summary", () => {
   expect(menuGroups.map((g) => [g.title, g.summary])).toEqual([
+    ["Inbox", "Feedback sent to the City"],
     ["Findings", "Key findings • Watch list • Year by year"],
     ["How it works", "How a score is calculated • Glossary"],
     ["Crashes", "Crash data • Crash reasons • When and where crashes happen"],
     ["Data", "Data in this analysis • Sources • Downloads"],
     ["Update data", "Add new data • Saved versions • Restore"],
     ["Notes on the data", "Improving the data behind the lists"],
+    ["Send feedback to the City", "A road problem, a signal or this app’s data"],
     ["Settings", "App color • Font • Text size"],
     ["Help", "Tours • Chatbot tips"],
     ["About", "Team • Version"],
@@ -94,7 +96,10 @@ it("shows tiles, the guest line, one list of rows, and Sign in; no accordions", 
   // The header's account button and the bottom pill.
   expect(screen.getAllByRole("button", { name: "Sign in" })).toHaveLength(2);
   for (const g of menuGroups)
-    expect(screen.getByLabelText(`${g.title}, ${g.summary}`)).toBeTruthy();
+    if (g.adminOnly)
+      // The inbox is hidden completely for anyone who isn't a City admin.
+      expect(screen.queryByLabelText(`${g.title}, ${g.summary}`)).toBeNull();
+    else expect(screen.getByLabelText(`${g.title}, ${g.summary}`)).toBeTruthy();
   // No collapsible group headers any more.
   expect(read("src/components/MenuScreen.tsx")).not.toMatch(
     /SectionToggle|Collapsible|useSectionOpen/,

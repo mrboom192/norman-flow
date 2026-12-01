@@ -212,7 +212,7 @@ export const appGuide: GuideEntry[] = [
   {
     id: "findings",
     where: "Menu → Findings",
-    text: `Findings has Key findings (over capacity, the watch list, #1 citywide and each ward's top road), the Watch list (V/C {watchLine} and up, citywide, with a Watch line (V/C) box at the top to set your own; also in Settings) and Year by year (each count year ranked on its own, with that year's top 20).`,
+    text: `Findings has Key findings (over capacity, the watch list, #1 citywide and each ward's top road), the Watch list (V/C {watchLine} and up, citywide; 0.80 for everyone, and City admins can set their own view) and Year by year (each count year ranked on its own, with that year's top 20).`,
     keywords: /\bkey findings\b|\bwatch list\b|\byear by year\b|\bfindings\b/i,
     link: { label: "Open Findings", path: "/section/findings" },
   },
@@ -262,7 +262,7 @@ export const appGuide: GuideEntry[] = [
   {
     id: "settings",
     where: "Menu → Settings",
-    text: `Settings: Appearance with App color (${list(appColors.map(([name]) => name))}), Font (${list(fontChoices.map((f) => f.label))}) and Text size (${list(textSizes.map((t) => t.label))}); then Dark mode, Bold text, Show 'For you' on Home, Colorblind-friendly colors, Watch line (V/C) (the number for the Watch list, now {watchLine}; − and + step by 0.05, any value from 0.05 to 1.50, Reset to 0.80; the same box is at the top of the Watch list page) and Reset appearance. Dark mode is also a tile at the top of the Menu.`,
+    text: `Settings: Appearance with App color (${list(appColors.map(([name]) => name))}), Font (${list(fontChoices.map((f) => f.label))}) and Text size (${list(textSizes.map((t) => t.label))}); then Dark mode, Bold text, Show 'For you' on Home, Colorblind-friendly colors and Reset appearance; City admins also get Admin (their own watch line, which only changes their view). Dark mode is also a tile at the top of the Menu.`,
     keywords:
       /\bsettings?\b|\bapp colou?r\b|\btheme\b|\bfont\b|\btext size\b|\bbigger text\b|\blarger text\b|\bdark mode\b|\bbold text\b|\bcolou?r ?blind\b|\breset appearance\b|\bappearance\b/i,
     link: { label: "Open Settings", path: "/section/settings" },
@@ -287,6 +287,21 @@ export const appGuide: GuideEntry[] = [
     text: "About has About Norman Flow (the team and app version), What's strong / what's missing and Timeline & lessons learned. Notes on the data (ideas for improving the data behind the lists; the City asked for ranked lists, not recommendations) is its own row in the Menu.",
     keywords: /\babout (?:norman flow|the (?:app|team))\b|\bteam\b|\bversion\b|\btimeline\b|\bwhat'?s strong\b|\brecommendations?\b|\bnotes on the data\b/i,
     link: { label: "Open About", path: "/section/about" },
+  },
+  {
+    id: "feedback",
+    where: "Menu → Send feedback to the City (and Report something about this road on each road page)",
+    text: "Anyone, guest or signed in, can send the City a message: pick a category (Road damage / pothole, Traffic or signals, Data in this app, Other), add a subject and message (up to 2,000 characters), optionally a road, your location or a pin dropped on the map, up to 3 photos (resized, with photo details such as location removed) and your name and email if you'd like a reply. It's not for emergencies: for danger on the road call 911, and use the City of Norman's service request system for official requests. After sending it says “Sent to the City inbox.” There's a short wait between sends and a daily limit. Feedback never changes the rankings.",
+    keywords:
+      /feedback|report (?:a |something|this|an? )?(?:problem|issue|pothole|road)?|pothole|contact the city|send (?:a )?(?:message|photo)s? to the city|complain/i,
+    link: { label: "Send feedback", path: "/feedback" },
+  },
+  {
+    id: "admin",
+    where: "Settings → Admin and Menu → Inbox (City admins only)",
+    text: "City of Norman admins have two extra tools, and nothing else: their own watch line (Settings → Admin or the top of the Watch list page; it only changes their own view, everyone else sees 0.80) and the Inbox in the Menu, where they read citizen feedback, mark it read or unread, archive it and reply by email. Admins can't delete feedback, edit rankings or data, or change anyone's role; roles are set only by the project owner. Non-admins don't see these.",
+    keywords:
+      /admins?|inbox|administrator|city staff (?:tools|settings)/i,
   },
   {
     id: "account",

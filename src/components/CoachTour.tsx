@@ -1,4 +1,9 @@
-import { type Href, router, usePathname } from "expo-router";
+import {
+  type Href,
+  router,
+  useGlobalSearchParams,
+  usePathname,
+} from "expo-router";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -14,10 +19,16 @@ import {
   type ActiveTour,
   getTourStep,
   stepText,
+  type TourAccess,
   tourNames,
-  tourSteps,
+  tourStepsFor,
 } from "../config/tours";
-import { combine, useFlow, useWatchLine } from "../store/useFlow";
+import {
+  combine,
+  useFlow,
+  useTourAccess,
+  useWatchLine,
+} from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import Svg, { Path } from "react-native-svg";
 import { getTourTarget } from "./tourTargets";
@@ -37,7 +48,9 @@ export function CoachTour() {
   const files = useFlow((s) => s.files);
   const results = useFlow((s) => s.results);
   const pathname = usePathname();
-  const current = getTourStep(tour);
+  const search = useGlobalSearchParams();
+  const access = useTourAccess();
+  const current = getTourStep(tour, access);
   // Numbers and road pages the steps mention, from the loaded data.
   const watchLine = useWatchLine();
   const ctx = useMemo(
@@ -46,15 +59,22 @@ export function CoachTour() {
   );
   const params = current?.params?.(ctx);
 
+  // The step's page is open with its parameters (a road page for the right
+  // road), so the card never shows over the wrong page.
+  const onPage =
+    !!current &&
+    pathname === current.route &&
+    Object.entries(params ?? {}).every(([k, v]) => search[k] === v);
   useEffect(() => {
-    // Let Welcome finish dismissing before navigating to the first stop.
-    if (current && pathname !== "/welcome" && pathname !== current.route)
+    // Go to the step's page first; the card shows once it's there and its
+    // highlight has loaded. Let Welcome finish dismissing first.
+    if (current && pathname !== "/welcome" && !onPage)
       router.navigate(
         params ? ({ pathname: current.route, params } as Href) : current.route,
       );
-  }, [current, pathname, params]);
+  }, [current, pathname, params, onPage]);
 
-  if (!tour || !current || pathname !== current.route) return null;
+  if (!tour || !current || !onPage) return null;
 
   /** Ends the tour; before the last step, remembers it for Resume tour. */
   function finish(completed: boolean) {
@@ -69,6 +89,7 @@ export function CoachTour() {
     <TourCallout
       key={`${tour.mode}:${tour.step}`}
       tour={tour}
+      access={access}
       ctx={ctx}
       onEnd={finish}
     />
@@ -77,15 +98,17 @@ export function CoachTour() {
 
 function TourCallout({
   tour,
+  access,
   ctx,
   onEnd,
 }: {
   tour: ActiveTour;
+  access: TourAccess;
   ctx: TourContext;
   onEnd: (completed: boolean) => void;
 }) {
   const { mode, step } = tour;
-  const steps = tourSteps[mode];
+  const steps = tourStepsFor(mode, access);
   const current = steps[step];
   const [listOpen, setListOpen] = useState(false);
   const c = useTheme();
@@ -103,18 +126,21 @@ function TourCallout({
       if (!current.target) return;
       const view = getTourTarget(current.target)?.view;
       view?.measureInWindow((x, y, width, height) => {
-        if (!cancelled)
-          setBounds(
-            width && height
-              ? {
-                  x,
-                  y,
-                  width,
-                  height,
-                  radius: targetRadius(view, width, height),
-                }
-              : null,
-          );
+        if (cancelled) return;
+        // Not laid out yet: look again shortly, rather than show the card
+        // with nothing highlighted.
+        if (!width || !height) {
+          if (++tries < 50) later(find, 100);
+          else setBounds(null);
+          return;
+        }
+        setBounds({
+          x,
+          y,
+          width,
+          height,
+          radius: targetRadius(view, width, height),
+        });
       });
     };
     let tries = 0;
@@ -125,7 +151,10 @@ function TourCallout({
       }
       const target = getTourTarget(current.target);
       if (!target?.view) {
-        if (++tries < 12) later(find, 100);
+        // Wait for the page and its highlight to load (up to 5 s); only
+        // then show the card without a highlight.
+        if (++tries < 50) later(find, 100);
+        else setBounds(null);
         return;
       }
       const scroll = target.scroll?.current;
@@ -135,6 +164,16 @@ function TourCallout({
         later(measure, 100);
       };
       const content = scroll?.getInnerViewRef();
+      // A target without its screen's scroll view (web): bring it into view
+      // directly, so a step never points at something scrolled off screen.
+      if (!content && typeof HTMLElement !== "undefined") {
+        const el = target.view as unknown;
+        if (el instanceof HTMLElement) {
+          const box = el.getBoundingClientRect();
+          if (box.top < 0 || box.bottom > window.innerHeight)
+            el.scrollIntoView({ block: "center", inline: "nearest" });
+        }
+      }
       if (content) {
         target.view.measureLayout(
           content,
@@ -146,7 +185,6 @@ function TourCallout({
       }
     };
     later(find, 260);
-    later(() => setBounds((value) => value ?? null), 1700);
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);

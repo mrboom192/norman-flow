@@ -68,7 +68,16 @@ export type TourTargetId =
   | "home-more"
   | "ranks-glance"
   | "glance-page"
-  | "data-cards";
+  | "data-cards"
+  | "feedback-form"
+  | "road-report"
+  | "menu-feedback"
+  | "menu-inbox"
+  | "inbox-list"
+  | "inbox-message"
+  | "watch-line-admin"
+  | "settings-admin"
+  | "road-compare-button";
 
 type Target = {
   view: TargetView | null;

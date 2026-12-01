@@ -3,12 +3,13 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import Welcome from "../src/app/welcome";
 import { CoachTour } from "../src/components/CoachTour";
-import { detailedTourIntro, tourSteps } from "../src/config/tours";
+import { detailedTourIntro, tourSteps, guestAccess, tourStepsFor } from "../src/config/tours";
 import { useFlow } from "../src/store/useFlow";
 
 jest.mock("expo-router", () => ({
   router: { dismissTo: jest.fn(), navigate: jest.fn() },
   usePathname: () => "/menu",
+  useGlobalSearchParams: () => ({}),
 }));
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: require("react-native").View,
@@ -73,7 +74,11 @@ it("finishing either tour from the Menu tab returns to Home", async () => {
   });
   await render(<CoachTour />);
   await fireEvent.press(
-    await screen.findByRole("button", { name: "Finish tour" }),
+    await screen.findByRole(
+      "button",
+      { name: "Finish tour" },
+      { timeout: 8000 },
+    ),
   );
   expect(useFlow.getState().tour).toBeNull();
   expect(useFlow.getState().tourResume).toBeNull();
@@ -82,27 +87,37 @@ it("finishing either tour from the Menu tab returns to Home", async () => {
 
 it("finishes mid-way, remembers the step, and jumps from the step list", async () => {
   const mode = "detailed";
-  const step = tourSteps[mode].findIndex((s) => s.route === "/menu");
+  // A guest's tour: the steps that need an account are left out.
+  const guestSteps = tourStepsFor(mode, guestAccess);
+  const step = guestSteps.findIndex((s) => s.route === "/menu");
   useFlow.setState({ tour: { mode, step }, tourResume: null });
   await render(<CoachTour />);
-  const counter = await screen.findByRole("button", {
-    name: new RegExp(`step ${step + 1} of ${tourSteps[mode].length}`),
-  });
+  // The card waits for its highlight (none is registered in this test, so
+  // it shows after the wait).
+  const counter = await screen.findByRole(
+    "button",
+    { name: new RegExp(`step ${step + 1} of ${guestSteps.length}`) },
+    { timeout: 8000 },
+  );
   expect(
-    screen.getByText(`Step ${step + 1} of ${tourSteps[mode].length}`),
+    screen.getByText(`Step ${step + 1} of ${guestSteps.length}`),
   ).toBeTruthy();
   // The counter lists every step by name; tapping one jumps there.
   await fireEvent.press(counter);
-  const target = tourSteps[mode].length - 1;
+  const target = guestSteps.length - 1;
   await fireEvent.press(
     screen.getByRole("button", {
-      name: `Go to step ${target + 1}: ${tourSteps[mode][target].title}`,
+      name: `Go to step ${target + 1}: ${guestSteps[target].title}`,
     }),
   );
   expect(useFlow.getState().tour).toEqual({ mode, step: target });
   useFlow.setState({ tour: { mode, step } });
   await fireEvent.press(
-    await screen.findByRole("button", { name: "Finish tour" }),
+    await screen.findByRole(
+      "button",
+      { name: "Finish tour" },
+      { timeout: 8000 },
+    ),
   );
   expect(useFlow.getState().tour).toBeNull();
   expect(useFlow.getState().tourResume).toEqual({ mode, step });

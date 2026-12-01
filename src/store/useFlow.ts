@@ -1,4 +1,6 @@
-import { cleanWatchLine, defaultWatchLine } from "../config/watchLine";
+import { useMemo } from "react";
+import { defaultWatchLine } from "../config/watchLine";
+import { recentSends } from "../services/feedbackLimits";
 import type { ActiveTour } from "../config/tours";
 import {
   anyRankMoves,
@@ -236,11 +238,10 @@ type State = {
    * spare, No count yet). Saved; default on.
    */
   showStatusLabels: boolean;
-  /**
-   * The watch line (V/C) for the Watch list, labels, filters and charts.
-   * Default 0.80 (the team's suggestion). Saved; synced to the account.
-   */
-  watchLine: number;
+  /** When this device last sent feedback (the last day only), for the spam limit. Saved. */
+  feedbackLog: number[];
+  /** Unread feedback in the admin inbox (admins only). Not saved. */
+  inboxUnread: number;
   /** Home's "For you": pinned roads and wards (six at most). Saved; synced to the account. */
   homePins: HomePin[];
   /** Home's "For you": the last three road pages opened, newest first. Saved; synced. */
@@ -296,6 +297,10 @@ type State = {
     /** Optional, private: only for the greeting and the initials. */
     firstName?: string | null;
     lastName?: string | null;
+    /** "admin" for City admins (set only in the Supabase dashboard). */
+    role?: "user" | "admin";
+    /** An admin's own watch line (null: the default 0.80). Admins only. */
+    watchLine?: number | null;
   } | null;
   /**
    * A sign-in message to show once: "browser" when a sign-in link opened in a
@@ -380,7 +385,7 @@ type SavedState = Pick<
   | "rankMovesFrom"
   | "hideRankMoves"
   | "showStatusLabels"
-  | "watchLine"
+  | "feedbackLog"
   | "homePins"
   | "recentViews"
   | "forYouHidden"
@@ -459,7 +464,8 @@ export const useFlow = create<State>()(
       rankMovesFrom: null,
       hideRankMoves: false,
       showStatusLabels: true,
-      watchLine: defaultWatchLine,
+      feedbackLog: [],
+      inboxUnread: 0,
       homePins: [],
       recentViews: [],
       forYouHidden: false,
@@ -494,7 +500,7 @@ export const useFlow = create<State>()(
             results,
             label,
             undefined,
-            state.watchLine,
+            effectiveWatchLine(state),
           ),
           dataEvent: { kind: "updated", at: results.runAt },
           ...movesSince(state.results, results),
@@ -631,7 +637,7 @@ export const useFlow = create<State>()(
             results,
             `Loaded saved version “${version.name}”`,
             undefined,
-            state.watchLine,
+            effectiveWatchLine(state),
           ),
           changeOpen: true,
           dataEvent: { kind: "updated", at: results.runAt },
@@ -741,7 +747,7 @@ export const useFlow = create<State>()(
           homePins: normalizePins(saved.homePins),
           recentViews: normalizeRecent(saved.recentViews),
           forYouHidden: saved.forYouHidden === true,
-          watchLine: cleanWatchLine(saved.watchLine) ?? defaultWatchLine,
+          feedbackLog: recentSends(saved.feedbackLog),
           mapWardNames: saved.mapWardNames !== false,
           mapWardFills: saved.mapWardFills !== false,
           // Rankings and the map reopen on the ward and list last viewed.
@@ -801,7 +807,7 @@ export const useFlow = create<State>()(
         rankMovesFrom: s.rankMovesFrom,
         hideRankMoves: s.hideRankMoves,
         showStatusLabels: s.showStatusLabels,
-        watchLine: s.watchLine,
+        feedbackLog: s.feedbackLog,
         homePins: s.homePins,
         recentViews: s.recentViews,
         forYouHidden: s.forYouHidden,
@@ -819,5 +825,27 @@ export const useFlow = create<State>()(
   ),
 );
 
-/** The watch line in use (the user's setting, default 0.80). Re-renders when it changes. */
-export const useWatchLine = () => useFlow((s) => s.watchLine);
+/** True for a signed-in City admin (profiles.role = 'admin'). */
+export const isAdminState = (s: Pick<State, "cloudUser">) =>
+  s.cloudUser?.role === "admin";
+export const useIsAdmin = () => useFlow(isAdminState);
+
+/** Who's taking a tour: guests skip account steps; admins see admin steps. */
+export const tourAccessState = (s: Pick<State, "cloudUser">) => ({
+  signedIn: !!s.cloudUser,
+  admin: isAdminState(s),
+});
+export function useTourAccess() {
+  const signedIn = useFlow((s) => !!s.cloudUser);
+  const admin = useIsAdmin();
+  return useMemo(() => ({ signedIn, admin }), [signedIn, admin]);
+}
+
+/**
+ * The watch line in use: a City admin's own setting, or 0.80 for everyone
+ * else (signed in or not). It only ever changes that admin's own view.
+ */
+export const effectiveWatchLine = (s: Pick<State, "cloudUser">) =>
+  (isAdminState(s) && s.cloudUser?.watchLine) || defaultWatchLine;
+/** The watch line in use (see effectiveWatchLine). Re-renders when it changes. */
+export const useWatchLine = () => useFlow(effectiveWatchLine);

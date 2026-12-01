@@ -66,7 +66,7 @@ import {
   boxRadius,
 } from "../../components/ui";
 import { faqs } from "../../config/faq";
-import { combine, useFlow } from "../../store/useFlow";
+import { combine, effectiveWatchLine, useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 
 /** The app icon for the header (132 px, shown at 44). */
@@ -208,7 +208,7 @@ export default function Chat() {
           .replace(/^\w/, (x) => x.toUpperCase())
           .replace(/\.$/, "");
     // The watch line in use (the user's setting) at the time of asking.
-    const watchLine = useFlow.getState().watchLine;
+    const watchLine = effectiveWatchLine(useFlow.getState());
     const answer = await askChat({
       question,
       history,

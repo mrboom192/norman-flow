@@ -65,7 +65,7 @@ export const glossary: GlossaryEntry[] = [
   {
     term: "Watch line",
     category: "Traffic & capacity",
-    definition: `Roads at V/C {watchLine} or higher{watchLineNote} show on the Watch list: close to full and worth tracking each year. The team suggests ${watchLineLabel}; set your own on the Watch list page or in Settings.`,
+    definition: `Roads at V/C {watchLine} or higher{watchLineNote} show on the Watch list: close to full and worth tracking each year. Everyone sees ${watchLineLabel}, the team’s suggestion; City admins can set their own, which only changes their view.`,
   },
   {
     term: "Lane check",
@@ -95,7 +95,8 @@ export const glossary: GlossaryEntry[] = [
   {
     term: "Collision / crash",
     category: "Crashes",
-    definition: "A police crash report, 2016–2026.",
+    definition:
+      "A police-recorded crash report, 2016–2026. A crash at an intersection counts for both roads that meet there.",
   },
   {
     term: "From / At",
@@ -181,7 +182,8 @@ export const glossary: GlossaryEntry[] = [
   {
     term: "Combined score",
     category: "Rankings",
-    definition: "V/C rank + collision rank. Lowest score ranks first.",
+    definition:
+      "V/C rank + collision rank. Lowest score ranks first; only segments with both a traffic count and crashes get one.",
   },
   {
     term: "Combined rank",
@@ -191,7 +193,8 @@ export const glossary: GlossaryEntry[] = [
   {
     term: "Tie",
     category: "Rankings",
-    definition: "Equal scores share the same rank.",
+    definition:
+      "Equal values share the same rank, and the next rank is skipped (1, 1, 3), as in the Excel tool.",
   },
   {
     term: "24 ranked lists",

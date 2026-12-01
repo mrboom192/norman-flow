@@ -11,7 +11,7 @@ import { FullSection, T, nativeLabel } from "../../components/ui";
 import { WatchLineControl } from "../../components/WatchLineControl";
 import { watchNote } from "../../config/insightPages";
 import { openRoad } from "../../services/roadLinks";
-import { useFlow, useWatchLine } from "../../store/useFlow";
+import { useFlow, useIsAdmin, useWatchLine } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import {
   formatWatchLine,
@@ -27,6 +27,7 @@ import {
 export default function WatchList() {
   const results = useFlow((s) => s.results);
   const line = useWatchLine();
+  const admin = useIsAdmin();
   const groups = useMemo(() => watchListGroups(results, line), [results, line]);
   const label = formatWatchLine(line);
   const aboveOver = line > watchLevels.overCapacity;
@@ -36,9 +37,14 @@ export default function WatchList() {
       title="Watch list"
       intro={`Ranked segments at V/C ${label} and up, across all wards: ${groups.total} right now. V/C is the highest daily traffic count divided by the road’s LOS E capacity.`}
     >
-      <FullSection>
-        <WatchLineControl />
-      </FullSection>
+      {/* City admins only: their own watch line (only changes their view). */}
+      {admin && (
+        <TourSpot id="watch-line-admin">
+          <FullSection>
+            <WatchLineControl />
+          </FullSection>
+        </TourSpot>
+      )}
       <Paragraph>{watchNote}</Paragraph>
       <TourSpot id="watch-over">
         <Group

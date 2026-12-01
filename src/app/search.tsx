@@ -66,6 +66,7 @@ import { openRoad } from "../services/roadLinks";
 import {
   combine,
   useFlow,
+  tourAccessState,
   useWatchLine,
   visibleGeometry,
 } from "../store/useFlow";
@@ -97,7 +98,7 @@ export default function SearchScreen() {
     [tappedWard, setTappedWard] = useState<number | undefined>(undefined);
   const scopeWard = state.mapScopeWard,
     crashYear = state.mapCrashYear;
-  const tourStep = getTourStep(state.tour);
+  const tourStep = getTourStep(state.tour, tourAccessState(state));
   const mapView = tourStep?.mapView;
   // Tour steps about the map card show it open.
   const cardExpanded = cardOpen || tourStep?.target === "map-summary";

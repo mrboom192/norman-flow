@@ -98,6 +98,8 @@ export function ForYou() {
   const pins = useFlow((s) => s.homePins);
   const recent = useFlow((s) => s.recentViews);
   const hidden = useFlow((s) => s.forYouHidden);
+  // During a tour an empty For you still shows, so the tour can point at it.
+  const touring = useFlow((s) => s.tour !== null);
   const segments = useFlow((s) => s.results?.segments);
   const [sheet, setSheet] = useState<"" | "menu" | "edit">("");
   const byId = useMemo(
@@ -132,8 +134,23 @@ export function ForYou() {
       title: roadLabel(s),
       onPress: () => openRoad(s.id),
     }));
+  const nothing = pinned.length === 0 && viewed.length === 0;
+  if (nothing && touring && !hidden)
+    return (
+      <View testID="for-you" style={{ gap: 8 }}>
+        <T heading size={20} accessibilityRole="header">
+          For you
+        </T>
+        <View style={{ ...cardStyle(c), padding: 16 }}>
+          <T muted size={14} style={{ lineHeight: 20 }}>
+            Nothing pinned yet. Roads and wards you pin, and the last road
+            pages you open, show here.
+          </T>
+        </View>
+      </View>
+    );
   // Hidden, or nothing to show: no section at all (no empty box).
-  if (hidden || (pinned.length === 0 && viewed.length === 0)) return null;
+  if (hidden || nothing) return null;
 
   return (
     <View testID="for-you" style={{ gap: 12 }}>

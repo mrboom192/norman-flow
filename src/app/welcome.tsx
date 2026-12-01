@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { SafeTopBand } from "../components/SafeTopBand";
 import { pageColorTop } from "../services/webApp";
 import { router } from "expo-router";
-import { Compass, Map, Presentation, X } from "lucide-react-native";
+import { Compass, Map, Presentation, ShieldCheck, X } from "lucide-react-native";
 import {
   Button,
   boxRadius,
@@ -18,9 +18,13 @@ import {
 } from "../components/ui";
 import { Sheet } from "../components/Sheet";
 import { useDesktopLayout } from "../components/desktopLayout";
-import { detailedTourIntro, tourSteps, type TourMode } from "../config/tours";
+import {
+  detailedTourIntro,
+  type TourMode,
+  tourStepsFor,
+} from "../config/tours";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { useFlow } from "../store/useFlow";
+import { useFlow, useTourAccess } from "../store/useFlow";
 import { useTheme } from "../theme";
 
 /** The pink-lavender background from the app icon, behind the pegasus. */
@@ -29,6 +33,7 @@ const pinkLavender = require("../../assets/images/bg-pink-lavender.jpg");
 export default function Welcome() {
   const c = useTheme();
   const desktop = useDesktopLayout();
+  const access = useTourAccess();
   const [sheet, setSheet] = useState<"skip" | null>(null);
   const skipPending = useRef(false);
   const [intro, setIntro] = useState(false);
@@ -126,10 +131,27 @@ export default function Welcome() {
                   mode: "presentation",
                   label: "Presentation tour",
                   description:
-                    "Follows our presentation: why we’re here, the data, cleaning, segments, V/C, the rankings, findings, notes on the data and tools.",
+                    "Follows our presentation: Home, the rankings, a road’s page, the map, findings, crashes, notes on the data, the Glossary and tools.",
                   icon: Presentation,
                 },
-              ] as const
+                // City admins only: their Inbox and their own watch line.
+                ...(access.admin
+                  ? [
+                      {
+                        mode: "admin" as const,
+                        label: "Admin tour",
+                        description:
+                          "For City admins: the feedback Inbox and your own watch line.",
+                        icon: ShieldCheck,
+                      },
+                    ]
+                  : []),
+              ] satisfies {
+                mode: TourMode;
+                label: string;
+                description: string;
+                icon: typeof Compass;
+              }[]
             ).map(({ mode, label, description, icon: Icon }) => (
               <FullSection key={mode}>
                 <Row>
@@ -140,7 +162,7 @@ export default function Welcome() {
                     </T>
                   </Row>
                   <T muted size={12}>
-                    {tourSteps[mode].length} stops
+                    {tourStepsFor(mode, access).length} stops
                   </T>
                 </Row>
                 <T muted size={14} style={{ lineHeight: 22 }}>

@@ -34,6 +34,7 @@ export const cityRules = [
   "Lead with the ward lists: the City asked for ranked lists by ward. Call the all-wards list “across all wards” and give it only for reference, never as the main result.",
   `The City asked for ranked lists, not recommendations. Never call anything a recommendation. The only notes allowed are about the data (call them “notes on the data”): review the top of each ward’s list first; re-count traffic where it matters, including uncounted roads; ${watchLineRecommendation.replace("Track", "track")}; improve data quality at the source.`,
   "If the DATA can't answer a question, say so instead of guessing.",
+  "You never see feedback sent to the City (the admin inbox): never show, guess or talk about what anyone reported. You can explain how to send feedback from the APP GUIDE.",
 ];
 
 /** How the AI answers questions about using the app. */

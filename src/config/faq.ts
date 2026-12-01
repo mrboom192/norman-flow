@@ -40,6 +40,14 @@ export const faqs: Faq[] = [
       "On the map, open Data layers. The Ward boundaries card has two switches: Ward names turns the “Ward 1” to “Ward 8” labels on or off, and Ward colors turns the shading on or off. Boundaries, roads and filters stay as they are, and a tapped road still shows its ward. Your choice is saved on this device, and in your account when you’re signed in. Labels also shrink or hide when you zoom far out.",
   },
   {
+    question: "How do I send feedback to the City?",
+    topic: "Using the app",
+    keywords:
+      /\bfeedback\b|\binbox\b|\bpothole\b|\breport (?:a |an )?(?:problem|issue|pothole)|\bwhat (?:did )?(?:people|citizens|residents) (?:report|say|send)/i,
+    answer:
+      "Use Menu → Send feedback to the City, or Report something about this road on any road page. Add a message, and if you like a road or location, up to 3 photos and your name and email for a reply. It’s not for emergencies: for danger on the road, call 911, and use the City of Norman’s service request system for official requests. I can’t see the messages people send, so I can’t tell you what anyone reported.",
+  },
+  {
     question: "What does a V/C of 1.0 mean?",
     topic: "Rankings",
     keywords: /(v\/?c|ratio).*(1(\.0)?|one|over|above|mean)|over capacity/i,

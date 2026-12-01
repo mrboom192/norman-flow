@@ -11,7 +11,7 @@ import {
 
 export { watchLevels } from "./watchLine";
 
-export const watchNote = `${watchLineLabel} is our suggested watch line. Set your own above; it’s saved for you (and with your account when signed in).`;
+export const watchNote = `${watchLineLabel} is the team’s suggested watch line.`;
 
 export type OverCapacitySegment = {
   road: string;

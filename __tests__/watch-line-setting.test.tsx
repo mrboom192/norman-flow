@@ -1,6 +1,7 @@
-// The user's watch line: the Watch list, Home card, ward summary, status
-// labels, map filter, tours and chat all follow it; it saves, reloads and
-// resets to 0.80; over capacity stays at 1.0.
+// The watch line: 0.80 for everyone, except a City admin's own setting, which
+// only changes that admin's view. The Watch list, Home card, ward summary,
+// status labels, map filter, tours and chat all follow the line in use; over
+// capacity stays at 1.0.
 import { beforeAll, beforeEach, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { readFileSync } from "node:fs";
@@ -28,11 +29,31 @@ import {
   parseWatchLine,
   stepWatchLine,
 } from "../src/config/watchLine";
-import { readAccountPrefs } from "../src/services/cloud/prefs";
 import { parseFile } from "../src/services/files";
-import { combine, type DatasetFile, useFlow } from "../src/store/useFlow";
+import {
+  combine,
+  type DatasetFile,
+  effectiveWatchLine,
+  useFlow,
+} from "../src/store/useFlow";
 
 jest.mock("lucide-react-native", () => new Proxy({}, { get: () => () => null }));
+// A fake Supabase client: records profile updates (the database rules
+// themselves are tested in supabase-rls.test.ts).
+const updates: { table: string; values: unknown; where: [string, unknown] }[] =
+  [];
+jest.mock("../src/services/cloud/client", () => ({
+  getSupabase: () => ({
+    from: (table: string) => ({
+      update: (values: unknown) => ({
+        eq: async (column: string, value: unknown) => {
+          updates.push({ table, values, where: [column, value] });
+          return { error: null };
+        },
+      }),
+    }),
+  }),
+}));
 jest.mock("../src/store/storage", () => ({
   __esModule: true,
   default: {
@@ -58,8 +79,15 @@ beforeAll(async () => {
   );
   results = runPipeline(combine(base));
 });
+const admin = (watchLine: number | null) => ({
+  id: "a",
+  email: "admin@example.test",
+  username: "admin",
+  role: "admin" as const,
+  watchLine,
+});
 beforeEach(() => {
-  useFlow.setState({ watchLine: 0.8, cloudUser: null });
+  useFlow.setState({ cloudUser: null });
 });
 
 it.each([
@@ -107,44 +135,65 @@ it("parses, steps and limits the value", () => {
   expect(stepWatchLine(1.5, 1)).toBe(1.5);
 });
 
-it("saves and reloads the setting, and syncs it with the account", () => {
-  useFlow.setState({ watchLine: 0.75 });
-  const { partialize, merge } = useFlow.persist.getOptions();
-  const saved = JSON.parse(JSON.stringify(partialize!(useFlow.getState())));
-  expect(saved.watchLine).toBe(0.75);
-  const reloaded = merge!(saved, { ...useFlow.getState(), watchLine: 0.8 });
-  expect(reloaded.watchLine).toBe(0.75);
-  // A bad saved value falls back to 0.80.
-  expect(merge!({ watchLine: 9 }, useFlow.getState()).watchLine).toBe(0.8);
+it("is 0.80 for guests and non-admins; an admin's line changes only their view", () => {
+  expect(effectiveWatchLine(useFlow.getState())).toBe(0.8);
+  // A non-admin with a value somehow in their profile still sees 0.80.
+  useFlow.setState({
+    cloudUser: { ...admin(0.7), role: "user" },
+  });
+  expect(effectiveWatchLine(useFlow.getState())).toBe(0.8);
+  useFlow.setState({ cloudUser: admin(0.7) });
+  expect(effectiveWatchLine(useFlow.getState())).toBe(0.7);
+  // Someone else (another device, another account): the default.
+  expect(effectiveWatchLine({ cloudUser: null })).toBe(0.8);
+  expect(
+    effectiveWatchLine({ cloudUser: { id: "u", email: "u@example.test", role: "user" } }),
+  ).toBe(0.8);
+  // Nothing about the watch line is saved on the device or in account prefs.
+  const { partialize } = useFlow.persist.getOptions();
+  expect(JSON.stringify(partialize!(useFlow.getState()))).not.toMatch(/watchLine/);
   expect(cleanWatchLine("0.7")).toBeNull();
-  expect(readAccountPrefs({ prefs: { watchLine: 0.7 } }).watchLine).toBe(0.7);
-  expect(readAccountPrefs({ prefs: { watchLine: 3 } }).watchLine).toBeUndefined();
 });
 
-it("the control steps, rejects bad input, keeps the last good value and resets", async () => {
+it("shows the control to admins only", async () => {
+  const view = await render(<WatchLineControl />);
+  expect(screen.queryByTestId("watch-line-control")).toBeNull();
+  useFlow.setState({ cloudUser: { ...admin(null), role: "user" } });
+  await view.rerender(<WatchLineControl />);
+  expect(screen.queryByTestId("watch-line-control")).toBeNull();
+  useFlow.setState({ cloudUser: admin(null) });
+  await view.rerender(<WatchLineControl />);
+  expect(screen.getByTestId("watch-line-control")).toBeTruthy();
+  expect(
+    screen.getByText(/Only changes your view\. Everyone else sees 0\.80\./),
+  ).toBeTruthy();
+});
+
+it("the admin control steps, rejects bad input, keeps the last good value and resets", async () => {
+  useFlow.setState({ cloudUser: admin(null) });
   await render(<WatchLineControl />);
   await fireEvent.press(screen.getByLabelText("Raise the watch line by 0.05"));
-  expect(useFlow.getState().watchLine).toBe(0.85);
+  expect(effectiveWatchLine(useFlow.getState())).toBe(0.85);
   await fireEvent.press(screen.getByLabelText("Lower the watch line by 0.05"));
   await fireEvent.press(screen.getByLabelText("Lower the watch line by 0.05"));
-  expect(useFlow.getState().watchLine).toBe(0.75);
+  expect(effectiveWatchLine(useFlow.getState())).toBe(0.75);
   const box = screen.getByLabelText("Watch line V/C, 0.05 to 1.50");
   await fireEvent.changeText(box, "abc");
   expect(screen.getByText("Numbers only. Kept 0.75.")).toBeTruthy();
-  expect(useFlow.getState().watchLine).toBe(0.75);
+  expect(effectiveWatchLine(useFlow.getState())).toBe(0.75);
   await fireEvent.changeText(box, "3");
   await fireEvent(box, "blur");
   expect(screen.getByText("Use 0.05 to 1.50. Kept 0.75.")).toBeTruthy();
-  expect(useFlow.getState().watchLine).toBe(0.75);
   await fireEvent.changeText(box, "0.7");
-  expect(useFlow.getState().watchLine).toBe(0.7);
-  expect(
-    screen.getByText(
-      "Roads at or above this V/C show on the Watch list. Over capacity stays at 1.0.",
-    ),
-  ).toBeTruthy();
+  expect(effectiveWatchLine(useFlow.getState())).toBe(0.7);
   await fireEvent.press(screen.getByText("Reset to 0.80"));
-  expect(useFlow.getState().watchLine).toBe(0.8);
+  expect(effectiveWatchLine(useFlow.getState())).toBe(0.8);
+  // Saved to the admin's own profile row, and only that column.
+  expect(updates.at(-1)).toEqual({
+    table: "profiles",
+    values: { watch_line: null },
+    where: ["user_id", "a"],
+  });
 });
 
 it("tells the chatbot the watch line in use", () => {

@@ -1,0 +1,182 @@
+// The tours flow one screen at a time: every step's page exists, every
+// highlight is registered on that page (its screen file or a component it
+// renders), steps on the same screen are grouped together, the
+// one-term-at-a-time steps are replaced by a single Glossary step, and
+// guests and non-admins never get steps they can't use.
+import { describe, expect, it } from "@jest/globals";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import {
+  type TourMode,
+  tourModesFor,
+  tourSteps,
+  tourStepsFor,
+} from "../src/config/tours";
+
+const app = join(__dirname, "../src/app");
+const modes = Object.keys(tourSteps) as TourMode[];
+
+/** The screen file for a route. */
+function screenFile(route: string) {
+  const tabs: Record<string, string> = {
+    "/": "(tabs)/index.tsx",
+    "/ranks": "(tabs)/ranks.tsx",
+    "/chat": "(tabs)/chat.tsx",
+    "/menu": "(tabs)/menu.tsx",
+    "/section/settings": "section/[group].tsx",
+    "/section/update": "section/[group].tsx",
+    "/data/segments": "data/[topic].tsx",
+    "/data/collisions": "data/[topic].tsx",
+  };
+  const candidates = tabs[route]
+    ? [tabs[route]]
+    : [`${route.slice(1)}.tsx`, `${route.slice(1)}/index.tsx`];
+  return candidates.map((f) => join(app, f)).find((f) => existsSync(f));
+}
+
+/** A file and the local files it imports, a few levels deep. */
+function fileTree(file: string, depth = 4, seen = new Set<string>()) {
+  if (seen.has(file) || depth < 0) return seen;
+  seen.add(file);
+  const text = readFileSync(file, "utf8");
+  for (const [, spec] of text.matchAll(/from "(\.{1,2}\/[^"]+)"/g)) {
+    const base = resolve(dirname(file), spec);
+    const found = [
+      `${base}.tsx`,
+      `${base}.ts`,
+      `${base}.web.tsx`,
+      join(base, "index.tsx"),
+    ].find((f) => existsSync(f));
+    if (found && found.includes("/src/")) fileTree(found, depth - 1, seen);
+  }
+  return seen;
+}
+
+/** Whether a highlight id is registered on a route's screen. */
+function registeredOn(route: string, target: string) {
+  const file = screenFile(route);
+  if (!file) return false;
+  const pattern = new RegExp(
+    `useTourTarget\\(\\s*"${target}"|TourSpot id="${target}"|"${target}"`,
+  );
+  return [...fileTree(file)]
+    .filter((f) => !f.endsWith("tourTargets.ts") && !f.includes("config/tours"))
+    .some((f) => pattern.test(readFileSync(f, "utf8")));
+}
+
+describe.each(modes)("the %s tour", (mode) => {
+  const steps = tourSteps[mode];
+
+  it("goes to pages that exist, and highlights things on them", () => {
+    const missing = steps.flatMap((s) => [
+      ...(screenFile(s.route) ? [] : [`${s.title}: no page ${s.route}`]),
+      ...(s.target && !registeredOn(s.route, s.target)
+        ? [`${s.title}: ${s.target} isn't on ${s.route}`]
+        : []),
+    ]);
+    expect(missing).toEqual([]);
+  });
+
+  it("keeps each screen's steps together (no jumping back)", () => {
+    const left = new Set<string>();
+    const back: string[] = [];
+    steps.forEach((s, i) => {
+      const prev = steps[i - 1]?.route;
+      if (prev && prev !== s.route) left.add(prev);
+      // Coming back to Home for the last "That's the tour" step is fine.
+      if (left.has(s.route) && i !== steps.length - 1)
+        back.push(`${i + 1}. ${s.title} (${s.route})`);
+    });
+    expect(back).toEqual([]);
+  });
+
+  it("has no one-term-at-a-time steps, and at most one Glossary step", () => {
+    const termSteps = steps.filter((s) =>
+      /explained|^capacity \(los e\)|^the combined score/i.test(s.title),
+    );
+    expect(termSteps.map((s) => s.title)).toEqual([]);
+    const glossary = steps.filter((s) => s.route === "/about/glossary");
+    expect(glossary.length).toBeLessThanOrEqual(1);
+  });
+});
+
+it("puts one Glossary step in the presentation and detailed tours", () => {
+  for (const mode of ["presentation", "detailed"] as const) {
+    const glossary = tourSteps[mode].filter((s) => s.title === "The Glossary");
+    expect(glossary).toHaveLength(1);
+    expect(glossary[0]).toMatchObject({
+      route: "/about/glossary",
+      target: "glossary-search",
+      body: "Not sure what V/C, LOS E, collisions or the combined score mean? The Glossary explains every term in plain words.",
+    });
+  }
+});
+
+it("follows the presentation order, one screen at a time", () => {
+  const screens = tourSteps.presentation
+    .map((s) => s.route)
+    .filter((r, i, all) => r !== all[i - 1]);
+  expect(screens).toEqual([
+    "/",
+    "/ranks",
+    "/road",
+    "/search",
+    "/about/watch",
+    "/about/findings",
+    "/about/yearly",
+    "/about/score",
+    "/about/crashes",
+    "/about/recommendations",
+    "/about/glossary",
+    "/about/sources",
+    "/about/excel",
+    "/chat",
+    "/account",
+    "/section/settings",
+    "/",
+  ]);
+  expect(tourSteps.presentation.slice(0, 4).map((s) => s.title)).toEqual([
+    "Welcome to Norman Flow",
+    "Sign in, or use it as a guest",
+    "Install it as an app",
+    "Offline",
+  ]);
+});
+
+it("skips account steps for guests and admin steps for non-admins", () => {
+  const guest = { signedIn: false, admin: false };
+  const user = { signedIn: true, admin: false };
+  const admin = { signedIn: true, admin: true };
+  for (const mode of modes) {
+    expect(tourStepsFor(mode, guest).some((s) => s.needs)).toBe(false);
+    expect(tourStepsFor(mode, user).some((s) => s.needs === "admin")).toBe(
+      false,
+    );
+  }
+  expect(
+    tourStepsFor("presentation", guest).map((s) => s.title),
+  ).not.toContain("Your chats");
+  expect(tourStepsFor("presentation", user).map((s) => s.title)).toContain(
+    "Your chats",
+  );
+  expect(tourModesFor(user)).not.toContain("admin");
+  expect(tourModesFor(admin)).toContain("admin");
+  expect(tourStepsFor("admin", user)).toEqual([]);
+  expect(tourStepsFor("admin", admin).length).toBeGreaterThan(0);
+});
+
+it("says where it's going when it changes screens", () => {
+  const moves = ["presentation", "detailed", "short"] as const;
+  for (const mode of moves) {
+    const steps = tourSteps[mode];
+    const firstOn = (route: string) => steps.find((s) => s.route === route);
+    for (const route of ["/ranks", "/search", "/chat"]) {
+      const body = firstOn(route)?.body;
+      expect([mode, route, typeof body === "string" ? body : ""]).toEqual([
+        mode,
+        route,
+        expect.stringMatching(/^Now (on|the)/),
+      ]);
+    }
+  }
+});
