@@ -15,6 +15,7 @@ import { fontChoices, textSizes } from "../theme/vision";
 import { menuGroups } from "./menuGroups";
 import { kinds, sortFields, sorts } from "./rankingOptions";
 import { fillWatchLine } from "./watchLine";
+import { privacyFull } from "./privacy";
 
 export type GuideLink = { label: string; path: string };
 
@@ -306,9 +307,9 @@ export const appGuide: GuideEntry[] = [
   {
     id: "account",
     where: "Account page (the round account button, or Menu → Account)",
-    text: "Sign in is optional. The Account page changes your Name (for the greeting), Username, Email and Password (Change, or Reset by email), with Sign out and Delete account last; both ask first. Signed in, saved versions, chats and some map choices follow you across devices.",
+    text: `Sign in is optional. The Account page changes your Name (for the greeting), Username, Email and Password (Change, or Reset by email), with Sign out and Delete account last; both ask first. Signed in, saved versions, chats and some map choices follow you across devices. Up to 5 accounts are remembered on a device: "Sign in as…" on the sign-in sheet, and Switch account (on the Account page and in the account menu) switches without a password while that account's session is saved, or asks for its password; "Add another account" keeps the current one signed in; each has "Remove from this device". Sign out signs out only the current account and moves to the next saved one, or to guest. Forgot password emails a link to the website's reset page, which works on any device. Can you see my password? ${privacyFull}`,
     keywords:
-      /\baccount\b|\bsign (?:in|out|up)\b|\blog ?(?:in|out)\b|\bpassword\b|\busername\b|\bemail\b|\bdelete (?:my )?account\b|\bcreate (?:an )?account\b/i,
+      /\baccount\b|\bsign (?:in|out|up)\b|\blog ?(?:in|out)\b|\bpassword\b|\busername\b|\bemail\b|\bdelete (?:my )?account\b|\bcreate (?:an )?account\b|\bswitch (?:accounts?|users?)\b/i,
     link: { label: "Open Account", path: "/account" },
   },
 ];

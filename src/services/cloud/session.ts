@@ -20,8 +20,17 @@ import {
 } from "./accounts";
 import { authRedirectUrl, getSupabase } from "./client";
 import { applyAccountPrefs } from "./prefs";
+import { clearForAccountSwitch } from "./homePrefs";
+import {
+  displayNameFor,
+  maskEmail,
+  nextAccount,
+  rememberAccount,
+} from "./recentAccounts";
+import { loadSession, removeSession, saveSession } from "./sessionVault";
 import { requireOnline } from "../network";
 import { cloudConfig, cloudConfigured } from "./config";
+import { siteUrl } from "../../config/cityLinks";
 import {
   addCloudVersion,
   cloudReachable,
@@ -36,7 +45,11 @@ let started = false;
 
 /** Reads the browser's environment for the "opened in the browser" check. */
 function webEnv(): InstallEnv | null {
-  if (typeof navigator === "undefined" || typeof window === "undefined")
+  if (
+    typeof navigator === "undefined" ||
+    typeof window === "undefined" ||
+    typeof document === "undefined"
+  )
     return null;
   return {
     userAgent: navigator.userAgent,
@@ -73,12 +86,24 @@ export async function startCloud() {
   useFlow.setState({ cloudAvailable: true });
 
   client.auth.onAuthStateChange((event, session) => {
-    if (event === "PASSWORD_RECOVERY")
+    // The website's reset page asks for the new password itself.
+    if (event === "PASSWORD_RECOVERY" && !onResetPage())
       useFlow.setState({ cloudNotice: "recovery" });
     const user = session?.user;
+    // Keep this account's latest session on the device (refreshed tokens
+    // too), so Switch account can come back to it without a password.
+    // Outside the callback: Supabase calls made inside it can stall.
+    if (user && session && !onResetPage())
+      setTimeout(() => void rememberSession(user.id, user.email ?? "", session), 0);
     const current = useFlow.getState().cloudUser;
     if (user?.id === current?.id) return;
     if (user) {
+      // From one account straight to another: nothing of the first may
+      // show in the second (pins, recently viewed, cached versions, inbox).
+      if (current) {
+        clearForAccountSwitch();
+        useFlow.setState({ cloudVersions: [], inboxUnread: 0 });
+      }
       useFlow.setState({
         cloudUser: { id: user.id, email: user.email ?? "" },
       });
@@ -156,6 +181,121 @@ async function usernameAction(body: Record<string, string>) {
   throw new Error(accountText.offline);
 }
 
+/** True on the website's /reset-password page. */
+const onResetPage = () =>
+  Platform.OS === "web" &&
+  typeof window !== "undefined" &&
+  window.location.pathname.startsWith("/reset-password");
+
+/** The website page that password reset emails open (never an app link). */
+export const resetPasswordUrl = `${siteUrl}/reset-password`;
+
+/**
+ * Saves the account to Recent accounts and its session to the vault. Never
+ * a password or the full email. Drops the oldest beyond 5 (and its session).
+ */
+async function rememberSession(
+  userId: string,
+  email: string,
+  session: { access_token: string; refresh_token: string },
+) {
+  await saveSession(userId, {
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+  });
+  const before = useFlow.getState().recentAccounts.find((a) => a.id === userId);
+  const user = useFlow.getState().cloudUser;
+  const profile = user?.id === userId ? user : undefined;
+  const { list, dropped } = rememberAccount(useFlow.getState().recentAccounts, {
+    id: userId,
+    displayName: profile
+      ? displayNameFor({ ...profile, email })
+      : (before?.displayName ?? displayNameFor({ email })),
+    username: profile?.username ?? before?.username ?? null,
+    maskedEmail: maskEmail(email) || before?.maskedEmail || "",
+    hasSession: true,
+  });
+  useFlow.setState({ recentAccounts: list });
+  for (const a of dropped) await removeSession(a.id);
+}
+
+/** Updates the current account's name and username in Recent accounts. */
+function updateRecentProfile() {
+  const user = useFlow.getState().cloudUser;
+  if (!user) return;
+  useFlow.setState((s) => ({
+    recentAccounts: s.recentAccounts.map((a) =>
+      a.id === user.id
+        ? {
+            ...a,
+            displayName: displayNameFor(user),
+            username: user.username ?? a.username,
+            maskedEmail: maskEmail(user.email) || a.maskedEmail,
+          }
+        : a,
+    ),
+  }));
+}
+
+/** Marks a saved account as needing its password (its session is gone). */
+function forgetSession(userId: string) {
+  useFlow.setState((s) => ({
+    recentAccounts: s.recentAccounts.map((a) =>
+      a.id === userId ? { ...a, hasSession: false } : a,
+    ),
+  }));
+}
+
+/**
+ * Switches to a saved account. "switched" when its session on this device
+ * still works; "password" when it has none or it expired (sign in again).
+ * The current account stays saved.
+ */
+export async function switchAccount(userId: string): Promise<"switched" | "password"> {
+  const client = requireSupabase();
+  if (useFlow.getState().cloudUser?.id === userId) return "switched";
+  const saved = await loadSession(userId);
+  if (!saved) {
+    forgetSession(userId);
+    return "password";
+  }
+  const { data, error } = await client.auth.setSession(saved);
+  if (error || data.user?.id !== userId) {
+    await removeSession(userId);
+    forgetSession(userId);
+    return "password";
+  }
+  // The auth listener switches the user; load this account's own things.
+  await loadProfile();
+  void refreshCloudVersions();
+  return "switched";
+}
+
+/**
+ * Removes an account from this device: signs it out here and deletes its
+ * saved session. If it's the current one, moves on like Sign out.
+ */
+export async function removeAccount(userId: string) {
+  const current = useFlow.getState().cloudUser;
+  if (current?.id === userId) await signOut();
+  else {
+    const saved = await loadSession(userId);
+    // Best effort: end that session on the server too.
+    if (saved && cloudConfigured)
+      await fetch(`${cloudConfig.url}/auth/v1/logout?scope=local`, {
+        method: "POST",
+        headers: {
+          apikey: cloudConfig.key,
+          Authorization: `Bearer ${saved.access_token}`,
+        },
+      }).catch(() => {});
+    await removeSession(userId);
+  }
+  useFlow.setState((s) => ({
+    recentAccounts: s.recentAccounts.filter((a) => a.id !== userId),
+  }));
+}
+
 /** Loads the signed-in account's username (null if it has none yet). */
 export async function loadProfile() {
   const client = getSupabase();
@@ -201,6 +341,7 @@ export async function loadProfile() {
           role === "admin" ? cleanWatchLine(Number(row?.watch_line)) : null,
       },
     });
+  updateRecentProfile();
 }
 
 /**
@@ -452,13 +593,15 @@ export async function sendPasswordReset(identifier: string) {
     await usernameAction({
       action: "reset",
       identifier: normalizeUsername(identifier),
-      redirectTo: authRedirectUrl(),
+      redirectTo: resetPasswordUrl,
     });
     return;
   }
+  // Always the website's reset page, even from the installed app or a
+  // phone build: it works on any device.
   const { error } = await requireSupabase().auth.resetPasswordForEmail(
     identifier.trim(),
-    { redirectTo: authRedirectUrl() },
+    { redirectTo: resetPasswordUrl },
   );
   if (isOffline(error)) throw new Error(accountText.offline);
   if (isRateLimited(error)) throw new Error(accountText.tooMany);
@@ -545,8 +688,56 @@ export async function claimUsername(name: string) {
   useFlow.setState({ cloudUser: { ...user, username } });
 }
 
+/**
+ * Signs out the current account only (here), then switches to the next saved
+ * account that still has a session, or to guest. The account stays in
+ * Recent accounts, needing its password next time.
+ */
 export async function signOut() {
-  await getSupabase()?.auth.signOut();
+  const client = getSupabase();
+  const current = useFlow.getState().cloudUser;
+  await client?.auth.signOut({ scope: "local" }).catch(() => {});
+  if (current) {
+    await removeSession(current.id);
+    forgetSession(current.id);
+  }
+  useFlow.setState({ cloudUser: null, cloudVersions: [], cloudNotice: null });
+  const next = current
+    ? nextAccount(useFlow.getState().recentAccounts, current.id)
+    : null;
+  if (next && client) {
+    // Its session may have expired: then stay a guest (it asks for the
+    // password next time).
+    await switchAccount(next.id).catch(() => "password");
+  }
+}
+
+/**
+ * The website's reset page: saves the new password for the account the
+ * reset link signed in, then signs that account out everywhere (other
+ * devices too, and its saved session here), so it signs in again with the
+ * new password.
+ */
+export async function finishPasswordReset(password: string) {
+  const problem = passwordProblem(password);
+  if (problem) throw new Error(problem);
+  const client = requireSupabase();
+  const { data: before } = await client.auth.getUser();
+  const { error } = await client.auth.updateUser({ password });
+  if (error) {
+    if (isOffline(error)) throw new Error(accountText.offline);
+    throw new Error(
+      /same|different/i.test(error.message)
+        ? "Choose a password you haven’t used for this account."
+        : "Your password couldn’t be changed. Send a new link and try again.",
+    );
+  }
+  const userId = before.user?.id;
+  await client.auth.signOut({ scope: "global" }).catch(() => {});
+  if (userId) {
+    await removeSession(userId);
+    forgetSession(userId);
+  }
   useFlow.setState({ cloudUser: null, cloudVersions: [], cloudNotice: null });
 }
 
@@ -621,8 +812,15 @@ export function markCopyAsked() {
 export async function deleteAccount() {
   const client = requireClient();
   const cloudIds = new Set(useFlow.getState().cloudVersions.map((v) => v.id));
+  const deleted = useFlow.getState().cloudUser?.id;
   await deleteCloudAccount(client);
-  await client.auth.signOut().catch(() => {});
+  await client.auth.signOut({ scope: "local" }).catch(() => {});
+  if (deleted) {
+    await removeSession(deleted);
+    useFlow.setState((s) => ({
+      recentAccounts: s.recentAccounts.filter((a) => a.id !== deleted),
+    }));
+  }
   useFlow.setState((s) => ({
     cloudUser: null,
     cloudVersions: [],

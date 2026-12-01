@@ -23,6 +23,7 @@ import {
   LogOut,
   UserX,
   X,
+  UserPlus,
 } from "lucide-react-native";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -45,11 +46,19 @@ import {
   sendSignInLink,
   changePassword,
   setPassword,
+  removeAccount,
   signInWithPassword,
   signOut,
+  switchAccount,
 } from "../services/cloud/session";
 import { generatePassword } from "../services/cloud/passwordGen";
 import { useFlow } from "../store/useFlow";
+import type { RecentAccount } from "../services/cloud/recentAccounts";
+import {
+  PrivacyNote,
+  privacyShort,
+  RecentAccountsList,
+} from "./RecentAccounts";
 import { fonts, useTheme } from "../theme";
 import { useDeleteAccountConfirm, useSignOutConfirm } from "./AccountConfirm";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -456,14 +465,21 @@ export function AccountSheet({
   visible,
   onClose,
   onDone,
+  prefill,
+  addAnother = false,
 }: {
   visible: boolean;
   onClose: () => void;
   /** Called with a message after signing in or creating an account. */
   onDone: (message: string) => void;
+  /** A saved account's username: asks only for its password. */
+  prefill?: string;
+  /** "Add another account": signs in without signing out the current one. */
+  addAnother?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>("signin");
-  const [identifier, setIdentifier] = useState("");
+  const [identifier, setIdentifier] = useState(prefill ?? "");
+  const current = useFlow((s) => s.cloudUser?.id);
   const [password, setPasswordValue] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -498,6 +514,29 @@ export function AccountSheet({
     go("signin");
     onClose();
   };
+
+  // "Sign in as…": a saved account with a session switches straight in;
+  // otherwise its username is filled in and only the password is asked.
+  const pickAccount = (a: RecentAccount) =>
+    run("switch", async () => {
+      if (a.id === current) return close();
+      const result = a.hasSession ? await switchAccount(a.id) : "password";
+      if (result === "switched") {
+        close();
+        onDone(`Switched to ${a.displayName}.`);
+        return;
+      }
+      setIdentifier(a.username ?? "");
+      setPasswordValue("");
+      setNote({
+        text: `Enter the password for ${a.displayName}${a.username ? "" : " (with your email)"}.`,
+      });
+    });
+  const forgetAccount = (a: RecentAccount) =>
+    run("remove", async () => {
+      await removeAccount(a.id);
+      setNote({ text: `${a.displayName} was removed from this device.` });
+    });
 
   const signIn = () =>
     run("password", async () => {
@@ -550,16 +589,25 @@ export function AccountSheet({
           ? "Create account"
           : mode === "forgot"
             ? "Forgot password"
-            : "Sign in"
+            : addAnother
+              ? "Add another account"
+              : "Sign in"
       }
       visible={visible}
       onClose={close}
     >
       {mode === "signin" && (
         <>
+          <RecentAccountsList
+            title="Sign in as…"
+            current={current}
+            onPick={pickAccount}
+            onRemove={forgetAccount}
+          />
           <T muted size={13}>
-            Sign in to keep your saved versions in sync on every device. The app
-            works fully without signing in.
+            {addAnother
+              ? "Your current account stays saved on this device; switch back any time."
+              : "Sign in to keep your saved versions in sync on every device. The app works fully without signing in."}
           </T>
           <Input
             placeholder="Username or email"
@@ -601,6 +649,7 @@ export function AccountSheet({
           <Note tone={note.tone}>{note.text}</Note>
           <Divider label="New here?" />
           <Button outline label="Create account" onPress={() => go("create")} />
+          <PrivacyNote text={privacyShort} />
         </>
       )}
 
@@ -644,6 +693,7 @@ export function AccountSheet({
             onConfirm={setConfirm}
             onSubmit={create}
           />
+          <PrivacyNote text={privacyShort} />
           <Button
             label={busy === "create" ? "Creating…" : "Create account"}
             disabled={!!busy || createProblem !== null}
@@ -1201,6 +1251,83 @@ export function LogoAccountButton({
   );
 }
 
+/**
+ * "Switch account": the accounts saved on this device (a check on the
+ * current one) and "Add another account". Picking one switches straight in
+ * when its session is still saved; otherwise it asks only for its password.
+ * Adding another signs in without signing out the current account. Render
+ * `section` where the list goes and `sheet` once, outside any other sheet.
+ */
+export function useSwitchAccount({
+  onMessage,
+  onLeave,
+}: {
+  onMessage: (message: string) => void;
+  /** Called before the sign-in sheet opens (close the sheet you're in). */
+  onLeave?: () => void;
+}) {
+  const current = useFlow((s) => s.cloudUser?.id);
+  const [signIn, setSignIn] = useState<{ prefill?: string } | null>(null);
+  const [error, setError] = useState("");
+  const pick = async (a: RecentAccount) => {
+    setError("");
+    if (a.id === current) return;
+    try {
+      const result = a.hasSession ? await switchAccount(a.id) : "password";
+      if (result === "switched") onMessage(`Switched to ${a.displayName}.`);
+      else {
+        onLeave?.();
+        setSignIn({ prefill: a.username ?? undefined });
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const remove = async (a: RecentAccount) => {
+    setError("");
+    try {
+      await removeAccount(a.id);
+      onMessage(`${a.displayName} was removed from this device.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const section = (
+    <View testID="switch-account" style={{ gap: 10 }}>
+      <RecentAccountsList
+        title="Switch account"
+        current={current}
+        onPick={(a) => void pick(a)}
+        onRemove={(a) => void remove(a)}
+      />
+      <Button
+        outline
+        icon={UserPlus}
+        label="Add another account"
+        onPress={() => {
+          onLeave?.();
+          setSignIn({});
+        }}
+      />
+      {!!error && <Note tone="error">{error}</Note>}
+    </View>
+  );
+  const sheet = (
+    <AccountSheet
+      key={signIn?.prefill ?? "add"}
+      visible={signIn !== null}
+      addAnother
+      prefill={signIn?.prefill}
+      onClose={() => setSignIn(null)}
+      onDone={(message) => {
+        setSignIn(null);
+        onMessage(message);
+      }}
+    />
+  );
+  return { section, sheet };
+}
+
 /** Signed in: who, Saved versions, Change password, Sign out, Delete my account. */
 function SignedInSheet({
   visible,
@@ -1239,8 +1366,16 @@ function SignedInSheet({
         "Your account and its saved versions were deleted.",
       ),
   );
+  const switcher = useSwitchAccount({
+    onMessage: (message) => {
+      onClose();
+      onMessage(message);
+    },
+    onLeave: onClose,
+  });
   return (
     <>
+      {switcher.sheet}
       <Sheet title="Account" visible={visible} onClose={onClose}>
         {/* Opens the full account page (username, email, password, name). */}
         <Pressable
@@ -1271,6 +1406,7 @@ function SignedInSheet({
           </View>
           <ChevronRight size={20} color={c.muted} />
         </Pressable>
+        {switcher.section}
         <Button
           outline
           icon={Bookmark}

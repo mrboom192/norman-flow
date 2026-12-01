@@ -1,6 +1,10 @@
 import { useMemo } from "react";
 import { defaultWatchLine } from "../config/watchLine";
 import type { SentReport } from "../services/feedback";
+import {
+  normalizeRecentAccounts,
+  type RecentAccount,
+} from "../services/cloud/recentAccounts";
 import { recentReports, recentSends } from "../services/feedbackLimits";
 import type { ActiveTour } from "../config/tours";
 import {
@@ -246,6 +250,12 @@ type State = {
    * they can be edited for 20 minutes. Saved on the device only.
    */
   sentReports: SentReport[];
+  /**
+   * Accounts used on this device (5 at most): name, username, masked email
+   * and color only, never a password. Their sessions live in sessionVault.
+   * Saved.
+   */
+  recentAccounts: RecentAccount[];
   /** Unread feedback in the admin inbox (admins only). Not saved. */
   inboxUnread: number;
   /** Home's "For you": pinned roads and wards (six at most). Saved; synced to the account. */
@@ -393,6 +403,7 @@ type SavedState = Pick<
   | "showStatusLabels"
   | "feedbackLog"
   | "sentReports"
+  | "recentAccounts"
   | "homePins"
   | "recentViews"
   | "forYouHidden"
@@ -473,6 +484,7 @@ export const useFlow = create<State>()(
       showStatusLabels: true,
       feedbackLog: [],
       sentReports: [],
+      recentAccounts: [],
       inboxUnread: 0,
       homePins: [],
       recentViews: [],
@@ -757,6 +769,7 @@ export const useFlow = create<State>()(
           forYouHidden: saved.forYouHidden === true,
           feedbackLog: recentSends(saved.feedbackLog),
           sentReports: recentReports<SentReport>(saved.sentReports),
+          recentAccounts: normalizeRecentAccounts(saved.recentAccounts),
           mapWardNames: saved.mapWardNames !== false,
           mapWardFills: saved.mapWardFills !== false,
           // Rankings and the map reopen on the ward and list last viewed.
@@ -818,6 +831,7 @@ export const useFlow = create<State>()(
         showStatusLabels: s.showStatusLabels,
         feedbackLog: s.feedbackLog,
         sentReports: s.sentReports,
+        recentAccounts: s.recentAccounts,
         homePins: s.homePins,
         recentViews: s.recentViews,
         forYouHidden: s.forYouHidden,

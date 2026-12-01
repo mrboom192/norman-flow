@@ -3,6 +3,7 @@ import { crashCleaning } from "./crashCleaning";
 import { excelToolAbout, excelToolDetails, excelToolNotice } from "./excelTool";
 import logoKnowledge from "./logoKnowledge.json";
 import { timeline } from "./aboutPages";
+import { privacyFull } from "./privacy";
 import { overCapacityLabel, watchLineRecommendation } from "./watchLine";
 
 // Offline answers for the Chatbot. Order matters: the first matching entry answers, so specific
@@ -38,6 +39,13 @@ export const faqs: Faq[] = [
       /\bward (names?|labels?|colou?rs?|shading)\b|(hide|turn off|remove).*\bward|\bward.*\b(hide|turn off)/i,
     answer:
       "On the map, open Data layers. The Ward boundaries card has two switches: Ward names turns the “Ward 1” to “Ward 8” labels on or off, and Ward colors turns the shading on or off. Boundaries, roads and filters stay as they are, and a tapped road still shows its ward. Your choice is saved on this device, and in your account when you’re signed in. Labels also shrink or hide when you zoom far out.",
+  },
+  {
+    question: "Can you see my password?",
+    topic: "Using the app",
+    keywords:
+      /\b(?:see|read|know|store|keep|look at|access)\b[^?]*\bpassword|\bpassword\b[^?]*\b(?:private|safe|secure|stored|visible|seen)\b|\bwhat (?:can|do) you see\b[^?]*\baccount/i,
+    answer: privacyFull,
   },
   {
     question: "How do I send feedback to the City?",

@@ -141,3 +141,12 @@ a username (and may add a password) the next time they sign in.
 Run `supabase/migrations/20261201_admin_feedback.sql` in the SQL Editor after
 `schema.sql`. Roles are set only in the dashboard (Table Editor → profiles →
 role). Details: `docs/admin-setup.md`.
+
+## URL configuration (Authentication → URL Configuration)
+
+- **Site URL:** `https://normanflow.netlify.app`
+- **Redirect URLs** (all of these):
+  - `https://normanflow.netlify.app/reset-password` (every password reset link)
+  - `https://normanflow.netlify.app/menu` (sign-in links and email confirmations on the website)
+  - `normanflow://menu` (sign-in links in phone builds)
+  - `http://localhost:8081/**` (only while developing)

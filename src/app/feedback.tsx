@@ -31,6 +31,7 @@ import {
   type FeedbackDraft,
   feedbackCategories,
   feedbackLimits,
+  feedbackContactNote,
   feedbackNote,
   myReports,
   notSetUp,
@@ -48,6 +49,7 @@ import {
 import { useFlow } from "../store/useFlow";
 import { useNow } from "../services/useNow";
 import { EditCountdown } from "../components/EditCountdown";
+import { PrivacyNote } from "../components/RecentAccounts";
 import { fonts, useTheme } from "../theme";
 
 type Where =
@@ -554,6 +556,7 @@ export default function SendFeedback() {
           maxLength={feedbackLimits.emailMax}
         />
         <FieldError text={tried ? errors.email : undefined} />
+        <PrivacyNote text={feedbackContactNote} />
       </InfoSection>
 
       {!!error && (

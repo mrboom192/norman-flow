@@ -89,6 +89,18 @@ export async function syncHomePrefsFor(userId: string | null) {
   }
 }
 
+/**
+ * Switching from one account to another: empty the pins, recently viewed and
+ * the hide setting first (without saving that to either account), so one
+ * account's Home never shows in another. The next account's row then loads.
+ */
+export function clearForAccountSwitch() {
+  loadedFor = null;
+  applying = true;
+  useFlow.setState({ homePins: [], recentViews: [], forYouHidden: false });
+  applying = false;
+}
+
 /** Saves the current values to the account (signed in only). */
 export async function saveHomePrefs() {
   const supabase = getSupabase();

@@ -42,6 +42,8 @@ export const bucket = "feedback-photos";
 export const feedbackNote =
   "This is not for emergencies. For danger on the road, call 911. For official service requests, use the City of Norman’s service request system.";
 export const sentMessage = "Sent to the City inbox.";
+export const feedbackContactNote =
+  "If you add your name or email, City admins can see them with your report so they can reply.";
 export const notSetUp =
   "Feedback can’t be sent from this copy of the app: the City inbox isn’t set up.";
 

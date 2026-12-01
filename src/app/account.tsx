@@ -7,6 +7,7 @@ import {
   StatusNote,
   useAccountSheets,
   useStatus,
+  useSwitchAccount,
   useUsernameStatus,
 } from "../components/AccountSheets";
 import {
@@ -26,6 +27,7 @@ import {
   signOut,
 } from "../services/cloud/session";
 import { useFlow } from "../store/useFlow";
+import { PrivacyNote, privacyFull } from "../components/RecentAccounts";
 import { fonts, useTheme } from "../theme";
 
 /**
@@ -102,6 +104,8 @@ export default function AccountPage() {
   const deleteConfirm = useDeleteAccountConfirm(
     () => void run(deleteAccount, "Your account was deleted."),
   );
+  // Switch to another account saved on this device, or add one.
+  const switcher = useSwitchAccount({ onMessage: setNote });
   if (!user)
     return (
       <InfoPage
@@ -164,6 +168,10 @@ export default function AccountPage() {
               {user.role === "admin" && <AdminBadge />}
             </View>
           </View>
+        </InfoSection>
+
+        <InfoSection title="Switch account" icon={null}>
+          {switcher.section}
         </InfoSection>
 
         <InfoSection
@@ -278,6 +286,9 @@ export default function AccountPage() {
           />
         </InfoSection>
 
+        {/* What we can and can't see (reassuring, not a warning). */}
+        <PrivacyNote text={privacyFull} card />
+
         <InfoSection title="Sign out" icon={null}>
           <CriticalButton
             icon={LogOut}
@@ -314,6 +325,7 @@ export default function AccountPage() {
         visible={changing}
         onClose={() => setChanging(false)}
       />
+      {switcher.sheet}
       {signOutConfirm.dialog}
       {deleteConfirm.dialog}
     </InfoPage>
