@@ -1,9 +1,9 @@
 import { TourSpot } from "../../components/TourSpot";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { roadLabel } from "../../analysis/chatRoads";
-import { countReasons, crashYears } from "../../analysis/crashReasons";
+import { crashYears } from "../../analysis/crashReasons";
 import {
   busiest,
   crashPatterns,
@@ -17,21 +17,19 @@ import { BarChart } from "../../components/BarChart";
 import { ChartAlt } from "../../components/ChartAlt";
 import { ChipRow } from "../../components/ChipRow";
 import { CountBar, InfoPage } from "../../components/InfoPage";
-import { ReasonBars } from "../../components/ReasonBars";
-import { Button, FullSection, T } from "../../components/ui";
+import { FullSection, T } from "../../components/ui";
 import { crashDetailData } from "../../services/crashDetailData";
-import { crashReasonData } from "../../services/crashReasonData";
 import { combine, useFlow } from "../../store/useFlow";
-import { useTheme } from "../../theme";
+import { fonts, useTheme } from "../../theme";
 
 const pct = (n: number, total: number) =>
   total ? `${Math.round((n / total) * 100)}%` : "0%";
 
 /**
- * How crashes happen: what police recorded on the reports (reasons, time of
+ * When and where crashes happen: what police recorded on the reports (time of
  * day, day of week, month and season, intersection or along the road, and
  * the count by year), citywide, for a ward or for one road segment, and by
- * year. Every chart has a table view and the police-recorded note. No
+ * year. Crash reasons have their own page (linked here). Every chart has a table view and the police-recorded note. No
  * severity, causes or suggested fixes (City requirement).
  */
 export default function CrashPatternsPage() {
@@ -60,15 +58,6 @@ export default function CrashPatternsPage() {
       }),
     [points, segments, areaWard, year, segmentId],
   );
-  const reasons = useMemo(
-    () =>
-      countReasons(points, segments, crashReasonData, {
-        ward: areaWard,
-        year,
-        segmentId,
-      }),
-    [points, segments, areaWard, year, segmentId],
-  );
   const total = patterns.total;
   const area = segment
     ? roadLabel(segment)
@@ -85,8 +74,8 @@ export default function CrashPatternsPage() {
 
   return (
     <InfoPage
-      title="How crashes happen"
-      intro="What police recorded on the crash reports: reasons, time of day, day of week, month, and where on the road. Citywide, by ward, or for one road segment."
+      title="When and where crashes happen"
+      intro="What police recorded on the crash reports: time of day, day of week, month, and whether it was at an intersection or along the road. Citywide, by ward, or for one road segment."
     >
       <View
         accessibilityRole="summary"
@@ -160,26 +149,32 @@ export default function CrashPatternsPage() {
         </T>
       </TourSpot>
 
+      <Pressable
+        accessibilityRole="link"
+        onPress={() =>
+          router.push({
+            pathname: "/about/reasons",
+            params: ward && !segment ? { ward: String(ward) } : {},
+          })
+        }
+        style={({ pressed }) => ({
+          minHeight: 44,
+          justifyContent: "center",
+          alignSelf: "flex-start",
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <T size={15} style={{ fontFamily: fonts.bold, color: c.primaryText }}>
+          See crash reasons →
+        </T>
+      </Pressable>
+
       {total === 0 ? (
         <T muted size={14}>
           No crashes match these filters.
         </T>
       ) : (
         <>
-          <ChartCard title="Top police-recorded crash reasons">
-            <ReasonBars rows={reasons.rows.slice(0, 10)} />
-            <Button
-              outline
-              label="See every police-recorded reason"
-              onPress={() =>
-                router.push({
-                  pathname: "/about/reasons",
-                  params: ward && !segment ? { ward: String(ward) } : {},
-                })
-              }
-            />
-          </ChartCard>
-
           <ChartCard title="Police-recorded time of day">
             <BarChart
               accessibilityLabel="Police-recorded crashes by hour of day"
@@ -278,9 +273,8 @@ export default function CrashPatternsPage() {
         </>
       )}
       <T muted size={12} style={{ lineHeight: 18 }}>
-        Source: City police crash reports (date, time, At/From and cause code),
-        matched to the crash points by accident number. Reasons are shown
-        exactly as recorded.
+        Source: City police crash reports (date, time and At/From), matched to
+        the crash points by accident number.
       </T>
     </InfoPage>
   );

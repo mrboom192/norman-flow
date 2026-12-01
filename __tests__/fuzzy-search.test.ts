@@ -48,7 +48,7 @@ it("suggests menu items", () => {
     "Glossary",
     "Watch list",
     "Crash reasons",
-    "How crashes happen",
+    "When and where crashes happen",
   ];
   expect(didYouMean("glosary", menu)).toEqual(["Glossary"]);
   expect(didYouMean("wach list", menu)[0]).toBe("Watch list");

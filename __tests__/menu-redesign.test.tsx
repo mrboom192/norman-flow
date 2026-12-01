@@ -71,7 +71,7 @@ it("lists the ten groups in order, each with its “•” summary", () => {
   expect(menuGroups.map((g) => [g.title, g.summary])).toEqual([
     ["Findings", "Key findings • Watch list • Year by year"],
     ["How it works", "How a score is calculated • Glossary"],
-    ["Crashes", "Crash data • Crash reasons • How crashes happen"],
+    ["Crashes", "Crash data • Crash reasons • When and where crashes happen"],
     ["Data", "Data in this analysis • Sources • Downloads"],
     ["Update data", "Add new data • Saved versions • Restore"],
     ["Notes on the data", "Improving the data behind the lists"],
@@ -114,7 +114,7 @@ it("rows open their own pages; Recommendations and Account open directly", async
   await render(<MenuScreen />);
   await fireEvent.press(
     screen.getByLabelText(
-      "Crashes, Crash data • Crash reasons • How crashes happen",
+      "Crashes, Crash data • Crash reasons • When and where crashes happen",
     ),
   );
   expect(router.push).toHaveBeenLastCalledWith({

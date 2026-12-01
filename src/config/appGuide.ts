@@ -226,8 +226,8 @@ export const appGuide: GuideEntry[] = [
   {
     id: "crashes",
     where: "Menu → Crashes",
-    text: "Crashes has Crash data (by segment, ward and year), Crash reasons (police-recorded, for reference only) and How crashes happen (time of day, day of week, month and season, intersection or along the road).",
-    keywords: /\bcrash (?:data|reasons?|pages?)\b|\bhow crashes happen\b|\btime of day\b|\bday of (?:the )?week\b/i,
+    text: "Crashes has Crash data (by segment, ward and year), Crash reasons (police-recorded, for reference only) and When and where crashes happen (time of day, day of week, month and season, intersection or along the road).",
+    keywords: /\bcrash (?:data|reasons?|pages?)\b|\bhow crashes happen\b|\bwhen and where crashes happen\b|\btime of day\b|\bday of (?:the )?week\b/i,
     link: { label: "Open Crashes", path: "/section/crashes" },
   },
   {

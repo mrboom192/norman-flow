@@ -78,6 +78,7 @@ import { useSignOutConfirm } from "./AccountConfirm";
 import { fontChoices, textSizes } from "../theme/vision";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { download } from "../services/download";
+import { useTabScrollTop } from "../services/tabScroll";
 import {
   deleteFromCloud,
   renameInCloud,
@@ -95,6 +96,7 @@ import { creditsLines } from "../config/credits";
 import { useTourTarget } from "./tourTargets";
 import {
   Button,
+  CriticalButton,
   Chip,
   FileBadge,
   IconButton,
@@ -174,6 +176,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
   const resetAppearance = () =>
     state.set({ primary: defaultPrimary, ...visionDefaults });
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useTabScrollTop(group ? null : "/menu", scroll);
   const dataTarget = useTourTarget("menu-data", scroll);
   const appearanceTarget = useTourTarget("menu-appearance", scroll);
   const savedTarget = useTourTarget("menu-saved", scroll);
@@ -527,9 +530,9 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       page: true,
       section: "Crashes",
       order: 3,
-      title: "How crashes happen",
+      title: "When and where crashes happen",
       keywords:
-        "crash patterns police-recorded time hour weekday day of week month season intersection along road trend reasons",
+        "crash patterns how crashes happen when where police-recorded time hour weekday day of week month season intersection along road trend",
       icon: Clock,
       onPress: () => router.push("/about/patterns"),
     },
@@ -1374,15 +1377,22 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
               </View>
 
               {/* Sign out (signed in) or Sign in (guests). */}
-              {cloudAvailable && (
-                <Button
-                  outline
-                  icon={user ? LogOut : LogIn}
-                  label={user ? "Sign out" : "Sign in"}
-                  onPress={user ? signOutConfirm.ask : () => setSigningIn(true)}
-                  style={{ alignSelf: "center", paddingHorizontal: 28 }}
-                />
-              )}
+              {cloudAvailable &&
+                (user ? (
+                  <CriticalButton
+                    icon={LogOut}
+                    label="Sign out"
+                    onPress={signOutConfirm.ask}
+                  />
+                ) : (
+                  <Button
+                    outline
+                    icon={LogIn}
+                    label="Sign in"
+                    onPress={() => setSigningIn(true)}
+                    style={{ alignSelf: "center", paddingHorizontal: 28 }}
+                  />
+                ))}
             </>
           )}
 

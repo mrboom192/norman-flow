@@ -32,7 +32,11 @@ export const dataPages: DataPage[] = [
   {
     id: "segments",
     title: "Road segments",
-    tile: { stat: "segments", label: "Road segments" },
+    tile: {
+      stat: "segments",
+      label: "Road segments",
+      detail: "{roads} main roads, about {miles} miles in all.",
+    },
     whatItIs: "Segments of Norman’s arterial roads used in the analysis.",
     whereFrom:
       "The City of Norman street centerline map (maps.normanok.gov), which includes lane counts and one-way roads.",
@@ -55,7 +59,12 @@ export const dataPages: DataPage[] = [
   {
     id: "wards",
     title: "City Council wards",
-    tile: { stat: "wards", label: "City Council wards" },
+    tile: {
+      stat: "wards",
+      label: "City Council wards",
+      detail:
+        "{boundarySegments} segments cross a ward line and count in each ward they touch.",
+    },
     whatItIs: "The 8 City Council ward boundaries.",
     whereFrom: "The City of Norman’s council ward map.",
     howUsed: [
@@ -73,6 +82,8 @@ export const dataPages: DataPage[] = [
     tile: {
       stat: "aerialCheckSegments",
       label: "Segments using team lane checks",
+      detail:
+        "Lanes checked on aerial images and Street View where City data didn’t match the road today.",
     },
     whatItIs:
       "The number of through lanes on each segment, which sets its road type and capacity.",
@@ -88,7 +99,12 @@ export const dataPages: DataPage[] = [
   {
     id: "traffic",
     title: "Traffic counts",
-    tile: { stat: "segmentsWithCount", label: "Segments with traffic counts" },
+    tile: {
+      stat: "segmentsWithCount",
+      label: "Segments with traffic counts",
+      detail:
+        "{rankedSegments} are ranked. {collectorRoads} are collector roads the City asked us to leave out.",
+    },
     whatItIs:
       "Daily traffic volumes (vehicles per day, both directions) at City count stations.",
     whereFrom: "City/ACOG traffic counts for FY19, FY21, FY23, FY25 and FY26.",
@@ -146,7 +162,12 @@ export const dataPages: DataPage[] = [
   {
     id: "capacity",
     title: "Road capacity (ACOG LOS E)",
-    tile: { stat: "facilities", label: "Road types (LOS E)" },
+    tile: {
+      stat: "facilities",
+      label: "Road types (LOS E)",
+      detail:
+        "Road types used for capacity: 10 from the ACOG table plus the City’s 3-lane value.",
+    },
     whatItIs: "How many vehicles per day each type of road can carry (LOS E).",
     whereFrom:
       "The ACOG 2025 plan’s network capacity table, plus the City of Norman’s 3-lane value of 18,900 (17,100 + 1,800).",

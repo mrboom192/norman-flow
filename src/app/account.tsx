@@ -15,7 +15,7 @@ import {
 } from "../components/AccountConfirm";
 import { InfoPage, InfoSection } from "../components/InfoPage";
 import { TourSpot } from "../components/TourSpot";
-import { Button, Input, T } from "../components/ui";
+import { Button, CriticalButton, Input, T } from "../components/ui";
 import { greetingFor, initialsFor } from "../services/cloud/accounts";
 import {
   changeEmail,
@@ -278,8 +278,7 @@ export default function AccountPage() {
         </InfoSection>
 
         <InfoSection title="Sign out" icon={null}>
-          <Button
-            outline
+          <CriticalButton
             icon={LogOut}
             label="Sign out"
             disabled={busy}
@@ -293,8 +292,8 @@ export default function AccountPage() {
           icon={null}
           note="Removes your username, name, email and every version saved to your account. This cannot be undone."
         >
-          <Button
-            danger
+          <CriticalButton
+            solid
             icon={UserX}
             label="Delete account"
             onPress={deleteConfirm.ask}

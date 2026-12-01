@@ -175,7 +175,7 @@ export const faqs: Faq[] = [
     topic: "Map",
     keywords: /heat ?map|density|hotspot|crash locations?/i,
     answer:
-      "Open Data layers on the map and turn on Crash hotspots. Each recorded crash counts equally, and nearby crashes within about 200 metres add up into hotspots shown from yellow to dark red. Turn on Crash locations in its options to see the individual points. The heat map is for display only; it doesn’t change any collision totals or rankings.",
+      "Open Data layers on the map and turn on Crash hotspots. Each recorded crash counts equally, and nearby crashes within about 650 feet add up into hotspots shown from yellow to dark red. Turn on Crash locations in its options to see the individual points. The heat map is for display only; it doesn’t change any collision totals or rankings.",
   },
   {
     question: "Why are some roads gray?",

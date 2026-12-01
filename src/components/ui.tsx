@@ -21,7 +21,7 @@ import { PegasusMark } from "./Pegasus";
 import { desktopContentWidth, useDesktopLayout } from "./desktopLayout";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
-import { toggleThumb } from "../theme/palette";
+import { toggleThumb, withAlpha } from "../theme/palette";
 import {
   inputFontSize,
   letterSpacingFor,
@@ -450,6 +450,73 @@ export function Button({
         style={{
           fontFamily: fonts.bold,
           color: textColor,
+          textAlign: "center",
+          flexShrink: 1,
+        }}
+      >
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+/** The light red tint behind Sign out: `dangerText` at 10%. */
+export const signOutTint = (dangerText: string) => withAlpha(dangerText, 0.1);
+
+/**
+ * Sign out: full width, 52px, bold, red text and icon with a 1.5px red
+ * border on a light red tint, so it's easy to find. Delete account
+ * (`solid`) is the same shape with a solid red fill and white text, so it
+ * stands out the most. Both keep their confirm dialogs (callers pass `ask`).
+ */
+export function CriticalButton({
+  label,
+  icon: Icon,
+  onPress,
+  solid = false,
+  disabled = false,
+  style,
+}: {
+  label: string;
+  icon?: LucideIcon;
+  onPress: () => void;
+  solid?: boolean;
+  disabled?: boolean;
+  style?: ViewStyle;
+}) {
+  const c = useTheme();
+  const color = solid ? c.onDanger : c.dangerText;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          alignSelf: "stretch",
+          minHeight: 52,
+          borderRadius: 999,
+          paddingHorizontal: 20,
+          paddingVertical: 12,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 10,
+          borderWidth: 1.5,
+          // The bright red edge keeps the solid button outlined on dark pages.
+          borderColor: c.dangerText,
+          backgroundColor: solid ? c.danger : signOutTint(c.dangerText),
+          opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
+        },
+        style,
+      ]}
+    >
+      {Icon && <Icon size={19} color={color} strokeWidth={2.25} />}
+      <T
+        size={16}
+        style={{
+          fontFamily: fonts.bold,
+          color,
           textAlign: "center",
           flexShrink: 1,
         }}

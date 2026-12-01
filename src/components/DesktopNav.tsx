@@ -10,6 +10,7 @@ import {
 import { PegasusGlyph } from "./Pegasus";
 import { Pressable, ScrollView, View } from "react-native";
 import { useFlow } from "../store/useFlow";
+import { scrollTabToTop } from "../services/tabScroll";
 import { fonts, useTheme } from "../theme";
 import { LogoAccountButton } from "./AccountSheets";
 import { Logo, OnHeader, T } from "./ui";
@@ -121,6 +122,10 @@ export function DesktopNav() {
               return (
                 <Link key={href} href={href} asChild>
                   <Pressable
+                    // The current page: scroll it back to the top.
+                    onPress={() => {
+                      if (active) scrollTabToTop(href);
+                    }}
                     accessibilityState={{ selected: active }}
                     accessibilityLabel={narrow ? label : undefined}
                   >

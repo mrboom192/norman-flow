@@ -39,6 +39,7 @@ import { prettifyRoadNames, segmentNames } from "../../analysis/roads";
 import type { RankKind } from "../../analysis/types";
 import { pageLinks, type PageLink } from "../../analysis/chatLinks";
 import { openRoad } from "../../services/roadLinks";
+import { useTabScrollTop } from "../../services/tabScroll";
 import { askChat } from "../../services/aiChat";
 import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
@@ -111,6 +112,7 @@ export default function Chat() {
     [saveError, setSaveError] = useState(""),
     scroll = useRef<React.ComponentRef<typeof ScrollView>>(null),
     last = useRef("");
+  useTabScrollTop("/chat", scroll);
   const followReplies = useRef(true);
   // Changes on "Start a new chat", so a reply still on its way is dropped.
   const chatId = useRef(0);

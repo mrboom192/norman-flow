@@ -56,7 +56,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { PegasusMark } from "./Pegasus";
 import { Sheet } from "./Sheet";
 import { scrollToTarget } from "./tourTargets";
-import { Button, Input, T } from "./ui";
+import { Button, CriticalButton, Input, T } from "./ui";
 
 export type Status = { tone: "success" | "error"; text: string } | null;
 
@@ -1283,15 +1283,13 @@ function SignedInSheet({
           label="Change password"
           onPress={() => setChanging(true)}
         />
-        <Button
-          outline
+        <CriticalButton
           icon={LogOut}
           label="Sign out"
           onPress={signOutConfirm.ask}
         />
-        <Button
-          outline
-          danger
+        <CriticalButton
+          solid
           icon={UserX}
           label="Delete account"
           onPress={deleteConfirm.ask}
@@ -1453,13 +1451,11 @@ export function AccountPanel() {
         {user && <ChevronRight size={20} color={c.muted} />}
       </Pressable>
       {user ? (
-        <Button
-          outline
+        <CriticalButton
           icon={LogOut}
           label="Sign out"
           disabled={busy}
           onPress={signOutConfirm.ask}
-          style={{ alignSelf: "flex-start" }}
         />
       ) : (
         <Button

@@ -3,7 +3,6 @@ import { View } from "react-native";
 import { InfoPage, InfoSection, PointCard } from "../../components/InfoPage";
 import { T } from "../../components/ui";
 import {
-  ideasDocPlaceholder,
   lessons,
   timeline,
 } from "../../config/aboutPages";
@@ -85,21 +84,6 @@ export default function Timeline() {
             body={l.body}
           />
         ))}
-        <T
-          size={13}
-          style={{
-            lineHeight: 19,
-            padding: 14,
-            borderRadius: 16,
-            borderWidth: 1,
-            borderStyle: "dashed",
-            borderColor: c.orange,
-            color: c.orange,
-            fontFamily: fonts.bold,
-          }}
-        >
-          {ideasDocPlaceholder}
-        </T>
       </InfoSection>
     </InfoPage>
   );

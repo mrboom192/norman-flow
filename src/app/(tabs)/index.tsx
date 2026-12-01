@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import { type ScrollView, View } from "react-native";
 import { homeStats } from "../../analysis/homeStats";
 import { dataChipText } from "../../services/dataset";
+import { useTabScrollTop } from "../../services/tabScroll";
 import { DatasetBanner } from "../../components/DatasetBanner";
 import { DataStatCard } from "../../components/DataStatCard";
 import { useDesktopLayout } from "../../components/desktopLayout";
@@ -35,6 +36,7 @@ export default function Home() {
       s.files.filter((f) => f.source !== "base" && !f.referenceOnly).length,
   );
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useTabScrollTop("/", scroll);
   const mapTarget = useTourTarget("home-map", scroll);
   const dataTarget = useTourTarget("home-data", scroll);
   const greetingTarget = useTourTarget("home-greeting", scroll);

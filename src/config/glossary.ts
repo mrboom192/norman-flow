@@ -107,7 +107,7 @@ export const glossary: GlossaryEntry[] = [
     term: "Crash placement",
     category: "Crashes",
     definition:
-      "Putting each crash on its road segment using the police location. It must be within 150 m of the road.",
+      "Putting each crash on its road segment using the police location. It must be within about 490 feet of the road.",
   },
   {
     term: "Intersection crash",

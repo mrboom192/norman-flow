@@ -14,6 +14,7 @@ import {
 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setAccountPrefs } from "../../services/cloud/prefs";
+import { useTabScrollTop } from "../../services/tabScroll";
 import { rankMove } from "../../analysis/rankMoves";
 import { dataChipText, describeDataset } from "../../services/dataset";
 import { Pressable, ScrollView, View } from "react-native";
@@ -70,6 +71,7 @@ export default function Rankings() {
     ward = useFlow((s) => s.ward),
     result = useFlow((s) => s.results);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useTabScrollTop("/ranks", scroll);
   // The toolbar scrolls with the list (first in the scroll content).
   const wardsTarget = useTourTarget("ranks-wards", scroll);
   const firstTarget = useTourTarget("ranks-first", scroll);

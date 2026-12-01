@@ -440,7 +440,7 @@ export default function RoadPage() {
         <Button
           outline
           icon={Clock}
-          label="How crashes happen on this road"
+          label="When and where crashes happen on this road"
           onPress={() =>
             router.push({
               pathname: "/about/patterns",

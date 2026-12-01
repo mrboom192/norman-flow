@@ -1,4 +1,4 @@
-// How crashes happen (police-recorded) and the presentation tour's numbers,
+// When and where crashes happen (police-recorded) and the presentation tour's numbers,
 // on the bundled data.
 import { beforeAll, expect, it, jest } from "@jest/globals";
 import { readFileSync } from "node:fs";
@@ -86,7 +86,10 @@ it("says police-recorded on every chart and never severity, causes or fixes", ()
   const titles = [...page.matchAll(/<ChartCard title="([^"]+)"/g)].map(
     (m) => m[1],
   );
-  expect(titles.length).toBe(6);
+  // Five charts; crash reasons moved to their own page, linked from here.
+  expect(titles.length).toBe(5);
+  expect(page).toContain("See crash reasons →");
+  expect(page).not.toContain("Top police-recorded crash reasons");
   for (const t of titles) expect(t).toMatch(/police-recorded/i);
   const shown = page.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   expect(shown).not.toMatch(
@@ -130,7 +133,7 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "Key findings",
     "Year by year",
     "How a score is calculated",
-    "Crash data, How crashes happen and Crash reasons",
+    "Crash data, When and where crashes happen and Crash reasons",
     "What’s strong, what’s missing, and notes on the data",
     "The chatbot",
     "Your chats",
@@ -162,7 +165,7 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     a: ctx.topCombinedId,
     b: ctx.overCapacityId,
   });
-  expect(body("Crash data, How crashes happen and Crash reasons")).toMatch(
+  expect(body("Crash data, When and where crashes happen and Crash reasons")).toMatch(
     /police-recorded/,
   );
   // One sentence listing the four recommendations.

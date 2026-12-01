@@ -144,6 +144,11 @@ export const timeline: TimelineStep[] = [
     body: "Picked the 54 main roads and cut them into 383 segments of about a mile, using the City’s street centerline map.",
   },
   {
+    date: "Oct 20 – Nov 21",
+    title: "Wrote the Google Colab notebook",
+    body: "Turned every cleaning and ranking step into code that rebuilds the results from the City’s raw files, and tested it until the rebuild matched our results exactly.",
+  },
+  {
     date: "October 27",
     title: "Started building the Norman Flow app",
     body: "Began the app so City staff could see the rankings on any phone or computer.",
@@ -152,6 +157,11 @@ export const timeline: TimelineStep[] = [
     date: "Nov 3–10",
     title: "Checked lanes by hand",
     body: "Looked at 38 segments on aerial images and Street View, and built the final segment map in Google My Maps.",
+  },
+  {
+    date: "Nov 7–26",
+    title: "Built the Excel tool",
+    body: "A macro-enabled workbook that rebuilds every ward’s three ranked lists, with a Top 20 per ward, yearly rankings and checks against the notebook.",
   },
   {
     date: "November 14",
@@ -166,15 +176,20 @@ export const timeline: TimelineStep[] = [
     body: "The City answered by email: leave collectors out, use 18,900 for a 3-lane road, use the new layout for rebuilt roads, and treat Gray St as two-way.",
   },
   {
-    date: "Nov 16–21",
-    title: "Ran the rankings tool",
-    body: "The Colab notebook ranked every segment with a traffic count. We also built the Excel tool and the Power BI dashboard from the same results.",
+    date: "Nov 21–23",
+    title: "Ran the rankings",
+    body: "Ran the finished notebook on every segment with a traffic count and checked each ward’s lists against the Excel tool.",
   },
   {
     date: "November 24",
     dateSource: "Data handoff README",
     title: "Final data under the City’s rules",
     body: "The corrected export: 119 ranked segments out of 383, with new segment names (for example “12TH AVE NE/SE | 04”).",
+  },
+  {
+    date: "Nov 24 – Dec 1",
+    title: "Built the Power BI dashboard",
+    body: "Interactive ward rankings, crash trends and a segment map, built from the final results.",
   },
   {
     date: "December 3",
@@ -210,14 +225,10 @@ export const lessons: { title: string; body: string }[] = [
   },
 ];
 
-/** Shown on the Timeline page until the team adds them. */
-export const ideasDocPlaceholder =
-  "[Add lessons from our Ideas doc here. That document wasn’t included with these files.]";
-
 export const strengths: { title: string; body: string }[] = [
   {
     title: "24 ranked lists",
-    body: "Each of the 8 wards has three lists: V/C, collisions and combined. There is also a citywide list.",
+    body: "Each of the 8 wards has three lists: V/C, collisions and combined. There is also a list across all wards, for reference.",
   },
   {
     title: "A repeatable tool",

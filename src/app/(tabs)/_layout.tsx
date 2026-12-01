@@ -14,11 +14,12 @@ import { useDesktopLayout } from "../../components/desktopLayout";
 import { T } from "../../components/ui";
 import { useFlow } from "../../store/useFlow";
 import { useChats } from "../../services/chatHistory";
+import { scrollTabToTop } from "../../services/tabScroll";
 const items = [
-  { name: "index", label: "Home", icon: Home },
-  { name: "ranks", label: "Ranks", icon: ChartNoAxesColumn },
-  { name: "chat", label: "Chatbot", icon: PegasusGlyph },
-  { name: "menu", label: "Menu", icon: Menu },
+  { name: "index", href: "/", label: "Home", icon: Home },
+  { name: "ranks", href: "/ranks", label: "Ranks", icon: ChartNoAxesColumn },
+  { name: "chat", href: "/chat", label: "Chatbot", icon: PegasusGlyph },
+  { name: "menu", href: "/menu", label: "Menu", icon: Menu },
 ];
 export default function TabLayout() {
   const desktop = useDesktopLayout();
@@ -87,7 +88,7 @@ export default function TabLayout() {
                 borderTopRightRadius: 22,
               }}
             >
-              {items.map(({ name, label, icon: Icon }, i) => {
+              {items.map(({ name, href, label, icon: Icon }, i) => {
                 const active = state.index === i;
                 return (
                   <Pressable
@@ -95,7 +96,12 @@ export default function TabLayout() {
                     accessibilityRole="tab"
                     accessibilityState={{ selected: active }}
                     accessibilityLabel={label}
-                    onPress={() => navigateToTab(state.routes[i].key)}
+                    // Tapping the current tab scrolls it back to the top.
+                    onPress={() =>
+                      active
+                        ? scrollTabToTop(href)
+                        : navigateToTab(state.routes[i].key)
+                    }
                     style={{ flex: 1, alignItems: "center", gap: 4 }}
                   >
                     <View

@@ -1,4 +1,4 @@
-// How crashes happen, from what police recorded on the reports: time of day,
+// When and where crashes happen, from what police recorded on the reports: time of day,
 // day of week, month and season, at an intersection or along the road, and
 // the count by year. Built from the crash points (dates) and
 // assets/data/derived/crash-details.json (scripts/build-crash-details.cjs:

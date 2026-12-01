@@ -234,7 +234,7 @@ function presentationSteps(): TourStep[] {
     {
       route: "/about/patterns",
       target: "patterns-filters",
-      title: "Crash data, How crashes happen and Crash reasons",
+      title: "Crash data, When and where crashes happen and Crash reasons",
       body: "See police-recorded crash details by time, day, month and place on the road. They show what was recorded, not why crashes happened.",
     },
     {
@@ -628,7 +628,7 @@ function detailedSteps(): TourStep[] {
     {
       route: "/about/patterns",
       target: "patterns-filters",
-      title: "How crashes happen",
+      title: "When and where crashes happen",
       body: "See when and where crashes were recorded: time of day, day, month, and at an intersection or along the road.",
     },
     {

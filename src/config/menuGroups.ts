@@ -37,7 +37,7 @@ export const menuGroups: readonly MenuGroup[] = [
   {
     id: "crashes",
     title: "Crashes",
-    summary: "Crash data • Crash reasons • How crashes happen",
+    summary: "Crash data • Crash reasons • When and where crashes happen",
   },
   {
     id: "data",
