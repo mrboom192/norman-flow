@@ -631,7 +631,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       section: "About",
       order: 1,
       title: "About Norman Flow",
-      subtitle: "Team, course and version",
+      subtitle: "Team and version",
       keywords: "credits version mis 3213 group team email phone contact",
       icon: Info,
       onPress: () => router.push("/about/team"),

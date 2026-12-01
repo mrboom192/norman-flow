@@ -59,11 +59,10 @@ export default function About() {
       </View>
       <NumberList
         rows={[
-          { label: "Course", value: team.course },
           { label: "App version", value: version, strong: true },
         ]}
       />
-      <T muted size={12}>
+      <T muted size={12} style={{ width: "100%", textAlign: "center" }}>
         Built for the City of Norman for the MIS Data Analytics Case
         Competition. Thank you to the City of Norman.
       </T>

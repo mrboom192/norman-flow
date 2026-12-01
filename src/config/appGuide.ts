@@ -269,7 +269,7 @@ export const appGuide: GuideEntry[] = [
   {
     id: "about",
     where: "Menu → About and Recommendations",
-    text: "About has About Norman Flow (the team, course and version), What's strong / what's missing and Timeline & lessons learned. Recommendations is its own row in the Menu.",
+    text: "About has About Norman Flow (the team and app version), What's strong / what's missing and Timeline & lessons learned. Recommendations is its own row in the Menu.",
     keywords: /\babout (?:norman flow|the (?:app|team))\b|\bteam\b|\bversion\b|\btimeline\b|\bwhat'?s strong\b|\brecommendations? page\b/i,
     link: { label: "Open About", path: "/section/about" },
   },

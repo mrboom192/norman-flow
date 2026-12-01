@@ -108,11 +108,8 @@ export const sources: Source[] = [
   },
 ];
 
-/** A date the team still needs to fill in. Shown as a highlighted placeholder. */
-export const DATE_PLACEHOLDER = "[Add date]";
-
 export type TimelineStep = {
-  /** A date stated in the team's files, or DATE_PLACEHOLDER. */
+  /** "October 1" for one day, "Oct 3–15" for a range (ranges may overlap). */
   date: string;
   /** Where a stated date comes from. */
   dateSource?: string;
@@ -122,56 +119,67 @@ export type TimelineStep = {
 
 export const timeline: TimelineStep[] = [
   {
-    date: DATE_PLACEHOLDER,
-    title: "Received the City’s files",
-    body: "Traffic counts for five fiscal years, 23,595 police crash records and the ACOG capacity guidelines.",
+    date: "October 1",
+    title: "Received the City’s files and started exploring the data",
+    body: "Traffic counts for five fiscal years, 23,595 police crash records and the ACOG capacity guidelines. We read through every file the same day.",
   },
   {
-    date: DATE_PLACEHOLDER,
-    title: "Asked the City our questions",
-    body: "The City answered by email: leave collectors out, use 18,900 for a 3-lane road, use the new layout for rebuilt roads, and treat Gray St as two-way.",
+    date: "Oct 1–7",
+    title: "Planned our approach",
+    body: "Listed what the City asked for and split the work: data cleaning, segments, rankings and tools.",
   },
   {
-    date: DATE_PLACEHOLDER,
+    date: "Oct 3–15",
     title: "Cleaned the traffic counts",
     body: "Combined 502 count rows, left out 93 collector rows, and found one typo (“3,3339”) and two counts that were never written down.",
   },
   {
-    date: DATE_PLACEHOLDER,
+    date: "Oct 6–22",
+    title: "Cleaned the crash records",
+    body: "Started from 23,595 police records, removed 272 duplicates and 1,638 parking-lot crashes, and placed 180 crashes with bad coordinates using their two street names.",
+  },
+  {
+    date: "Oct 13–31",
     title: "Built the road segments",
     body: "Picked the 54 main roads and cut them into 383 segments of about a mile, using the City’s street centerline map.",
   },
   {
-    date: DATE_PLACEHOLDER,
+    date: "October 27",
+    title: "Started building the Norman Flow app",
+    body: "Began the app so City staff could see the rankings on any phone or computer.",
+  },
+  {
+    date: "Nov 3–10",
     title: "Checked lanes by hand",
     body: "Looked at 38 segments on aerial images and Street View, and built the final segment map in Google My Maps.",
   },
   {
-    date: "November 14, 2026",
+    date: "November 14",
     dateSource: "Team decisions recorded in the Colab notebook",
     title: "Agreed how to place crashes",
     body: "A crash coded “at” an intersection counts for both roads; a crash coded “from” an intersection is moved along its own street. Parking-lot crashes and duplicates are left out.",
   },
   {
-    date: DATE_PLACEHOLDER,
+    date: "November 15",
+    dateSource: "Email from the City of Norman",
+    title: "City answered our questions",
+    body: "The City answered by email: leave collectors out, use 18,900 for a 3-lane road, use the new layout for rebuilt roads, and treat Gray St as two-way.",
+  },
+  {
+    date: "Nov 16–21",
     title: "Ran the rankings tool",
     body: "The Colab notebook ranked every segment with a traffic count. We also built the Excel tool and the Power BI dashboard from the same results.",
   },
   {
-    date: "November 24, 2026",
+    date: "November 24",
     dateSource: "Data handoff README",
     title: "Final data under the City’s rules",
     body: "The corrected export: 119 ranked segments out of 383, with new segment names (for example “12TH AVE NE/SE | 04”).",
   },
   {
-    date: DATE_PLACEHOLDER,
-    title: "Built the Norman Flow app",
+    date: "December 3",
+    title: "Finished building the Norman Flow app",
     body: "Rankings, map, chatbot and data pages, so City staff can see and re-run the analysis.",
-  },
-  {
-    date: DATE_PLACEHOLDER,
-    title: "Presented to the City",
-    body: "MIS Data Analytics Case Competition.",
   },
 ];
 
@@ -266,7 +274,7 @@ export function aboutText() {
     "## Timeline",
     ...timeline.map(
       (t) =>
-        `${t.date === DATE_PLACEHOLDER ? "Date not given" : t.date}: ${t.title}. ${t.body}`,
+        `${t.date}: ${t.title}. ${t.body}`,
     ),
     "## Lessons learned",
     ...lessons.map((l) => `${l.title}: ${l.body}`),

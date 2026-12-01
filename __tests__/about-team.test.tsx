@@ -38,7 +38,10 @@ it("lists the team with majors, tappable contacts and no Data row", async () => 
     await render(<About />);
     for (const m of team.members) expect(screen.getByText(m.name)).toBeTruthy();
     expect(screen.queryByText("Data")).toBeNull();
-    expect(screen.getByText("Course")).toBeTruthy();
+    // Only the app version row; the credit line is centered.
+    expect(screen.queryByText("Course")).toBeNull();
+    expect(screen.getByText("App version")).toBeTruthy();
+    expect(screen.getByText(/Built for the City of Norman/).props.style).toMatchObject({ textAlign: "center" });
     await fireEvent.press(screen.getByLabelText(/^Email Chloé Li/));
     await fireEvent.press(screen.getByLabelText(/^Call Chloé Li/));
     expect(open).toHaveBeenCalledWith("mailto:Halazxia@ou.edu");

@@ -3,7 +3,6 @@ import { View } from "react-native";
 import { InfoPage, InfoSection, PointCard } from "../../components/InfoPage";
 import { T } from "../../components/ui";
 import {
-  DATE_PLACEHOLDER,
   ideasDocPlaceholder,
   lessons,
   timeline,
@@ -16,13 +15,12 @@ export default function Timeline() {
   return (
     <InfoPage
       title="Timeline & lessons learned"
-      intro="The steps we took, in order, and what each one taught us. Dates marked “Add date” are still to be filled in."
+      intro="The steps we took, in order, and what each one taught us. Some steps overlap."
     >
       <TourSpot id="timeline-list">
         <InfoSection title="Timeline">
           <View>
             {timeline.map((step, i) => {
-              const missing = step.date === DATE_PLACEHOLDER;
               const last = i === timeline.length - 1;
               return (
                 <View
@@ -36,7 +34,7 @@ export default function Timeline() {
                         height: 14,
                         borderRadius: 7,
                         marginTop: 4,
-                        backgroundColor: missing ? c.surface : c.primary,
+                        backgroundColor: c.primary,
                         borderWidth: 2,
                         borderColor: c.primaryOutline,
                       }}
@@ -52,21 +50,10 @@ export default function Timeline() {
                   >
                     <T
                       size={12}
-                      accessibilityLabel={
-                        missing ? "Date still to be added" : step.date
-                      }
                       style={{
                         alignSelf: "flex-start",
                         fontFamily: fonts.bold,
-                        color: missing ? c.orange : c.primaryText,
-                        ...(missing && {
-                          paddingHorizontal: 8,
-                          paddingVertical: 2,
-                          borderRadius: 8,
-                          borderWidth: 1,
-                          borderStyle: "dashed",
-                          borderColor: c.orange,
-                        }),
+                        color: c.primaryText,
                       }}
                     >
                       {step.date}
