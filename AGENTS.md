@@ -1158,3 +1158,4 @@ No numbers or rankings changed.
 ### Tours without the greeting step (December 1, 2026)
 
 The "Your greeting" step was removed from the presentation and detailed tours, along with the `home-greeting` tour target. The greeting on Home is unchanged. Step counts ("Step N of M") come from the tour lists, so they update on their own.
+- **Step order (December 1, 2026):** the presentation tour starts Welcome, Sign in, Install, Offline, Home (Offline mentions signing in). "Moved since the last update" comes right after the step that explains updating the data ("Updating the data" in the presentation tour, "Upload new data" in the detailed tour). A step shouldn't mention a feature a later step introduces.

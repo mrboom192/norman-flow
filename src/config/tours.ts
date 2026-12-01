@@ -65,6 +65,12 @@ function presentationSteps(): TourStep[] {
     },
     {
       route: "/",
+      target: "home-account",
+      title: "Sign in, or use it as a guest",
+      body: "Use the account button at the top right to sign in or create an account. Everything works as a guest; an account keeps your saved versions and chats on every device.",
+    },
+    {
+      route: "/",
       title: "Install it as an app",
       body: "Add Norman Flow to your home screen or desktop from the Install banner or Menu → Help → Install app. It opens full screen and works offline.",
     },
@@ -72,12 +78,6 @@ function presentationSteps(): TourStep[] {
       route: "/",
       title: "Offline",
       body: "Without internet, rankings and road pages keep working with the data already loaded. Signing in and map streets wait until you’re back online.",
-    },
-    {
-      route: "/",
-      target: "home-account",
-      title: "Sign in, or use it as a guest",
-      body: "Use the account button at the top right to sign in or create an account. Everything works as a guest; an account keeps your saved versions and chats on every device.",
     },
     {
       route: "/",
@@ -162,12 +162,6 @@ function presentationSteps(): TourStep[] {
       target: "ranks-pdf",
       title: "Save as PDF",
       body: "Save the list you’re looking at as a PDF to print or share.",
-    },
-    {
-      route: "/ranks",
-      target: "ranks-first",
-      title: "Moved since the last update",
-      body: "After an update, arrows show how many places each road moved. Tap one to see what changed.",
     },
     {
       route: "/road",
@@ -273,6 +267,12 @@ function presentationSteps(): TourStep[] {
       target: "import-files",
       title: "Updating the data",
       body: "Add new results, check the preview, then confirm. Restore original rankings takes you back to the FY26 data.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-first",
+      title: "Moved since the last update",
+      body: "After an update, arrows show how many places each road moved. Tap one to see what changed.",
     },
     {
       route: "/menu",
@@ -514,12 +514,6 @@ function detailedSteps(): TourStep[] {
       body: "Save the list you’re looking at as a PDF to print or share.",
     },
     {
-      route: "/ranks",
-      target: "ranks-first",
-      title: "Moved since the last update",
-      body: "After an update, arrows show how many places each road moved. Tap one to see what changed.",
-    },
-    {
       route: "/road",
       params: overRoad,
       target: "road-now",
@@ -709,6 +703,12 @@ function detailedSteps(): TourStep[] {
       target: "import-files",
       title: "Upload new data",
       body: "Choose the results from the Excel tool or Colab, check the preview, then confirm.",
+    },
+    {
+      route: "/ranks",
+      target: "ranks-first",
+      title: "Moved since the last update",
+      body: "After an update, arrows show how many places each road moved. Tap one to see what changed.",
     },
     {
       route: "/section/update",

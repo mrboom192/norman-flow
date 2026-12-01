@@ -107,9 +107,9 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
   };
   expect(steps.map((s) => s.title)).toEqual([
     "Welcome to Norman Flow",
+    "Sign in, or use it as a guest",
     "Install it as an app",
     "Offline",
-    "Sign in, or use it as a guest",
     "Home",
     "Rankings by ward",
     "Data in this analysis",
@@ -123,7 +123,6 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "Ward at a glance",
     "Status labels",
     "Save as PDF",
-    "Moved since the last update",
     "A road’s detail page",
     "Share a road",
     "Pin to Home",
@@ -140,6 +139,7 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     "Glossary, Sources and Timeline",
     "Excel tool and Colab",
     "Updating the data",
+    "Moved since the last update",
     "The Menu",
     "Saved versions",
     "Settings",
