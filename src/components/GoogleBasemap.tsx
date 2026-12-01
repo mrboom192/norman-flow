@@ -6,7 +6,7 @@ type MapInstance = {
   moveCamera: (camera: Camera) => void;
   setMapTypeId: (type: string) => void;
   addListener: (
-    event: "tilesloaded",
+    event: "tilesloaded" | "idle",
     callback: () => void,
   ) => { remove: () => void };
 };
@@ -22,6 +22,7 @@ type Maps = {
       clickableIcons: boolean;
     },
   ) => MapInstance;
+  event?: { trigger: (instance: MapInstance, name: string) => void };
 };
 type MapsWindow = Window & {
   google?: { maps: Maps };
@@ -115,7 +116,7 @@ export function GoogleBasemap({
     const element = host.current;
     if (!element || !googleMapsWebKey) return;
     let cancelled = false;
-    let listener: ReturnType<MapInstance["addListener"]> | undefined;
+    const listeners: ReturnType<MapInstance["addListener"]>[] = [];
     const fail = () => {
       if (!cancelled) setStatus("unavailable");
     };
@@ -139,41 +140,84 @@ export function GoogleBasemap({
         hit && (hit.contains(element) || element.parentElement?.contains(hit)),
       );
     };
+    // A street tile has arrived and drawn. Google's "tilesloaded" event
+    // doesn't always fire (seen in Safari), so the tiles themselves count.
+    const tilesShown = () =>
+      Array.from(element.querySelectorAll("img")).some(
+        (img) =>
+          img.complete &&
+          img.naturalWidth > 0 &&
+          /\/vt|kh\?|\/kh/.test(img.src),
+      ) || element.querySelector("canvas") !== null;
+    const ready = () => {
+      if (cancelled || authorizationFailed) return;
+      window.clearTimeout(timeout);
+      setStatus("ready");
+    };
     let waited = 0;
     const tick = () => {
+      if (map.current && tilesShown()) {
+        ready();
+        return;
+      }
       if (onScreen()) waited += 1000;
       if (waited >= basemapTimeoutMs) fail();
       else timeout = window.setTimeout(tick, 1000);
     };
     timeout = window.setTimeout(tick, 1000);
     authListeners.add(fail);
+    let maps: Maps | undefined;
+    // Creates the map once its box has a size: a map made in a 0 × 0 box
+    // (a card still being laid out) can stay blank with no street tiles.
+    const create = () => {
+      if (cancelled || map.current || !maps) return;
+      if (authorizationFailed) {
+        fail();
+        return;
+      }
+      const box = element.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0) return;
+      map.current = new maps.Map(element, {
+        ...latest.current.camera,
+        mapTypeId: latest.current.type,
+        disableDefaultUI: true,
+        gestureHandling: "none",
+        keyboardShortcuts: false,
+        isFractionalZoomEnabled: true,
+        clickableIcons: false,
+      });
+      listeners.push(
+        map.current.addListener("tilesloaded", ready),
+        map.current.addListener("idle", () => {
+          if (tilesShown()) ready();
+        }),
+      );
+    };
+    // When the box changes size, create the map if it's waiting, or tell
+    // Google to redraw the tiles for the new size.
+    const resize =
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver(() => {
+            if (!map.current) create();
+            else {
+              maps?.event?.trigger(map.current, "resize");
+              map.current.moveCamera(latest.current.camera);
+            }
+          })
+        : null;
+    resize?.observe(element);
     loadMaps(googleMapsWebKey)
-      .then((maps) => {
-        if (cancelled) return;
-        if (authorizationFailed) {
-          fail();
-          return;
-        }
-        map.current = new maps.Map(element, {
-          ...latest.current.camera,
-          mapTypeId: latest.current.type,
-          disableDefaultUI: true,
-          gestureHandling: "none",
-          keyboardShortcuts: false,
-          isFractionalZoomEnabled: true,
-          clickableIcons: false,
-        });
-        listener = map.current.addListener("tilesloaded", () => {
-          window.clearTimeout(timeout);
-          if (!authorizationFailed) setStatus("ready");
-        });
+      .then((loaded) => {
+        maps = loaded;
+        create();
       })
       .catch(fail);
     return () => {
       cancelled = true;
       authListeners.delete(fail);
       window.clearTimeout(timeout);
-      listener?.remove();
+      resize?.disconnect();
+      listeners.forEach((l) => l.remove());
       map.current = null;
       element.replaceChildren();
     };
@@ -187,7 +231,9 @@ export function GoogleBasemap({
       style={{
         position: "absolute",
         inset: 0,
-        visibility: status === "ready" ? "visible" : "hidden",
+        // Visible as soon as Google draws: hiding it until "ready" left
+        // the streets hidden whenever that signal didn't come.
+        visibility: status === "unavailable" ? "hidden" : "visible",
         pointerEvents: passive ? "none" : undefined,
         touchAction: passive ? "auto" : undefined,
       }}

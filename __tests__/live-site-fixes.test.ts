@@ -89,3 +89,25 @@ it("the tour picker points to the Tours tile; the Rankings summary gets its own 
     /desktop\s*\?\s*\{ flexGrow: 1, flexBasis: 110, flexShrink: 1 \}\s*:\s*\{ width: "100%" \}/,
   );
 });
+
+it("the basemap shows as soon as Google draws, waits for a real size, and redraws on resize", () => {
+  const src = readFileSync(
+    join(__dirname, "../src/components/GoogleBasemap.tsx"),
+    "utf8",
+  );
+  // Never hidden while loading: only a failed map is hidden.
+  expect(src).toMatch(
+    /visibility: status === "unavailable" \? "hidden" : "visible"/,
+  );
+  expect(src).not.toMatch(/visibility: status === "ready"/);
+  // Ready from tilesloaded, idle, or a drawn street tile.
+  expect(src).toMatch(/addListener\("tilesloaded", ready\)/);
+  expect(src).toMatch(/addListener\("idle"/);
+  expect(src).toMatch(/naturalWidth > 0/);
+  // Not created in a 0 × 0 box; resized when the box changes.
+  expect(src).toMatch(
+    /if \(box\.width <= 0 \|\| box\.height <= 0\) return;\s*map\.current = new maps\.Map/,
+  );
+  expect(src).toMatch(/new ResizeObserver/);
+  expect(src).toMatch(/trigger\(map\.current, "resize"\)/);
+});
