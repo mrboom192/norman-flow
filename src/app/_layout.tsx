@@ -127,14 +127,11 @@ export default function Layout() {
     return () => clearTimeout(fallback);
   }, [holdSplash, fade, reducedMotion]);
   const splash = (
+    // Full width: the loading screen's background picture fills the whole
+    // window; its card is width-capped inside StartupScreen.
     <SafeAreaView
-      edges={["left", "right", "bottom"]}
-      style={{
-        flex: 1,
-        width: "100%",
-        maxWidth: Platform.OS === "web" ? 480 : undefined,
-        alignSelf: "center",
-      }}
+      edges={["left", "right"]}
+      style={{ flex: 1, width: "100%" }}
     >
       <SafeTopBand />
       <StatusBar style="light" />

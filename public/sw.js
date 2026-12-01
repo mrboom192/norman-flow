@@ -6,7 +6,7 @@
  *   Google Maps hosts (googleapis, gstatic, google, ggpht, googleusercontent) are
  *   skipped by name first, so the browser fetches them straight from the network.
  * Bump VERSION to drop old caches after a breaking change. */
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL = `norman-flow-shell-${VERSION}`;
 const RUNTIME = `norman-flow-runtime-${VERSION}`;
 const PRECACHE = [

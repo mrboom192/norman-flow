@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Compass, Map, Presentation, X } from "lucide-react-native";
@@ -14,13 +14,15 @@ import {
   Screen,
   T,
 } from "../components/ui";
-import { WelcomeScene } from "../components/Illustrations";
 import { Sheet } from "../components/Sheet";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { detailedTourIntro, tourSteps, type TourMode } from "../config/tours";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useFlow } from "../store/useFlow";
 import { useTheme } from "../theme";
+
+/** The pink-lavender background from the app icon, behind the pegasus. */
+const pinkLavender = require("../../assets/images/bg-pink-lavender.jpg");
 
 export default function Welcome() {
   const c = useTheme();
@@ -51,11 +53,13 @@ export default function Welcome() {
         <View style={{ alignItems: "flex-end", marginBottom: -12 }}>
           <IconButton icon={X} label="Close" onPress={() => setSheet("skip")} />
         </View>
-        {/* An illustrated Norman street with the Norman Flow pegasus. The
-            box keeps the drawing's 400 × 190 proportions on every screen, so
-            it scales as one picture; the pegasus sits centered, high in the
-            sky, clear of the clouds and rooftops. */}
+        {/* The Norman Flow pegasus on the app icon's pink-lavender
+            background, in a rounded card the same size as before (400 × 190
+            proportions, up to 480 wide). */}
         <View
+          testID="welcome-card"
+          accessibilityRole="image"
+          accessibilityLabel="The Norman Flow pegasus"
           style={{
             width: "100%",
             maxWidth: 480,
@@ -63,22 +67,17 @@ export default function Welcome() {
             alignSelf: "center",
             borderRadius: boxRadius,
             overflow: "hidden",
-            backgroundColor: c.tileTint,
+            backgroundColor: "#D0A2DC",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          <WelcomeScene />
-          <View
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              top: "1%",
-              left: 0,
-              right: 0,
-              alignItems: "center",
-            }}
-          >
-            <Logo size={desktop ? 76 : 60} />
-          </View>
+          <Image
+            source={pinkLavender}
+            resizeMode="cover"
+            style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]}
+          />
+          <Logo size={desktop ? 150 : 120} />
         </View>
         <View style={{ alignItems: "center", gap: 10 }}>
           <T heading size={34} style={{ textAlign: "center" }}>

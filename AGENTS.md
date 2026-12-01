@@ -1086,3 +1086,13 @@ No numbers or rankings changed.
 
 - Supersedes the `DATE_PLACEHOLDER` note in "About this analysis pages": the Timeline (`timeline` in `src/config/aboutPages.ts`) has twelve dated steps from October 1 to December 3, single days spelled out ("October 1") and ranges short ("Oct 3–15"); ranges may overlap. `DATE_PLACEHOLDER` and the "Presented to the City" step are gone. The chatbot reads the timeline through `aboutText()`. Test: `__tests__/timeline.test.ts`.
 - About Norman Flow (`src/app/about/team.tsx`): only the App version row (no Course row), and the "Built for the City of Norman…" line is centered across the full width.
+
+### Pink-lavender pegasus design (December 1, 2026)
+
+No numbers, rankings or tab bar changes. Supersedes the November 28 icon notes for the web/PWA and Android icons and the Welcome street drawing.
+
+- **Icons:** `assets/images/icon.png` is the new 1024×1024 app icon (white pegasus on pink-lavender). `favicon.png` (96), `public/icons/` (32, 180, 192, 512, maskable 192/512) and the root `apple-touch-icon(-precomposed).png` are resized from it; icon links and the manifest use `?v=3`, and `sw.js` is `v6`. Android's adaptive icon uses the pink-lavender background (`android-icon-background.png`, `backgroundColor` `#D0A2DC`) with the existing pegasus foreground. The iOS Icon Composer bundle (`assets/norman-flow.icon`) is unchanged; it only matters for native builds, which don't ship.
+- **Loading screen (`StartupScreen`):** `assets/images/bg-tall.jpg` fills the whole window (cover, centered; an absolutely positioned `Image`, because react-native-web's `ImageBackground` sized itself to the picture's pixel height), with the white `FlappingPegasus` on top (feather lines `#C9A3E6`) and all text on a white card, so contrast doesn't depend on the picture. Timing is unchanged. `splashBackground` `#D5A9DE` (the picture's average color) is the fallback while it loads, the `expo-splash-screen` color in `app.json` and the manifest `background_color`. The splash view is now full width.
+- **Welcome / tour picker:** the street drawing (`WelcomeScene`) is deleted. The card keeps its 400 × 190 proportions (up to 480 wide) and shows `assets/images/bg-pink-lavender.jpg` with the full-colour pegasus (`Logo`, 120 on phones, 150 on desktop) centered. Title, tour options and buttons are unchanged and sit on the page background.
+- **Chatbot header:** the tile next to "Chatbot" is the app icon (`assets/images/app-icon-small.png`, 132 px shown at 44×44, 14px corners). The tab bar's Chatbot icon (`PegasusGlyph`) is unchanged.
+- Test: `__tests__/pegasus-branding.test.ts`.

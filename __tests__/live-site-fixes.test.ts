@@ -12,7 +12,7 @@ const read = (path: string) =>
 
 it("the service worker skips Google Maps hosts and is a new version", () => {
   const sw = read("public/sw.js");
-  expect(sw).toMatch(/const VERSION = "v5";/);
+  expect(sw).toMatch(/const VERSION = "v6";/);
   const host = /const GOOGLE_HOST =\s*(\/.*\/);/.exec(sw)![1];
   // eslint-disable-next-line no-new-func
   const pattern = new Function(`return ${host}`)() as RegExp;

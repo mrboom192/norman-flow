@@ -21,25 +21,25 @@ export default function RootHtml({ children }: PropsWithChildren) {
           content="See which Norman road segments rank highest for traffic load and collisions, ward by ward."
         />
         {/* Progressive Web App: install metadata and home-screen icons. */}
-        <link rel="manifest" href="/manifest.webmanifest?v=2" />
+        <link rel="manifest" href="/manifest.webmanifest?v=3" />
         {/* The header color behind the status bar (browsers tint their bar
             with it). The app keeps it in sync with the chosen app color. */}
         <meta name="theme-color" content="#263577" />
-        {/* ?v=2 makes browsers fetch the new pegasus icons instead of cached ones. */}
-        <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+        {/* ?v=3 makes browsers fetch the new pegasus icons instead of cached ones. */}
+        <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
         <link
           rel="icon"
           type="image/png"
           sizes="32x32"
-          href="/icons/favicon-32.png?v=2"
+          href="/icons/favicon-32.png?v=3"
         />
         <link
           rel="icon"
           type="image/png"
           sizes="192x192"
-          href="/icons/icon-192.png?v=2"
+          href="/icons/icon-192.png?v=3"
         />
-        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Norman Flow" />

@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Easing,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -53,7 +54,6 @@ import {
 } from "../../services/chatHistory";
 import { keepChat, syncChatsFor } from "../../services/cloud/chats";
 import { HeaderButtons } from "../../components/HeaderButtons";
-import { PegasusGlyph } from "../../components/Pegasus";
 import { FocusFade } from "../../components/motion";
 import {
   HeaderBand,
@@ -66,7 +66,10 @@ import {
 } from "../../components/ui";
 import { faqs } from "../../config/faq";
 import { combine, useFlow } from "../../store/useFlow";
-import { colors, fonts, useTheme } from "../../theme";
+import { fonts, useTheme } from "../../theme";
+
+/** The app icon for the header (132 px, shown at 44). */
+const appIconSmall = require("../../../assets/images/app-icon-small.png");
 
 type Message = {
   role: "bot" | "user";
@@ -337,30 +340,14 @@ export default function Chat() {
                     gap: 12,
                   }}
                 >
-                  <View
-                    style={{
-                      height: 44,
-                      width: 44,
-                      borderRadius: 14,
-                      // A white tile on dark header bands; dark on desktop and on
-                      // light (Yellow, White) headers.
-                      backgroundColor:
-                        desktop || c.onHeader !== colors.white
-                          ? colors.ink
-                          : colors.white,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <PegasusGlyph
-                      color={
-                        desktop || c.onHeader !== colors.white
-                          ? colors.white
-                          : c.header
-                      }
-                      size={28}
-                    />
-                  </View>
+                  {/* The app icon, rounded, same size as the old tile. The
+                      Chatbot tab icon in the tab bar is unchanged. */}
+                  <Image
+                    testID="chat-header-icon"
+                    source={appIconSmall}
+                    accessibilityIgnoresInvertColors
+                    style={{ height: 44, width: 44, borderRadius: 14 }}
+                  />
                   <View style={{ flex: 1 }}>
                     <Row style={{ justifyContent: "flex-start", gap: 8 }}>
                       <T heading size={28}>
