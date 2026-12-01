@@ -17,7 +17,7 @@ import {
   tourNames,
   tourSteps,
 } from "../config/tours";
-import { combine, useFlow } from "../store/useFlow";
+import { combine, useFlow, useWatchLine } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import Svg, { Path } from "react-native-svg";
 import { getTourTarget } from "./tourTargets";
@@ -39,9 +39,10 @@ export function CoachTour() {
   const pathname = usePathname();
   const current = getTourStep(tour);
   // Numbers and road pages the steps mention, from the loaded data.
+  const watchLine = useWatchLine();
   const ctx = useMemo(
-    () => buildTourContext(combine(files), results),
-    [files, results],
+    () => buildTourContext(combine(files), results, watchLine),
+    [files, results, watchLine],
   );
   const params = current?.params?.(ctx);
 

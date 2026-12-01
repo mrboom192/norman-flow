@@ -1,3 +1,4 @@
+import { cleanWatchLine, defaultWatchLine } from "../config/watchLine";
 import type { ActiveTour } from "../config/tours";
 import {
   anyRankMoves,
@@ -235,6 +236,11 @@ type State = {
    * spare, No count yet). Saved; default on.
    */
   showStatusLabels: boolean;
+  /**
+   * The watch line (V/C) for the Watch list, labels, filters and charts.
+   * Default 0.80 (the team's suggestion). Saved; synced to the account.
+   */
+  watchLine: number;
   /** Home's "For you": pinned roads and wards (six at most). Saved; synced to the account. */
   homePins: HomePin[];
   /** Home's "For you": the last three road pages opened, newest first. Saved; synced. */
@@ -374,6 +380,7 @@ type SavedState = Pick<
   | "rankMovesFrom"
   | "hideRankMoves"
   | "showStatusLabels"
+  | "watchLine"
   | "homePins"
   | "recentViews"
   | "forYouHidden"
@@ -452,6 +459,7 @@ export const useFlow = create<State>()(
       rankMovesFrom: null,
       hideRankMoves: false,
       showStatusLabels: true,
+      watchLine: defaultWatchLine,
       homePins: [],
       recentViews: [],
       forYouHidden: false,
@@ -481,7 +489,13 @@ export const useFlow = create<State>()(
           files,
           results,
           // Compared with what was loaded before, shown right away and kept.
-          lastChange: compareResults(state.results, results, label),
+          lastChange: compareResults(
+            state.results,
+            results,
+            label,
+            undefined,
+            state.watchLine,
+          ),
           dataEvent: { kind: "updated", at: results.runAt },
           ...movesSince(state.results, results),
           changeOpen: true,
@@ -616,6 +630,8 @@ export const useFlow = create<State>()(
             state.results,
             results,
             `Loaded saved version “${version.name}”`,
+            undefined,
+            state.watchLine,
           ),
           changeOpen: true,
           dataEvent: { kind: "updated", at: results.runAt },
@@ -725,6 +741,7 @@ export const useFlow = create<State>()(
           homePins: normalizePins(saved.homePins),
           recentViews: normalizeRecent(saved.recentViews),
           forYouHidden: saved.forYouHidden === true,
+          watchLine: cleanWatchLine(saved.watchLine) ?? defaultWatchLine,
           mapWardNames: saved.mapWardNames !== false,
           mapWardFills: saved.mapWardFills !== false,
           // Rankings and the map reopen on the ward and list last viewed.
@@ -784,6 +801,7 @@ export const useFlow = create<State>()(
         rankMovesFrom: s.rankMovesFrom,
         hideRankMoves: s.hideRankMoves,
         showStatusLabels: s.showStatusLabels,
+        watchLine: s.watchLine,
         homePins: s.homePins,
         recentViews: s.recentViews,
         forYouHidden: s.forYouHidden,
@@ -800,3 +818,6 @@ export const useFlow = create<State>()(
     },
   ),
 );
+
+/** The watch line in use (the user's setting, default 0.80). Re-renders when it changes. */
+export const useWatchLine = () => useFlow((s) => s.watchLine);

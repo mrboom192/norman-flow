@@ -9,7 +9,8 @@ import {
   laneTypes,
   type MapFilters,
 } from "../analysis/mapFilters";
-import { overCapacityLabel, watchLineLabel } from "../config/watchLine";
+import { formatWatchLine, overCapacityLabel } from "../config/watchLine";
+import { useWatchLine } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { LabeledSlider } from "./DataLayers";
 import { Button, Row, T, Toggle } from "./ui";
@@ -110,6 +111,7 @@ export function MapFiltersPanel({
   yearBounds?: [number, number];
   onDone?: () => void;
 }) {
+  const watchLine = useWatchLine();
   const c = useTheme();
   const set = (patch: Partial<MapFilters>) => onChange({ ...f, ...patch });
   const active = activeFilterCount(f);
@@ -191,7 +193,7 @@ export function MapFiltersPanel({
           options={[
             { label: "Any V/C", value: undefined as MapFilters["watch"] },
             {
-              label: `V/C ${watchLineLabel} or higher`,
+              label: `V/C ${formatWatchLine(watchLine)} or higher`,
               value: "watch" as const,
             },
             {

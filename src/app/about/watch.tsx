@@ -2,57 +2,67 @@ import { TourSpot } from "../../components/TourSpot";
 import { ChevronRight } from "lucide-react-native";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
-import { rankSegments } from "../../analysis/rankings";
 import { displayRoad } from "../../analysis/roads";
 import type { SegmentResult } from "../../analysis/types";
+import { watchListGroups } from "../../analysis/watchList";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { capacityStatus, StatusPill, VcChip } from "../../components/decor";
-import { T, nativeLabel } from "../../components/ui";
+import { FullSection, T, nativeLabel } from "../../components/ui";
+import { WatchLineControl } from "../../components/WatchLineControl";
 import { watchNote } from "../../config/insightPages";
 import { openRoad } from "../../services/roadLinks";
-import { useFlow } from "../../store/useFlow";
+import { useFlow, useWatchLine } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import {
-  isCloseToCapacity,
-  isOverCapacity,
+  formatWatchLine,
   overCapacityLabel,
-  watchLineLabel,
+  watchLevels,
 } from "../../config/watchLine";
 
 /**
- * Segments at or near capacity, citywide, from the results file's V/C:
- * over capacity and close to it (the watch line, V/C 0.80, and up).
+ * Segments at or above the watch line, across all wards, from the results
+ * file's V/C: over capacity (fixed at 1.0) and from the watch line up to 1.0.
+ * The watch line is the user's setting (default 0.80), set at the top.
  */
 export default function WatchList() {
   const results = useFlow((s) => s.results);
-  const groups = useMemo(() => {
-    const vc = results ? rankSegments(results.segments).vc : [];
-    // Levels come from src/config/watchLine.ts.
-    return {
-      over: vc.filter((s) => isOverCapacity(s.vc!)),
-      close: vc.filter((s) => isCloseToCapacity(s.vc!)),
-    };
-  }, [results]);
+  const line = useWatchLine();
+  const groups = useMemo(() => watchListGroups(results, line), [results, line]);
+  const label = formatWatchLine(line);
+  const aboveOver = line > watchLevels.overCapacity;
 
   return (
     <InfoPage
       title="Watch list"
-      intro="Ranked segments at V/C 0.80 and up, across all wards. V/C is the highest daily traffic count divided by the road’s LOS E capacity."
+      intro={`Ranked segments at V/C ${label} and up, across all wards: ${groups.total} right now. V/C is the highest daily traffic count divided by the road’s LOS E capacity.`}
     >
+      <FullSection>
+        <WatchLineControl />
+      </FullSection>
       <Paragraph>{watchNote}</Paragraph>
       <TourSpot id="watch-over">
         <Group
-          title="Over capacity (V/C 1.0 or more)"
-          empty="No ranked segment is over capacity."
+          title={
+            aboveOver
+              ? `Over capacity (V/C ${label} or more)`
+              : "Over capacity (V/C 1.0 or more)"
+          }
+          empty={
+            aboveOver
+              ? `No ranked segment is at V/C ${label} or more.`
+              : "No ranked segment is over capacity."
+          }
           rows={groups.over}
           over
         />
       </TourSpot>
-      <Group
-        title={`Close to capacity (V/C ${watchLineLabel} to ${overCapacityLabel})`}
-        empty={`No ranked segment is between ${watchLineLabel} and ${overCapacityLabel}.`}
-        rows={groups.close}
-      />
+      {line < watchLevels.overCapacity && (
+        <Group
+          title={`Close to capacity (V/C ${label} to ${overCapacityLabel})`}
+          empty={`No ranked segment is between ${label} and ${overCapacityLabel}.`}
+          rows={groups.close}
+        />
+      )}
       {!results && (
         <Paragraph>Load a rankings file to see the watch list.</Paragraph>
       )}
@@ -107,6 +117,7 @@ function WatchRow({
   over: boolean;
 }) {
   const c = useTheme();
+  const watchLine = useWatchLine();
   const road = displayRoad(s.road);
   const ends =
     s.from && s.to
@@ -140,7 +151,7 @@ function WatchRow({
         <T muted size={12}>
           {ends} · {wards}
         </T>
-        {capacityStatus(s.vc!) !== "room" && (
+        {capacityStatus(s.vc!, watchLine) !== "room" && (
           <StatusPill vc={s.vc} style={{ marginTop: 3 }} />
         )}
       </View>

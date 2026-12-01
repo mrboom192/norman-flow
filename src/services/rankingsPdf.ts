@@ -1,6 +1,11 @@
 import { displayRoad } from "../analysis/roads";
 import type { RankKind, SegmentResult } from "../analysis/types";
-import { isCloseToCapacity, isOverCapacity } from "../config/watchLine";
+import {
+  defaultWatchLine,
+  formatWatchLine,
+  isCloseToCapacity,
+  isOverCapacity,
+} from "../config/watchLine";
 import { buildTablePdf } from "./pdf";
 
 const kindLabel: Record<RankKind, string> = {
@@ -32,6 +37,7 @@ export function rankingsPdf({
   ties,
   dataDate,
   view,
+  watchLine = defaultWatchLine,
 }: {
   kind: RankKind;
   /** "Ward 1" or "Citywide". */
@@ -42,11 +48,17 @@ export function rankingsPdf({
   dataDate: string;
   /** Sort and search, e.g. "Sorted by final rank, lowest to highest". */
   view: string;
+  /** The watch line in use (the user's setting), for the Status column. */
+  watchLine?: number;
 }) {
   const field = rankField[kind];
   return buildTablePdf({
     title: "Norman Flow",
-    lines: [`${scope} · ${kindLabel[kind]} ranking`, dataDate, view],
+    lines: [
+      `${scope} · ${kindLabel[kind]} ranking`,
+      dataDate,
+      `${view} · Watch line V/C ${formatWatchLine(watchLine)}`,
+    ],
     columns: [
       { label: "Rank", width: 52 },
       { label: "Road", width: 92 },
@@ -73,7 +85,7 @@ export function rankingsPdf({
           ? "No count yet"
           : isOverCapacity(s.vc)
             ? "Over capacity"
-            : isCloseToCapacity(s.vc)
+            : isCloseToCapacity(s.vc, watchLine)
               ? "Watch list"
               : "Room to spare",
       ];

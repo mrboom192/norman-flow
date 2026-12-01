@@ -2,7 +2,11 @@
 // results, crash points and the year-by-year rankings. Display only: ranks
 // come unchanged from the pipeline (wards) and `rankSegments` (citywide).
 // Pure TypeScript.
-import { isCloseToCapacity, isOverCapacity } from "../config/watchLine";
+import {
+  defaultWatchLine,
+  isCloseToCapacity,
+  isOverCapacity,
+} from "../config/watchLine";
 import { segmentGap, type SegmentGap } from "./dataGaps";
 import { rankSegments } from "./rankings";
 import type { CrashPoint, RankKind, Results, SegmentResult } from "./types";
@@ -58,6 +62,8 @@ export function roadDetail(
   results: Results,
   points: CrashPoint[],
   years: YearSource[],
+  /** The watch line in use (the user's setting). */
+  line: number = defaultWatchLine,
 ): RoadDetail | undefined {
   const segment = results.segments.find((s) => s.id === id);
   if (!segment) return undefined;
@@ -73,7 +79,7 @@ export function roadDetail(
       ? undefined
       : isOverCapacity(vc)
         ? "over"
-        : isCloseToCapacity(vc)
+        : isCloseToCapacity(vc, line)
           ? "watch"
           : undefined;
 

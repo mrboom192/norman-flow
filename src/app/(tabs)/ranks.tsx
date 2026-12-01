@@ -58,7 +58,7 @@ import {
 import { download, pdfType } from "../../services/download";
 import { rankingsPdf } from "../../services/rankingsPdf";
 import { exportWorkbook } from "../../services/export";
-import { useFlow } from "../../store/useFlow";
+import { useFlow, useWatchLine } from "../../store/useFlow";
 import { roadLabel } from "../../analysis/chatRoads";
 import { displayRoad } from "../../analysis/roads";
 import { fonts, useTheme } from "../../theme";
@@ -82,6 +82,7 @@ export default function Rankings() {
   const glanceTarget = useTourTarget("ranks-glance");
   const pinTarget = useTourTarget("ranks-pin");
   const showStatus = useFlow((st) => st.showStatusLabels);
+  const watchLine = useWatchLine();
   // Opens on the ward and list last viewed (saved, and synced to the account).
   const [kind, setKind] = useState<RankKind>(() => useFlow.getState().rankKind),
     [query, setQuery] = useState(""),
@@ -364,6 +365,7 @@ export default function Rankings() {
           ties: ties[kind],
           dataDate: dataChipText(dataEvent, uploads),
           view,
+          watchLine,
         }),
         `Norman-Flow-${kindInfo.label.replace(/[^A-Za-z]+/g, "-")}-${scope.replace(" ", "-")}.pdf`,
         pdfType,

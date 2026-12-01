@@ -63,9 +63,9 @@ export const glossary: GlossaryEntry[] = [
       "A V/C of 1.0 or more. Only Lindsey St · Berry Rd → Jenkins Ave (1.06) is over capacity.",
   },
   {
-    term: `Watch line (${watchLineLabel})`,
+    term: "Watch line",
     category: "Traffic & capacity",
-    definition: `Roads at ${watchLineLabel} V/C or higher are close to full and worth tracking each year.`,
+    definition: `Roads at V/C {watchLine} or higher{watchLineNote} show on the Watch list: close to full and worth tracking each year. The team suggests ${watchLineLabel}; set your own on the Watch list page or in Settings.`,
   },
   {
     term: "Lane check",

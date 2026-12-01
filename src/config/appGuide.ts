@@ -14,7 +14,7 @@ import { appColors } from "../theme/palette";
 import { fontChoices, textSizes } from "../theme/vision";
 import { menuGroups } from "./menuGroups";
 import { kinds, sortFields, sorts } from "./rankingOptions";
-import { watchLineLabel } from "./watchLine";
+import { fillWatchLine } from "./watchLine";
 
 export type GuideLink = { label: string; path: string };
 
@@ -130,7 +130,7 @@ export const appGuide: GuideEntry[] = [
   {
     id: "filters",
     where: "Map → Filters",
-    text: `Filters on the map: Ward (Citywide or 1 to 8), Ranking with Show only (all, Top 10, Top 20, all ranked), Watch list (V/C ${watchLineLabel}+ or over capacity 1.0+), Traffic count (has one or none), Has collisions, Lane type, and a crash-year range. Active filters show as removable chips; Reset filters clears them. Filters only change what the map shows, never the rankings.`,
+    text: `Filters on the map: Ward (Citywide or 1 to 8), Ranking with Show only (all, Top 10, Top 20, all ranked), Watch list (V/C {watchLine}+ or over capacity 1.0+), Traffic count (has one or none), Has collisions, Lane type, and a crash-year range. Active filters show as removable chips; Reset filters clears them. Filters only change what the map shows, never the rankings.`,
     keywords: /\bfilters?\b|\blane type\b|\bshow only\b|\btop (?:10|20) (?:on|only)/i,
     link: { label: "Open the map", path: "/search" },
   },
@@ -212,7 +212,7 @@ export const appGuide: GuideEntry[] = [
   {
     id: "findings",
     where: "Menu → Findings",
-    text: `Findings has Key findings (over capacity, the watch list, #1 citywide and each ward's top road), the Watch list (V/C ${watchLineLabel} and up, citywide) and Year by year (each count year ranked on its own, with that year's top 20).`,
+    text: `Findings has Key findings (over capacity, the watch list, #1 citywide and each ward's top road), the Watch list (V/C {watchLine} and up, citywide, with a Watch line (V/C) box at the top to set your own; also in Settings) and Year by year (each count year ranked on its own, with that year's top 20).`,
     keywords: /\bkey findings\b|\bwatch list\b|\byear by year\b|\bfindings\b/i,
     link: { label: "Open Findings", path: "/section/findings" },
   },
@@ -262,7 +262,7 @@ export const appGuide: GuideEntry[] = [
   {
     id: "settings",
     where: "Menu → Settings",
-    text: `Settings: Appearance with App color (${list(appColors.map(([name]) => name))}), Font (${list(fontChoices.map((f) => f.label))}) and Text size (${list(textSizes.map((t) => t.label))}); then Dark mode, Bold text, Show 'For you' on Home, Colorblind-friendly colors and Reset appearance. Dark mode is also a tile at the top of the Menu.`,
+    text: `Settings: Appearance with App color (${list(appColors.map(([name]) => name))}), Font (${list(fontChoices.map((f) => f.label))}) and Text size (${list(textSizes.map((t) => t.label))}); then Dark mode, Bold text, Show 'For you' on Home, Colorblind-friendly colors, Watch line (V/C) (the number for the Watch list, now {watchLine}; − and + step by 0.05, any value from 0.05 to 1.50, Reset to 0.80; the same box is at the top of the Watch list page) and Reset appearance. Dark mode is also a tile at the top of the Menu.`,
     keywords:
       /\bsettings?\b|\bapp colou?r\b|\btheme\b|\bfont\b|\btext size\b|\bbigger text\b|\blarger text\b|\bdark mode\b|\bbold text\b|\bcolou?r ?blind\b|\breset appearance\b|\bappearance\b/i,
     link: { label: "Open Settings", path: "/section/settings" },
@@ -301,11 +301,11 @@ export const appGuide: GuideEntry[] = [
 /** Every map layer by name, so a guide test can check none is missing. */
 export const guideLayerNames = layerNames;
 
-/** The guide as text for the AI's context. */
-export function appGuideText() {
+/** The guide as text for the AI's context, with the watch line in use. */
+export function appGuideText(watchLine?: number) {
   return [
     "APP GUIDE (every screen and setting, and where it is):",
-    ...appGuide.map((g) => `- ${g.where}: ${g.text}`),
+    ...appGuide.map((g) => `- ${g.where}: ${fillWatchLine(g.text, watchLine)}`),
   ].join("\n");
 }
 

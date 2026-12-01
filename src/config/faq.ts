@@ -3,11 +3,7 @@ import { crashCleaning } from "./crashCleaning";
 import { excelToolAbout, excelToolDetails, excelToolNotice } from "./excelTool";
 import logoKnowledge from "./logoKnowledge.json";
 import { timeline } from "./aboutPages";
-import {
-  overCapacityLabel,
-  watchLineLabel,
-  watchLineRecommendation,
-} from "./watchLine";
+import { overCapacityLabel, watchLineRecommendation } from "./watchLine";
 
 // Offline answers for the Chatbot. Order matters: the first matching entry answers, so specific
 // questions sit above broad ones (e.g. "V/C of 1.0" before "How is V/C calculated?").
@@ -81,8 +77,8 @@ export const faqs: Faq[] = [
   {
     question: "What is the watch line?",
     topic: "Rankings",
-    keywords: /watch ?line|(?:^|[^\d.])0?\.90?(?!\d)/i,
-    answer: `The watch line is V/C ${watchLineLabel}. Segments at or above it are close to or over capacity. We suggest the City track which segments cross it each year, after new counts come in. Ask “Which segments are at or above the watch line?” to see them in the loaded data.`,
+    keywords: /watch ?line|(?:^|[^\d.])0?\.80?(?!\d)/i,
+    answer: `The watch line is V/C {watchLine}{watchLineNote}. Segments at or above it are close to or over capacity. We suggest the City track which segments cross it each year, after new counts come in. Ask “Which segments are at or above the watch line?” to see them in the loaded data.`,
   },
   {
     question: "Why does one segment rank above another?",
@@ -272,7 +268,7 @@ export const faqs: Faq[] = [
     question: "Where is the watch list?",
     topic: "Using the app",
     keywords: /watch\s*list/i,
-    answer: `Menu → Findings → Watch list. It lists every ranked segment at V/C ${watchLineLabel} or higher (the watch line), with the ones over capacity (V/C ${overCapacityLabel} or higher) first. Tap a road to open it in Rankings. Home’s “Watch list” card opens it too.`,
+    answer: `Menu → Findings → Watch list. It lists every ranked segment at V/C {watchLine} or higher (the watch line), with the ones over capacity (V/C ${overCapacityLabel} or higher) first. Tap a road to open it in Rankings. Home’s “Watch list” card opens it too.`,
   },
   {
     question: "What’s the project timeline?",

@@ -207,15 +207,18 @@ export default function Chat() {
           .replace(/^Viewing /, "")
           .replace(/^\w/, (x) => x.toUpperCase())
           .replace(/\.$/, "");
+    // The watch line in use (the user's setting) at the time of asking.
+    const watchLine = useFlow.getState().watchLine;
     const answer = await askChat({
       question,
       history,
       results,
-      data: { inputs },
+      data: { inputs, watchLine },
       context: buildChatContext({
         inputs,
         results,
         crashes,
+        watchLine,
         dataset: [`Data in use: ${dataUsed}.`, dataset.header, dataset.whatIf]
           .filter(Boolean)
           .join(" "),

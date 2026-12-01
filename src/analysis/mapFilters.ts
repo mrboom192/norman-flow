@@ -1,6 +1,10 @@
 // Map filters (the map's Filters panel): which road segments the map shows.
 // Display only; rankings never change. Pure TypeScript.
-import { isOverCapacity, watchLevels } from "../config/watchLine";
+import {
+  defaultWatchLine,
+  isOnWatchList,
+  isOverCapacity,
+} from "../config/watchLine";
 import { rankSegments } from "./rankings";
 import type { RankKind, Results, Segment, SegmentResult } from "./types";
 
@@ -95,6 +99,8 @@ export function filterSegments(
   segments: SegmentResult[],
   results: Results | null,
   f: MapFilters,
+  /** The watch line in use (the user's setting). */
+  line: number = defaultWatchLine,
 ): SegmentResult[] {
   let allowed: Set<string> | undefined;
   if (f.show) {
@@ -119,7 +125,7 @@ export function filterSegments(
     if (allowed && !allowed.has(s.id)) return false;
     if (
       f.watch === "watch" &&
-      !(s.vc !== undefined && s.vc >= watchLevels.watchLine)
+      !(s.vc !== undefined && isOnWatchList(s.vc, line))
     )
       return false;
     if (f.watch === "over" && !(s.vc !== undefined && isOverCapacity(s.vc)))

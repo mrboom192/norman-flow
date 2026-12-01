@@ -2,7 +2,6 @@ import type { Href } from "expo-router";
 import type { MapLayer } from "../analysis/mapLayers";
 import { joinList, type TourContext } from "../analysis/tourContext";
 import type { TourTargetId } from "../components/tourTargets";
-import { watchLineLabel } from "./watchLine";
 
 export type TourMode = "short" | "detailed" | "presentation";
 export type ActiveTour = { mode: TourMode; step: number };
@@ -199,7 +198,7 @@ function presentationSteps(): TourStep[] {
       target: "watch-over",
       title: "The watch list",
       body: (ctx) =>
-        `Roads at V/C ${watchLineLabel} and up: ${ctx.watchList} right now. ${overText(ctx)}`,
+        `Roads at V/C ${ctx.watchLineLabel} and up: ${ctx.watchList} right now. ${overText(ctx)}`,
     },
     {
       route: "/about/findings",
@@ -534,7 +533,8 @@ function detailedSteps(): TourStep[] {
       params: topRoad,
       target: "road-counts",
       title: "Counts and capacity by year",
-      body: `See the road’s V/C in each count year against the ${watchLineLabel} watch line. The rankings use its highest count.`,
+      body: (ctx) =>
+        `See the road’s V/C in each count year against the ${ctx.watchLineLabel} watch line. The rankings use its highest count.`,
     },
     {
       route: "/road",
@@ -572,7 +572,7 @@ function detailedSteps(): TourStep[] {
       target: "watch-over",
       title: "The watch list",
       body: (ctx) =>
-        `Roads at V/C ${watchLineLabel} and up: ${ctx.watchList} right now.`,
+        `Roads at V/C ${ctx.watchLineLabel} and up: ${ctx.watchList} right now.`,
     },
     {
       route: "/about/findings",

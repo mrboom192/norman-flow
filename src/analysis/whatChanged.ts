@@ -1,7 +1,7 @@
 // "What changed" after an import or loading a saved version: the results
 // before and after, compared. Display only; it never changes either result.
 // Pure TypeScript.
-import { watchLevels } from "../config/watchLine";
+import { defaultWatchLine, watchLevels } from "../config/watchLine";
 import { rankSegments } from "./rankings";
 import type { RankKind, Results, SegmentResult } from "./types";
 
@@ -48,6 +48,8 @@ export type ChangeSummary = {
   at: string;
   /** What was loaded: "Imported files.csv" or "Loaded saved version …". */
   label: string;
+  /** The watch line used for the crossings (older saved summaries: 0.80). */
+  watchLine?: number;
   topTen: TopTenChange[];
   crossings: LineCrossing[];
   newlyRanked: NewlyRanked[];
@@ -99,10 +101,13 @@ export function compareResults(
   after: Results | null,
   label: string,
   at = new Date().toISOString(),
+  /** The watch line in use when the change happened (the user's setting). */
+  watchLine: number = defaultWatchLine,
 ): ChangeSummary {
   const summary: ChangeSummary = {
     at,
     label,
+    watchLine,
     topTen: [],
     crossings: [],
     newlyRanked: [],
@@ -141,7 +146,7 @@ export function compareResults(
     if (now === undefined || was === undefined) continue;
     for (const line of ["watch", "over"] as const) {
       const level =
-        line === "over" ? watchLevels.overCapacity : watchLevels.watchLine;
+        line === "over" ? watchLevels.overCapacity : watchLine;
       const above = (v: number) => v >= level;
       if (above(was) !== above(now))
         summary.crossings.push({

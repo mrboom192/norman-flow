@@ -1,9 +1,11 @@
 import { View, type ViewStyle } from "react-native";
 import {
+  defaultWatchLine,
   isCloseToCapacity,
   isOverCapacity,
   watchLevels,
 } from "../config/watchLine";
+import { useWatchLine } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { withAlpha } from "../theme/palette";
 import { T } from "./ui";
@@ -61,17 +63,27 @@ export type CapacityStatus = "over" | "watch" | "room" | "none";
  * A V/C value for a pill: 2 decimals, or 3 when 2 would round onto a line
  * (0.797 shows "0.797", not "0.80", so it never reads as on the watch list).
  */
-export function vcLabel(vc: number) {
+export function vcLabel(vc: number, line: number = defaultWatchLine) {
   const two = vc.toFixed(2);
-  const crosses = [watchLevels.watchLine, watchLevels.overCapacity].some(
+  const crosses = [line, watchLevels.overCapacity].some(
     (line) => vc < line && Number(two) >= line,
   );
   return crosses ? vc.toFixed(3) : two;
 }
 
-/** Over capacity (V/C 1.0+), watch list (the watch line up to 1.0), or room to spare. */
-export function capacityStatus(vc: number): CapacityStatus {
-  return isOverCapacity(vc) ? "over" : isCloseToCapacity(vc) ? "watch" : "room";
+/**
+ * Over capacity (V/C 1.0+, fixed), watch list (the watch line in use up to
+ * 1.0), or room to spare.
+ */
+export function capacityStatus(
+  vc: number,
+  line: number = defaultWatchLine,
+): CapacityStatus {
+  return isOverCapacity(vc)
+    ? "over"
+    : isCloseToCapacity(vc, line)
+      ? "watch"
+      : "room";
 }
 
 export const statusLabels: Record<CapacityStatus, string> = {
@@ -104,9 +116,10 @@ export function StatusPill({
   missing?: boolean;
 }) {
   const c = useTheme();
+  const line = useWatchLine();
   const kind =
     status ??
-    (vc == null ? (missing ? "none" : undefined) : capacityStatus(vc));
+    (vc == null ? (missing ? "none" : undefined) : capacityStatus(vc, line));
   if (!kind) return null;
   const look = {
     over: [c.pillOver, c.onPillOver, c.pillOverBorder],
@@ -116,7 +129,7 @@ export function StatusPill({
   }[kind];
   const text =
     showValue && vc != null
-      ? `${statusLabels[kind]} · ${vcLabel(vc)}`
+      ? `${statusLabels[kind]} · ${vcLabel(vc, line)}`
       : statusLabels[kind];
   return (
     <View

@@ -6,8 +6,8 @@ import { type ReactNode, useMemo } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { homeStats, splitPercent } from "../analysis/homeStats";
-import { watchLineLabel } from "../config/watchLine";
-import { useFlow } from "../store/useFlow";
+import { formatWatchLine } from "../config/watchLine";
+import { useFlow, useWatchLine } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { useVision } from "../theme/vision";
 import { ChartAlt } from "./ChartAlt";
@@ -21,7 +21,11 @@ import { cardStyle, FullSection, nativeLabel, T } from "./ui";
 export function HomeStatTiles() {
   const c = useTheme();
   const results = useFlow((s) => s.results);
-  const stats = useMemo(() => homeStats(results), [results]);
+  const watchLine = useWatchLine();
+  const stats = useMemo(
+    () => homeStats(results, watchLine),
+    [results, watchLine],
+  );
   const stacked = useVision().scale > 1;
   const tiles: {
     key: string;
@@ -63,7 +67,7 @@ export function HomeStatTiles() {
       key: "watch",
       value: stats.watchList,
       label: "on the watch list",
-      hint: `V/C ${watchLineLabel} or higher. Opens the watch list`,
+      hint: `V/C ${formatWatchLine(watchLine)} or higher. Opens the watch list`,
       art: <WatchIllustration />,
       onPress: () => router.push("/about/watch"),
     },
@@ -117,7 +121,11 @@ export function HomeStatTiles() {
 export function CoverageDonut() {
   const c = useTheme();
   const results = useFlow((s) => s.results);
-  const stats = useMemo(() => homeStats(results), [results]);
+  const watchLine = useWatchLine();
+  const stats = useMemo(
+    () => homeStats(results, watchLine),
+    [results, watchLine],
+  );
   if (!results || !stats.segments) return null;
   const [counted, missing] = splitPercent(stats.counted, stats.segments);
   const size = 112,

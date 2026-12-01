@@ -1,12 +1,15 @@
-// The watch line is set once (src/config/watchLine.ts). Nothing else may
-// write a different watch-line number or compare V/C to 0.9.
+// The team's watch line (0.80) is set once (src/config/watchLine.ts); the
+// user's setting replaces it in lists and help text via "{watchLine}".
+// Nothing else may write a different watch-line number or compare V/C to 0.9.
 import { expect, it } from "@jest/globals";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { faqs } from "../src/config/faq";
 import { glossary } from "../src/config/glossary";
 import { recommendationDetails } from "../src/config/insightPages";
+import { fillFaq } from "../src/analysis/chat";
 import {
+  fillWatchLine,
   watchLineLabel,
   watchLineRecommendation,
 } from "../src/config/watchLine";
@@ -38,16 +41,21 @@ it("has no other watch-line value in the app or the proxy", () => {
   expect(offenders).toEqual([]);
 });
 
-it("uses the same line in the proxy prompt, FAQ, glossary and recommendations", () => {
+it("uses the setting in help text and keeps the team's 0.80 in the notes", () => {
   expect(watchLineLabel).toBe("0.80");
   const proxy = readFileSync(join(root, "proxy/src/index.js"), "utf8");
+  // Notes on the data: the team's suggestion, fixed.
   expect(proxy).toContain(`watch line at V/C ${watchLineLabel}`);
-  expect(
-    faqs.find((f) => f.question === "What is the watch line?")!.answer,
-  ).toContain(`V/C ${watchLineLabel}`);
-  expect(glossary.map((g) => g.term)).toContain(
-    `Watch line (${watchLineLabel})`,
+  // The watch list itself: the number given in the DATA (the user's setting).
+  expect(proxy).toContain('the "WATCH LINE" line in the DATA');
+  expect(proxy).toContain("say it's the user's setting");
+  const faq = faqs.find((f) => f.question === "What is the watch line?")!;
+  expect(fillFaq(faq.answer, null)).toContain(`V/C ${watchLineLabel}.`);
+  expect(fillFaq(faq.answer, null, 0.75)).toContain(
+    "V/C 0.75 (your setting; the team suggests 0.80).",
   );
+  const term = glossary.find((g) => g.term === "Watch line")!;
+  expect(fillWatchLine(term.definition, 0.7)).toContain("V/C 0.70 or higher");
   expect(recommendationDetails.map((r) => r.title)).toContain(
     watchLineRecommendation,
   );

@@ -10,7 +10,11 @@ import {
   type ChangeSummary,
   type TopTenMove,
 } from "../analysis/whatChanged";
-import { overCapacityLabel, watchLineLabel } from "../config/watchLine";
+import {
+  defaultWatchLine,
+  formatWatchLine,
+  overCapacityLabel,
+} from "../config/watchLine";
 import { openRoad } from "../services/roadLinks";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
@@ -68,6 +72,8 @@ function ChangeBody({
     setTimeout(() => openRoad(id), 250);
   };
   const scopes = [...new Set(change.topTen.map((t) => t.scope))];
+  // The watch line used when this change was compared (older ones: 0.80).
+  const watchLineLabel = formatWatchLine(change.watchLine ?? defaultWatchLine);
   return (
     <View style={{ gap: 16 }}>
       <T muted size={13}>

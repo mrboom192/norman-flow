@@ -12,7 +12,7 @@ import { InfoPage, InfoSection } from "../components/InfoPage";
 import { TourSpot } from "../components/TourSpot";
 import { Button, Input, T } from "../components/ui";
 import { didYouMean, plainMatch } from "../services/fuzzy";
-import { combine, useFlow } from "../store/useFlow";
+import { combine, useFlow, useWatchLine } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
 
 /**
@@ -26,6 +26,7 @@ export default function Compare() {
   const files = useFlow((s) => s.files);
   const results = useFlow((s) => s.results);
   const ward = useFlow((s) => s.ward);
+  const watchLine = useWatchLine();
   const points = useMemo(() => combine(files).crashPoints ?? [], [files]);
   const [picking, setPicking] = useState<"a" | "b" | null>(
     params.a && params.b ? null : params.a ? "b" : "a",
@@ -33,16 +34,16 @@ export default function Compare() {
   const a = useMemo(
     () =>
       results && params.a
-        ? roadDetail(params.a, results, points, rankingYears)
+        ? roadDetail(params.a, results, points, rankingYears, watchLine)
         : undefined,
-    [params.a, results, points],
+    [params.a, results, points, watchLine],
   );
   const b = useMemo(
     () =>
       results && params.b
-        ? roadDetail(params.b, results, points, rankingYears)
+        ? roadDetail(params.b, results, points, rankingYears, watchLine)
         : undefined,
-    [params.b, results, points],
+    [params.b, results, points, watchLine],
   );
   const choose = (id: string) => {
     router.setParams(picking === "a" ? { a: id } : { b: id });

@@ -7,9 +7,9 @@ import { Pressable, View } from "react-native";
 import { roadLabel } from "../analysis/chatRoads";
 import type { RankKind } from "../analysis/types";
 import { wardSummary } from "../analysis/wardSummary";
-import { watchLineLabel } from "../config/watchLine";
+import { formatWatchLine } from "../config/watchLine";
 import { openRoad } from "../services/roadLinks";
-import { useFlow } from "../store/useFlow";
+import { useFlow, useWatchLine } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { FullSection, T } from "./ui";
 
@@ -30,9 +30,10 @@ export function WardSummaryCard({
   onShowList: () => void;
 }) {
   const results = useFlow((s) => s.results);
+  const watchLine = useWatchLine();
   const summary = useMemo(
-    () => (results ? wardSummary(results, scope, kind) : undefined),
-    [results, scope, kind],
+    () => (results ? wardSummary(results, scope, kind, watchLine) : undefined),
+    [results, scope, kind, watchLine],
   );
   if (!summary) return null;
   const showNoCount = () => {
@@ -58,7 +59,7 @@ export function WardSummaryCard({
         onPress={() => router.push("/about/watch")}
       />
       <Line
-        label={`On the watch list (V/C ${watchLineLabel}+)`}
+        label={`On the watch list (V/C ${formatWatchLine(watchLine)}+)`}
         value={String(summary.watchList)}
         onPress={() => router.push("/about/watch")}
       />

@@ -27,11 +27,11 @@ import { Button, Empty, Row, T } from "../components/ui";
 import {
   overCapacityLabel,
   watchLevels,
-  watchLineLabel,
+  formatWatchLine,
 } from "../config/watchLine";
 import { crashReasonData } from "../services/crashReasonData";
 import { roadLink } from "../services/roadLinks";
-import { combine, useFlow } from "../store/useFlow";
+import { combine, useFlow, useWatchLine } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
 
 const kindLabels: [RankKind, string][] = [
@@ -52,10 +52,13 @@ export default function RoadPage() {
   const files = useFlow((s) => s.files);
   const results = useFlow((s) => s.results);
   const points = useMemo(() => combine(files).crashPoints ?? [], [files]);
+  const watchLine = useWatchLine();
   const detail = useMemo(
     () =>
-      results && id ? roadDetail(id, results, points, rankingYears) : undefined,
-    [results, id, points],
+      results && id
+        ? roadDetail(id, results, points, rankingYears, watchLine)
+        : undefined,
+    [results, id, points, watchLine],
   );
   const ties = useMemo(() => {
     if (!results || !detail) return undefined;
@@ -365,8 +368,8 @@ export default function RoadPage() {
             minMax={1.1}
             references={[
               {
-                value: watchLevels.watchLine,
-                label: `Watch line ${watchLineLabel}`,
+                value: watchLine,
+                label: `Watch line ${formatWatchLine(watchLine)}`,
                 dashed: true,
               },
               {

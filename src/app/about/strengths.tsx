@@ -19,9 +19,13 @@ import {
   strengths,
 } from "../../config/aboutPages";
 import { crashCleaning } from "../../config/crashCleaning";
-import { combine, useFlow } from "../../store/useFlow";
+import { combine, useFlow, useWatchLine } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
-import { watchLevels, watchLineLabel } from "../../config/watchLine";
+import {
+  formatWatchLine,
+  watchLevels,
+  watchLineNote,
+} from "../../config/watchLine";
 
 /** Strengths, gaps and our notes on the data. */
 export default function Strengths() {
@@ -30,14 +34,15 @@ export default function Strengths() {
     results = useFlow((s) => s.results);
   const inputs = useMemo(() => combine(files), [files]);
   const stats = useMemo(() => computeStats(inputs, results), [inputs, results]);
+  const watchLine = useWatchLine();
   const watch = useMemo(
     () =>
       results
         ? rankSegments(results.segments).vc.filter(
-            (s) => (s.vc ?? 0) >= watchLevels.watchLine,
+            (s) => (s.vc ?? 0) >= watchLine,
           )
         : [],
-    [results],
+    [results, watchLine],
   );
   const wardCount = new Set(inputs.wards.map((w) => w.id)).size;
   const rows = [
@@ -110,7 +115,7 @@ export default function Strengths() {
         ))}
       </InfoSection>
       <InfoSection
-        title={`The watch line: V/C ${watchLineLabel}`}
+        title={`The watch line: V/C ${formatWatchLine(watchLine)}${watchLineNote(watchLine)}`}
         note="Above 1.0 means more traffic than the road is built for. Checking this list each year, after new counts, shows which segments are getting close."
       >
         {watch.length ? (

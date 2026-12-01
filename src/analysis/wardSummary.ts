@@ -1,6 +1,10 @@
 // The summary at the top of each ward's (or Citywide) ranking list, counted
 // from the loaded results so it updates with the data. Pure TypeScript.
-import { isCloseToCapacity, isOverCapacity } from "../config/watchLine";
+import {
+  defaultWatchLine,
+  isOnWatchList,
+  isOverCapacity,
+} from "../config/watchLine";
 import { segmentGap } from "./dataGaps";
 import { rankSegments } from "./rankings";
 import type { RankKind, Results, SegmentResult } from "./types";
@@ -28,6 +32,8 @@ export function wardSummary(
   results: Results,
   scope: number | "all",
   kind: RankKind,
+  /** The watch line in use (the user's setting). */
+  line: number = defaultWatchLine,
 ): WardSummary {
   const lists =
     scope === "all" ? rankSegments(results.segments) : results.wards[scope];
@@ -40,9 +46,7 @@ export function wardSummary(
   return {
     ranked: vc.length,
     overCapacity: vc.filter((s) => isOverCapacity(s.vc!)).length,
-    watchList: vc.filter(
-      (s) => isOverCapacity(s.vc!) || isCloseToCapacity(s.vc!),
-    ).length,
+    watchList: vc.filter((s) => isOnWatchList(s.vc!, line)).length,
     top: list.filter((s) => s[field[kind]] === 1),
     mostCrashes: [...crashes].sort(
       (a, b) => (b.collisions ?? 0) - (a.collisions ?? 0),

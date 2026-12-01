@@ -17,7 +17,14 @@ import {
 } from "../config/excelTool";
 import { crashCleaning } from "../config/crashCleaning";
 import { dataPages } from "../config/dataPages";
-import { watchLineRecommendation } from "../config/watchLine";
+import {
+  defaultWatchLine,
+  fillWatchLine,
+  formatWatchLine,
+  overCapacityLabel,
+  watchLineLabel,
+  watchLineRecommendation,
+} from "../config/watchLine";
 
 /** The City's rules for the app and chatbot, sent with every AI question. */
 export const cityRules = [
@@ -47,6 +54,7 @@ export function buildChatContext({
   results,
   crashes,
   dataset,
+  watchLine = defaultWatchLine,
 }: {
   inputs: Inputs;
   results: Results | null;
@@ -54,6 +62,8 @@ export function buildChatContext({
   crashes?: CrashStats;
   /** e.g. "Dataset: base data (official 2026 results)." plus any what-if note. */
   dataset: string;
+  /** The watch line in use (the user's setting; default 0.80). */
+  watchLine?: number;
 }) {
   const lines: string[] = [
     "CITY RULES (always follow):",
@@ -66,6 +76,7 @@ export function buildChatContext({
     ...appRules.map((r) => `- ${r}`),
     "",
     dataset,
+    `WATCH LINE: set by the user: ${formatWatchLine(watchLine)}; default (the team's suggestion) ${watchLineLabel}. The Watch list is every ranked segment at or above it; over capacity stays fixed at ${overCapacityLabel}.`,
   ];
   const preset = results?.settings.capacityPreset;
   lines.push(
@@ -199,11 +210,13 @@ export function buildChatContext({
     "Steps: " + excelToolSteps.map((x, i) => `${i + 1}. ${x}`).join(" "),
     excelToolNotice.text,
   );
-  lines.push("", appGuideText());
+  lines.push("", appGuideText(watchLine));
   lines.push(
     "",
     "GLOSSARY (Menu → Data → Glossary)",
-    ...glossary.map((g) => `- ${g.term}: ${g.definition}`),
+    ...glossary.map(
+      (g) => `- ${g.term}: ${fillWatchLine(g.definition, watchLine)}`,
+    ),
   );
   lines.push("", "ABOUT THIS ANALYSIS PAGES", aboutText());
   const stats = computeStats(inputs, results);

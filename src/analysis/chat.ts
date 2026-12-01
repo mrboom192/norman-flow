@@ -14,10 +14,12 @@ import type { Inputs, Results, Segment, SegmentResult } from "./types";
 import { gapCounts } from "./dataGaps";
 import { displayRoad, normalizeRoad } from "./roads";
 import {
+  defaultWatchLine,
+  fillWatchLine,
+  formatWatchLine,
+  watchLineNote,
   isOverCapacity,
   overCapacityLabel,
-  watchLevels,
-  watchLineLabel,
 } from "../config/watchLine";
 
 // "Which road is over capacity?", "over 1.0 V/C", "V/C above 1".
@@ -31,13 +33,20 @@ const approachingQuestion =
   /\b(?:approach\w*|close to|closest to|near(?:ly|ing)?|almost|getting close)\b[^?]*\b(?:capacity|v\/c|1\.0)/i;
 
 // "watch line", or the line's number written alone (0.80 → 0.8, 0.80, .8).
-const watchLineQuestion = new RegExp(
-  `watch\\s*line|(?:^|[^\\d.])0?\\.${watchLineLabel[2]}${watchLineLabel[3] === "0" ? "0?" : watchLineLabel[3]}(?!\\d)`,
-  "i",
-);
+const watchLineQuestion = (line: number) => {
+  const label = formatWatchLine(line);
+  return new RegExp(
+    `watch\\s*line|(?:^|[^\\d.])${label[0] === "0" ? "0?" : label[0]}\\.${label[2]}${label[3] === "0" ? "0?" : label[3]}(?!\\d)`,
+    "i",
+  );
+};
 
 /** Loaded data the rule-based answers can look things up in. */
-export type ChatData = { inputs?: Inputs };
+export type ChatData = {
+  inputs?: Inputs;
+  /** The watch line in use (the user's setting; default 0.80). */
+  watchLine?: number;
+};
 
 const compareWords =
   /\b(above|below|ahead|behind|higher|lower|better|worse|before|after|beat|outrank|vs|versus|compare|compared|than|over|under)\b/i;
@@ -65,13 +74,17 @@ function segmentRankSummary(results: Results, s: Segment) {
 }
 
 /** Fills FAQ placeholders from the loaded results ({noCountSegments}). */
-export function fillFaq(answer: string, results: Results | null) {
+export function fillFaq(
+  answer: string,
+  results: Results | null,
+  watchLine: number = defaultWatchLine,
+) {
   const gaps = results ? gapCounts(results.segments) : undefined;
   const count = (n: number | undefined, unknown: string) =>
     n === undefined
       ? unknown
       : `${n.toLocaleString("en-US")} segment${n === 1 ? "" : "s"}`;
-  return answer
+  return fillWatchLine(answer, watchLine)
     .replace("{noCountSegments}", count(gaps?.["no-count"], "some segments"))
     .replace(
       "{collectorSegments}",
@@ -85,6 +98,8 @@ export function answerQuestion(
   data: ChatData = {},
   previousQuestion?: string,
 ): { text: string; source?: string } {
+  const line = data.watchLine ?? defaultWatchLine;
+  const lineLabel = formatWatchLine(line);
   if (logoFaq.keywords.test(question)) {
     const wantsDetail =
       /\b(?:more|details?|elaborate|in[- ]depth|expand)\b/i.test(question);
@@ -186,14 +201,14 @@ export function answerQuestion(
     const list = (rankScope(results, wardAsked ?? "city")?.vc ?? []).filter(
       (s) => s.vc !== undefined && !isOverCapacity(s.vc),
     );
-    const band = list.filter((s) => s.vc! >= watchLevels.watchLine);
+    const band = list.filter((s) => s.vc! >= line);
     const rows = asked
       ? list.slice(0, asked)
       : band.length
         ? band
         : list.slice(0, 3);
     const where = wardAsked ? `in Ward ${wardAsked}` : "across all wards";
-    const below = rows.filter((s) => s.vc! < watchLevels.watchLine).length;
+    const below = rows.filter((s) => s.vc! < line).length;
     return {
       text: rows.length
         ? `The ${rows.length === 1 ? "segment" : `${rows.length} segments`} closest to V/C ${overCapacityLabel} without reaching it (${where}):\n${rows
@@ -203,8 +218,8 @@ export function answerQuestion(
             )
             .join("\n")}\n${
             below
-              ? `${band.length} ${band.length === 1 ? "is" : "are"} at or above the ${watchLineLabel} watch line; the rest are below it.`
-              : `All ${rows.length === 1 ? "of it is" : "are"} at or above the ${watchLineLabel} watch line.`
+              ? `${band.length} ${band.length === 1 ? "is" : "are"} at or above the ${lineLabel} watch line; the rest are below it.`
+              : `All ${rows.length === 1 ? "of it is" : "are"} at or above the ${lineLabel} watch line.`
           }`
         : `No ranked segment ${where} has a V/C under ${overCapacityLabel}.`,
     };
@@ -212,12 +227,12 @@ export function answerQuestion(
 
   // Watch line (src/config/watchLine.ts) and above. Also answers its number
   // on its own ("0.8", "0.80", ".8"), not "2.8" or "0.85".
-  if (results && watchLineQuestion.test(question)) {
+  if (results && watchLineQuestion(line).test(question)) {
     const rows = rankScope(results, "city")!
-      .vc.filter((s) => (s.vc ?? 0) >= watchLevels.watchLine)
+      .vc.filter((s) => (s.vc ?? 0) >= line)
       .map((s) => `- ${segmentLabel(s)}: V/C ${s.vc!.toFixed(2)}`);
     return {
-      text: `The watch line is V/C ${watchLineLabel}: segments at or above it are close to or over capacity and worth tracking every year. ${rows.length ? `At or above it now (across all wards):\n${rows.join("\n")}` : "No ranked segment is at or above it now."}`,
+      text: `The watch line is V/C ${lineLabel}${watchLineNote(line)}: segments at or above it are close to or over capacity and worth tracking every year. ${rows.length ? `At or above it now (across all wards):\n${rows.join("\n")}` : "No ranked segment is at or above it now."}`,
     };
   }
 
@@ -362,10 +377,12 @@ export function answerQuestion(
       };
   }
   const faq = faqs.find((f) => f.keywords.test(question));
-  if (faq) return { text: fillFaq(faq.answer, results), source: faq.source };
+  if (faq)
+    return { text: fillFaq(faq.answer, results, line), source: faq.source };
   // "How do I…" / "Where is…": the app guide says where it is.
   const guide = guideMatches(question)[0];
-  if (guide) return { text: `${guide.where}. ${guide.text}` };
+  if (guide)
+    return { text: `${guide.where}. ${fillWatchLine(guide.text, line)}` };
   if (results && mentions.roadsOnly.length && compareWords.test(question))
     return {
       text: `Which segments do you mean? Each road is split into numbered segments of about a mile. Name them with a number, for example “${mentions.roadsOnly[0]} segment 2”. The Rankings tab shows every segment number.`,

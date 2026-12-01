@@ -1,6 +1,10 @@
 // Numbers for Home's top tiles and the coverage donut, counted from the
 // loaded results (never typed in). Pure TypeScript.
-import { isCloseToCapacity, isOverCapacity } from "../config/watchLine";
+import {
+  defaultWatchLine,
+  isOnWatchList,
+  isOverCapacity,
+} from "../config/watchLine";
 import { segmentGap } from "./dataGaps";
 import { rankSegments } from "./rankings";
 import type { Results } from "./types";
@@ -23,7 +27,11 @@ export type HomeStats = {
   noCount: number;
 };
 
-export function homeStats(results: Results | null | undefined): HomeStats {
+export function homeStats(
+  results: Results | null | undefined,
+  /** The watch line in use (the user's setting). */
+  line: number = defaultWatchLine,
+): HomeStats {
   const segments = [
     ...new Map((results?.segments ?? []).map((s) => [s.id, s])).values(),
   ];
@@ -37,9 +45,7 @@ export function homeStats(results: Results | null | undefined): HomeStats {
   return {
     ranked: vc.length,
     overCapacity: vc.filter((s) => isOverCapacity(s.vc!)).length,
-    watchList: vc.filter(
-      (s) => isOverCapacity(s.vc!) || isCloseToCapacity(s.vc!),
-    ).length,
+    watchList: vc.filter((s) => isOnWatchList(s.vc!, line)).length,
     segments: segments.length,
     counted: segments.length - noCount,
     noCount,

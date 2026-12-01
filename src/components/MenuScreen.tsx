@@ -126,7 +126,8 @@ import { setForYouHidden } from "../services/homePins";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { appColors, defaultPrimary, toggleThumb } from "../theme/palette";
-import { watchLineLabel } from "../config/watchLine";
+import { formatWatchLine, watchLineLabel } from "../config/watchLine";
+import { WatchLineControl } from "./WatchLineControl";
 
 type MenuSheet = "" | "files" | "analysis" | "remove" | "undo" | "capacity";
 
@@ -395,6 +396,27 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       ),
     },
     {
+      key: "watch-line",
+      section: "Settings",
+      order: 6,
+      title: "Watch line (V/C)",
+      subtitle: "The V/C number for the Watch list",
+      keywords: `watch line watch list v/c threshold level number ${watchLineLabel} close to capacity`,
+      icon: Eye,
+      render: () => (
+        <View
+          key="watch-line"
+          style={{
+            paddingVertical: 12,
+            borderTopWidth: 1,
+            borderColor: c.divider,
+          }}
+        >
+          <WatchLineControl />
+        </View>
+      ),
+    },
+    {
       key: "colorblind",
       section: "Settings",
       order: 4,
@@ -584,7 +606,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       section: "Findings",
       order: 2,
       title: "Watch list",
-      subtitle: `Roads at V/C ${watchLineLabel} or higher`,
+      subtitle: `Roads at V/C ${formatWatchLine(state.watchLine)} or higher`,
       keywords: `over capacity congestion watch line ${watchLineLabel}`,
       icon: TriangleAlert,
       onPress: () => router.push("/about/watch"),

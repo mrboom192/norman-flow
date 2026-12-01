@@ -14,9 +14,9 @@ import { ForYou, WardShortcuts } from "../../components/ForYou";
 import { FocusFade } from "../../components/motion";
 import { useTourTarget } from "../../components/tourTargets";
 import { Button, HeaderBand, Logo, Row, Screen, T } from "../../components/ui";
-import { watchLineLabel } from "../../config/watchLine";
+import { formatWatchLine } from "../../config/watchLine";
 import { greetingFor } from "../../services/cloud/accounts";
-import { useFlow } from "../../store/useFlow";
+import { useFlow, useWatchLine } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import { useVision } from "../../theme/vision";
 
@@ -47,7 +47,11 @@ export default function Home() {
   const forYouTarget = useTourTarget("home-for-you", scroll);
   const user = useFlow((s) => s.cloudUser);
   // Counted from the loaded results (src/analysis/homeStats.ts).
-  const head = useMemo(() => homeStats(results), [results]);
+  const watchLine = useWatchLine();
+  const head = useMemo(
+    () => homeStats(results, watchLine),
+    [results, watchLine],
+  );
   const headline = [
     {
       key: "ranked",
@@ -78,7 +82,7 @@ export default function Home() {
       icon: Eye,
       value: head.watchList,
       label: "Watch list",
-      spoken: `On the watch list (V/C ${watchLineLabel} or higher)`,
+      spoken: `On the watch list (V/C ${formatWatchLine(watchLine)} or higher)`,
       onPress: () => router.push("/about/watch"),
     },
   ];

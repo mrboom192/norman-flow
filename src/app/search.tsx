@@ -63,7 +63,12 @@ import type { BasemapStatus } from "../components/GoogleBasemap";
 import { Sheet } from "../components/Sheet";
 import { Button, boxRadius, Empty, Row, T, IconButton } from "../components/ui";
 import { openRoad } from "../services/roadLinks";
-import { combine, useFlow, visibleGeometry } from "../store/useFlow";
+import {
+  combine,
+  useFlow,
+  useWatchLine,
+  visibleGeometry,
+} from "../store/useFlow";
 import { colors, fonts, format, segmentLengthColor, useTheme } from "../theme";
 
 type MapSheet = "basemap" | "roads" | "filters" | "layers" | "";
@@ -211,9 +216,10 @@ export default function SearchScreen() {
       state.results?.segments.filter((s) => visibleSegments.has(s.id)) ?? []
     );
   }, [state.files, state.results]);
+  const watchLine = useWatchLine();
   const searchable = useMemo(
-    () => filterSegments(onMap, state.results, filters),
-    [onMap, state.results, filters],
+    () => filterSegments(onMap, state.results, filters, watchLine),
+    [onMap, state.results, filters, watchLine],
   );
   const segmentFilterOn =
     activeFilterCount({ ...filters, crashYears: undefined }) > 0;

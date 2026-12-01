@@ -12,6 +12,8 @@ import {
   type GlossaryEntry,
   searchGlossary,
 } from "../../config/glossary";
+import { fillWatchLine } from "../../config/watchLine";
+import { useWatchLine } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 
 /**
@@ -207,6 +209,7 @@ function TermCard({
   entry: GlossaryEntry;
   forceOpen: boolean;
 }) {
+  const watchLine = useWatchLine();
   const [opened, setOpened] = useState(false);
   const open = forceOpen || opened;
   return (
@@ -235,7 +238,7 @@ function TermCard({
       </Pressable>
       <Collapsible open={open}>
         <T size={14} style={{ lineHeight: 21, paddingBottom: 14 }}>
-          {entry.definition}
+          {fillWatchLine(entry.definition, watchLine)}
         </T>
       </Collapsible>
     </FullSection>

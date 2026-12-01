@@ -6,7 +6,12 @@ import {
   type RecommendationNumbers,
   recommendationDetails,
 } from "../config/insightPages";
-import { isCloseToCapacity, isOverCapacity } from "../config/watchLine";
+import {
+  defaultWatchLine,
+  formatWatchLine,
+  isCloseToCapacity,
+  isOverCapacity,
+} from "../config/watchLine";
 import { roadLabel } from "./chatRoads";
 import { gapCounts } from "./dataGaps";
 import { homeStats } from "./homeStats";
@@ -27,6 +32,8 @@ export type TourContext = {
   overCapacityId?: string;
   /** Ranked segments at the watch line or higher, over capacity included. */
   watchList: number;
+  /** The watch line in use, "0.80" (the user's setting). */
+  watchLineLabel: string;
   /** The citywide #1 combined segment(s). */
   topCombined: string[];
   topCombinedId?: string;
@@ -49,8 +56,10 @@ const list = (xs: string[]) =>
 export function buildTourContext(
   inputs: Inputs,
   results: Results | null,
+  /** The watch line in use (the user's setting). */
+  line: number = defaultWatchLine,
 ): TourContext {
-  const stats = homeStats(results);
+  const stats = homeStats(results, line);
   const unique = [
     ...new Map((results?.segments ?? []).map((s) => [s.id, s])).values(),
   ];
@@ -79,6 +88,7 @@ export function buildTourContext(
     overCapacity: over.map((s) => `${roadLabel(s)}, V/C ${s.vc!.toFixed(2)}`),
     overCapacityId: over[0]?.id,
     watchList: stats.watchList,
+    watchLineLabel: formatWatchLine(line),
     topCombined: top.map(roadLabel),
     topCombinedId: top[0]?.id,
     countYears: list(rankingYears.map((y) => y.fiscalYear)),

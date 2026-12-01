@@ -10,12 +10,12 @@ import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { TourSpot } from "../../components/TourSpot";
 import { T } from "../../components/ui";
 import {
-  isCloseToCapacity,
+  isOnWatchList,
   isOverCapacity,
-  watchLineLabel,
+  formatWatchLine,
 } from "../../config/watchLine";
 import { openRoad } from "../../services/roadLinks";
-import { useFlow } from "../../store/useFlow";
+import { useFlow, useWatchLine } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 
 /**
@@ -25,14 +25,14 @@ import { fonts, useTheme } from "../../theme";
  */
 export default function KeyFindings() {
   const results = useFlow((s) => s.results);
+  const watchLine = useWatchLine();
+  const label = formatWatchLine(watchLine);
   const f = useMemo(() => {
     if (!results) return undefined;
     const city = rankSegments(results.segments);
     return {
       over: city.vc.filter((s) => isOverCapacity(s.vc!)),
-      watch: city.vc.filter(
-        (s) => isOverCapacity(s.vc!) || isCloseToCapacity(s.vc!),
-      ),
+      watch: city.vc.filter((s) => isOnWatchList(s.vc!, watchLine)),
       top: city.combined.filter((s) => s.combinedRank === 1),
       wards: Array.from({ length: 8 }, (_, i) => ({
         ward: i + 1,
@@ -41,7 +41,7 @@ export default function KeyFindings() {
         ),
       })),
     };
-  }, [results]);
+  }, [results, watchLine]);
 
   return (
     <InfoPage
@@ -72,10 +72,10 @@ export default function KeyFindings() {
               <Paragraph>No ranked road is over capacity.</Paragraph>
             )}
           </InfoSection>
-          <InfoSection title={`Watch list (V/C ${watchLineLabel}+)`}>
+          <InfoSection title={`Watch list (V/C ${label}+)`}>
             <Paragraph>
               {f.watch.length} road{f.watch.length === 1 ? "" : "s"} at V/C{" "}
-              {watchLineLabel} or higher, over capacity included.
+              {label} or higher{watchLine < 1 ? ", over capacity included" : ""}.
             </Paragraph>
             {f.watch.map((s) => (
               <RoadLink key={s.id} s={s} pill />

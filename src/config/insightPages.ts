@@ -11,7 +11,7 @@ import {
 
 export { watchLevels } from "./watchLine";
 
-export const watchNote = `The ${watchLineLabel} line is our suggested watch level. The City can set its own.`;
+export const watchNote = `${watchLineLabel} is our suggested watch line. Set your own above; it’s saved for you (and with your account when signed in).`;
 
 export type OverCapacitySegment = {
   road: string;
