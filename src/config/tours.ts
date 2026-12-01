@@ -65,12 +65,6 @@ function presentationSteps(): TourStep[] {
     },
     {
       route: "/",
-      target: "home-greeting",
-      title: "Your greeting",
-      body: "Signed in, Home greets you by name. Guests see “Welcome to Norman Flow”.",
-    },
-    {
-      route: "/",
       title: "Install it as an app",
       body: "Add Norman Flow to your home screen or desktop from the Install banner or Menu → Help → Install app. It opens full screen and works offline.",
     },
@@ -331,12 +325,6 @@ function detailedSteps(): TourStep[] {
       title: "Welcome to Norman Flow",
       body: (ctx) =>
         `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes.`,
-    },
-    {
-      route: "/",
-      target: "home-greeting",
-      title: "Your greeting",
-      body: "Signed in, Home greets you by name. Guests see “Welcome to Norman Flow”.",
     },
     {
       route: "/",

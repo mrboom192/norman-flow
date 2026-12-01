@@ -39,7 +39,6 @@ export default function Home() {
   useTabScrollTop("/", scroll);
   const mapTarget = useTourTarget("home-map", scroll);
   const dataTarget = useTourTarget("home-data", scroll);
-  const greetingTarget = useTourTarget("home-greeting", scroll);
   const helpTarget = useTourTarget("home-help", scroll);
   const accountTarget = useTourTarget("home-account", scroll);
   const glanceTarget = useTourTarget("home-glance", scroll);
@@ -153,7 +152,7 @@ export default function Home() {
       <HeaderBand>
         <Row style={{ gap: 12 }}>
           {/* The greeting, with the small logo and app name above it. */}
-          <View {...greetingTarget} style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <View
               style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
             >

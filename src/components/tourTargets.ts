@@ -62,7 +62,6 @@ export type TourTargetId =
   | "road-compare"
   | "findings-list"
   | "account-page"
-  | "home-greeting"
   | "home-help"
   | "home-account"
   | "home-glance"
