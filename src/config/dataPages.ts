@@ -35,7 +35,7 @@ export const dataPages: DataPage[] = [
     tile: {
       stat: "segments",
       label: "Road segments",
-      detail: "{roads} main roads, about {miles} miles in all.",
+      detail: "{roads} main roads, about {milesWhole} miles in all.",
     },
     whatItIs: "Segments of Norman’s arterial roads used in the analysis.",
     whereFrom:

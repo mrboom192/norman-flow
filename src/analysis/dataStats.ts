@@ -7,6 +7,8 @@ export type StatId =
   | "segments"
   | "roads"
   | "miles"
+  /** Total miles to a whole number, for "about N miles" (Road segments card). */
+  | "milesWhole"
   | "medianLength"
   | "standardSegments"
   | "shortSegments"
@@ -56,10 +58,9 @@ export function computeStats(
   if (segments.length) {
     stats.segments = fmt(segments.length);
     stats.roads = fmt(new Set(segments.map((s) => s.road)).size);
-    stats.miles = fmt(
-      segments.reduce((n, s) => n + s.lengthMi, 0),
-      1,
-    );
+    const totalMiles = segments.reduce((n, s) => n + s.lengthMi, 0);
+    stats.miles = fmt(totalMiles, 1);
+    stats.milesWhole = fmt(totalMiles);
     if (median !== undefined) stats.medianLength = `${fmt(median, 2)} mi`;
     stats.standardSegments = fmt(
       lengths.filter((l) => l >= 0.75 && l <= 1.25).length,

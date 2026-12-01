@@ -247,6 +247,7 @@ it("data pages' draft numbers match the bundled data", () => {
     segments: "383",
     roads: "54",
     miles: "370.6",
+    milesWhole: "371",
     medianLength: "0.99 mi",
     standardSegments: "313",
     shortSegments: "45",
@@ -259,6 +260,14 @@ it("data pages' draft numbers match the bundled data", () => {
     noCount: "242",
     collectorRoads: "22",
   });
+});
+
+it("the Road segments tile rounds the miles to a whole number", () => {
+  const stats = computeStats(combine(base), official);
+  const tile = dataPages.find((p) => p.id === "segments")!.tile;
+  expect(fillStats(tile.detail!, stats)).toBe(
+    "54 main roads, about 371 miles in all.",
+  );
 });
 
 it("the Home collisions tile notes ranked vs all placed crashes", () => {
