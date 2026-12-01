@@ -45,8 +45,23 @@ export const appGuide: GuideEntry[] = [
   {
     id: "home",
     where: "Home tab",
-    text: "Home shows a greeting, which data is loaded, a small map of Norman (tap it to open the full map), three key cards (Ranked roads, Over capacity, Watch list; each opens its list), and two buttons: At a glance and More about this data. The ? button at the top opens the tours; the round account button opens Sign in or your Account page.",
+    text: "Home shows a greeting, which data is loaded, a small map of Norman (tap it to open the full map), three key cards (Ranked roads, Over capacity, Watch list; each opens its list), Rankings by ward (Ward 1 to 8 chips that open that ward's Combined list), two buttons (At a glance and More about this data), and For you at the bottom. The ? button at the top opens the tours; the round account button opens Sign in or your Account page.",
     keywords: /\bhome\b(?: page| screen| tab)?|\bkey cards?\b|\bgreeting\b/i,
+    link: { label: "Open Home", path: "/" },
+  },
+  {
+    id: "for-you",
+    where: "Home → For you (at the bottom of Home)",
+    text: "For you shows your pinned roads and wards (up to 6) and the last 3 road pages you opened. Pin with Pin to Home on a road page or on a ward's Rankings view. The ⋯ menu has Edit pins (reorder or remove), Clear recently viewed and Hide from Home; Menu → Settings → Show 'For you' on Home brings it back. It only shows once something is pinned or viewed. Signed in, it follows your account.",
+    keywords:
+      /\bfor you\b|\bpin(?:s|ned|ning)?\b|\brecently viewed\b|\bfavou?rites?\b|\bbookmark|\bsave (?:a )?(?:road|ward) to home\b/i,
+    link: { label: "Open Home", path: "/" },
+  },
+  {
+    id: "ward-shortcuts",
+    where: "Home → Rankings by ward",
+    text: "The Ward 1 to 8 chips under Home's number cards open that ward's Combined ranking.",
+    keywords: /\brankings by ward\b|\bward (?:chips|shortcuts)\b/i,
     link: { label: "Open Home", path: "/" },
   },
   // Map
@@ -247,7 +262,7 @@ export const appGuide: GuideEntry[] = [
   {
     id: "settings",
     where: "Menu → Settings",
-    text: `Settings: Appearance with App color (${list(appColors.map(([name]) => name))}), Font (${list(fontChoices.map((f) => f.label))}) and Text size (${list(textSizes.map((t) => t.label))}); then Dark mode, Bold text, Colorblind-friendly colors and Reset appearance. Dark mode is also a tile at the top of the Menu.`,
+    text: `Settings: Appearance with App color (${list(appColors.map(([name]) => name))}), Font (${list(fontChoices.map((f) => f.label))}) and Text size (${list(textSizes.map((t) => t.label))}); then Dark mode, Bold text, Show 'For you' on Home, Colorblind-friendly colors and Reset appearance. Dark mode is also a tile at the top of the Menu.`,
     keywords:
       /\bsettings?\b|\bapp colou?r\b|\btheme\b|\bfont\b|\btext size\b|\bbigger text\b|\blarger text\b|\bdark mode\b|\bbold text\b|\bcolou?r ?blind\b|\breset appearance\b|\bappearance\b/i,
     link: { label: "Open Settings", path: "/section/settings" },

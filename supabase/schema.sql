@@ -195,3 +195,32 @@ drop policy if exists "Delete own chats" on public.chats;
 create policy "Delete own chats" on public.chats
   for delete to authenticated using (auth.uid() = user_id);
 notify pgrst, 'reload schema';
+
+-- ---------------------------------------------------------------------------
+-- Home preferences ("For you" on Home): pinned roads and wards, the last
+-- three road pages opened and whether the section is hidden. One row per
+-- account; row-level security limits every query to the user's own row.
+-- Safe to run more than once.
+create table if not exists public.home_prefs (
+  user_id uuid primary key default auth.uid()
+    references auth.users (id) on delete cascade,
+  pins jsonb not null default '[]'::jsonb,
+  recent jsonb not null default '[]'::jsonb,
+  for_you_hidden boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.home_prefs enable row level security;
+drop policy if exists "Read own home prefs" on public.home_prefs;
+create policy "Read own home prefs" on public.home_prefs
+  for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "Add own home prefs" on public.home_prefs;
+create policy "Add own home prefs" on public.home_prefs
+  for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Change own home prefs" on public.home_prefs;
+create policy "Change own home prefs" on public.home_prefs
+  for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Delete own home prefs" on public.home_prefs;
+create policy "Delete own home prefs" on public.home_prefs
+  for delete to authenticated using (auth.uid() = user_id);
+notify pgrst, 'reload schema';

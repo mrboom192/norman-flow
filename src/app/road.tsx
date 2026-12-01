@@ -1,8 +1,10 @@
 import { TourSpot } from "../components/TourSpot";
+import { PinButton } from "../components/PinButton";
+import { noteRoadPage } from "../services/homePins";
 import { useTourTarget } from "../components/tourTargets";
 import { router, useLocalSearchParams } from "expo-router";
 import { Clock, MapPin, Share2 } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Platform, Share, View } from "react-native";
 import { countReasons, reasonsNote } from "../analysis/crashReasons";
 import { gapLabels } from "../analysis/dataGaps";
@@ -77,6 +79,12 @@ export default function RoadPage() {
   const isPhone = useIsPhoneOrTablet();
   // Opening a road page counts for "Compare with …" on the next road.
   useNoteRoadOpened(detail?.segment.id);
+  // Home's "For you" → Recently viewed: the last three road pages opened.
+  const viewedId = detail?.segment.id;
+  useEffect(() => {
+    if (viewedId) noteRoadPage(viewedId);
+  }, [viewedId]);
+  const pinTarget = useTourTarget("road-pin");
   const shareTarget = useTourTarget("road-share");
 
   if (!detail)
@@ -166,6 +174,9 @@ export default function RoadPage() {
           <Button outline icon={Share2} label="Share" onPress={share} />
         </View>
         <CompareWithButton id={s.id} />
+      </View>
+      <View {...pinTarget}>
+        <PinButton pin={{ type: "road", id: s.id }} />
       </View>
       {!!shareStatus && (
         <T muted size={12} accessibilityLiveRegion="polite">

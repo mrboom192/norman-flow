@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { syncHomePrefsFor, watchHomePrefs } from "../services/cloud/homePrefs";
 import {
   copyDeviceVersionsToCloud,
   markCopyAsked,
@@ -23,6 +24,13 @@ export function CloudPrompts() {
   useEffect(() => {
     void startCloud();
   }, []);
+  // Home's "For you" pins, recently viewed and hide setting follow the
+  // account when signed in (src/services/cloud/homePrefs.ts).
+  const userId = user?.id ?? null;
+  useEffect(watchHomePrefs, []);
+  useEffect(() => {
+    void syncHomePrefsFor(userId);
+  }, [userId]);
   const visible = Boolean(user) && deviceCount > 0 && !asked;
   return (
     <>

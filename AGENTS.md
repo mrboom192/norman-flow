@@ -1115,3 +1115,13 @@ Supersedes "Navy page behind the app" and the always-on `#nf-status` notes above
 - **Back arrows:** every pushed page (all `InfoPage`s, data pages, Add new data, Analysis review) has the back arrow on the left; X is only for popups and sheets (the tour picker keeps its X, which asks "Skip the tour?"). `InfoPage`'s `back` prop is ignored.
 - **Tours:** every step in the three tours is 1–2 short sentences about what you can do or learn, with no notes on how the screen was built. `__tests__/tour-text.test.ts` enforces two sentences, 180 characters and a list of banned build-detail phrases.
 - Checked in the browser at phone size with a simulated 47px status bar. Not checked on a real iPhone: Safari's own top fade can't be tested here.
+
+### Home: ward shortcuts and "For you" (December 1, 2026)
+
+No numbers or rankings changed.
+
+- **Rankings by ward** (`WardShortcuts`, `src/components/ForYou.tsx`): Ward 1–8 chips under Home's number cards (four per row on phones). A chip sets the store's `ward` and a `rankFocus` with `kind: "combined"`, then opens Rankings (`openWardRankings` in `src/services/homePins.ts`).
+- **For you** (`ForYou`): at the very bottom of Home under its own heading. **Pinned** (roads as "road · From → To" via `roadLabel`, wards as "Ward N rankings", six at most) then **Recently viewed** (the last three road pages, newest first; `noteRoadPage` on the road page). The ⋯ menu has Edit pins (move up/down, remove), Clear recently viewed and Hide from Home. Hidden, or with nothing pinned or viewed, the section isn't drawn at all. Menu → Settings → "Show ‘For you’ on Home" brings it back.
+- **Pin to Home** (`PinButton`): on road pages, and in the Rankings toolbar for a ward (not Citywide). When six are pinned it says so instead of adding.
+- **Saved:** `homePins`, `recentViews` and `forYouHidden` in the store (device), cleaned on load by `normalizePins`/`normalizeRecent` (`src/analysis/homePrefs.ts`, pure). Signed in, `src/services/cloud/homePrefs.ts` syncs them to `public.home_prefs` (one row per account, RLS on select/insert/update/delete; SQL in `homePrefsTableSql` and the "Home preferences" block of `supabase/schema.sql`). On sign-in the account's row replaces the device's; an account with no row takes the device's; changes save 600 ms after they stop. Until the SQL is run, everything stays on the device.
+- Tours: "Rankings by ward" and "Pin to Home" steps in the presentation and detailed tours. The chatbot's app guide has both. Tests: `__tests__/home-for-you.test.tsx`.

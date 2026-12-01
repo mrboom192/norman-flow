@@ -22,6 +22,7 @@ import {
   type LucideIcon,
   Map as MapIcon,
   Moon,
+  Pin,
   Palette,
   RotateCcw,
   Type,
@@ -119,6 +120,7 @@ import { HeaderButtons } from "./HeaderButtons";
 import { TeamWalkthrough } from "./WalkthroughVideo";
 import { tourNames, tourSteps } from "../config/tours";
 import { matchesQuery, type Searchable } from "../services/menuSearch";
+import { setForYouHidden } from "../services/homePins";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { appColors, defaultPrimary, toggleThumb } from "../theme/palette";
@@ -368,6 +370,24 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
           accessibilityLabel="Dark mode"
           value={state.dark}
           onValueChange={(dark) => state.set({ dark })}
+        />
+      ),
+    },
+    {
+      key: "for-you",
+      section: "Settings",
+      order: 5,
+      title: "Show ‘For you’ on Home",
+      subtitle: "Pinned and recently viewed",
+      keywords: "for you pins pinned recent recently viewed home hide show",
+      icon: Pin,
+      trailing: (
+        <Toggle
+          accessibilityLabel="Show ‘For you’ on Home"
+          value={!state.forYouHidden}
+          onValueChange={(show) => {
+            setForYouHidden(!show);
+          }}
         />
       ),
     },

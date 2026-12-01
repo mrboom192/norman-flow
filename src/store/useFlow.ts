@@ -4,6 +4,11 @@ import {
   rankSnapshot,
   type RankSnapshot,
 } from "../analysis/rankMoves";
+import {
+  type HomePin,
+  normalizePins,
+  normalizeRecent,
+} from "../analysis/homePrefs";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import Storage from "./storage";
@@ -230,6 +235,12 @@ type State = {
    * spare, No count yet). Saved; default on.
    */
   showStatusLabels: boolean;
+  /** Home's "For you": pinned roads and wards (six at most). Saved; synced to the account. */
+  homePins: HomePin[];
+  /** Home's "For you": the last three road pages opened, newest first. Saved; synced. */
+  recentViews: string[];
+  /** "Show 'For you' on Home" (Settings) switched off. Saved; synced. */
+  forYouHidden: boolean;
   /**
    * The last two road segments opened (road page, map card or an expanded
    * ranking card), most recent first, for "Compare with …". Not saved.
@@ -363,6 +374,9 @@ type SavedState = Pick<
   | "rankMovesFrom"
   | "hideRankMoves"
   | "showStatusLabels"
+  | "homePins"
+  | "recentViews"
+  | "forYouHidden"
   | "ward"
   | "rankKind"
   | "rankCitywide"
@@ -438,6 +452,9 @@ export const useFlow = create<State>()(
       rankMovesFrom: null,
       hideRankMoves: false,
       showStatusLabels: true,
+      homePins: [],
+      recentViews: [],
+      forYouHidden: false,
       guestNoticeDismissed: false,
       rankFocus: null,
       installOpen: false,
@@ -705,6 +722,9 @@ export const useFlow = create<State>()(
           mapLayersVisible: normalizeLayersVisible(saved.mapLayersVisible),
           mapLayerStyles: normalizeLayerStyles(saved.mapLayerStyles),
           wardOverrides: normalizeWardOverrides(saved.wardOverrides),
+          homePins: normalizePins(saved.homePins),
+          recentViews: normalizeRecent(saved.recentViews),
+          forYouHidden: saved.forYouHidden === true,
           mapWardNames: saved.mapWardNames !== false,
           mapWardFills: saved.mapWardFills !== false,
           // Rankings and the map reopen on the ward and list last viewed.
@@ -762,6 +782,9 @@ export const useFlow = create<State>()(
         rankMovesFrom: s.rankMovesFrom,
         hideRankMoves: s.hideRankMoves,
         showStatusLabels: s.showStatusLabels,
+        homePins: s.homePins,
+        recentViews: s.recentViews,
+        forYouHidden: s.forYouHidden,
         ward: s.ward,
         rankKind: s.rankKind,
         rankCitywide: s.rankCitywide,

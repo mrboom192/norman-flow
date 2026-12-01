@@ -9,6 +9,7 @@ import { DataStatCard } from "../../components/DataStatCard";
 import { useDesktopLayout } from "../../components/desktopLayout";
 import { HeaderButtons } from "../../components/HeaderButtons";
 import { MapPreviewCard } from "../../components/MapPreviewCard";
+import { ForYou, WardShortcuts } from "../../components/ForYou";
 import { FocusFade } from "../../components/motion";
 import { useTourTarget } from "../../components/tourTargets";
 import { Button, HeaderBand, Logo, Row, Screen, T } from "../../components/ui";
@@ -41,6 +42,8 @@ export default function Home() {
   const accountTarget = useTourTarget("home-account", scroll);
   const glanceTarget = useTourTarget("home-glance", scroll);
   const moreTarget = useTourTarget("home-more", scroll);
+  const wardsTarget = useTourTarget("home-wards", scroll);
+  const forYouTarget = useTourTarget("home-for-you", scroll);
   const user = useFlow((s) => s.cloudUser);
   // Counted from the loaded results (src/analysis/homeStats.ts).
   const head = useMemo(() => homeStats(results), [results]);
@@ -103,6 +106,10 @@ export default function Home() {
           </View>
         ))}
       </Row>
+      {/* Ward 1–8 shortcuts to each ward's Combined ranking. */}
+      <View {...wardsTarget} style={{ paddingTop: 6 }}>
+        <WardShortcuts />
+      </View>
       <View
         style={{
           flexDirection: desktop ? "row" : "column",
@@ -169,6 +176,11 @@ export default function Home() {
         <DatasetBanner style={{ marginTop: -12 }} />
         {map}
         {keyCards}
+        {/* Pinned and recently viewed, apart from everything else at the
+            bottom; not shown when empty or hidden. */}
+        <View {...forYouTarget} style={{ marginTop: 16 }}>
+          <ForYou />
+        </View>
       </FocusFade>
     </Screen>
   );

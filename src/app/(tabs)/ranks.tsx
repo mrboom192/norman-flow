@@ -6,6 +6,8 @@ import {
   Download,
   FileText,
   Gauge,
+  Pin,
+  PinOff,
   type LucideIcon,
   Search,
   X,
@@ -24,6 +26,7 @@ import {
 } from "../../analysis/rankings";
 import type { RankKind, SegmentResult } from "../../analysis/types";
 import { DataChip } from "../../components/DataChip";
+import { PinButton } from "../../components/PinButton";
 import { kinds, sortFields, sorts } from "../../config/rankingOptions";
 import { HeaderButtons } from "../../components/HeaderButtons";
 import { SegmentColumns, SegmentRow } from "../../components/SegmentRow";
@@ -75,6 +78,7 @@ export default function Rankings() {
   const exportTarget = useTourTarget("ranks-export");
   const pdfTarget = useTourTarget("ranks-pdf");
   const glanceTarget = useTourTarget("ranks-glance");
+  const pinTarget = useTourTarget("ranks-pin");
   const showStatus = useFlow((st) => st.showStatusLabels);
   // Opens on the ward and list last viewed (saved, and synced to the account).
   const [kind, setKind] = useState<RankKind>(() => useFlow.getState().rankKind),
@@ -618,6 +622,26 @@ export default function Rankings() {
                     onPress={() => router.push("/glance")}
                   />
                 </View>
+                {/* A ward's rankings can be pinned to Home's "For you". */}
+                {!allWards && (
+                  <View {...pinTarget}>
+                    <PinButton
+                      pin={{ type: "ward", ward }}
+                      compact={({ pinned, onPress }) => (
+                        <ToolButton
+                          icon={pinned ? PinOff : Pin}
+                          label={pinned ? "Pinned" : "Pin to Home"}
+                          accessibilityLabel={
+                            pinned
+                              ? `Unpin Ward ${ward} from Home`
+                              : `Pin Ward ${ward} rankings to Home`
+                          }
+                          onPress={onPress}
+                        />
+                      )}
+                    />
+                  </View>
+                )}
               </View>
             </View>
             {showMoves && (

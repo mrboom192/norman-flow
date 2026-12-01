@@ -93,6 +93,12 @@ function presentationSteps(): TourStep[] {
         `${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap a card for its list.`,
     },
     {
+      route: "/",
+      target: "home-wards",
+      title: "Rankings by ward",
+      body: "Tap a ward to open its Combined ranking.",
+    },
+    {
       route: "/about/data",
       target: "data-cards",
       title: "Data in this analysis",
@@ -182,6 +188,13 @@ function presentationSteps(): TourStep[] {
       target: "road-share",
       title: "Share a road",
       body: "Share sends a link that opens straight to this road. Anyone can open it, no account needed.",
+    },
+    {
+      route: "/road",
+      params: topRoad,
+      target: "road-pin",
+      title: "Pin to Home",
+      body: "Pin a road or a ward’s rankings to For you at the bottom of Home. Your last three road pages show there too.",
     },
     {
       route: "/compare",
@@ -352,6 +365,12 @@ function detailedSteps(): TourStep[] {
       target: "home-glance",
       title: "At a glance and More about this data",
       body: "At a glance sums up a ward. More about this data explains what went into the rankings.",
+    },
+    {
+      route: "/",
+      target: "home-wards",
+      title: "Rankings by ward",
+      body: "Tap a ward to open its Combined ranking.",
     },
     {
       route: "/about/data",
@@ -548,6 +567,13 @@ function detailedSteps(): TourStep[] {
       target: "road-share",
       title: "Share a road",
       body: "Share sends a link that opens straight to this road. Anyone can open it, no account needed.",
+    },
+    {
+      route: "/road",
+      params: topRoad,
+      target: "road-pin",
+      title: "Pin to Home",
+      body: "Pin a road or a ward’s rankings to For you at the bottom of Home. Your last three road pages show there too.",
     },
     {
       route: "/compare",
