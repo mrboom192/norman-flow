@@ -45,7 +45,7 @@ export const faqs: Faq[] = [
     keywords:
       /\bfeedback\b|\binbox\b|\bpothole\b|\breport (?:a |an )?(?:problem|issue|pothole)|\bwhat (?:did )?(?:people|citizens|residents) (?:report|say|send)/i,
     answer:
-      "Use Menu → Send feedback to the City, or Report something about this road on any road page. Add a message, and if you like a road or location, up to 3 photos and your name and email for a reply. It’s not for emergencies: for danger on the road, call 911, and use the City of Norman’s service request system for official requests. I can’t see the messages people send, so I can’t tell you what anyone reported.",
+      "Use Menu → Send feedback to the City, or Report something about this road on any road page. Add a message, and if you like a road or location, up to 3 photos and your name and email for a reply. You can edit it for 20 minutes after sending (Menu → My reports). It’s not for emergencies: for danger on the road, call 911, and use the City of Norman’s service request system for official requests. I can’t see the messages people send, so I can’t tell you what anyone reported.",
   },
   {
     question: "What does a V/C of 1.0 mean?",

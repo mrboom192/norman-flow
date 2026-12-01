@@ -52,6 +52,7 @@ import {
   Settings as SettingsIcon,
   Inbox as InboxIcon,
   MessageSquareWarning,
+  FileClock,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -193,6 +194,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
   const inboxTarget = useTourTarget("menu-inbox", scroll);
   const admin = useIsAdmin();
   const inboxUnread = useFlow((st) => st.inboxUnread);
+  const sentReportCount = useFlow((st) => st.sentReports.length);
   const helpTarget = useTourTarget("menu-help", scroll);
   const tourResume = useFlow((s) => s.tourResume);
   const cloudAvailable = useFlow((s) => s.cloudAvailable);
@@ -1385,6 +1387,11 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                   {menuGroups
                     .filter((g) => g.id !== "account" || cloudAvailable)
                     .filter((g) => g.id !== "feedback" || cloudAvailable)
+                    .filter(
+                      (g) =>
+                        g.id !== "reports" ||
+                        (cloudAvailable && (!!user || sentReportCount > 0)),
+                    )
                     // The inbox is for City admins only (hidden for everyone else).
                     .filter((g) => !g.adminOnly || admin)
                     .map((g, i) => (
@@ -1576,6 +1583,7 @@ const groupIcons: Record<MenuGroupId, LucideIcon> = {
   update: FolderOpen,
   recommendations: Lightbulb,
   feedback: MessageSquareWarning,
+  reports: FileClock,
   settings: SettingsIcon,
   help: CirclePlay,
   about: Info,

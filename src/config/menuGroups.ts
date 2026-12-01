@@ -11,6 +11,7 @@ export type MenuGroupId =
   | "update"
   | "recommendations"
   | "feedback"
+  | "reports"
   | "settings"
   | "help"
   | "about"
@@ -22,7 +23,12 @@ export type MenuGroup = {
   title: string;
   summary: string;
   /** Opens this page directly instead of a group page. */
-  href?: "/about/recommendations" | "/account" | "/feedback" | "/inbox";
+  href?:
+    | "/about/recommendations"
+    | "/account"
+    | "/feedback"
+    | "/inbox"
+    | "/reports";
   /** Shown only to City admins (the inbox). */
   adminOnly?: boolean;
 };
@@ -71,6 +77,13 @@ export const menuGroups: readonly MenuGroup[] = [
     title: "Send feedback to the City",
     summary: "A road problem, a signal or this app’s data",
     href: "/feedback",
+  },
+  {
+    // Signed in, or after this device sent a report.
+    id: "reports",
+    title: "My reports",
+    summary: "Feedback you sent · edit for 20 minutes",
+    href: "/reports",
   },
   {
     id: "settings",

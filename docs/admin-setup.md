@@ -22,6 +22,23 @@ has been if sign-in works). It adds:
   admins can see photos, through short-lived links.
 - Realtime for `feedback`, so new messages reach the inbox without reloading.
 
+## 1b. Editing for 20 minutes (run this one too)
+
+Run `supabase/migrations/20261202_feedback_edits.sql` the same way, after
+the first file. It lets senders edit a report for 20 minutes after sending:
+
+- `feedback.edited_at` (when the sender last edited it) and
+  `feedback.edit_key_hash` (the SHA-256 hash of a guest's edit key; the key
+  itself stays on the guest's device, and nobody can read the hash back).
+- `edit_feedback(...)`: the only way to edit. It checks the sender (their
+  account, or a guest's device key) and that the report is at most 20
+  minutes old, on the server. It can't change the status; a report an admin
+  already opened becomes unread again.
+- Photos added while editing go only into that report's folder, only within
+  20 minutes.
+
+Until it runs, sending still works; those reports just can't be edited.
+
 ## 2. Make someone an admin
 
 Roles are set **only by the project owner, in the Supabase dashboard**. The

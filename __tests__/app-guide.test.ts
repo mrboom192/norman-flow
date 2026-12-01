@@ -90,3 +90,12 @@ it("sends the guide and the never-say-it-doesn't-exist rule to the AI", () => {
   for (const rule of appRules) expect(context).toContain(rule);
   expect(read("proxy/src/index.js")).toMatch(/Never say a feature doesn't exist/);
 });
+
+it("answers feedback and admin questions from the guide (no control characters in patterns)", () => {
+  // eslint-disable-next-line no-control-regex
+  expect(readFileSync("src/config/appGuide.ts", "utf8")).not.toMatch(/[\x00-\x08]/);
+  expect(guideMatches("How do I edit my report?")[0]?.id).toBe("feedback");
+  expect(guideMatches("Where is the inbox?").map((g) => g.id)).toContain(
+    "admin",
+  );
+});

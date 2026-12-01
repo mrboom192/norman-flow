@@ -4,7 +4,7 @@
 // Requests run as the anon or authenticated role with the caller's user id,
 // like PostgREST, so only the policies and triggers stop them.
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -96,6 +96,11 @@ function expect(actual) {
   return {
     toBe: (v) => actual === v || fail(`expected ${JSON.stringify(v)}, got ${JSON.stringify(actual)}`),
     toEqual: (v) => same(actual, v) || fail(`expected ${JSON.stringify(v)}, got ${JSON.stringify(actual)}`),
+    toMatchObject: (v) => {
+      for (const [k, val] of Object.entries(v))
+        if (!same(actual?.[k], val))
+          fail(`expected ${k} ${JSON.stringify(val)}, got ${JSON.stringify(actual?.[k])}`);
+    },
     toHaveLength: (n) => actual.length === n || fail(`expected length ${n}, got ${actual.length}`),
     rejects: {
       toThrow: async (pattern) => {
@@ -246,7 +251,12 @@ describe("feedback", () => {
        values ($1, 'road', 'Pothole on Lindsey', 'Deep pothole by the curb.', $2, 35.2, -97.4, 'Pat', 'pat@example.test')`,
       [folder, [`${folder}/0.jpg`, `${folder}/1.jpg`, `${folder}/2.jpg`]],
     );
-    // Once sent, the folder is closed: no more uploads into it.
+    // Once sent, only its sender can add photos while editing (20 minutes,
+    // 20261202_feedback_edits.sql); after that the folder is closed.
+    await owner(
+      "update public.feedback set created_at = now() - interval '21 minutes' where id = $1",
+      [folder],
+    );
     await expect(
       as(
         "guest",
@@ -291,7 +301,7 @@ describe("feedback", () => {
     await expect(as("guest", "select * from public.feedback")).rejects.toThrow(
       /permission denied/,
     );
-    const other = await as("other", "select * from public.feedback");
+    const other = await as("other", "select id, message from public.feedback");
     expect(other.rows).toHaveLength(0);
     const photos = await as(
       "user",
@@ -390,14 +400,191 @@ describe("feedback", () => {
   });
 });
 
+// ---- Editing for 20 minutes (20261202_feedback_edits.sql) ------------------
+describe("editing", () => {
+  const key = "a".repeat(64); // the device's edit key (random in the app)
+  const guestReport = "22222222-2222-4222-8222-222222222222";
+  const userReport = "33333333-3333-4333-8333-333333333333";
+  const hash = async (k) =>
+    (await owner("select public.feedback_key_hash($1) as h", [k])).rows[0].h;
+  const age = (id, minutes) =>
+    owner(
+      `update public.feedback set created_at = now() - interval '${minutes} minutes' where id = $1`,
+      [id],
+    );
+  const edit = (who, id, k, message = "Edited text.", photos = []) =>
+    as(
+      who,
+      "select public.edit_feedback($1, $2, 'traffic', 'New subject', $3, 'Pat', null, null, 35.2, -97.4, $4)",
+      [id, k, message, photos],
+    );
+  const row = async (id) =>
+    (
+      await owner(
+        "select category, subject, message, status, edited_at is not null as edited, photo_paths from public.feedback where id = $1",
+        [id],
+      )
+    ).rows[0];
+
+  it("sends with only the key's hash stored", async () => {
+    await as(
+      "guest",
+      "insert into public.feedback (id, category, message, edit_key_hash) values ($1, 'road', 'Original.', $2)",
+      [guestReport, await hash(key)],
+    );
+    await as(
+      "user",
+      "insert into public.feedback (id, user_id, category, message) values ($1, auth.uid(), 'road', 'Mine.')",
+      [userReport],
+    );
+    // Nobody reads the hash back, admins included.
+    await expect(
+      as("admin", "select edit_key_hash from public.feedback"),
+    ).rejects.toThrow(/permission denied/);
+    // A new report can't arrive already "edited".
+    await expect(
+      as(
+        "guest",
+        "insert into public.feedback (category, message, edited_at) values ('road', 'x', now())",
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("a guest edits with the device's key at 19 minutes", async () => {
+    await age(guestReport, 19);
+    await edit("guest", guestReport, key);
+    expect(await row(guestReport)).toEqual({
+      category: "traffic",
+      subject: "New subject",
+      message: "Edited text.",
+      status: "new",
+      edited: true,
+      photo_paths: [],
+    });
+  });
+
+  it("fails at 21 minutes, for guests and signed-in senders", async () => {
+    await age(guestReport, 21);
+    await expect(edit("guest", guestReport, key, "Late.")).rejects.toThrow(
+      /can no longer be edited/,
+    );
+    await age(userReport, 21);
+    await expect(edit("user", userReport, null, "Late.")).rejects.toThrow(
+      /can no longer be edited/,
+    );
+    expect((await row(guestReport)).message).toBe("Edited text.");
+    expect((await row(userReport)).message).toBe("Mine.");
+  });
+
+  it("a wrong key, or another device (no key), can't edit", async () => {
+    await age(guestReport, 5);
+    for (const [who, k] of [
+      ["guest", "b".repeat(64)],
+      ["guest", null],
+      ["other", null],
+    ])
+      await expect(edit(who, guestReport, k)).rejects.toThrow(
+        new RegExp(`only edit reports you sent`),
+      ).catch((e) => fail(`${who} with key ${k}: ${e.message}`));
+  });
+
+  it("a signed-in sender edits their own; nobody else can, admins included", async () => {
+    await age(userReport, 10);
+    await edit("user", userReport, null, "Mine, edited.");
+    expect((await row(userReport)).message).toBe("Mine, edited.");
+    await expect(edit("other", userReport, null)).rejects.toThrow(
+      /only edit reports you sent/,
+    );
+    await expect(edit("admin", userReport, null)).rejects.toThrow(
+      /only edit reports you sent/,
+    );
+    await expect(edit("guest", userReport, key)).rejects.toThrow(
+      /only edit reports you sent/,
+    );
+  });
+
+  it("nobody changes the status by editing; an opened report is unread again", async () => {
+    // Senders can't set the status directly.
+    const direct = await as(
+      "user",
+      "update public.feedback set status = 'archived' where id = $1 returning 1",
+      [userReport],
+    );
+    expect(direct.rows).toHaveLength(0);
+    await expect(
+      as("user", "update public.feedback set message = 'x' where id = $1", [
+        userReport,
+      ]),
+    ).rejects.toThrow(/permission denied/);
+    // An admin opens it; the sender's edit makes it unread again.
+    await as("admin", "update public.feedback set status = 'read' where id = $1", [
+      userReport,
+    ]);
+    await edit("user", userReport, null, "Edited again.");
+    expect(await row(userReport)).toMatchObject({ status: "new", edited: true });
+    // Archived stays archived.
+    await as("admin", "update public.feedback set status = 'archived' where id = $1", [
+      userReport,
+    ]);
+    await edit("user", userReport, null, "Once more.");
+    expect((await row(userReport)).status).toBe("archived");
+    // Admins can't edit or delete the report.
+    await expect(
+      as("admin", "update public.feedback set message = 'x' where id = $1", [
+        userReport,
+      ]),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      as("admin", "delete from public.feedback where id = $1", [userReport]),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("photos: only into that report's folder, only within 20 minutes", async () => {
+    await age(guestReport, 5);
+    await as(
+      "guest",
+      "insert into storage.objects (bucket_id, name) values ('feedback-photos', $1)",
+      [`${guestReport}/0.jpg`],
+    );
+    await edit("guest", guestReport, key, "With a photo.", [`${guestReport}/0.jpg`]);
+    expect((await row(guestReport)).photo_paths).toEqual([`${guestReport}/0.jpg`]);
+    // A photo that was never uploaded can't be listed.
+    await expect(
+      edit("guest", guestReport, key, "x", [`${guestReport}/5.jpg`]),
+    ).rejects.toThrow(/photo is missing/);
+    // Photos in another report's folder fail the table check.
+    await expect(
+      edit("guest", guestReport, key, "x", [`${userReport}/0.jpg`]),
+    ).rejects.toThrow(/feedback_photo_paths_ok|photo is missing/);
+    // Someone else's signed-in report: no uploads into its folder.
+    await age(userReport, 5);
+    await expect(
+      as(
+        "other",
+        "insert into storage.objects (bucket_id, name) values ('feedback-photos', $1)",
+        [`${userReport}/1.jpg`],
+      ),
+    ).rejects.toThrow(/row-level security/);
+    // After 20 minutes: no more uploads.
+    await age(guestReport, 21);
+    await expect(
+      as(
+        "guest",
+        "insert into storage.objects (bucket_id, name) values ('feedback-photos', $1)",
+        [`${guestReport}/1.jpg`],
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+});
+
 db = new PGlite();
 const results = [];
 try {
   await db.exec(supabaseStandIn);
   await db.exec(readFileSync(join(root, "supabase/schema.sql"), "utf8"));
-  await db.exec(
-    readFileSync(join(root, "supabase/migrations/20261201_admin_feedback.sql"), "utf8"),
-  );
+  // Every migration, in order (as they're run in Supabase).
+  for (const file of readdirSync(join(root, "supabase/migrations")).sort())
+    await db.exec(readFileSync(join(root, "supabase/migrations", file), "utf8"));
   for (const [name, id] of Object.entries(ids))
     await owner(
       "insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)",

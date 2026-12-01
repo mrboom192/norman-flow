@@ -34,6 +34,8 @@ export type Feedback = {
   lng: number | null;
   status: FeedbackStatus;
   photo_paths: string[];
+  /** When the sender last edited it (null: never). */
+  edited_at: string | null;
 };
 
 export const bucket = "feedback-photos";
@@ -74,6 +76,44 @@ export function checkDraft(d: FeedbackDraft) {
   return errors;
 }
 
+/** How long a sender can edit a report (the database checks it too). */
+export const editWindowMs = 20 * 60_000;
+/** Milliseconds left to edit a report sent at `sentAt` (0 when it's over). */
+export const editTimeLeft = (sentAt: number, now = Date.now()) =>
+  Math.max(0, sentAt + editWindowMs - now);
+/** "19:05" for the countdown. */
+export function formatTimeLeft(ms: number) {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** A random edit key for a guest's report: kept on the device only. */
+export function newEditKey() {
+  const b = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(b);
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+/** The SHA-256 hash (hex) stored on the row instead of the key. */
+export async function hashEditKey(key: string) {
+  const data = new TextEncoder().encode(key);
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(digest)]
+    .map((x) => x.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/** A report this device sent: what it needs to edit it later. */
+export type SentReport = {
+  id: string;
+  /** When it was sent (device time). */
+  sentAt: number;
+  /** Guests only: the edit key (only its hash is on the server). */
+  key?: string;
+  userId: string | null;
+  draft: FeedbackDraft;
+  photoPaths: string[];
+};
+
 /** A new random id (the photo folder is named after it). */
 export function newFeedbackId() {
   const c = globalThis.crypto;
@@ -95,22 +135,16 @@ export async function sendFeedback(
   draft: FeedbackDraft,
   photos: Blob[],
   userId: string | null,
-) {
+): Promise<SentReport> {
   requireOnline();
   const client = getSupabase();
   if (!client) throw new Error(notSetUp);
   const id = newFeedbackId();
-  const paths: string[] = [];
-  for (const [i, photo] of photos.slice(0, feedbackLimits.photos).entries()) {
-    const path = `${id}/${i}.jpg`;
-    const { error } = await client.storage
-      .from(bucket)
-      .upload(path, photo, { contentType: "image/jpeg", upsert: false });
-    if (error) throw new Error("A photo couldn’t be uploaded. Please try again.");
-    paths.push(path);
-  }
+  const paths = await uploadPhotos(id, photos, []);
+  // Guests edit later with a key only this device keeps; the row stores
+  // only its hash.
   const trim = (s: string) => s.trim() || null;
-  const { error } = await client.from("feedback").insert({
+  const row: Record<string, unknown> = {
     id,
     user_id: userId,
     category: draft.category,
@@ -122,35 +156,130 @@ export async function sendFeedback(
     lat: draft.lat ?? null,
     lng: draft.lng ?? null,
     photo_paths: paths,
-  });
+  };
+  let key = userId ? undefined : newEditKey();
+  let { error } = await client
+    .from("feedback")
+    .insert(key ? { ...row, edit_key_hash: await hashEditKey(key) } : row);
+  // Before the editing SQL (20261202_feedback_edits.sql) has run there's no
+  // edit_key_hash column: send without it (that report can't be edited).
+  if (error && key && /edit_key_hash|PGRST204/i.test(`${error.code} ${error.message}`)) {
+    key = undefined;
+    ({ error } = await client.from("feedback").insert(row));
+  }
   if (error)
     throw new Error(
       /limit/i.test(error.message)
         ? "Daily feedback limit reached. Please try again tomorrow."
         : "Your feedback couldn’t be sent. Please try again.",
     );
-  return id;
+  return { id, sentAt: Date.now(), key, userId, draft, photoPaths: paths };
+}
+
+/**
+ * Uploads photos into a report's folder as 0.jpg–9.jpg, skipping names
+ * already used (kept photos, or ones removed while editing, which stay in
+ * storage).
+ */
+async function uploadPhotos(id: string, photos: Blob[], used: string[]) {
+  const client = getSupabase();
+  if (!client) throw new Error(notSetUp);
+  const paths: string[] = [];
+  let n = 0;
+  for (const photo of photos.slice(0, feedbackLimits.photos)) {
+    for (; ; n++) {
+      if (n > 9) throw new Error("No room for more photos on this report.");
+      const path = `${id}/${n}.jpg`;
+      if (used.includes(path)) continue;
+      const { error } = await client.storage
+        .from(bucket)
+        .upload(path, photo, { contentType: "image/jpeg", upsert: false });
+      if (!error) {
+        paths.push(path);
+        n++;
+        break;
+      }
+      // Taken by a photo removed earlier: try the next name.
+      if (/exist|duplicate/i.test(error.message)) continue;
+      throw new Error("A photo couldn’t be uploaded. Please try again.");
+    }
+  }
+  return paths;
+}
+
+/**
+ * Edits a report within 20 minutes of sending: the same fields as sending,
+ * the photos kept plus any new ones (3 at most). The database checks the
+ * sender (account, or the guest's device key) and the 20 minutes; the status
+ * can't be changed.
+ */
+export async function editFeedback(
+  report: Pick<SentReport, "id" | "key">,
+  draft: FeedbackDraft,
+  kept: string[],
+  added: Blob[],
+) {
+  requireOnline();
+  const client = getSupabase();
+  if (!client) throw new Error(notSetUp);
+  const fresh = await uploadPhotos(
+    report.id,
+    added.slice(0, Math.max(0, feedbackLimits.photos - kept.length)),
+    kept,
+  );
+  const photoPaths = [...kept, ...fresh].slice(0, feedbackLimits.photos);
+  const { error } = await client.rpc("edit_feedback", {
+    report_id: report.id,
+    edit_key: report.key ?? null,
+    new_category: draft.category,
+    new_subject: draft.subject,
+    new_message: draft.message,
+    new_name: draft.name,
+    new_email: draft.email,
+    new_segment_key: draft.segmentKey ?? null,
+    new_lat: draft.lat ?? null,
+    new_lng: draft.lng ?? null,
+    new_photo_paths: photoPaths,
+  });
+  if (error)
+    throw new Error(
+      /no longer be edited/i.test(error.message)
+        ? "This report can no longer be edited."
+        : /only edit reports you sent/i.test(error.message)
+          ? "You can only edit reports you sent, from the same device."
+          : "Your changes couldn’t be saved. Please try again.",
+    );
+  return photoPaths;
 }
 
 const columns =
-  "id, created_at, user_id, name, email, category, subject, message, segment_key, lat, lng, status, photo_paths";
+  "id, created_at, user_id, name, email, category, subject, message, segment_key, lat, lng, status, photo_paths, edited_at";
 
-/** The signed-in sender's own messages ("My reports"). */
+/** The signed-in sender's own reports ("My reports"), newest first. */
 export async function myReports(userId: string) {
   const client = getSupabase();
   if (!client) return [];
   const { data, error } = await client
     .from("feedback")
-    .select("id, created_at, category, subject, status")
+    .select(columns)
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw new Error("Couldn’t load your reports.");
-  return data as Pick<
-    Feedback,
-    "id" | "created_at" | "category" | "subject" | "status"
-  >[];
+  return (data ?? []) as Feedback[];
 }
+
+/** A report as the edit form needs it. */
+export const draftOf = (f: Feedback): FeedbackDraft => ({
+  category: f.category,
+  subject: f.subject ?? "",
+  message: f.message,
+  name: f.name ?? "",
+  email: f.email ?? "",
+  segmentKey: f.segment_key ?? undefined,
+  lat: f.lat ?? undefined,
+  lng: f.lng ?? undefined,
+});
 
 // ---- Admin inbox (the database refuses all of this for non-admins) --------
 

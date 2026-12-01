@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { defaultWatchLine } from "../config/watchLine";
-import { recentSends } from "../services/feedbackLimits";
+import type { SentReport } from "../services/feedback";
+import { recentReports, recentSends } from "../services/feedbackLimits";
 import type { ActiveTour } from "../config/tours";
 import {
   anyRankMoves,
@@ -240,6 +241,11 @@ type State = {
   showStatusLabels: boolean;
   /** When this device last sent feedback (the last day only), for the spam limit. Saved. */
   feedbackLog: number[];
+  /**
+   * Reports this device sent in the last day, with a guest's edit key, so
+   * they can be edited for 20 minutes. Saved on the device only.
+   */
+  sentReports: SentReport[];
   /** Unread feedback in the admin inbox (admins only). Not saved. */
   inboxUnread: number;
   /** Home's "For you": pinned roads and wards (six at most). Saved; synced to the account. */
@@ -386,6 +392,7 @@ type SavedState = Pick<
   | "hideRankMoves"
   | "showStatusLabels"
   | "feedbackLog"
+  | "sentReports"
   | "homePins"
   | "recentViews"
   | "forYouHidden"
@@ -465,6 +472,7 @@ export const useFlow = create<State>()(
       hideRankMoves: false,
       showStatusLabels: true,
       feedbackLog: [],
+      sentReports: [],
       inboxUnread: 0,
       homePins: [],
       recentViews: [],
@@ -748,6 +756,7 @@ export const useFlow = create<State>()(
           recentViews: normalizeRecent(saved.recentViews),
           forYouHidden: saved.forYouHidden === true,
           feedbackLog: recentSends(saved.feedbackLog),
+          sentReports: recentReports<SentReport>(saved.sentReports),
           mapWardNames: saved.mapWardNames !== false,
           mapWardFills: saved.mapWardFills !== false,
           // Rankings and the map reopen on the ward and list last viewed.
@@ -808,6 +817,7 @@ export const useFlow = create<State>()(
         hideRankMoves: s.hideRankMoves,
         showStatusLabels: s.showStatusLabels,
         feedbackLog: s.feedbackLog,
+        sentReports: s.sentReports,
         homePins: s.homePins,
         recentViews: s.recentViews,
         forYouHidden: s.forYouHidden,

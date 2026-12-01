@@ -42,3 +42,26 @@ export const recentSends = (log: unknown, now = Date.now()) =>
       )
     : [];
 
+
+/**
+ * Reports this device sent in the last day (for editing and My reports),
+ * newest first, 20 at most. Bad saved entries are dropped.
+ */
+export function recentReports<T extends { id: string; sentAt: number }>(
+  saved: unknown,
+  now = Date.now(),
+): T[] {
+  return Array.isArray(saved)
+    ? (saved as T[])
+        .filter(
+          (r) =>
+            r &&
+            typeof r.id === "string" &&
+            typeof r.sentAt === "number" &&
+            r.sentAt <= now &&
+            now - r.sentAt < 86_400_000,
+        )
+        .sort((a, b) => b.sentAt - a.sentAt)
+        .slice(0, 20)
+    : [];
+}

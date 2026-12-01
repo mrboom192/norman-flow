@@ -23,8 +23,10 @@ import { RoadPicker } from "../components/RoadPicker";
 import { TourSpot } from "../components/TourSpot";
 import { Button, Chip, FullSection, Input, T } from "../components/ui";
 import {
-  categoryLabel,
   checkDraft,
+  draftOf,
+  editFeedback,
+  editTimeLeft,
   type FeedbackCategory,
   type FeedbackDraft,
   feedbackCategories,
@@ -32,6 +34,7 @@ import {
   feedbackNote,
   myReports,
   notSetUp,
+  type SentReport,
   sendAllowed,
   sendFeedback,
   sentMessage,
@@ -43,6 +46,8 @@ import {
   preparePhoto,
 } from "../services/feedbackPhotos";
 import { useFlow } from "../store/useFlow";
+import { useNow } from "../services/useNow";
+import { EditCountdown } from "../components/EditCountdown";
 import { fonts, useTheme } from "../theme";
 
 type Where =
@@ -61,7 +66,9 @@ const empty = {
 
 export default function SendFeedback() {
   const c = useTheme();
-  const params = useLocalSearchParams<{ segment?: string }>();
+  // `segment`: report about a road (from its page). `edit`: edit a report
+  // this person sent, within 20 minutes.
+  const params = useLocalSearchParams<{ segment?: string; edit?: string }>();
   const cloudAvailable = useFlow((s) => s.cloudAvailable);
   const user = useFlow((s) => s.cloudUser);
   const segments = useFlow((s) => s.results?.segments);
@@ -76,7 +83,49 @@ export default function SendFeedback() {
   const [busy, setBusy] = useState<"" | "photos" | "location" | "send">("");
   const [error, setError] = useState("");
   const [tried, setTried] = useState(false);
-  const [sent, setSent] = useState(false);
+  // The report just sent or being edited (null: a new report).
+  const [report, setReport] = useState<SentReport | null>(null);
+  // "sent": the confirmation; "edit": editing `report`; "": a new report.
+  const [mode, setMode] = useState<"" | "sent" | "edit">("");
+  // Photos already on the report being edited (paths in its folder).
+  const [kept, setKept] = useState<string[]>([]);
+  const [saved, setSaved] = useState(false);
+  const now = useNow(1000);
+  const timeLeft = report ? editTimeLeft(report.sentAt, now) : 0;
+  const sentReports = useFlow((s) => s.sentReports);
+
+  // Opening /feedback?edit=<id>: this device's copy, or the signed-in
+  // sender's own report from the server.
+  useEffect(() => {
+    if (!params.edit) return;
+    let live = true;
+    const local = sentReports.find((r) => r.id === params.edit);
+    const open = (r: SentReport) => {
+      if (!live) return;
+      setReport(r);
+      startEditing(r);
+    };
+    if (local) open(local);
+    else if (user)
+      myReports(user.id)
+        .then((rows) => {
+          const f = rows.find((x) => x.id === params.edit);
+          if (f)
+            open({
+              id: f.id,
+              sentAt: Date.parse(f.created_at),
+              userId: user.id,
+              draft: draftOf(f),
+              photoPaths: f.photo_paths,
+            });
+        })
+        .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // Only when the page opens for a report.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.edit]);
   const road = useMemo(
     () =>
       where.kind === "road"
@@ -96,7 +145,7 @@ export default function SendFeedback() {
 
   const addPhotos = async (camera: boolean) => {
     setError("");
-    const room = feedbackLimits.photos - photos.length;
+    const room = feedbackLimits.photos - kept.length - photos.length;
     if (room <= 0) return;
     const files = await pickPhotos(camera, room);
     if (!files.length) return;
@@ -104,7 +153,9 @@ export default function SendFeedback() {
     try {
       const ready: PreparedPhoto[] = [];
       for (const f of files.slice(0, room)) ready.push(await preparePhoto(f));
-      setPhotos((p) => [...p, ...ready].slice(0, feedbackLimits.photos));
+      setPhotos((p) =>
+        [...p, ...ready].slice(0, feedbackLimits.photos - kept.length),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -132,13 +183,69 @@ export default function SendFeedback() {
     if (!allowed.ok) return setError(allowed.message);
     setBusy("send");
     try {
-      await sendFeedback(
+      const sentReport = await sendFeedback(
         draft,
         photos.map((p) => p.blob),
         user?.id ?? null,
       );
-      useFlow.setState((s) => ({ feedbackLog: [...s.feedbackLog, Date.now()] }));
-      setSent(true);
+      useFlow.setState((s) => ({
+        feedbackLog: [...s.feedbackLog, Date.now()],
+        sentReports: [sentReport, ...s.sentReports].slice(0, 20),
+      }));
+      setReport(sentReport);
+      setSaved(false);
+      setMode("sent");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy("");
+    }
+  };
+  function startEditing(r: SentReport) {
+    const d = r.draft;
+    setForm({
+      category: d.category,
+      subject: d.subject,
+      message: d.message,
+      name: d.name,
+      email: d.email,
+    });
+    setWhere(
+      d.segmentKey
+        ? { kind: "road", segmentKey: d.segmentKey }
+        : d.lat != null && d.lng != null
+          ? { kind: "pin", lat: d.lat, lng: d.lng }
+          : { kind: "none" },
+    );
+    setKept(r.photoPaths);
+    setPhotos([]);
+    setTried(false);
+    setError("");
+    setSaved(false);
+    setMode("edit");
+  }
+  const saveEdit = async () => {
+    if (!report) return;
+    setTried(true);
+    setError("");
+    if (Object.keys(errors).length) return;
+    setBusy("send");
+    try {
+      const photoPaths = await editFeedback(
+        report,
+        draft,
+        kept,
+        photos.map((p) => p.blob),
+      );
+      const updated = { ...report, draft, photoPaths };
+      setReport(updated);
+      useFlow.setState((s) => ({
+        sentReports: s.sentReports.map((r) =>
+          r.id === updated.id ? updated : r,
+        ),
+      }));
+      setSaved(true);
+      setMode("sent");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -150,11 +257,13 @@ export default function SendFeedback() {
     setWhere({ kind: "none" });
     setPhotos([]);
     setTried(false);
-    setSent(false);
+    setReport(null);
+    setKept([]);
+    setMode("");
     setError("");
   };
 
-  if (sent)
+  if (mode === "sent" && report)
     return (
       <InfoPage title="Send feedback to the City">
         <FullSection style={{ gap: 14, alignItems: "flex-start" }}>
@@ -166,31 +275,43 @@ export default function SendFeedback() {
               accessibilityRole="header"
               accessibilityLiveRegion="polite"
             >
-              {sentMessage}
+              {saved ? "Changes saved." : sentMessage}
             </T>
           </View>
           <T muted size={14} style={{ lineHeight: 20 }}>
             Thank you. City staff read the messages in this inbox.
           </T>
+          <EditCountdown timeLeft={timeLeft} />
           <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+            {timeLeft > 0 && (
+              <Button
+                label="Edit report"
+                onPress={() => startEditing(report)}
+              />
+            )}
             <Button label="Send another" outline onPress={startOver} />
             <Button
               label="Done"
+              outline
               onPress={() =>
                 router.canGoBack() ? router.back() : router.replace("/menu")
               }
             />
           </View>
         </FullSection>
-        {user && <MyReports userId={user.id} />}
       </InfoPage>
     );
 
   return (
     <InfoPage
-      title="Send feedback to the City"
-      intro="Tell the City about a road problem, a traffic signal or something in this app’s data."
+      title={mode === "edit" ? "Edit your report" : "Send feedback to the City"}
+      intro={
+        mode === "edit"
+          ? "Change anything you sent. The City sees the latest version."
+          : "Tell the City about a road problem, a traffic signal or something in this app’s data."
+      }
     >
+      {mode === "edit" && <EditCountdown timeLeft={timeLeft} />}
       <View
         accessibilityRole="alert"
         style={{
@@ -339,18 +460,25 @@ export default function SendFeedback() {
         icon={null}
         note="Photos are resized and their location and camera details are removed before sending."
       >
-        {photos.length > 0 && (
+        {kept.length + photos.length > 0 && (
           <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+            {kept.map((path, i) => (
+              <KeptPhoto
+                key={path}
+                index={i}
+                onRemove={() => setKept((all) => all.filter((x) => x !== path))}
+              />
+            ))}
             {photos.map((p, i) => (
               <View key={p.url} style={{ width: 96, height: 96 }}>
                 <Image
                   source={{ uri: p.url }}
-                  accessibilityLabel={`Photo ${i + 1}`}
+                  accessibilityLabel={`Photo ${kept.length + i + 1}`}
                   style={{ width: 96, height: 96, borderRadius: 12 }}
                 />
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove photo ${i + 1}`}
+                  accessibilityLabel={`Remove photo ${kept.length + i + 1}`}
                   onPress={() =>
                     setPhotos((all) => all.filter((x) => x.url !== p.url))
                   }
@@ -381,7 +509,7 @@ export default function SendFeedback() {
             ))}
           </View>
         )}
-        {photos.length < feedbackLimits.photos && (
+        {kept.length + photos.length < feedbackLimits.photos && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             <Button
               outline
@@ -437,12 +565,29 @@ export default function SendFeedback() {
           {error}
         </T>
       )}
-      <Button
-        label={busy === "send" ? "Sending…" : "Send to the City"}
-        disabled={busy !== "" || !cloudAvailable}
-        onPress={send}
-      />
-      {user && <MyReports userId={user.id} />}
+      {mode === "edit" ? (
+        <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+          <Button
+            label={busy === "send" ? "Saving…" : "Save changes"}
+            disabled={busy !== "" || timeLeft <= 0}
+            onPress={saveEdit}
+          />
+          <Button
+            outline
+            label="Cancel"
+            onPress={() => {
+              setError("");
+              setMode("sent");
+            }}
+          />
+        </View>
+      ) : (
+        <Button
+          label={busy === "send" ? "Sending…" : "Send to the City"}
+          disabled={busy !== "" || !cloudAvailable}
+          onPress={send}
+        />
+      )}
     </InfoPage>
   );
 }
@@ -464,37 +609,51 @@ function FieldError({ text }: { text?: string }) {
   ) : null;
 }
 
-/** A signed-in sender's own messages: subject, date and status. */
-function MyReports({ userId }: { userId: string }) {
-  const [rows, setRows] = useState<Awaited<ReturnType<typeof myReports>>>([]);
-  useEffect(() => {
-    let live = true;
-    myReports(userId)
-      .then((r) => live && setRows(r))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [userId]);
-  if (!rows.length) return null;
+/** A photo already on the report (only admins can view it): a tile to remove. */
+function KeptPhoto({ index, onRemove }: { index: number; onRemove: () => void }) {
+  const c = useTheme();
   return (
-    <InfoSection title="My reports" icon={null}>
-      {rows.map((r) => (
-        <View key={r.id} style={{ gap: 2, paddingVertical: 6 }}>
-          <T size={14} style={{ fontFamily: fonts.bold }}>
-            {r.subject || categoryLabel(r.category)}
-          </T>
-          <T muted size={12}>
-            {new Date(r.created_at).toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-            })}{" "}
-            · {categoryLabel(r.category)} ·{" "}
-            {r.status === "new" ? "Sent" : r.status === "read" ? "Read by the City" : "Closed"}
-          </T>
+    <View
+      style={{
+        width: 96,
+        height: 96,
+        borderRadius: 12,
+        backgroundColor: c.dataSurface,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <ImagePlus size={20} color={c.muted} />
+      <T muted size={12}>
+        Photo {index + 1}
+      </T>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Remove photo ${index + 1}`}
+        onPress={onRemove}
+        style={{
+          position: "absolute",
+          top: -8,
+          right: -8,
+          width: 44,
+          height: 44,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <View
+          style={{
+            width: 26,
+            height: 26,
+            borderRadius: 13,
+            backgroundColor: c.ink,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <X size={14} color={c.surface} />
         </View>
-      ))}
-    </InfoSection>
+      </Pressable>
+    </View>
   );
 }

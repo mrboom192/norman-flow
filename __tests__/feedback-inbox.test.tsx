@@ -4,7 +4,18 @@
 // load the inbox; an admin reads, marks read/unread and archives, and there
 // is no way to delete feedback from the app.
 import { beforeEach, expect, it, jest } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react-native";
+
+/** Lets a page finish its pending loads (inside act) before a test ends. */
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 50));
+  });
 import type { ReactNode } from "react";
 import * as feedbackService from "../src/services/feedback";
 import {
@@ -13,6 +24,9 @@ import {
   filterInbox,
   firstLine,
   replyLink,
+  editTimeLeft,
+  formatTimeLeft,
+  hashEditKey,
   sendAllowed,
   sendFeedback,
 } from "../src/services/feedback";
@@ -90,6 +104,7 @@ const message: Feedback = {
   lng: null,
   status: "new",
   photo_paths: ["11111111-1111-4111-8111-111111111111/0.jpg"],
+  edited_at: null,
 };
 const calls: { op: string; table?: string; args: unknown[] }[] = [];
 let rows: Feedback[] = [];
@@ -122,6 +137,10 @@ const query = (table: string) => {
 jest.mock("../src/services/cloud/client", () => ({
   getSupabase: () => ({
     from: (table: string) => query(table),
+    rpc: async (name: string, args: unknown) => {
+      calls.push({ op: "rpc", table: name, args: [args] });
+      return { error: null };
+    },
     storage: {
       from: (bucket: string) => ({
         upload: async (path: string, _blob: unknown, opts: unknown) => {
@@ -148,7 +167,13 @@ const admin = {
 beforeEach(() => {
   calls.length = 0;
   rows = [{ ...message }];
-  useFlow.setState({ cloudUser: null, inboxUnread: 0, cloudAvailable: true });
+  useFlow.setState({
+    cloudUser: null,
+    inboxUnread: 0,
+    cloudAvailable: true,
+    feedbackLog: [],
+    sentReports: [],
+  });
 });
 
 it("a guest sends feedback with photos into its own new folder", async () => {
@@ -162,7 +187,11 @@ it("a guest sends feedback with photos into its own new folder", async () => {
   };
   expect(checkDraft(draft)).toEqual({});
   const photos = [new Blob(["a"]), new Blob(["b"])];
-  const id = await sendFeedback(draft, photos, null);
+  const sent = await sendFeedback(draft, photos, null);
+  const id = sent.id;
+  // A guest's report gets a random edit key kept on the device; the row
+  // stores only its SHA-256 hash.
+  expect(sent.key).toMatch(/^[0-9a-f]{64}$/);
   const uploads = calls.filter((c) => c.op === "upload");
   expect(uploads.map((c) => [c.table, c.args[0]])).toEqual([
     ["feedback-photos", `${id}/0.jpg`],
@@ -184,7 +213,9 @@ it("a guest sends feedback with photos into its own new folder", async () => {
     email: null,
     segment_key: "LINDSEY ST | 03",
     photo_paths: [`${id}/0.jpg`, `${id}/1.jpg`],
+    edit_key_hash: await hashEditKey(sent.key!),
   });
+  expect(JSON.stringify(insert.args[0])).not.toContain(sent.key!);
   // The sender never reads anything back.
   expect(calls.some((c) => c.op === "select")).toBe(false);
 });
@@ -270,43 +301,6 @@ it.each([
   expect(screen.queryByText("Pothole on Lindsey")).toBeNull();
 });
 
-it("an admin reads the inbox, opens a message (marks it read) and archives it", async () => {
-  useFlow.setState({ cloudUser: admin });
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { default: InboxPage } = require("../src/app/inbox/index") as {
-    default: () => ReactNode;
-  };
-  const list = await render(<InboxPage />);
-  expect(await screen.findByText("Pothole on Lindsey")).toBeTruthy();
-  expect(screen.getByText("Deep pothole by the curb.")).toBeTruthy();
-  expect(useFlow.getState().inboxUnread).toBe(1);
-  list.unmount();
-
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { default: MessagePage } = require("../src/app/inbox/[id]") as {
-    default: () => ReactNode;
-  };
-  await render(<MessagePage />);
-  expect(
-    await screen.findByText("Deep pothole by the curb.\nNear the bus stop."),
-  ).toBeTruthy();
-  expect(screen.getByText("Pat")).toBeTruthy();
-  const updates = () =>
-    calls.filter((c) => c.op === "update").map((c) => c.args[0]);
-  expect(updates()).toEqual([{ status: "read" }]);
-  await fireEvent.press(await screen.findByText("Mark unread"));
-  await fireEvent.press(screen.getByText("Archive"));
-  expect(updates()).toEqual([
-    { status: "read" },
-    { status: "new" },
-    { status: "archived" },
-  ]);
-  // Only the status ever changes, and there's no delete anywhere.
-  expect(screen.queryByText(/Delete/)).toBeNull();
-  expect(Object.keys(feedbackService).filter((k) => /delete|remove/i.test(k))).toEqual([]);
-  expect(screen.getByText("Reply by email")).toBeTruthy();
-});
-
 it("filters and searches the inbox, and builds the reply link", () => {
   const items: Feedback[] = [
     message,
@@ -323,4 +317,131 @@ it("filters and searches the inbox, and builds the reply link", () => {
     "mailto:pat%40example.test?subject=Re%3A%20Pothole%20on%20Lindsey",
   );
   expect(replyLink({ ...message, email: null })).toBeNull();
+});
+
+it("after sending, Edit report changes the report through the edit function", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { default: SendFeedback } = require("../src/app/feedback") as {
+    default: () => ReactNode;
+  };
+  await render(<SendFeedback />);
+  await fireEvent.changeText(screen.getByLabelText("Message"), "Pothole.");
+  await fireEvent.press(screen.getByText("Send to the City"));
+  expect(await screen.findByText("Sent to the City inbox.")).toBeTruthy();
+  expect(screen.getByText(/You can edit this for 20 minutes/)).toBeTruthy();
+  const report = useFlow.getState().sentReports[0];
+  expect(report.key).toMatch(/^[0-9a-f]{64}$/);
+  await fireEvent.press(screen.getByText("Edit report"));
+  expect(screen.getByText("Edit your report")).toBeTruthy();
+  await fireEvent.changeText(
+    screen.getByLabelText("Message"),
+    "Pothole, now bigger.",
+  );
+  await fireEvent.press(screen.getByText("Data in this app"));
+  await fireEvent.press(screen.getByText("Save changes"));
+  expect(await screen.findByText("Changes saved.")).toBeTruthy();
+  const rpc = calls.find((c) => c.op === "rpc")!;
+  expect(rpc.table).toBe("edit_feedback");
+  expect(rpc.args[0]).toMatchObject({
+    report_id: report.id,
+    edit_key: report.key,
+    new_category: "data",
+    new_message: "Pothole, now bigger.",
+    new_photo_paths: [],
+  });
+  // The sender never sends a status.
+  expect(Object.keys(rpc.args[0] as object)).not.toContain("status");
+  expect(useFlow.getState().sentReports[0].draft.message).toBe(
+    "Pothole, now bigger.",
+  );
+});
+
+it("counts down 20 minutes, then can't be edited", async () => {
+  const sentAt = 1_000_000_000_000;
+  expect(editTimeLeft(sentAt, sentAt + 19 * 60_000)).toBe(60_000);
+  expect(formatTimeLeft(editTimeLeft(sentAt, sentAt + 19 * 60_000))).toBe("1:00");
+  expect(editTimeLeft(sentAt, sentAt + 21 * 60_000)).toBe(0);
+  // My reports: Edit while the time lasts, then "Sent · can't be edited."
+  const draft = {
+    category: "road" as const,
+    subject: "Old one",
+    message: "x",
+    name: "",
+    email: "",
+  };
+  useFlow.setState({
+    sentReports: [
+      { id: "fresh", sentAt: Date.now() - 60_000, userId: null, draft: { ...draft, subject: "Fresh one" }, photoPaths: [] },
+      { id: "old", sentAt: Date.now() - 21 * 60_000, userId: null, draft, photoPaths: [] },
+    ],
+  });
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { default: MyReports } = require("../src/app/reports") as {
+    default: () => ReactNode;
+  };
+  await render(<MyReports />);
+  expect(screen.getByText("Fresh one")).toBeTruthy();
+  expect(screen.getAllByText("Edit")).toHaveLength(1);
+  expect(screen.getByText("Sent · can’t be edited.")).toBeTruthy();
+});
+
+it("shows an edited report as Edited and unread in the inbox", async () => {
+  useFlow.setState({ cloudUser: admin });
+  rows = [{ ...message, status: "new", edited_at: "2026-12-01T15:15:00Z" }];
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { default: InboxPage } = require("../src/app/inbox/index") as {
+    default: () => ReactNode;
+  };
+  const list = await render(<InboxPage />);
+  expect(await screen.findByText(/· Edited/)).toBeTruthy();
+  expect(
+    screen.getByLabelText(/^Unread\. Pothole on Lindsey/),
+  ).toBeTruthy();
+  await settle();
+  list.unmount();
+});
+
+// Last: this page keeps loading after the test ends (Realtime, photos).
+it("an admin reads the inbox, opens a message (marks it read) and archives it", async () => {
+  useFlow.setState({ cloudUser: admin });
+  // The sender edited it after sending: the message page says so.
+  rows = [{ ...message, edited_at: "2026-12-01T15:15:00Z" }];
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { default: InboxPage } = require("../src/app/inbox/index") as {
+    default: () => ReactNode;
+  };
+  const list = await render(<InboxPage />);
+  expect(await screen.findByText("Pothole on Lindsey")).toBeTruthy();
+  expect(screen.getByText("Deep pothole by the curb.")).toBeTruthy();
+  expect(useFlow.getState().inboxUnread).toBe(1);
+  await settle();
+  list.unmount();
+
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { default: MessagePage } = require("../src/app/inbox/[id]") as {
+    default: () => ReactNode;
+  };
+  await render(<MessagePage />);
+  expect(
+    await screen.findByText("Deep pothole by the curb.\nNear the bus stop."),
+  ).toBeTruthy();
+  expect(screen.getByText("Pat")).toBeTruthy();
+  expect(screen.getByText(/^Edited · /)).toBeTruthy();
+  const updates = () =>
+    calls.filter((c) => c.op === "update").map((c) => c.args[0]);
+  expect(updates()).toEqual([{ status: "read" }]);
+  await fireEvent.press(await screen.findByText("Mark unread"));
+  await fireEvent.press(screen.getByText("Archive"));
+  expect(updates()).toEqual([
+    { status: "read" },
+    { status: "new" },
+    { status: "archived" },
+  ]);
+  // Only the status ever changes, and there's no delete anywhere.
+  expect(screen.queryByText(/Delete/)).toBeNull();
+  expect(Object.keys(feedbackService).filter((k) => /delete|remove/i.test(k))).toEqual([]);
+  expect(screen.getByText("Reply by email")).toBeTruthy();
+  // Let the page finish loading its photos before the next test.
+  expect(await screen.findByLabelText("Open photo 1 full screen")).toBeTruthy();
+  await settle();
 });

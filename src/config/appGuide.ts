@@ -291,9 +291,9 @@ export const appGuide: GuideEntry[] = [
   {
     id: "feedback",
     where: "Menu → Send feedback to the City (and Report something about this road on each road page)",
-    text: "Anyone, guest or signed in, can send the City a message: pick a category (Road damage / pothole, Traffic or signals, Data in this app, Other), add a subject and message (up to 2,000 characters), optionally a road, your location or a pin dropped on the map, up to 3 photos (resized, with photo details such as location removed) and your name and email if you'd like a reply. It's not for emergencies: for danger on the road call 911, and use the City of Norman's service request system for official requests. After sending it says “Sent to the City inbox.” There's a short wait between sends and a daily limit. Feedback never changes the rankings.",
+    text: "Anyone, guest or signed in, can send the City a message: pick a category (Road damage / pothole, Traffic or signals, Data in this app, Other), add a subject and message (up to 2,000 characters), optionally a road, your location or a pin dropped on the map, up to 3 photos (resized, with photo details such as location removed) and your name and email if you'd like a reply. It's not for emergencies: for danger on the road call 911, and use the City of Norman's service request system for official requests. After sending it says “Sent to the City inbox.” You can edit a report for 20 minutes after sending (Edit report on the confirmation, or Menu → My reports); a guest can only edit from the device they sent it from. There's a short wait between sends and a daily limit. Feedback never changes the rankings.",
     keywords:
-      /feedback|report (?:a |something|this|an? )?(?:problem|issue|pothole|road)?|pothole|contact the city|send (?:a )?(?:message|photo)s? to the city|complain/i,
+      /\bfeedback\b|\bmy reports?\b|\bedit (?:my |a |the )?report\b|\breport (?:a |something|this|an? )?(?:problem|issue|pothole|road)?\b|\bpothole\b|\bcontact the city\b|\bsend (?:a )?(?:message|photo)s? to the city\b|\bcomplain/i,
     link: { label: "Send feedback", path: "/feedback" },
   },
   {
@@ -301,7 +301,7 @@ export const appGuide: GuideEntry[] = [
     where: "Settings → Admin and Menu → Inbox (City admins only)",
     text: "City of Norman admins have two extra tools, and nothing else: their own watch line (Settings → Admin or the top of the Watch list page; it only changes their own view, everyone else sees 0.80) and the Inbox in the Menu, where they read citizen feedback, mark it read or unread, archive it and reply by email. Admins can't delete feedback, edit rankings or data, or change anyone's role; roles are set only by the project owner. Non-admins don't see these.",
     keywords:
-      /admins?|inbox|administrator|city staff (?:tools|settings)/i,
+      /\badmins?\b|\binbox\b|\badministrator\b|\bcity staff (?:tools|settings)\b/i,
   },
   {
     id: "account",

@@ -38,6 +38,7 @@ import {
   photoUrls,
   replyLink,
   setFeedbackStatus,
+  watchFeedback,
 } from "../../services/feedback";
 import { openExternal } from "../../services/network";
 import { openRoad } from "../../services/roadLinks";
@@ -62,6 +63,10 @@ function Message() {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
 
+  // Reload when this report changes (the sender edited it): admins always
+  // see the latest version.
+  const [version, setVersion] = useState(0);
+  useEffect(() => watchFeedback(() => setVersion((v) => v + 1)), []);
   useEffect(() => {
     let live = true;
     getFeedback(id)
@@ -77,10 +82,9 @@ function Message() {
             inboxUnread: Math.max(0, s.inboxUnread - 1),
           }));
         }
-        if (f.photo_paths.length) {
-          const urls = await photoUrls(f.photo_paths);
-          if (live) setPhotos(urls);
-        }
+        // The latest photos (an edit can add or remove them).
+        const urls = f.photo_paths.length ? await photoUrls(f.photo_paths) : [];
+        if (live) setPhotos(urls);
       })
       .catch((e: unknown) => {
         if (live) setError(e instanceof Error ? e.message : String(e));
@@ -88,7 +92,7 @@ function Message() {
     return () => {
       live = false;
     };
-  }, [id]);
+  }, [id, version]);
   const road = useMemo(
     () => segments?.find((s) => s.id === item?.segment_key),
     [segments, item],
@@ -142,6 +146,11 @@ function Message() {
             {longDate(item.created_at)} · {categoryLabel(item.category)}
             {item.status === "archived" ? " · Archived" : ""}
           </T>
+          {item.edited_at && (
+            <T size={13} style={{ fontFamily: fonts.bold }}>
+              Edited · {longDate(item.edited_at)}
+            </T>
+          )}
         </InfoSection>
 
         <InfoSection title="Message" icon={null}>

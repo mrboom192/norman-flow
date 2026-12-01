@@ -77,6 +77,7 @@ it("lists the groups in order, each with its “•” summary", () => {
     ["Update data", "Add new data • Saved versions • Restore"],
     ["Notes on the data", "Improving the data behind the lists"],
     ["Send feedback to the City", "A road problem, a signal or this app’s data"],
+    ["My reports", "Feedback you sent · edit for 20 minutes"],
     ["Settings", "App color • Font • Text size"],
     ["Help", "Tours • Chatbot tips"],
     ["About", "Team • Version"],
@@ -96,8 +97,9 @@ it("shows tiles, the guest line, one list of rows, and Sign in; no accordions", 
   // The header's account button and the bottom pill.
   expect(screen.getAllByRole("button", { name: "Sign in" })).toHaveLength(2);
   for (const g of menuGroups)
-    if (g.adminOnly)
-      // The inbox is hidden completely for anyone who isn't a City admin.
+    if (g.adminOnly || g.id === "reports")
+      // The inbox is hidden completely for anyone who isn't a City admin;
+      // My reports shows once signed in or after this device sent one.
       expect(screen.queryByLabelText(`${g.title}, ${g.summary}`)).toBeNull();
     else expect(screen.getByLabelText(`${g.title}, ${g.summary}`)).toBeTruthy();
   // No collapsible group headers any more.

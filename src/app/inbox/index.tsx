@@ -192,6 +192,7 @@ function InboxRow({
         <T muted size={12}>
           {categoryLabel(f.category)}
           {f.name ? ` · ${f.name}` : " · Guest"}
+          {f.edited_at ? " · Edited" : ""}
         </T>
         <T size={13} numberOfLines={1} style={{ color: unread ? c.ink : c.muted }}>
           {firstLine(f.message)}
