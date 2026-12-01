@@ -58,7 +58,7 @@ function segmentRankSummary(results: Results, s: Segment) {
   const city = rankScope(results, "city")?.combined.find((x) => x.id === s.id);
   if (city)
     lines.push(
-      `Citywide: V/C rank ${city.vcRank} + collision rank ${city.collisionRank} = score ${city.combinedScore}, #${city.combinedRank}.`,
+      `Across all wards (for reference): V/C rank ${city.vcRank} + collision rank ${city.collisionRank} = score ${city.combinedScore}, #${city.combinedRank}.`,
     );
   return lines;
 }
@@ -124,7 +124,7 @@ export function answerQuestion(
     const examples = collisionHeavySegments(results);
     if (examples.length)
       return {
-        text: `Ranked segments that are much higher on collisions than on V/C (citywide):\n${examples
+        text: `Ranked segments that are much higher on collisions than on V/C (across all wards):\n${examples
           .map(
             (s) =>
               `- ${segmentLabel(s)}: collision rank ${s.collisionRank}, V/C rank ${s.vcRank}`,
@@ -156,7 +156,7 @@ export function answerQuestion(
   ) {
     const list = rankScope(results, wardAsked ?? "city")?.vc ?? [];
     const rows = list.filter((s) => isOverCapacity(s.vc ?? 0));
-    const where = wardAsked ? `in Ward ${wardAsked}` : "citywide";
+    const where = wardAsked ? `in Ward ${wardAsked}` : "across all wards";
     return {
       text: rows.length
         ? `${rows.length === 1 ? "One ranked segment is" : `${rows.length} ranked segments are`} over capacity (V/C ${overCapacityLabel} or higher) ${where}:\n${rows
@@ -187,7 +187,7 @@ export function answerQuestion(
       : band.length
         ? band
         : list.slice(0, 3);
-    const where = wardAsked ? `in Ward ${wardAsked}` : "citywide";
+    const where = wardAsked ? `in Ward ${wardAsked}` : "across all wards";
     const below = rows.filter((s) => s.vc! < watchLevels.watchLine).length;
     return {
       text: rows.length
@@ -212,7 +212,7 @@ export function answerQuestion(
       .vc.filter((s) => (s.vc ?? 0) >= watchLevels.watchLine)
       .map((s) => `- ${segmentLabel(s)}: V/C ${s.vc!.toFixed(2)}`);
     return {
-      text: `The watch line is V/C ${watchLineLabel}: segments at or above it are close to or over capacity and worth tracking every year. ${rows.length ? `At or above it now (citywide):\n${rows.join("\n")}` : "No ranked segment is at or above it now."}`,
+      text: `The watch line is V/C ${watchLineLabel}: segments at or above it are close to or over capacity and worth tracking every year. ${rows.length ? `At or above it now (across all wards):\n${rows.join("\n")}` : "No ranked segment is at or above it now."}`,
     };
   }
 

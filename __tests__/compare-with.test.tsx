@@ -83,16 +83,16 @@ it("words the plain-language line for ranked, tied and unranked roads", () => {
       { vc: 2, collisions: 3, combined: 1 },
     ),
   ).toEqual([
-    "Ranks lower on combined citywide because its collision rank is 2 places worse.",
-    "Ranks higher on combined citywide because its collision rank is 2 places better.",
+    "Ranks lower on combined across all wards because its collision rank is 2 places worse.",
+    "Ranks higher on combined across all wards because its collision rank is 2 places better.",
   ]);
   expect(
-    compareLines({ combined: 2 }, {}, "citywide", [undefined, "collector"]),
+    compareLines({ combined: 2 }, {}, "across all wards", [undefined, "collector"]),
   ).toEqual([
-    "Ranked #2 on combined citywide.",
+    "Ranked #2 on combined across all wards.",
     "Not ranked: collector road (City rule).",
   ]);
   expect(compareLines({ combined: 3 }, { combined: 3 })[0]).toBe(
-    "Ties on combined citywide (#3).",
+    "Ties on combined across all wards (#3).",
   );
 });

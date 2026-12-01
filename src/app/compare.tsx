@@ -53,9 +53,27 @@ export default function Compare() {
     d.segment.wards.includes(ward) ? ward : d.segment.wards[0];
   const wardRanks = (d: RoadDetail) =>
     d.wards.find((w) => w.ward === wardFor(d))?.ranks ?? {};
+  // Ward first: when both roads are in the same ward, compare that ward's
+  // list; otherwise the all-wards list.
+  const sharedWard =
+    a && b
+      ? a.segment.wards.find((w) => b.segment.wards.includes(w))
+      : undefined;
+  const wardRanksIn = (d: RoadDetail, w: number) =>
+    d.wards.find((x) => x.ward === w)?.ranks ?? {};
   const lines =
     a && b
-      ? compareLines(a.citywide, b.citywide, "citywide", [a.gap, b.gap])
+      ? sharedWard !== undefined
+        ? compareLines(
+            wardRanksIn(a, sharedWard),
+            wardRanksIn(b, sharedWard),
+            `in Ward ${sharedWard}`,
+            [a.gap, b.gap],
+          )
+        : compareLines(a.citywide, b.citywide, "across all wards", [
+            a.gap,
+            b.gap,
+          ])
       : undefined;
 
   return (
@@ -141,9 +159,9 @@ export default function Compare() {
               {(["vc", "collisions", "combined"] as const).map((k) => (
                 <Metric
                   key={k}
-                  label={`${k === "vc" ? "V/C" : k === "collisions" ? "Collision" : "Combined"} rank: Ward / citywide`}
-                  a={`${rank(wardRanks(a)[k])} in Ward ${wardFor(a)} · ${rank(a.citywide[k])} citywide`}
-                  b={`${rank(wardRanks(b)[k])} in Ward ${wardFor(b)} · ${rank(b.citywide[k])} citywide`}
+                  label={`${k === "vc" ? "V/C" : k === "collisions" ? "Collision" : "Combined"} rank: Ward / all wards`}
+                  a={`${rank(wardRanks(a)[k])} in Ward ${wardFor(a)} · ${rank(a.citywide[k])} across all wards`}
+                  b={`${rank(wardRanks(b)[k])} in Ward ${wardFor(b)} · ${rank(b.citywide[k])} across all wards`}
                 />
               ))}
             </InfoSection>

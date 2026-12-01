@@ -22,7 +22,8 @@ export const cityRules = [
   "Never recommend specific road projects, construction or engineering fixes, and never say which road to fund or prefer. The City decides; the app only ranks and explains.",
   "No cause analysis: never say or guess why crashes happen (speeding, road design, driver behavior, weather or anything else).",
   "No crash severity analysis: every crash counts the same.",
-  `The only recommendations allowed: review the top-ranked segments first; re-count traffic where it matters, including uncounted roads; ${watchLineRecommendation.replace("Track", "track")}; improve data quality at the source.`,
+  "Lead with the ward lists: the City asked for ranked lists by ward. Call the all-wards list “across all wards” and give it only for reference, never as the main result.",
+  `The City asked for ranked lists, not recommendations. Never call anything a recommendation. The only notes allowed are about the data (call them “notes on the data”): review the top of each ward’s list first; re-count traffic where it matters, including uncounted roads; ${watchLineRecommendation.replace("Track", "track")}; improve data quality at the source.`,
   "If the DATA can't answer a question, say so instead of guessing.",
 ];
 

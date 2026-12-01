@@ -141,11 +141,11 @@ export function MapFiltersPanel({
         <Chips
           label="Ward"
           options={[
-            { label: "Citywide", value: undefined as number | undefined },
             ...[1, 2, 3, 4, 5, 6, 7, 8].map((w) => ({
               label: `Ward ${w}`,
               value: w as number | undefined,
             })),
+            { label: "All wards", value: undefined as number | undefined },
           ]}
           isActive={(v) => f.ward === v}
           onPress={(ward) => set({ ward })}
@@ -178,7 +178,10 @@ export function MapFiltersPanel({
         />
         <T muted size={11}>
           Top 10 and Top 20 use the {rankingLabels[f.ranking]} ranking
-          {f.ward !== undefined ? ` within Ward ${f.ward}` : " citywide"}.
+          {f.ward !== undefined
+            ? ` within Ward ${f.ward}`
+            : " across all wards"}
+          .
         </T>
       </Group>
 

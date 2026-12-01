@@ -74,7 +74,7 @@ it("lists the ten groups in order, each with its “•” summary", () => {
     ["Crashes", "Crash data • Crash reasons • How crashes happen"],
     ["Data", "Data in this analysis • Sources • Downloads"],
     ["Update data", "Add new data • Saved versions • Restore"],
-    ["Recommendations", "What we recommend and why"],
+    ["Notes on the data", "Improving the data behind the lists"],
     ["Settings", "App color • Font • Text size"],
     ["Help", "Tours • Chatbot tips"],
     ["About", "Team • Version"],
@@ -122,7 +122,7 @@ it("rows open their own pages; Recommendations and Account open directly", async
     params: { group: "crashes" },
   });
   await fireEvent.press(
-    screen.getByLabelText("Recommendations, What we recommend and why"),
+    screen.getByLabelText("Notes on the data, Improving the data behind the lists"),
   );
   expect(router.push).toHaveBeenLastCalledWith("/about/recommendations");
   await fireEvent.press(

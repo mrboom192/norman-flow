@@ -283,9 +283,9 @@ export const appGuide: GuideEntry[] = [
   },
   {
     id: "about",
-    where: "Menu → About and Recommendations",
-    text: "About has About Norman Flow (the team and app version), What's strong / what's missing and Timeline & lessons learned. Recommendations is its own row in the Menu.",
-    keywords: /\babout (?:norman flow|the (?:app|team))\b|\bteam\b|\bversion\b|\btimeline\b|\bwhat'?s strong\b|\brecommendations? page\b/i,
+    where: "Menu → About and Notes on the data",
+    text: "About has About Norman Flow (the team and app version), What's strong / what's missing and Timeline & lessons learned. Notes on the data (ideas for improving the data behind the lists; the City asked for ranked lists, not recommendations) is its own row in the Menu.",
+    keywords: /\babout (?:norman flow|the (?:app|team))\b|\bteam\b|\bversion\b|\btimeline\b|\bwhat'?s strong\b|\brecommendations?\b|\bnotes on the data\b/i,
     link: { label: "Open About", path: "/section/about" },
   },
   {

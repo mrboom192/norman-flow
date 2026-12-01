@@ -232,6 +232,6 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords:
       /recommend|suggest|fix|cost|project|should (we|the city)|budget|fund|prefer|build|construct|widen|repair|improve/i,
-    answer: `No. Norman Flow ranks and explains; it never recommends road projects, construction or fixes, and doesn’t say which road to fund. Those decisions belong to the City. Our only recommendations: review the top-ranked segments first, re-count traffic where it matters (including roads with no count), ${watchLineRecommendation.replace("Track", "track")}, and improve data quality at the source.`,
+    answer: `No. Norman Flow ranks and explains; it never recommends road projects, construction or fixes, and doesn’t say which road to fund. Those decisions belong to the City, which asked for ranked lists, not recommendations. Our only notes are about the data: review the top of each ward’s list first, re-count traffic where it matters (including roads with no count), ${watchLineRecommendation.replace("Track", "track")}, and improve data quality at the source.`,
   },
 ];

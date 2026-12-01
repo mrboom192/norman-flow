@@ -252,9 +252,9 @@ export const gaps: { title: string; body: string }[] = [
   },
 ];
 
-/** The only recommendations the City allows us to make. */
+/** Notes on the data (the City asked for ranked lists, not recommendations). */
 export const recommendations: string[] = [
-  "Review the top-ranked segments first.",
+  "Review the top of each ward’s list first.",
   "Re-count traffic where it matters, including roads with no count.",
   `${watchLineRecommendation}.`,
   "Improve data quality at the source.",
@@ -282,7 +282,7 @@ export function aboutText() {
     ...strengths.map((l) => `${l.title}: ${l.body}`),
     "## What's missing",
     ...gaps.map((l) => `${l.title}: ${l.body}`),
-    "## Our recommendations (the only ones allowed)",
+    "## Notes on the data (only about improving the data behind the lists; never call them recommendations)",
     ...recommendations,
   ].join("\n");
 }

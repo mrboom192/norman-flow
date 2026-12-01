@@ -104,7 +104,7 @@ export function compareSegments(
   scope: Scope,
 ): string {
   const lists = rankScope(results, scope);
-  const where = scope === "city" ? "citywide" : `in Ward ${scope}`;
+  const where = scope === "city" ? "across all wards" : `in Ward ${scope}`;
   if (!lists) return `There are no rankings ${where} yet.`;
   const ra = row(lists, a.id),
     rb = row(lists, b.id);
@@ -181,7 +181,7 @@ export function explainCollisionsVsVc(
   const lists = rankScope(results, scope);
   const r = lists && row(lists, segment.id);
   const s = r?.vc ?? r?.collisions;
-  const where = scope === "city" ? "citywide" : `in Ward ${scope}`;
+  const where = scope === "city" ? "across all wards" : `in Ward ${scope}`;
   if (!s || s.vcRank === undefined || s.collisionRank === undefined)
     return `${segmentLabel(segment)} isn’t ranked, so it has no V/C or collision rank to compare. ${segment.preparedStatus ? `Reason in the data: ${segment.preparedStatus}.` : ""}`.trim();
   const ranked = rankSegments(results.segments).vc;

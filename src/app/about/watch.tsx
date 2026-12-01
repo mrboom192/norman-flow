@@ -37,7 +37,7 @@ export default function WatchList() {
   return (
     <InfoPage
       title="Watch list"
-      intro="Ranked segments at V/C 0.80 and up, citywide. V/C is the highest daily traffic count divided by the road’s LOS E capacity."
+      intro="Ranked segments at V/C 0.80 and up, across all wards. V/C is the highest daily traffic count divided by the road’s LOS E capacity."
     >
       <Paragraph>{watchNote}</Paragraph>
       <TourSpot id="watch-over">

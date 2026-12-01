@@ -15,7 +15,7 @@ const kindName = { vc: "V/C", collisions: "collision" } as const;
 export function compareLines(
   a: RankSet,
   b: RankSet,
-  scope = "citywide",
+  scope = "across all wards",
   /** Why each road isn't ranked, when it isn't. */
   gaps: [SegmentGap | undefined, SegmentGap | undefined] = [
     undefined,

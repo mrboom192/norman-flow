@@ -20,7 +20,7 @@ import { fonts, useTheme } from "../../theme";
 
 /**
  * Key findings (Menu → Explore): the over-capacity road(s), the
- * watch list, the #1 road citywide and the top road in each ward, each
+ * watch list, the top road in each ward and the #1 across all wards, each
  * linking to its road page or list. Counted from the loaded results.
  */
 export default function KeyFindings() {
@@ -46,12 +46,25 @@ export default function KeyFindings() {
   return (
     <InfoPage
       title="Key findings"
-      intro="The headline results from the loaded rankings. Tap a road for its page."
+      intro="The headline results, ward by ward first. Tap a road for its page."
     >
       {!f ? (
         <Paragraph>Load a rankings file to see the key findings.</Paragraph>
       ) : (
         <TourSpot id="findings-list" style={{ gap: 24 }}>
+          <InfoSection title="Top road in each ward (combined)">
+            {f.wards.map(({ ward, top }) => (
+              <View key={ward} style={{ gap: 2 }}>
+                <T muted size={12}>
+                  Ward {ward}
+                  {top.length > 1 ? " (tie)" : ""}
+                </T>
+                {top.map((s) => (
+                  <RoadLink key={s.id} s={s} />
+                ))}
+              </View>
+            ))}
+          </InfoSection>
           <InfoSection title="Over capacity (V/C 1.0 or more)">
             {f.over.length ? (
               f.over.map((s) => <RoadLink key={s.id} s={s} pill />)
@@ -72,22 +85,9 @@ export default function KeyFindings() {
               onPress={() => router.push("/about/watch")}
             />
           </InfoSection>
-          <InfoSection title="#1 citywide (combined)">
+          <InfoSection title="#1 across all wards (combined, for reference)">
             {f.top.map((s) => (
               <RoadLink key={s.id} s={s} />
-            ))}
-          </InfoSection>
-          <InfoSection title="Top road in each ward (combined)">
-            {f.wards.map(({ ward, top }) => (
-              <View key={ward} style={{ gap: 2 }}>
-                <T muted size={12}>
-                  Ward {ward}
-                  {top.length > 1 ? " (tie)" : ""}
-                </T>
-                {top.map((s) => (
-                  <RoadLink key={s.id} s={s} />
-                ))}
-              </View>
             ))}
           </InfoSection>
         </TourSpot>

@@ -129,7 +129,7 @@ it("sorts ranking metrics in both directions for a ward and citywide", async () 
   expect(firstRank()).toMatch(/^Rank 1: First Road/);
   await sortBy(/^Combined score/, /^Highest to lowest/);
   expect(firstRank()).toMatch(/^Rank 2: Second Road/);
-  await wardPick(/^Citywide$/);
+  await wardPick(/^All wards \(for reference\)$/);
   expect(firstRank()).toMatch(/^Rank 3: Third Road/);
 
   for (const metric of ["V/C ratio", "Collisions"]) {
@@ -148,7 +148,7 @@ it("sorts ranking metrics in both directions for a ward and citywide", async () 
       /^Highest to lowest/,
     );
     expect(firstRank()).toMatch(/^Rank 1: First Road/);
-    await wardPick(/^Citywide$/);
+    await wardPick(/^All wards \(for reference\)$/);
   }
 });
 
@@ -191,16 +191,22 @@ it("the toolbar shows a summary, marks changes with a dot, and resets them", asy
       .accessibilityLabel,
   ).toMatch(/^Rank 1: Second Road/);
 
-  // Ward sheet: Citywide plus Wards 1–8.
+  // Ward sheet: Wards 1–8, then all wards last (for reference).
   await press(/^Ward:/);
-  for (const label of [
-    "Citywide",
+  const labels = [
     ...Array.from({ length: 8 }, (_, i) => `Ward ${i + 1}`),
-  ])
+    "All wards (for reference)",
+  ];
+  for (const label of labels)
     expect(screen.getByRole("button", { name: label })).toBeTruthy();
-  await press(/^Citywide$/);
-  expect(screen.getByText("Citywide · V/C ratio · 2 ranked")).toBeTruthy();
-  await press(/^Ward: Citywide$/);
+  const order = screen
+    .getAllByRole("button")
+    .map((b) => b.props.accessibilityLabel)
+    .filter((l: string) => labels.includes(l));
+  expect(order).toEqual(labels);
+  await press(/^All wards \(for reference\)$/);
+  expect(screen.getByText("All wards · V/C ratio · 2 ranked")).toBeTruthy();
+  await press(/^Ward: All wards$/);
   await press(/^Reset$/);
   expect(screen.getByText("Ward 1 · V/C ratio · 2 ranked")).toBeTruthy();
 

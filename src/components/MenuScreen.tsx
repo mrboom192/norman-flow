@@ -600,10 +600,12 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
     {
       key: "recommendations",
       page: true,
-      section: "Recommendations",
+      section: "Notes on the data",
       order: 1,
-      title: "Recommendations",
-      keywords: "next steps advice",
+      title: "Notes on the data",
+      subtitle: "Improving the data behind the lists",
+      // "recommendations" stays a search word so people still find it.
+      keywords: "recommendations next steps data quality recount watch line",
       icon: Lightbulb,
       onPress: () => router.push("/about/recommendations"),
     },

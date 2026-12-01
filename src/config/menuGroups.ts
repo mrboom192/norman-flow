@@ -1,5 +1,5 @@
 // The Menu's list: one row per group, each opening its own page
-// (/section/<id>), or a page of its own (Recommendations, Account). The
+// (/section/<id>), or a page of its own (Notes on the data, Account). The
 // summary is the one "•"-separated line under the title. Items are assigned
 // to a group by `section` in src/components/MenuScreen.tsx.
 export type MenuGroupId =
@@ -51,8 +51,8 @@ export const menuGroups: readonly MenuGroup[] = [
   },
   {
     id: "recommendations",
-    title: "Recommendations",
-    summary: "What we recommend and why",
+    title: "Notes on the data",
+    summary: "Improving the data behind the lists",
     href: "/about/recommendations",
   },
   {

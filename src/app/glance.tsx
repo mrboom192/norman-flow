@@ -28,15 +28,16 @@ export default function AtAGlance() {
   return (
     <InfoPage
       back
-      title={`${scope === "all" ? "Citywide" : `Ward ${scope}`} at a glance`}
+      title={`${scope === "all" ? "All wards" : `Ward ${scope}`} at a glance`}
       intro="The key numbers for the list selected on Rankings. Tap a row to open it."
       headerExtra={
         <View style={{ marginTop: 14 }}>
           <ChipRow
             label="Show"
-            options={(["all", 1, 2, 3, 4, 5, 6, 7, 8] as const).map((w) => ({
+            // Wards first; all wards together last, for reference.
+            options={([1, 2, 3, 4, 5, 6, 7, 8, "all"] as const).map((w) => ({
               key: String(w),
-              label: w === "all" ? "Citywide" : `Ward ${w}`,
+              label: w === "all" ? "All wards (for reference)" : `Ward ${w}`,
               active: scope === w,
               onPress: () => setScope(w),
             }))}

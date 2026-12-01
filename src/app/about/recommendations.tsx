@@ -7,13 +7,13 @@ import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { T } from "../../components/ui";
 import { cityRulesNote } from "../../config/aboutPages";
 import { crashCleaning } from "../../config/crashCleaning";
-import { recommendationDetails } from "../../config/insightPages";
+import { notesIntro, recommendationDetails } from "../../config/insightPages";
 import { combine, useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import { isCloseToCapacity, isOverCapacity } from "../../config/watchLine";
 
-/** Our four recommendations, each with what it's based on and what to do. */
-export default function Recommendations() {
+/** Notes on the data: four notes, each with what it's based on and what to do. */
+export default function NotesOnTheData() {
   const c = useTheme();
   const files = useFlow((s) => s.files),
     results = useFlow((s) => s.results);
@@ -33,10 +33,13 @@ export default function Recommendations() {
 
   return (
     <InfoPage
-      title="Recommendations"
-      intro="What our rankings suggest the City do next. Numbers are counted from the loaded data."
+      title="Notes on the data"
+      intro={notesIntro}
     >
       <Paragraph>{cityRulesNote}</Paragraph>
+      <T muted size={13}>
+        Numbers are counted from the loaded data.
+      </T>
       <TourSpot id="recommendations-list" style={{ gap: 24 }}>
         {recommendationDetails.map((r, i) => (
           <InfoSection key={r.title} title={`${i + 1}. ${r.title}`}>

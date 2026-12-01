@@ -36,12 +36,17 @@ export function HomeStatTiles() {
       key: "ranked",
       value: stats.ranked,
       label: stats.ranked === 1 ? "ranked road" : "ranked roads",
-      hint: "Opens the citywide rankings",
+      hint: "Opens your ward’s rankings",
       art: <RoadIllustration />,
       onPress: () => {
-        useFlow
-          .getState()
-          .set({ rankFocus: { id: "", ward: "all", key: Date.now() } });
+        useFlow.getState().set({
+          // The last ward viewed (Ward 1 at first), not all wards.
+          rankFocus: {
+            id: "",
+            ward: useFlow.getState().ward,
+            key: Date.now(),
+          },
+        });
         router.navigate("/ranks");
       },
     },

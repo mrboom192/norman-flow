@@ -126,7 +126,7 @@ export default function Welcome() {
                   mode: "presentation",
                   label: "Presentation tour",
                   description:
-                    "Follows our presentation: why we’re here, the data, cleaning, segments, V/C, the rankings, findings, recommendations and tools.",
+                    "Follows our presentation: why we’re here, the data, cleaning, segments, V/C, the rankings, findings, notes on the data and tools.",
                   icon: Presentation,
                 },
               ] as const

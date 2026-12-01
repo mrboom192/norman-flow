@@ -54,9 +54,14 @@ export default function Home() {
       value: head.ranked,
       label: "Ranked roads",
       onPress: () => {
-        useFlow
-          .getState()
-          .set({ rankFocus: { id: "", ward: "all", key: Date.now() } });
+        useFlow.getState().set({
+          // The last ward viewed (Ward 1 at first), not all wards.
+          rankFocus: {
+            id: "",
+            ward: useFlow.getState().ward,
+            key: Date.now(),
+          },
+        });
         router.navigate("/ranks");
       },
     },

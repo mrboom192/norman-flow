@@ -192,10 +192,10 @@ export default function ScoreExplainer() {
           />
         </InfoSection>
       )}
-      <InfoSection title="Citywide">
+      <InfoSection title="Across all wards (for reference)">
         <Paragraph>
-          The same steps run across every ranked segment in Norman for the
-          citywide list. Only segments with both a traffic count and at least
+          The ward lists are the main result. The same steps also run across
+          every ranked segment in Norman for an all-wards list. Only segments with both a traffic count and at least
           one collision get a combined score.
         </Paragraph>
       </InfoSection>

@@ -435,7 +435,7 @@ export const useFlow = create<State>()(
       mapLayersVisible: { ...defaultMapLayersVisible },
       mapLayerStyles: normalizeLayerStyles(undefined),
       wardOverrides: {},
-      mapScopeWard: undefined,
+      mapScopeWard: 1,
       layersFocus: undefined,
       mapWardNames: true,
       mapWardFills: true,
@@ -735,7 +735,9 @@ export const useFlow = create<State>()(
             ? (saved.rankKind as RankKind)
             : "collisions",
           rankCitywide: saved.rankCitywide === true,
-          mapScopeWard: saved.rankCitywide === true ? undefined : savedWard,
+          // The map's ward focus starts on the same ward (Ward 1 at first).
+          mapScopeWard:
+            saved.rankCitywide === true ? undefined : (savedWard ?? 1),
           basemap: saved.basemap === "satellite" ? "satellite" : "map",
           textSize: textSizes.some((t) => t.id === saved.textSize)
             ? (saved.textSize as TextSizeId)

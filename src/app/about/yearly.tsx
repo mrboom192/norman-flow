@@ -31,7 +31,7 @@ export default function YearByYear() {
   return (
     <InfoPage
       title="Year by year"
-      intro="The top 20 roads in each count year, ranked on their own, citywide: that year’s traffic count and that year’s crashes (July to June). The same lists as the Excel tool’s Yearly Top 20 and our booklet."
+      intro="The top 20 roads in each count year, ranked on their own across all wards: that year’s traffic count and that year’s crashes (July to June). The same lists as the Excel tool’s Yearly Top 20 and our booklet."
     >
       <Paragraph>
         These yearly lists are for comparing years. The main rankings use each

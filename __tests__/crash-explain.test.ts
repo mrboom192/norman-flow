@@ -170,7 +170,7 @@ it("routes comparison and rule questions in the chatbot", () => {
     ask("Why is Porter Ave segment 1 high on collisions but low on V/C?"),
   ).toContain("capacity");
   expect(ask("Why do so many crashes happen on Main St?")).toMatch(/cause/i);
-  expect(ask("Which road should the City fix first?")).toMatch(/top-ranked/i);
+  expect(ask("Which road should the City fix first?")).toMatch(/top of each ward’s list/i);
 });
 
 it("sends the City rules and crash data to the AI within the proxy's size limit", () => {

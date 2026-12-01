@@ -153,7 +153,7 @@ export default function Rankings() {
       setHighlight(null);
       setNotice(
         segment
-          ? `${roadLabel(segment)} isn’t ranked ${rankFocus.ward === "all" ? "citywide" : `in Ward ${rankFocus.ward}`}${segment.preparedStatus ? ` (${segment.preparedStatus.replace(/^Not ranked - /, "")})` : ""}.`
+          ? `${roadLabel(segment)} isn’t ranked ${rankFocus.ward === "all" ? "across all wards" : `in Ward ${rankFocus.ward}`}${segment.preparedStatus ? ` (${segment.preparedStatus.replace(/^Not ranked - /, "")})` : ""}.`
           : "That segment isn’t in the loaded rankings.",
       );
     }
@@ -344,7 +344,7 @@ export default function Rankings() {
     const uploads = files.filter(
       (f) => f.source !== "base" && !f.referenceOnly,
     ).length;
-    const scope = allWards ? "Citywide" : `Ward ${ward}`;
+    const scope = allWards ? "All wards" : `Ward ${ward}`;
     const shown = rows;
     const view = [
       `Sorted by ${sorts[sort].toLowerCase()}, ${orderLabels[order].toLowerCase()}`,
@@ -401,7 +401,8 @@ export default function Rankings() {
     ward: allWards || ward !== 1,
     sort: sort !== "rank" || (direction !== undefined && order !== "ascending"),
   };
-  const scope = allWards ? "Citywide" : `Ward ${ward}`;
+  // Ward lists first (the City's brief); all wards together is for reference.
+  const scope = allWards ? "All wards" : `Ward ${ward}`;
   const summary = [
     scope,
     kindInfo.label,
@@ -854,7 +855,8 @@ export default function Rankings() {
         {sheet === "ward" && (
           <View style={{ gap: 12 }}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {(["all", 1, 2, 3, 4, 5, 6, 7, 8] as const).map((value) => {
+              {/* Wards 1–8 first; all wards together last, for reference. */}
+              {([1, 2, 3, 4, 5, 6, 7, 8, "all"] as const).map((value) => {
                 const active =
                   value === "all" ? allWards : !allWards && ward === value;
                 return (
@@ -862,7 +864,9 @@ export default function Rankings() {
                     key={value}
                     accessibilityRole="button"
                     accessibilityLabel={
-                      value === "all" ? "Citywide" : `Ward ${value}`
+                      value === "all"
+                        ? "All wards (for reference)"
+                        : `Ward ${value}`
                     }
                     accessibilityState={{ selected: active }}
                     onPress={() => chooseWard(value)}
@@ -902,7 +906,9 @@ export default function Rankings() {
                         color: active ? c.onPrimary : c.ink,
                       }}
                     >
-                      {value === "all" ? "Citywide" : `Ward ${value}`}
+                      {value === "all"
+                        ? "All wards (for reference)"
+                        : `Ward ${value}`}
                     </T>
                   </Pressable>
                 );
@@ -1028,7 +1034,7 @@ export default function Rankings() {
             {allWards && (
               <Button
                 outline
-                label="Export citywide rankings"
+                label="Export the all-wards list (for reference)"
                 disabled={!result || busy}
                 onPress={() => save(false, true)}
               />

@@ -805,12 +805,13 @@ function WardFocus({
       </View>
       <Pills
         label="Ward focus"
+        // Wards first; all wards together last, for reference.
         options={[
-          { label: "Citywide", value: undefined },
           ...[1, 2, 3, 4, 5, 6, 7, 8].map((w) => ({
             label: `Ward ${w}`,
-            value: w,
+            value: w as number | undefined,
           })),
+          { label: "All wards (for reference)", value: undefined },
         ]}
         value={scopeWard}
         onChange={onScopeWard}

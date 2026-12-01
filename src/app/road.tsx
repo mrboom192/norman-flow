@@ -272,13 +272,18 @@ export default function RoadPage() {
                   </T>
                 ))}
               </Row>
+              {/* Each ward's list first; all wards together last. */}
               {[
-                { scope: "citywide", name: "Citywide", ranks: detail.citywide },
                 ...detail.wards.map((w) => ({
                   scope: String(w.ward),
                   name: `Ward ${w.ward}`,
                   ranks: w.ranks,
                 })),
+                {
+                  scope: "citywide",
+                  name: "All wards",
+                  ranks: detail.citywide,
+                },
               ].map((row) => (
                 <Row
                   key={row.scope}

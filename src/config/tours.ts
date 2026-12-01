@@ -47,7 +47,7 @@ const overText = (ctx: TourContext) =>
       : "No road is over capacity right now.";
 const topText = (ctx: TourContext) =>
   ctx.topCombined.length
-    ? `${joinList(ctx.topCombined)} ${ctx.topCombined.length === 1 ? "is" : "share"} #1 citywide.`
+    ? `Across all wards, ${joinList(ctx.topCombined)} ${ctx.topCombined.length === 1 ? "is" : "share"} #1.`
     : "";
 
 /**
@@ -131,13 +131,13 @@ function presentationSteps(): TourStep[] {
       target: "road-ranks",
       title: "The combined score",
       body: (ctx) =>
-        `Combined = V/C rank + collision rank, lowest first. ${topText(ctx)}`,
+        `Each ward has its own Combined list: V/C rank + collision rank, lowest first. ${topText(ctx)}`,
     },
     {
       route: "/ranks",
       target: "ranks-metrics",
       title: "The Rankings screen",
-      body: "Pick a ranking and a ward or Citywide, then sort, search or download the list. Each row says whether the road is over capacity, on the watch list or has room to spare.",
+      body: "Rankings opens on a ward’s list. Pick a ranking and a ward, then sort, search or download it.",
     },
     {
       route: "/ranks",
@@ -149,7 +149,7 @@ function presentationSteps(): TourStep[] {
       route: "/ranks",
       target: "ranks-glance",
       title: "At a glance",
-      body: "At a glance sums up the ward or Citywide list you picked.",
+      body: "At a glance sums up the ward you picked.",
     },
     {
       route: "/glance",
@@ -217,7 +217,7 @@ function presentationSteps(): TourStep[] {
       route: "/about/findings",
       target: "findings-list",
       title: "Key findings",
-      body: "The main results in one place: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward.",
+      body: "The top road in each ward first, then the over-capacity road and the watch list.",
     },
     {
       route: "/about/yearly",
@@ -240,9 +240,9 @@ function presentationSteps(): TourStep[] {
     {
       route: "/about/recommendations",
       target: "recommendations-list",
-      title: "What’s strong, what’s missing, and recommendations",
+      title: "What’s strong, what’s missing, and notes on the data",
       body: (ctx) =>
-        `What we recommend: ${ctx.recommendations.map((r) => r.title).join("; ")}.`,
+        `Notes on the data: ${ctx.recommendations.map((r) => r.title).join("; ")}.`,
     },
     {
       route: "/chat",
@@ -475,7 +475,7 @@ function detailedSteps(): TourStep[] {
       route: "/ranks",
       target: "ranks-wards",
       title: "Pick a ward",
-      body: "Pick one of the eight wards or Citywide. A road on a ward border is ranked in each ward it touches.",
+      body: "Pick one of the eight wards; All wards is last, for reference. A road on a ward border is ranked in each ward it touches.",
     },
     {
       route: "/ranks",
@@ -505,7 +505,7 @@ function detailedSteps(): TourStep[] {
       route: "/ranks",
       target: "ranks-glance",
       title: "At a glance",
-      body: "At a glance sums up the ward or Citywide list you picked.",
+      body: "At a glance sums up the ward you picked.",
     },
     {
       route: "/glance",
@@ -545,7 +545,7 @@ function detailedSteps(): TourStep[] {
       target: "road-ranks",
       title: "The combined score and ranks",
       body: (ctx) =>
-        `Combined = V/C rank + collision rank, lowest first. ${topText(ctx)}`,
+        `Each ward has its own Combined list: V/C rank + collision rank, lowest first. ${topText(ctx)}`,
     },
     {
       route: "/road",
@@ -596,7 +596,7 @@ function detailedSteps(): TourStep[] {
       route: "/about/findings",
       target: "findings-list",
       title: "Key findings",
-      body: "The main results in one place: the over-capacity road, the watch list, the #1 road citywide and the top road in each ward.",
+      body: "The top road in each ward first, then the over-capacity road and the watch list.",
     },
     {
       route: "/about/yearly",
@@ -646,9 +646,9 @@ function detailedSteps(): TourStep[] {
     {
       route: "/about/recommendations",
       target: "recommendations-list",
-      title: "Recommendations",
+      title: "Notes on the data",
       body: (ctx) =>
-        `What we recommend: ${ctx.recommendations.map((r) => r.title).join("; ")}.`,
+        `Notes on the data: ${ctx.recommendations.map((r) => r.title).join("; ")}.`,
     },
     {
       route: "/chat",

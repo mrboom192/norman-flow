@@ -23,7 +23,7 @@ import { combine, useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import { watchLevels, watchLineLabel } from "../../config/watchLine";
 
-/** Strengths, gaps and the only recommendations the City allows. */
+/** Strengths, gaps and our notes on the data. */
 export default function Strengths() {
   const c = useTheme();
   const files = useFlow((s) => s.files),
@@ -100,9 +100,10 @@ export default function Strengths() {
           />
         ))}
       </InfoSection>
-      <InfoSection title="What we recommend">
+      <InfoSection title="Notes on the data">
         <Paragraph>
-          {cityRulesNote} Our recommendations are limited to:
+          {cityRulesNote} Our notes are only about improving the data behind
+          the lists:
         </Paragraph>
         {recommendations.map((r, i) => (
           <PointCard key={r} index={i + 1} title={r} body="" />

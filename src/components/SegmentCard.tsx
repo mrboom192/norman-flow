@@ -37,8 +37,13 @@ export function SegmentCard({
       vc: find(city.vc, "vcRank"),
       collisions: find(city.collisions, "collisionRank"),
       combined: find(city.combined, "combinedRank"),
+      // Each ward's own list comes first (the City's brief).
+      wards: s.wards.map((w) => ({
+        ward: w,
+        combined: find(results.wards[w]?.combined ?? [], "combinedRank"),
+      })),
     };
-  }, [results, s.id, s.vc]);
+  }, [results, s.id, s.vc, s.wards]);
   const road = displayRoad(s.road);
   const ends =
     s.from && s.to
@@ -120,10 +125,17 @@ export function SegmentCard({
         )}
       </View>
       {ranks ? (
-        <T size={13}>
-          Citywide: V/C {rankText(ranks.vc)} · Collisions{" "}
-          {rankText(ranks.collisions)} · Combined {rankText(ranks.combined)}
-        </T>
+        <View style={{ gap: 2 }}>
+          {ranks.wards.map((w) => (
+            <T key={w.ward} size={13} style={{ fontFamily: fonts.medium }}>
+              Ward {w.ward}: Combined {rankText(w.combined)}
+            </T>
+          ))}
+          <T muted size={12}>
+            Across all wards: V/C {rankText(ranks.vc)} · Collisions{" "}
+            {rankText(ranks.collisions)} · Combined {rankText(ranks.combined)}
+          </T>
+        </View>
       ) : (
         <T size={13} style={{ fontFamily: fonts.medium }}>
           {notRanked}
