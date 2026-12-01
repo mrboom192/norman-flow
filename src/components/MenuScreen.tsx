@@ -91,7 +91,7 @@ import {
   versionFileName,
   versionToFile,
 } from "../services/savedVersions";
-import { creditsLine } from "../config/credits";
+import { creditsLines } from "../config/credits";
 import { useTourTarget } from "./tourTargets";
 import {
   Button,
@@ -1393,10 +1393,14 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
 
           {statusLine}
 
-          {/* One-line credits footer. */}
-          <T muted size={12} style={{ textAlign: "center", paddingTop: 8 }}>
-            {creditsLine}
-          </T>
+          {/* Credits footer: two centered lines. */}
+          <View style={{ paddingTop: 8, gap: 2 }}>
+            {creditsLines.map((line) => (
+              <T key={line} muted size={12} style={{ textAlign: "center" }}>
+                {line}
+              </T>
+            ))}
+          </View>
         </FocusFade>
       </Screen>
       {sheets}

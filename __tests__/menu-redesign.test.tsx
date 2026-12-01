@@ -214,3 +214,13 @@ it("tours use the new Menu layout and names", () => {
   ).toBe(true);
   expect(all.some((s) => s.target === "menu-list")).toBe(true);
 });
+
+it("the footer is two centered lines", async () => {
+  await render(<MenuScreen />);
+  const first = screen.getByText(
+    "© 2026 Chloé Li, Mariazucena Gonzalez & Nicole Nguyen",
+  );
+  const second = screen.getByText("Built for the City of Norman · v1.0");
+  for (const line of [first, second])
+    expect(line.props.style).toMatchObject({ textAlign: "center" });
+});
