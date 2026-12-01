@@ -21,10 +21,12 @@ import {
 } from "lucide-react-native";
 import { usePathname } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   type GuideIcon,
+  type GuideImageId,
+  type GuideStep,
   installBenefits,
   installGuide,
 } from "../config/installGuides";
@@ -259,18 +261,28 @@ export function InstallSheet() {
   );
 }
 
+/** Step screenshots (iPhone Safari only). */
+const guideImages: Record<GuideImageId, { source: number; ratio: number }> = {
+  "more-button": {
+    source: require("../../assets/images/install-more-button.png"),
+    ratio: 1,
+  },
+  "add-sheet": {
+    source: require("../../assets/images/install-add-sheet.png"),
+    ratio: 880 / 644,
+  },
+};
+
 function Step({
   number,
   first,
   icon,
   text,
   control,
-}: {
+  image,
+}: GuideStep & {
   number: number;
   first: boolean;
-  icon: GuideIcon;
-  text: string;
-  control?: { icon?: GuideIcon; label: string };
 }) {
   const c = useTheme();
   const Icon = icons[icon];
@@ -330,6 +342,40 @@ function Step({
             <T size={13} style={{ fontFamily: fonts.bold, color: c.ink }}>
               {control.label}
             </T>
+          </View>
+        )}
+        {image && (
+          <View style={{ gap: 6 }}>
+            {/* A sized box with the picture filling it: react-native-web
+                would otherwise size the picture to its own pixel height. */}
+            <View
+              testID={`install-image-${image.id}`}
+              style={{
+                width: image.size === "button" ? 120 : "100%",
+                aspectRatio: guideImages[image.id].ratio,
+                borderRadius: image.size === "button" ? 16 : 14,
+                borderWidth: 1,
+                borderColor: c.border,
+                overflow: "hidden",
+              }}
+            >
+              <Image
+                source={guideImages[image.id].source}
+                accessibilityRole="image"
+                accessibilityLabel={image.alt}
+                alt={image.alt}
+                resizeMode="cover"
+                style={[
+                  StyleSheet.absoluteFill,
+                  { width: "100%", height: "100%" },
+                ]}
+              />
+            </View>
+            {!!image.caption && (
+              <T muted size={12}>
+                {image.caption}
+              </T>
+            )}
           </View>
         )}
       </View>

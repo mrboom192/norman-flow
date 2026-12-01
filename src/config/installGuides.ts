@@ -22,11 +22,22 @@ export type GuideIcon =
   | "home"
   | "globe";
 
+/** Screenshots shown in a step (assets/images/install-*.png). */
+export type GuideImageId = "more-button" | "add-sheet";
+
 export type GuideStep = {
   icon: GuideIcon;
   text: string;
   /** The button or menu item to look for, drawn like the browser's control. */
   control?: { icon?: GuideIcon; label: string };
+  /** A screenshot below the control: a small cropped button, or a full-width example. */
+  image?: {
+    id: GuideImageId;
+    alt: string;
+    /** "button": about 120px wide; "full": the card's width. */
+    size: "button" | "full";
+    caption?: string;
+  };
 };
 
 export type InstallGuide = {
@@ -60,8 +71,13 @@ function iosSafari(p: InstallPlatform, ipad: boolean): InstallGuide {
         ? [
             {
               icon: "more" as const,
-              text: "Tap the More button next to the address bar.",
+              text: "Tap the More button (⋯) next to the address bar. On newer iPhones it may look like this instead:",
               control: { icon: "more" as const, label: "More" },
+              image: {
+                id: "more-button" as const,
+                alt: "The page menu button on the left of Safari’s address bar.",
+                size: "button" as const,
+              },
             },
           ]
         : []),
@@ -79,6 +95,15 @@ function iosSafari(p: InstallPlatform, ipad: boolean): InstallGuide {
         icon: "check",
         text: "Keep Open as Web App switched on if it’s shown, then tap Add.",
         control: { label: "Add" },
+        // iPhone only: the example screenshot is of iPhone Safari's sheet.
+        ...(!ipad && {
+          image: {
+            id: "add-sheet" as const,
+            alt: "Add to Home Screen sheet with Open as Web App switched on and the Add button.",
+            size: "full" as const,
+            caption: "What it looks like.",
+          },
+        }),
       },
       done,
     ],

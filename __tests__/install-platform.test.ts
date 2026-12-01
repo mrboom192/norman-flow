@@ -135,3 +135,28 @@ it("has steps for every guide, and unsupported guides offer another browser", ()
   expect(installGuide(detect(ua.windowsFirefox)).unsupported).toBe(true);
   expect(installGuide(detect(ua.iphoneInstagram)).unsupported).toBe(true);
 });
+
+it("shows the two screenshots only in the iPhone Safari steps", () => {
+  const steps = installGuide(detect(ua.iphoneSafari26)).steps;
+  expect(steps[0].text).toBe(
+    "Tap the More button (⋯) next to the address bar. On newer iPhones it may look like this instead:",
+  );
+  expect(steps[0].control?.label).toBe("More");
+  expect(steps[0].image).toMatchObject({ id: "more-button", size: "button" });
+  const add = steps.find((s) => s.control?.label === "Add");
+  expect(add?.image).toEqual({
+    id: "add-sheet",
+    alt: "Add to Home Screen sheet with Open as Web App switched on and the Add button.",
+    size: "full",
+    caption: "What it looks like.",
+  });
+  for (const key of Object.keys(ua) as (keyof typeof ua)[]) {
+    if (key.startsWith("iphoneSafari")) continue;
+    const p = detect(ua[key]);
+    if (p.os === "ios" && p.browser === "safari" && !p.inApp) continue;
+    expect([key, installGuide(p).steps.some((s) => s.image)]).toEqual([
+      key,
+      false,
+    ]);
+  }
+});
