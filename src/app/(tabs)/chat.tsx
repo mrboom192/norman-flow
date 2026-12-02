@@ -98,7 +98,7 @@ type Message = {
 
 const greeting: Message = {
   role: "bot",
-  text: "Hi! Ask me about the data: where it came from, how the rankings work, or how to add new files. I answer only from the data loaded in this app.",
+  text: "Hi! Ask me about the data or how to find certain things in the app.",
 };
 
 export default function Chat() {
@@ -402,7 +402,7 @@ export default function Chat() {
                       </View>
                     </Row>
                     <T muted size={12}>
-                      AI answers from the data in this analysis
+                      Ask about the data or how to find things in the app.
                     </T>
                   </View>
                 </Row>
@@ -591,7 +591,7 @@ export default function Chat() {
               <Input
                 value={draft}
                 onChangeText={setDraft}
-                placeholder="Ask about the data…"
+                placeholder="Ask about the data or the app…"
                 style={{ flex: 1 }}
                 onSubmitEditing={() => send(draft)}
                 // Send clears the box and closes the keyboard itself.

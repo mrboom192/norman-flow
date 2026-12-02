@@ -173,7 +173,7 @@ function presentationSteps(): TourStep[] {
       route: "/chat",
       target: "chat-questions",
       title: "The Chatbot",
-      body: "Start from a suggested question. Answers come from the app’s data and link straight to roads and pages.",
+      body: "Ask about the data, or how to find something in the app. Try a suggested question.",
     },
     {
       route: "/search",

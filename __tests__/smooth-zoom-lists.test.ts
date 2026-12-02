@@ -18,7 +18,7 @@ it("zooms by scaling the viewBox and commits the zoom once it settles", () => {
   );
   // Double-tap glides; the + / − buttons and zoom-to-fit animate too.
   expect(map).toMatch(
-    /glideTo\(live\.current\.zoom \* 2, e\.clientX, e\.clientY\)/,
+    /glideTo\(doubleTapZoom\(live\.current\.zoom\), e\.clientX, e\.clientY\)/,
   );
   expect(map).toMatch(/setGlide\(\{\s*fromZoom: from,/);
   // The Google camera follows the live zoom (its own smooth zoom).

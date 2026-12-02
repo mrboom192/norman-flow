@@ -51,7 +51,15 @@ import {
   type MapProps,
 } from "./useRoadMapData";
 import { MapLoadError } from "./MapLoadError";
-import { glideProgress } from "./mapGlide";
+import {
+  clampZoom,
+  doubleTapZoom,
+  glideFallbackMs,
+  glideProgress,
+  wheelZoom,
+  zoomIn,
+  zoomOut,
+} from "./mapGlide";
 import { T } from "./ui";
 // The web renderer supports DOM click handlers; its shared native types omit them.
 // react-native-svg's web build always sets a shape's click handler from
@@ -233,7 +241,7 @@ function MapSurface({
       const rect = element.getBoundingClientRect();
       const k = 360 / Math.max(1, Math.min(rect.width, rect.height));
       const { zoom: z, center: c } = live.current;
-      const z2 = Math.min(1024, Math.max(0.5, next));
+      const z2 = clampZoom(next);
       const px = clientX - rect.left - rect.width / 2;
       const py = clientY - rect.top - rect.height / 2;
       const c2 = {
@@ -269,6 +277,15 @@ function MapSurface({
         animation.current = t < 1 ? requestAnimationFrame(step) : null;
       };
       animation.current = requestAnimationFrame(step);
+      // Frames can stall (a busy or background page): the zoom still lands.
+      const frame = animation.current;
+      setTimeout(() => {
+        if (animation.current !== null && animation.current === frame) {
+          cancelAnimationFrame(frame);
+          animation.current = null;
+          zoomAt(target, clientX, clientY, 0, 0, "now");
+        }
+      }, glideFallbackMs);
     },
     [zoomAt],
   );
@@ -277,9 +294,7 @@ function MapSurface({
   useEffect(() => {
     if (!glide) return;
     let start: number | null = null;
-    const step = (now: number) => {
-      start ??= now;
-      const t = glideProgress(now, start);
+    const show = (t: number) => {
       const eased = 1 - (1 - t) ** 3;
       const z = glide.fromZoom * (glide.toZoom / glide.fromZoom) ** eased;
       const c = {
@@ -290,10 +305,22 @@ function MapSurface({
       setCenter(c);
       setLiveZoom(t < 1 ? z : null);
       if (t >= 1) setGlide(null);
+    };
+    const step = (now: number) => {
+      start ??= now;
+      const t = glideProgress(now, start);
+      show(t);
       glideFrame.current = t < 1 ? requestAnimationFrame(step) : null;
     };
     glideFrame.current = requestAnimationFrame(step);
+    // Frames can stall (a busy or background page): the view still lands.
+    const fallback = setTimeout(() => {
+      if (glideFrame.current) cancelAnimationFrame(glideFrame.current);
+      glideFrame.current = null;
+      show(1);
+    }, glideFallbackMs);
     return () => {
+      clearTimeout(fallback);
       if (glideFrame.current) cancelAnimationFrame(glideFrame.current);
     };
   }, [glide]);
@@ -314,14 +341,18 @@ function MapSurface({
     const element = surface.current;
     if (!element || preview) return;
     // Mouse wheel and trackpad pinch (ctrlKey) zoom around the cursor.
+    // Safari's trackpad pinch arrives as gesture events; some Safari versions
+    // also send ctrl+wheel for the same pinch. While a gesture is running the
+    // wheel is ignored, so the two never zoom at once and fight each other.
+    let gesturing = false;
+    // Only the page is stopped here (no page scroll or browser zoom over the
+    // map); the map's own zoom always runs.
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (gesturing) return;
       stopGlide();
-      const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-      const rate = e.ctrlKey ? 0.01 : 0.0025;
-      zoomAt(live.current.zoom * Math.exp(-delta * rate), e.clientX, e.clientY);
+      zoomAt(wheelZoom(live.current.zoom, e), e.clientX, e.clientY);
     };
-    // Safari's trackpad pinch arrives as gesture events instead of ctrl+wheel.
     // Touch pinches are handled with pointers, so ignore gestures while fingers are down.
     let gestureStart = 1;
     type GestureEvent = UIEvent & {
@@ -332,7 +363,18 @@ function MapSurface({
     const onGestureStart = (e: Event) => {
       e.preventDefault();
       stopGlide();
+      gesturing = true;
       gestureStart = live.current.zoom;
+    };
+    const onGestureEnd = (e: Event) => {
+      e.preventDefault();
+      gesturing = false;
+    };
+    // Double-click zooms in around the cursor; Shift + double-click zooms out.
+    const onDoubleClick = (e: MouseEvent) => {
+      e.preventDefault();
+      dragged.current = true;
+      glideTo(doubleTapZoom(live.current.zoom, e.shiftKey), e.clientX, e.clientY);
     };
     const onGestureChange = (e: Event) => {
       e.preventDefault();
@@ -347,13 +389,17 @@ function MapSurface({
     element.addEventListener("touchmove", onTouchMove, { passive: false });
     element.addEventListener("gesturestart", onGestureStart);
     element.addEventListener("gesturechange", onGestureChange);
+    element.addEventListener("gestureend", onGestureEnd);
+    element.addEventListener("dblclick", onDoubleClick);
     return () => {
       element.removeEventListener("wheel", onWheel);
       element.removeEventListener("touchmove", onTouchMove);
       element.removeEventListener("gesturestart", onGestureStart);
       element.removeEventListener("gesturechange", onGestureChange);
+      element.removeEventListener("gestureend", onGestureEnd);
+      element.removeEventListener("dblclick", onDoubleClick);
     };
-  }, [preview, zoomAt, stopGlide]);
+  }, [preview, zoomAt, stopGlide, glideTo]);
   const endPointer = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     const wasPinching = Boolean(pinch.current);
@@ -380,7 +426,7 @@ function MapSurface({
       ) {
         lastTap.current = null;
         dragged.current = true;
-        glideTo(live.current.zoom * 2, e.clientX, e.clientY);
+        glideTo(doubleTapZoom(live.current.zoom), e.clientX, e.clientY);
       } else lastTap.current = { time: now, x: e.clientX, y: e.clientY };
     }
     // Lifting one finger of a pinch keeps panning with the other.
@@ -475,10 +521,10 @@ function MapSurface({
               break;
             case "+":
             case "=":
-              onZoomTo?.(Math.min(zoom * 1.4, 1024));
+              onZoomTo?.(zoomIn(zoom));
               break;
             case "-":
-              onZoomTo?.(Math.max(zoom / 1.4, 0.5));
+              onZoomTo?.(zoomOut(zoom));
               break;
             default:
               return;

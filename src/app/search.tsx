@@ -35,6 +35,7 @@ import { useDesktopLayout } from "../components/desktopLayout";
 import { getTourStep } from "../config/tours";
 import { useTourTarget } from "../components/tourTargets";
 import { TourSpot } from "../components/TourSpot";
+import { zoomIn, zoomOut } from "../components/mapGlide";
 import { DatasetBanner } from "../components/DatasetBanner";
 import {
   mapLayerInfo,
@@ -395,12 +396,12 @@ export default function SearchScreen() {
       <StackButton
         icon={Plus}
         label="Zoom in"
-        onPress={() => setZoom(Math.min(zoom * 1.4, 1024))}
+        onPress={() => setZoom(zoomIn)}
       />
       <StackButton
         icon={Minus}
         label="Zoom out"
-        onPress={() => setZoom(Math.max(zoom / 1.4, 0.5))}
+        onPress={() => setZoom(zoomOut)}
       />
     </View>
   );
