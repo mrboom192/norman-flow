@@ -140,14 +140,20 @@ it("follows the team's presentation order, with the right highlights", () => {
     ["/road", "road-actions", "Share and Compare"],
     ["/about/score", "score-example", "How a score is calculated"],
     ["/chat", "chat-questions", "The Chatbot"],
-    ["/search", "map-did-you-mean", "Search"],
+    ["/search", "map-search", "Search"],
     ["/about/downloads", "downloads-tools", "Downloads"],
     ["/section/update", "menu-update", "Add new data"],
     ["/section/update", "update-restore", "Restore original rankings"],
-    ["/section/settings", "menu-appearance", "Settings"],
+    ["/section/settings", "menu-appearance", "App color, font and text size"],
+    ["/section/settings", "settings-display", "Dark mode and colorblind colors"],
     ["/menu", "menu-account", "Account"],
     ["/menu", "menu-feedback", "Send feedback to the City"],
-    ["/menu", "(none)", "The City’s inbox"],
+    ["/tour-admin", "demo-inbox-list", "The City’s inbox"],
+    ["/tour-admin", "demo-report", "Open a report"],
+    ["/section/settings", "watch-line-settings", "Watch line"],
+    ["/tour-admin", "demo-watch-line", "Watch line"],
+    ["/account", "finalize-data", "Finalize data"],
+    ["/tour-admin", "demo-finalize", "Finalize data"],
     ["/", "tab-chat", "Ask the chatbot"],
   ]);
   expect(tourNames.presentation).toBe("Presentation tour");
@@ -164,18 +170,36 @@ it("follows one road and one ward through the presentation tour", () => {
   });
   for (const title of ["Rankings", "Ward 7"])
     expect(steps.find((s) => s.title === title)!.setup?.(ctx)).toMatchObject({ ward: 7 });
-  expect(steps.find((s) => s.title === "Search")!.searchDemo).toBe("linsey");
-  // Guests see every step but the admin-only pages (Downloads and Update
-  // data); feedback works for guests too. No admin inbox.
+  // Search highlights the search bar; nothing is typed into it.
+  expect(steps.find((s) => s.title === "Search")!.searchDemo).toBeUndefined();
+  // Guests skip the admin-only pages (Downloads, Update data) and see the
+  // sample admin tools; admins see the real watch line and Finalize data.
   const guest = tourStepsFor("presentation", { signedIn: false, admin: false });
+  const admin = tourStepsFor("presentation", { signedIn: true, admin: true });
   expect(guest.map((s) => s.title)).not.toEqual(
     expect.arrayContaining(["Downloads", "Add new data", "Restore original rankings"]),
   );
-  expect(guest).toHaveLength(steps.length - 3);
-  expect(tourStepsFor("presentation", { signedIn: true, admin: true })).toHaveLength(
-    steps.length,
+  expect(guest.filter((s) => s.route === "/tour-admin").map((s) => s.target)).toEqual([
+    "demo-inbox-list",
+    "demo-report",
+    "demo-watch-line",
+    "demo-finalize",
+  ]);
+  expect(admin.filter((s) => s.route === "/tour-admin").map((s) => s.target)).toEqual([
+    "demo-inbox-list",
+    "demo-report",
+  ]);
+  expect(admin.map((s) => s.target)).toEqual(
+    expect.arrayContaining(["watch-line-settings", "finalize-data"]),
   );
+  expect(guest).toHaveLength(steps.length - 5);
+  expect(admin).toHaveLength(steps.length - 2);
+  // The real inbox (real people's names and emails) is never opened.
   expect(steps.some((s) => s.route.startsWith("/inbox"))).toBe(false);
+  // Never Demo reset, Sign out or the whole Admin section.
+  expect(steps.map((s) => s.target)).not.toEqual(
+    expect.arrayContaining(["settings-admin"]),
+  );
 });
 
 it("skips account steps for guests and admin steps for non-admins", () => {
@@ -183,7 +207,9 @@ it("skips account steps for guests and admin steps for non-admins", () => {
   const user = { signedIn: true, admin: false };
   const admin = { signedIn: true, admin: true };
   for (const mode of modes) {
-    expect(tourStepsFor(mode, guest).some((s) => s.needs)).toBe(false);
+    expect(
+      tourStepsFor(mode, guest).some((s) => s.needs && s.needs !== "notAdmin"),
+    ).toBe(false);
     expect(tourStepsFor(mode, user).some((s) => s.needs === "admin")).toBe(
       false,
     );

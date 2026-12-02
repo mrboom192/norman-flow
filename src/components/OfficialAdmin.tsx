@@ -20,6 +20,7 @@ import { isPersonalUpload, useFlow, useIsAdmin } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { InfoSection } from "./InfoPage";
+import { useTourTarget } from "./tourTargets";
 import { Button, Input, T } from "./ui";
 
 export const finalizeSteps = [
@@ -84,6 +85,8 @@ function AdminTools() {
   );
   const [versions, setVersions] = useState<OfficialRow[] | null>(null);
   const [restoring, setRestoring] = useState<OfficialRow | null>(null);
+  const finalizeTarget = useTourTarget("finalize-data");
+  const touring = useFlow((st) => !!st.tour);
 
   const refresh = () =>
     listOfficialVersions()
@@ -153,23 +156,26 @@ function AdminTools() {
     <>
       <InfoSection title="Admin" icon={null} note="City of Norman admin tools.">
         <View testID="official-admin" style={{ gap: 10 }}>
-          <T size={15} style={{ fontFamily: fonts.bold }}>
-            Finalize data
-          </T>
-          <T muted size={13}>
-            Publish your uploaded data as the official rankings for everyone.
-          </T>
-          <Button
-            icon={CloudUpload}
-            label={busy ? "Working…" : "Finalize data"}
-            disabled={!hasUploads || busy}
-            onPress={() => setStep(1)}
-          />
-          {!hasUploads && (
-            <T muted size={13} testID="finalize-hint">
-              {finalizeHint}
+          <View {...finalizeTarget} style={{ gap: 10 }}>
+            <T size={15} style={{ fontFamily: fonts.bold }}>
+              Finalize data
             </T>
-          )}
+            <T muted size={13}>
+              Publish your uploaded data as the official rankings for everyone.
+            </T>
+            <Button
+              icon={CloudUpload}
+              label={busy ? "Working…" : "Finalize data"}
+              // Never during a tour: it's only pointed at.
+              disabled={!hasUploads || busy || touring}
+              onPress={() => setStep(1)}
+            />
+            {!hasUploads && (
+              <T muted size={13} testID="finalize-hint">
+                {finalizeHint}
+              </T>
+            )}
+          </View>
           {note && (
             <T
               size={13}

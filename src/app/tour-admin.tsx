@@ -1,0 +1,315 @@
+// The presentation tour's "City admin tools" steps: a read-only sample of
+// the Inbox, a report, the watch line and Finalize data. It's used for every
+// presenter for the Inbox and the report (a real inbox would show real
+// people's names and emails), and for non-admins for the watch line and
+// Finalize data. Made-up sample reports only, nothing loaded from the
+// server, every button disabled. Outside a tour it goes back to the Menu.
+import { router, useLocalSearchParams } from "expo-router";
+import {
+  Archive,
+  CloudUpload,
+  ImageIcon,
+  Mail,
+  MapPin,
+  Minus,
+  Plus,
+} from "lucide-react-native";
+import { useEffect } from "react";
+import { View } from "react-native";
+import { InfoPage, InfoSection } from "../components/InfoPage";
+import { TourSpot } from "../components/TourSpot";
+import { Button, T } from "../components/ui";
+import { defaultWatchLine, formatWatchLine } from "../config/watchLine";
+import { useFlow } from "../store/useFlow";
+import { fonts, useTheme } from "../theme";
+
+export type DemoView = "inbox" | "report" | "watch" | "finalize";
+
+/** Made-up reports, clearly labeled. No real names, emails or places of anyone. */
+export const sampleReports = [
+  {
+    id: "sample-1",
+    category: "Road damage / pothole",
+    subject: "Pothole in the right lane",
+    message:
+      "There's a deep pothole in the right lane just past the light. Cars swerve around it at rush hour.",
+    from: "Sample resident A",
+    place: "Lindsey St near Berry Rd (sample location)",
+    when: "Sample · 2 days ago",
+    photos: 2,
+    unread: true,
+  },
+  {
+    id: "sample-2",
+    category: "Traffic or signals",
+    subject: "Left-turn signal is very short",
+    message:
+      "Only two or three cars get through the left-turn arrow in the evening.",
+    from: "Sample resident B",
+    place: "Classen Blvd (sample location)",
+    when: "Sample · 4 days ago",
+    photos: 0,
+    unread: true,
+  },
+  {
+    id: "sample-3",
+    category: "Data in this app",
+    subject: "Question about a traffic count",
+    message: "Is the count on this road from this year or an earlier one?",
+    from: "Sample resident C",
+    place: "No location given",
+    when: "Sample · 1 week ago",
+    photos: 0,
+    unread: false,
+  },
+] as const;
+
+const titles: Record<DemoView, string> = {
+  inbox: "Inbox (sample)",
+  report: "Report (sample)",
+  watch: "Admin settings (sample)",
+  finalize: "Finalize data (sample)",
+};
+
+export default function TourAdminDemo() {
+  const touring = useFlow((s) => !!s.tour);
+  const { view = "inbox" } = useLocalSearchParams<{ view?: DemoView }>();
+  // Only during a tour; afterwards (Pause, Finish) back to the normal Menu.
+  useEffect(() => {
+    if (touring) return;
+    const t = setTimeout(() => router.replace("/menu"), 0);
+    return () => clearTimeout(t);
+  }, [touring]);
+  const v: DemoView = view in titles ? view : "inbox";
+  return (
+    <InfoPage
+      title={titles[v]}
+      intro="A sample screen for the tour. These reports are made up, and nothing here can be changed."
+    >
+      {v === "inbox" && <InboxDemo />}
+      {v === "report" && <ReportDemo />}
+      {v === "watch" && <WatchDemo />}
+      {v === "finalize" && <FinalizeDemo />}
+    </InfoPage>
+  );
+}
+
+function SampleTag() {
+  const c = useTheme();
+  return (
+    <View
+      style={{
+        alignSelf: "flex-start",
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 999,
+        backgroundColor: c.tileTint,
+      }}
+    >
+      <T size={11} style={{ color: c.onTileTint, fontFamily: fonts.bold }}>
+        Sample
+      </T>
+    </View>
+  );
+}
+
+function InboxDemo() {
+  const c = useTheme();
+  return (
+    <InfoSection title="Messages" icon={Mail}>
+      <TourSpot id="demo-inbox-list" style={{ gap: 0 }}>
+        {sampleReports.map((r, i) => (
+          <View
+            key={r.id}
+            testID={`demo-report-row-${r.id}`}
+            style={{
+              flexDirection: "row",
+              gap: 12,
+              paddingVertical: 12,
+              borderTopWidth: i ? 1 : 0,
+              borderColor: c.divider,
+            }}
+          >
+            <View style={{ flex: 1, gap: 3 }}>
+              <View
+                style={{ flexDirection: "row", gap: 8, alignItems: "center" }}
+              >
+                <SampleTag />
+                <T muted size={12}>
+                  {r.category}
+                </T>
+              </View>
+              <T
+                size={15}
+                style={{ fontFamily: r.unread ? fonts.bold : fonts.body }}
+              >
+                {r.subject}
+              </T>
+              <T muted size={13} numberOfLines={1}>
+                {r.message}
+              </T>
+              <T muted size={12}>
+                {r.when}
+              </T>
+            </View>
+            {r.photos > 0 && <PhotoBox size={56} />}
+          </View>
+        ))}
+      </TourSpot>
+    </InfoSection>
+  );
+}
+
+function PhotoBox({ size }: { size: number }) {
+  const c = useTheme();
+  return (
+    <View
+      accessibilityLabel="Sample photo"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: 12,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: c.dataSurface,
+        borderWidth: 1,
+        borderColor: c.divider,
+      }}
+    >
+      <ImageIcon size={Math.round(size / 3)} color={c.muted} />
+    </View>
+  );
+}
+
+function ReportDemo() {
+  const c = useTheme();
+  const r = sampleReports[0];
+  return (
+    <InfoSection title={r.subject} icon={null}>
+      <TourSpot id="demo-report" style={{ gap: 12 }}>
+        <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+          <SampleTag />
+          <T muted size={12}>
+            {`${r.category} · ${r.when}`}
+          </T>
+        </View>
+        <T size={13} muted>{`From ${r.from}`}</T>
+        <T size={15} style={{ lineHeight: 22 }}>
+          {r.message}
+        </T>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            padding: 12,
+            borderRadius: 14,
+            backgroundColor: c.dataSurface,
+          }}
+        >
+          <MapPin size={18} color={c.primaryText} />
+          <T size={14} style={{ flex: 1 }}>
+            {r.place}
+          </T>
+        </View>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          {Array.from({ length: r.photos }, (_, i) => (
+            <PhotoBox key={i} size={96} />
+          ))}
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Button
+            outline
+            icon={MapPin}
+            label="Open in Maps"
+            disabled
+            onPress={() => {}}
+          />
+          <Button
+            outline
+            icon={Archive}
+            label="Archive"
+            disabled
+            onPress={() => {}}
+          />
+          <Button
+            outline
+            icon={Mail}
+            label="Reply by email"
+            disabled
+            onPress={() => {}}
+          />
+        </View>
+      </TourSpot>
+    </InfoSection>
+  );
+}
+
+function WatchDemo() {
+  const c = useTheme();
+  return (
+    <InfoSection title="Admin" icon={null}>
+      <TourSpot id="demo-watch-line" style={{ gap: 10 }}>
+        <T size={15} style={{ fontFamily: fonts.bold }}>
+          Watch line (V/C)
+        </T>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Button
+            outline
+            icon={Minus}
+            label="Lower"
+            disabled
+            onPress={() => {}}
+          />
+          <View
+            style={{
+              minWidth: 72,
+              minHeight: 44,
+              borderRadius: 999,
+              borderWidth: 1,
+              borderColor: c.border,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <T size={16} style={{ fontFamily: fonts.bold }}>
+              {formatWatchLine(defaultWatchLine)}
+            </T>
+          </View>
+          <Button
+            outline
+            icon={Plus}
+            label="Raise"
+            disabled
+            onPress={() => {}}
+          />
+        </View>
+        <T muted size={13}>
+          Roads at or above this V/C show on the Watch list. Over capacity stays
+          at 1.0. It only changes the admin’s own view.
+        </T>
+      </TourSpot>
+    </InfoSection>
+  );
+}
+
+function FinalizeDemo() {
+  return (
+    <InfoSection title="Admin" icon={null}>
+      <TourSpot id="demo-finalize" style={{ gap: 10 }}>
+        <T size={15} style={{ fontFamily: fonts.bold }}>
+          Finalize data
+        </T>
+        <T muted size={13}>
+          Publish uploaded data as the official rankings for everyone.
+        </T>
+        <Button
+          icon={CloudUpload}
+          label="Finalize data"
+          disabled
+          onPress={() => {}}
+        />
+      </TourSpot>
+    </InfoSection>
+  );
+}

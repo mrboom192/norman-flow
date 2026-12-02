@@ -195,6 +195,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
   useTabScrollTop(group ? null : "/menu", scroll);
   const dataTarget = useTourTarget("menu-data", scroll);
   const appearanceTarget = useTourTarget("menu-appearance", scroll);
+  const displayTarget = useTourTarget("settings-display", scroll);
   const savedTarget = useTourTarget("menu-saved", scroll);
   const resourcesTarget = useTourTarget("menu-resources", scroll);
   const feedbackTarget = useTourTarget("menu-feedback", scroll);
@@ -946,6 +947,38 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
           (a.order ?? 0) - (b.order ?? 0) ||
           a.title.localeCompare(b.title, "en", { numeric: true }),
       );
+  /**
+   * Settings rows, with the tour's two highlights: the Appearance controls
+   * (app color, font, text size), and Dark mode, Bold text and Colorblind.
+   */
+  function settingsRows(items: MenuEntry[]) {
+    const display = ["dark", "bold-text", "colorblind"];
+    const out: ReactNode[] = [];
+    let group: ReactNode[] = [];
+    items.forEach((e, i) => {
+      const row = renderEntry(e, false, i === 0);
+      if (display.includes(e.key)) {
+        group.push(row);
+        const next = items[i + 1];
+        if (!next || !display.includes(next.key)) {
+          out.push(
+            <View key="settings-display" {...displayTarget}>
+              {group}
+            </View>,
+          );
+          group = [];
+        }
+      } else if (e.key === "appearance")
+        out.push(
+          <View key={e.key} {...appearanceTarget}>
+            {row}
+          </View>,
+        );
+      else out.push(row);
+    });
+    return out;
+  }
+
   function renderEntry(entry: MenuEntry, inResults = false, first = false) {
     const custom = entry.render?.(inResults);
     if (custom) return custom;
@@ -1235,25 +1268,32 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                     ? updateTarget
                     : sub === "Saved versions"
                       ? savedTarget
-                      : sub === "Start over"
-                        ? restoreTarget
-                        : {})}
+                      : {})}
                 >
                   <GroupHeading>{sub}</GroupHeading>
                   <MenuList desktop={desktop}>
                     {groupItems("Update data", sub).map((e, i) =>
-                      renderEntry(e, false, i === 0),
+                      // The tour points at the Restore row itself.
+                      e.key === "restore" ? (
+                        <View key={e.key} {...restoreTarget}>
+                          {renderEntry(e, false, i === 0)}
+                        </View>
+                      ) : (
+                        renderEntry(e, false, i === 0)
+                      ),
                     )}
                   </MenuList>
                 </View>
               ))}
             </>
           ) : (
-            <View {...(group === "settings" ? appearanceTarget : {})}>
+            <View>
               <MenuList desktop={desktop}>
-                {groupItems(groupDef.title).map((e, i) =>
-                  renderEntry(e, false, i === 0),
-                )}
+                {group === "settings"
+                  ? settingsRows(groupItems(groupDef.title))
+                  : groupItems(groupDef.title).map((e, i) =>
+                      renderEntry(e, false, i === 0),
+                    )}
               </MenuList>
             </View>
           )}
@@ -1419,7 +1459,6 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
               {/* Who's signed in; opens Account. */}
               {cloudAvailable && (
                 <Pressable
-                  {...accountTarget}
                   accessibilityRole="link"
                   onPress={() => router.push("/account")}
                   style={({ pressed }) => ({
@@ -1485,7 +1524,9 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                                 ? feedbackTarget
                                 : g.id === "inbox"
                                   ? inboxTarget
-                                  : {})}
+                                  : g.id === "account"
+                                    ? accountTarget
+                                    : {})}
                       >
                         <MenuRow
                           first={i === 0}
@@ -1676,6 +1717,7 @@ const groupIcons: Record<MenuGroupId, LucideIcon> = {
 function AdminGroup() {
   const c = useTheme();
   const target = useTourTarget("settings-admin");
+  const watchTarget = useTourTarget("watch-line-settings");
   return (
     <View
       {...target}
@@ -1692,7 +1734,9 @@ function AdminGroup() {
       <T muted size={13}>
         City of Norman admin settings.
       </T>
-      <WatchLineControl />
+      <View {...watchTarget}>
+        <WatchLineControl />
+      </View>
       <DemoResetButton />
     </View>
   );

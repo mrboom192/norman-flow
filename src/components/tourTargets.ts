@@ -97,7 +97,14 @@ export type TourTargetId =
   | "layer-segments"
   | "layer-wards"
   | "filters-panel"
-  | "map-zoom";
+  | "map-zoom"
+  | "settings-display"
+  | "watch-line-settings"
+  | "finalize-data"
+  | "demo-inbox-list"
+  | "demo-report"
+  | "demo-watch-line"
+  | "demo-finalize";
 
 type Target = {
   view: TargetView | null;
@@ -138,10 +145,30 @@ export function useTourTarget(id: TourTargetId, scroll?: ScrollRef) {
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     if (entry.current) entry.current.y = e.nativeEvent.layout.y;
   }, []);
-  return { ref, onLayout, collapsable: false as const };
+  // data-tour-target on the web: lets checks find exactly what a step points at.
+  return {
+    ref,
+    onLayout,
+    collapsable: false as const,
+    ...({ dataSet: { tourTarget: id } } as object),
+  };
 }
 
+/**
+ * The view a step highlights: the newest one that's on screen (an id can be
+ * registered by a visible control and a hidden copy, e.g. in a closed sheet),
+ * else the newest.
+ */
 export function getTourTarget(id: TourTargetId) {
+  const list = targets.get(id) ?? [];
+  if (typeof HTMLElement !== "undefined")
+    for (let i = list.length - 1; i >= 0; i--) {
+      const view = list[i].view as unknown;
+      if (view instanceof HTMLElement) {
+        const r = view.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return list[i];
+      }
+    }
   return latest(id);
 }
 

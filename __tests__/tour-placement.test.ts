@@ -1,62 +1,91 @@
-// Tour highlights go in the free space between the status bar / notch and
-// the tour card: centered when they fit, top 16px below the safe area when
-// they're taller, with extra room at the bottom of the page when needed.
+// Tour placement: the highlighted item goes in the middle of the free space
+// (below the status bar, above the tab bar and home indicator), the card
+// sits right next to it (above when there's room, else below) with a 12px
+// gap and an arrow, and an item too tall to fit with the card shows its top.
 import { expect, it } from "@jest/globals";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  cardSide,
+  arrowLeft,
+  cardGap,
+  cardPlacement,
   edgePad,
+  fitsWithCard,
   freeSpace,
+  ring,
   scrollPlan,
   targetTop,
 } from "../src/components/tourPlacement";
 
-// An iPhone: 47px status bar, the card's top at 591px.
-const space = freeSpace(47, 591);
+// An iPhone: 47px status bar; the tab bar starts at 760px.
+const space = freeSpace(47, 760);
+const card = 240;
 
-it("keeps 16px from the safe area and from the card", () => {
-  expect(edgePad).toBe(16);
-  expect(space).toEqual({ top: 63, bottom: 575 });
+it("keeps 16px from the status bar and the tab bar, and 12px between the highlight and the card", () => {
+  expect([edgePad, cardGap, ring]).toEqual([16, 12, 9]);
+  expect(space).toEqual({ top: 63, bottom: 744 });
 });
 
-it("centers an item that fits, and puts a tall one's top just below the safe area", () => {
-  // Step 8's Segment card (about 380px tall): centered, title well below the notch.
-  const top = targetTop(380, space);
-  expect(top).toBe(63 + (512 - 380) / 2);
-  expect(top + 380).toBeLessThanOrEqual(575);
-  // Taller than the space: its top (and title) 16px below the safe area.
-  expect(targetTop(900, space)).toBe(63);
+it("puts a short item in the middle with the card right above it", () => {
+  const top = targetTop(60, card, space);
+  expect(top).toBe(63 + (681 - 60) / 2);
+  const place = cardPlacement({ top, bottom: top + 60 }, card, space);
+  expect(place.side).toBe("above");
+  // 12px between the highlight's outline and the card, never on top of it.
+  expect(top - ring - (place.top + card)).toBe(cardGap);
+  expect(place.top).toBeGreaterThanOrEqual(space.top);
+});
+
+it("moves an item down just enough for the card to fit above it", () => {
+  // 350px: centered there'd be no room above, so it sits right under the card.
+  const top = targetTop(350, card, space);
+  expect(top).toBe(space.top + card + cardGap + ring);
+  expect(top + 350 + ring).toBeLessThanOrEqual(space.bottom);
+  expect(cardPlacement({ top, bottom: top + 350 }, card, space).side).toBe("above");
+});
+
+it("shows the top of an item too tall to fit with the card, card below", () => {
+  expect(fitsWithCard(600, card, space)).toBe(false);
+  const top = targetTop(600, card, space);
+  expect(top).toBe(space.top + ring);
+  const place = cardPlacement({ top, bottom: top + 600 }, card, space);
+  expect(place).toEqual({ side: "below", top: space.bottom - card });
+});
+
+it("puts the card right above an item fixed at the bottom (the tab bar), never at the far end", () => {
+  const place = cardPlacement({ top: 777, bottom: 845 }, card, space);
+  expect(place.side).toBe("above");
+  expect(place.top).toBe(777 - ring - cardGap - card);
+  // An item near the top that can't move: the card right below it.
+  const top = cardPlacement({ top: 70, bottom: 120 }, card, space);
+  expect(top).toEqual({ side: "below", top: 120 + ring + cardGap });
+});
+
+it("points the arrow at the item's middle, kept on the card", () => {
+  expect(arrowLeft(100, 200, 16, 358)).toBe(134);
+  expect(arrowLeft(0, 10, 16, 358)).toBe(24);
+  expect(arrowLeft(380, 390, 16, 358)).toBe(334);
 });
 
 it("scrolls by the difference, and asks for room when the page is too short", () => {
-  // The item is at 20px (under the status bar) with the page scrolled 1000px.
-  const plan = scrollPlan(20, 380, space, 1000, 5000);
-  expect(plan.scrollTop).toBe(1000 + 20 - targetTop(380, space));
+  const plan = scrollPlan(20, 60, card, space, 1000, 5000);
+  expect(plan.scrollTop).toBe(1000 + 20 - targetTop(60, card, space));
   expect(plan.extra).toBe(0);
-  // Near the bottom of the page: it can only scroll 1050px, so 74px more room.
-  const near = scrollPlan(700, 100, space, 1000, 1050);
-  expect(near.scrollTop).toBe(1000 + 700 - targetTop(100, space));
+  const near = scrollPlan(700, 60, card, space, 1000, 1050);
   expect(near.extra).toBe(Math.ceil(near.scrollTop - 1050));
-  // Never above the top of the page.
-  expect(scrollPlan(80, 100, space, 0, 500).scrollTop).toBe(0);
+  expect(scrollPlan(100, 60, card, space, 0, 500).scrollTop).toBe(0);
 });
 
-it("puts the card at the bottom, or at the top for an item fixed low on the screen", () => {
-  const limits = { top: 59, bottom: 591 };
-  expect(cardSide({ top: 120, bottom: 500 }, 240, limits)).toBe("bottom");
-  // The tab bar at the bottom of the screen.
-  expect(cardSide({ top: 777, bottom: 845 }, 240, limits)).toBe("top");
-});
-
-it("measures the safe area from CSS, clears the bottom room when the tour ends, and re-measures late", () => {
+it("waits for the page to settle, watches scrolls and size changes, and clears the room when the tour ends", () => {
   const tour = readFileSync(join(__dirname, "../src/components/CoachTour.tsx"), "utf8");
   const place = readFileSync(join(__dirname, "../src/components/tourPlacement.ts"), "utf8");
   expect(place).toMatch(/var\(--nf-safe-top, env\(safe-area-inset-top, 0px\)\)/);
+  expect(place).toMatch(/env\(safe-area-inset-bottom, 0px\)/);
+  expect(place).toMatch(/aria-label="Main sections"/);
+  // No page-wide scans (they made map steps lag).
+  expect(place).not.toMatch(/querySelectorAll<HTMLElement>\("body \*"\)/);
+  expect(tour).toMatch(/whenSettled\(el/);
+  expect(tour).toMatch(/watchTarget\(el, measure\)/);
   expect(tour).toMatch(/if \(!tour\) clearTourSpacers\(\)/);
-  expect(tour).toMatch(/onLateLayout\(/);
-  // Placed again on rotate or resize and once the card's height is known.
-  expect(tour).toMatch(/\[current\.target, height, width, cardHeight/);
-  // The old placement (32px from the top of the scroll view) is gone.
-  expect(tour).not.toMatch(/y - 32/);
+  expect(tour).toMatch(/tour-arrow-/);
 });

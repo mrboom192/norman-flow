@@ -1,4 +1,5 @@
 import type { Href } from "expo-router";
+import { watchLineLabel } from "./watchLine";
 import type { MapLayer } from "../analysis/mapLayers";
 import { joinList, type TourContext } from "../analysis/tourContext";
 import type { TourTargetId } from "../components/tourTargets";
@@ -49,7 +50,11 @@ export type TourStep = {
    * Shown only to signed-in people ("account": chats saved to the account,
    * the account page) or only to City admins ("admin").
    */
-  needs?: "account" | "admin";
+  /**
+   * Who sees the step: "account" (signed in), "admin" (City admins), or
+   * "notAdmin" (everyone else; the sample version of an admin screen).
+   */
+  needs?: "account" | "admin" | "notAdmin";
 };
 
 /** Who's taking the tour: decides which steps show. */
@@ -73,6 +78,10 @@ const glossaryStep: TourStep = {
   title: "The Glossary",
   body: "Not sure what V/C, LOS E, collisions or the combined score mean? The Glossary explains every term in plain words.",
 };
+
+const watchLineToolText = `Admins can set their own watch line to see which roads are getting close to full. It only changes their own view; everyone else still sees ${watchLineLabel}.`;
+const finalizeToolText =
+  "When new yearly data is checked, an admin can finalize it so everyone sees the same official rankings.";
 
 /** The presentation tour's road and ward, so the story connects. */
 const storyRoad = (ctx: TourContext) =>
@@ -179,11 +188,10 @@ function presentationSteps(): TourStep[] {
     },
     {
       route: "/search",
-      target: "map-did-you-mean",
+      target: "map-search",
       title: "Search",
       setup: () => ({ selected: null }),
-      searchDemo: "linsey",
-      body: "Typos are fine: “linsey” still finds Lindsey St under “Did you mean…?”.",
+      body: "Find any street or ward. Typos are fine: “linsey” still finds Lindsey St.",
     },
     {
       route: "/about/downloads",
@@ -209,8 +217,14 @@ function presentationSteps(): TourStep[] {
     {
       route: "/section/settings",
       target: "menu-appearance",
-      title: "Settings",
-      body: "Change the app color, the font (including Easy-read) and text size, or turn on Dark mode and colorblind-friendly colors.",
+      title: "App color, font and text size",
+      body: "In Settings, change the app color, the font (including Easy-read) and the text size.",
+    },
+    {
+      route: "/section/settings",
+      target: "settings-display",
+      title: "Dark mode and colorblind colors",
+      body: "Turn on Dark mode, bold text or colorblind-friendly colors.",
     },
     {
       route: "/menu",
@@ -224,10 +238,53 @@ function presentationSteps(): TourStep[] {
       title: "Send feedback to the City",
       body: "Anyone can send the City a message, with a location or a pin and photos.",
     },
+    // City admin tools. The Inbox and a report are always the sample screen
+    // (a real inbox shows real people's names and emails); the watch line
+    // and Finalize data are the real controls for admins (only pointed at,
+    // never run) and the sample for everyone else.
     {
-      route: "/menu",
+      route: "/tour-admin",
+      params: () => ({ view: "inbox" }),
+      target: "demo-inbox-list",
       title: "The City’s inbox",
-      body: "The City gets an admin account with an Inbox, where staff read and sort these reports.",
+      body: "The City gets an admin account with an Inbox. Staff see every report with its location and photos, and can sort and mark them as they work through them.",
+    },
+    {
+      route: "/tour-admin",
+      params: () => ({ view: "report" }),
+      target: "demo-report",
+      title: "Open a report",
+      body: "Each report shows what was sent, where it is on the map, and any photos.",
+    },
+    {
+      route: "/section/settings",
+      target: "watch-line-settings",
+      title: "Watch line",
+      body: watchLineToolText,
+      needs: "admin",
+    },
+    {
+      route: "/tour-admin",
+      params: () => ({ view: "watch" }),
+      target: "demo-watch-line",
+      title: "Watch line",
+      body: watchLineToolText,
+      needs: "notAdmin",
+    },
+    {
+      route: "/account",
+      target: "finalize-data",
+      title: "Finalize data",
+      body: finalizeToolText,
+      needs: "admin",
+    },
+    {
+      route: "/tour-admin",
+      params: () => ({ view: "finalize" }),
+      target: "demo-finalize",
+      title: "Finalize data",
+      body: finalizeToolText,
+      needs: "notAdmin",
     },
     {
       route: "/",
@@ -734,7 +791,8 @@ export function tourStepsFor(mode: TourMode, access: TourAccess) {
     (s) =>
       !s.needs ||
       (s.needs === "account" && access.signedIn) ||
-      (s.needs === "admin" && access.admin),
+      (s.needs === "admin" && access.admin) ||
+      (s.needs === "notAdmin" && !access.admin),
   );
 }
 

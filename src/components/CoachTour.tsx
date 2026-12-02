@@ -36,14 +36,17 @@ import { fonts, useTheme } from "../theme";
 import Svg, { Path } from "react-native-svg";
 import { getTourTarget } from "./tourTargets";
 import {
-  cardSide,
+  arrowLeft,
+  cardGap,
+  cardPlacement,
   clearTourSpacers,
   freeSpace,
-  onLateLayout,
-  safeBottomPx,
+  ring,
+  screenEdges,
   scrollIntoSpace,
   targetTop,
-  topObstruction,
+  watchTarget,
+  whenSettled,
 } from "./tourPlacement";
 import { Button, Card, Row, T } from "./ui";
 
@@ -58,6 +61,11 @@ type Bounds = {
   /** The item's corner radius, for a matching spotlight. */
   radius?: number;
 };
+
+/** A highlighted item's view. */
+type TourView = NonNullable<
+  NonNullable<ReturnType<typeof getTourTarget>>["view"]
+>;
 
 export function CoachTour() {
   const tour = useFlow((s) => s.tour);
@@ -167,7 +175,8 @@ function TourCallout({
   // the topmost one.
   const [dialogs, setDialogs] = useState(0);
   useEffect(() => {
-    if (Platform.OS !== "web" || typeof MutationObserver === "undefined") return;
+    if (Platform.OS !== "web" || typeof MutationObserver === "undefined")
+      return;
     const count = () => document.querySelectorAll("dialog[open]").length;
     let last = count();
     const observer = new MutationObserver(() => {
@@ -188,147 +197,187 @@ function TourCallout({
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [bounds, setBounds] = useState<Bounds | null>();
-  const [cardHeight, setCardHeight] = useState(250);
+  const [cardHeight, setCardHeight] = useState(0);
 
-  // The top and bottom edges the tour keeps clear: the status bar / notch
-  // (plus any fixed bar along the top) and the home indicator. Measured on
-  // the web, where the safe-area insets come from CSS env().
-  const [edges, setEdges] = useState({ top: insets.top, bottom: insets.bottom });
+  // The edges the tour keeps clear: below the status bar / notch and the
+  // status strip, above the phone tab bar and the home indicator. Measured
+  // on the web (CSS env()); the safe-area insets on native.
+  const [edges, setEdges] = useState({
+    top: insets.top,
+    bottom: height - insets.bottom,
+  });
+  // The card is laid out (invisibly) before anything is placed, so the
+  // placement uses its real height and nothing jumps afterwards.
+  // If the card's size never arrives, place with an estimate rather than wait.
+  useEffect(() => {
+    const t = setTimeout(() => setCardHeight((h) => h || 240), 300);
+    return () => clearTimeout(t);
+  }, []);
   const cardHeightRef = useRef(cardHeight);
+  const cardRef = useRef<React.ComponentRef<typeof View>>(null);
   useEffect(() => {
     cardHeightRef.current = cardHeight;
   });
 
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
+    const cleanups: (() => void)[] = [];
     let cancelled = false;
     const later = (callback: () => void, delay: number) =>
       timers.push(setTimeout(callback, delay));
     const web = Platform.OS === "web" && typeof document !== "undefined";
     const readEdges = () => {
       const next = web
-        ? {
-            top: topObstruction(document.querySelector("[data-tour-overlay]")),
-            bottom: safeBottomPx(),
-          }
-        : { top: insets.top, bottom: insets.bottom };
+        ? screenEdges(height)
+        : { top: insets.top, bottom: height - insets.bottom };
       setEdges((e) =>
-        e.top === next.top && e.bottom === next.bottom ? e : next,
+        Math.abs(e.top - next.top) < 0.5 &&
+        Math.abs(e.bottom - next.bottom) < 0.5
+          ? e
+          : next,
       );
       return next;
     };
-    /** The free space for the item, with the card at the bottom. */
-    const space = () => {
-      const e = readEdges();
-      return freeSpace(e.top, height - e.bottom - 12 - cardHeightRef.current);
-    };
+    const show = (x: number, y: number, w: number, h: number, view: TourView) =>
+      setBounds((b) =>
+        b &&
+        Math.abs(b.x - x) < 0.5 &&
+        Math.abs(b.y - y) < 0.5 &&
+        Math.abs(b.width - w) < 0.5 &&
+        Math.abs(b.height - h) < 0.5
+          ? b
+          : { x, y, width: w, height: h, radius: targetRadius(view, w, h) },
+      );
     let tries = 0;
-    const measure = () => {
-      if (!current.target) return;
-      const view = getTourTarget(current.target)?.view;
-      view?.measureInWindow((x, y, width, height) => {
-        if (cancelled) return;
-        // Not laid out yet: look again shortly, rather than show the card
-        // with nothing highlighted.
-        if (!width || !height) {
-          if (++tries < findTries) later(find, 100);
-          else setBounds(null);
-          return;
-        }
-        readEdges();
-        setBounds({
-          x,
-          y,
-          width,
-          height,
-          radius: targetRadius(view, width, height),
-        });
-      });
-    };
-    /** Measures now and again as the scroll and layout settle. */
-    const settle = () => {
-      if (typeof requestAnimationFrame !== "undefined")
-        requestAnimationFrame(() => {
-          if (!cancelled) measure();
-        });
-      later(measure, 120);
-      later(measure, 450);
+    const retry = () => {
+      if (++tries < findTries) later(find, 100);
+      else setBounds(null);
     };
     const find = () => {
+      if (cancelled) return;
       if (!current.target) {
+        readEdges();
         setBounds(null);
         return;
       }
       const target = getTourTarget(current.target);
-      if (!target?.view) {
-        // Wait for the page and its highlight to load (about 2 s); then show
-        // the card in the middle without a highlight, never hang.
-        if (++tries < findTries) later(find, 100);
-        else setBounds(null);
-        return;
-      }
-      // Web: scroll the item's own scroll container so the item sits in the
-      // free space between the status bar and the tour card.
-      const el = target.view as unknown;
-      if (web && typeof HTMLElement !== "undefined" && el instanceof HTMLElement) {
-        scrollIntoSpace(el, space());
-        settle();
+      const view = target?.view;
+      // Wait for the page and its highlight to load (about 2 s); then show
+      // the card in the middle without a highlight, never hang.
+      if (!target || !view) return retry();
+      const el = view as unknown;
+      if (
+        web &&
+        typeof HTMLElement !== "undefined" &&
+        el instanceof HTMLElement
+      ) {
+        // Only once the page has finished opening (its slide-in, the map's
+        // first layout): place the item, then measure once it has settled,
+        // and again whenever anything scrolls or the item changes size.
+        cleanups.push(
+          whenSettled(el, (first) => {
+            if (cancelled) return;
+            if (!first.width || !first.height) return retry();
+            const e = readEdges();
+            scrollIntoSpace(
+              el,
+              cardHeightRef.current || 240,
+              freeSpace(e.top, e.bottom),
+            );
+            cleanups.push(
+              whenSettled(el, () => {
+                if (cancelled) return;
+                const measure = () => {
+                  // The card's real height too (layout events can lag).
+                  const box = cardRef.current as unknown as HTMLElement | null;
+                  const ch = box?.getBoundingClientRect?.().height;
+                  if (ch && Math.abs(ch - cardHeightRef.current) > 2) {
+                    // The card grew or shrank (large text, a longer step):
+                    // place the item again for its real height.
+                    cardHeightRef.current = Math.round(ch);
+                    setCardHeight(Math.round(ch));
+                    const e = readEdges();
+                    scrollIntoSpace(el, cardHeightRef.current, freeSpace(e.top, e.bottom));
+                  }
+                  const r = el.getBoundingClientRect();
+                  if (!r.width || !r.height) return;
+                  readEdges();
+                  show(r.left, r.top, r.width, r.height, view);
+                };
+                measure();
+                cleanups.push(watchTarget(el, measure));
+              }),
+            );
+          }),
+        );
         return;
       }
       // Native: the same placement through the screen's ScrollView.
+      const measure = () =>
+        view.measureInWindow((x, y, w, h) => {
+          if (cancelled) return;
+          if (!w || !h) return retry();
+          readEdges();
+          show(x, y, w, h, view);
+        });
       const scroll = target.scroll?.current;
       const content = scroll?.getInnerViewRef();
-      if (!scroll || !content) {
-        measure();
-        return;
-      }
       const scrollBox = scroll as unknown as {
         measureInWindow?: (cb: (x: number, y: number) => void) => void;
       };
-      const view = target.view;
+      if (!scroll || !content || !scrollBox.measureInWindow) {
+        later(measure, 300);
+        return;
+      }
       const place = (contentY: number) =>
-        view.measureInWindow((_x, _y, _w, itemHeight) => {
-          if (!scrollBox.measureInWindow) return settle();
-          scrollBox.measureInWindow((_sx, scrollTop) => {
+        view.measureInWindow((_x, _y, _w, itemHeight) =>
+          scrollBox.measureInWindow!((_sx, scrollTop) => {
             if (cancelled) return;
-            const want = targetTop(itemHeight, space());
+            const e = readEdges();
+            const want = targetTop(
+              itemHeight,
+              cardHeightRef.current || 240,
+              freeSpace(e.top, e.bottom),
+            );
             scroll.scrollTo({
               y: Math.max(0, contentY - (want - scrollTop)),
               animated: false,
             });
-            settle();
-          });
-        });
+            later(measure, 60);
+            later(measure, 300);
+          }),
+        );
       view.measureLayout(
         content,
         (_x, y) => place(y),
         () => place(target.y),
       );
     };
-    later(find, 260);
-    const stopLate = onLateLayout(() => {
-      if (!cancelled) measure();
-    });
+    // The card lays itself out (invisibly) first, so its height is known.
+    later(find, 120);
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
-      stopLate();
+      cleanups.forEach((stop) => stop());
     };
-    // Placed again on rotate or resize, and once the card's real height is known.
-  }, [current.target, height, width, cardHeight, insets.top, insets.bottom]);
+    // Placed again on rotate or resize.
+  }, [current.target, height, width, insets.top, insets.bottom]);
 
-  if (bounds === undefined) return null;
   const last = step === steps.length - 1;
   const go = (step: number) => useFlow.getState().set({ tour: { mode, step } });
   const shade = "rgba(24,12,20,0.68)";
   const calloutWidth = Math.min(width - 32, 380);
-  const topLimit = edges.top + 12;
-  const bottomLimit = Math.max(
-    topLimit,
-    height - edges.bottom - 12 - cardHeight,
-  );
-  let calloutTop = (topLimit + bottomLimit) / 2;
-  let calloutLeft = (width - calloutWidth) / 2;
+  const space = freeSpace(edges.top, edges.bottom);
+  // Until the highlight is placed: the card laid out out of sight (to measure it).
+  const placed = bounds !== undefined;
+  let calloutTop = placed
+    ? Math.max(
+        space.top,
+        space.top + (space.bottom - space.top - cardHeight) / 2,
+      )
+    : -10000;
+  const calloutLeft = (width - calloutWidth) / 2;
+  let arrow: { side: "above" | "below"; left: number } | null = null;
   let hole: {
     top: number;
     bottom: number;
@@ -340,28 +389,51 @@ function TourCallout({
   if (bounds) {
     // Even padding around the item; the cutout's corners follow the item's
     // own radius (pill buttons, round buttons, 20px cards), plus the padding.
-    const pad = 6;
+    const pad = ring - 3;
     const top = Math.max(0, bounds.y - pad);
     const bottom = Math.min(height, bounds.y + bounds.height + pad);
-    const left = Math.max(0, bounds.x - pad);
-    const right = Math.min(width, bounds.x + bounds.width + pad);
+    // Kept 3px inside the screen, so the outline of a full-width item shows.
+    const left = Math.max(3, bounds.x - pad);
+    const right = Math.min(width - 3, bounds.x + bounds.width + pad);
     if (bottom > top && right > left) {
       const radius = Math.min(
         (bounds.radius ?? 12) + pad,
         (bottom - top) / 2,
         (right - left) / 2,
       );
-      calloutLeft = (width - calloutWidth) / 2;
-      // The card sits at the bottom, below the item (scrolled into the space
-      // above it), unless the item is fixed low on the screen.
-      const side = cardSide({ top, bottom }, cardHeight, { top: topLimit, bottom: bottomLimit });
-      calloutTop = side === "top" ? topLimit : bottomLimit;
-      // Never under the status bar or a top bar, never behind the card: a
-      // tall highlight is cut at those edges.
+      // The card right next to the item: above it when there's room,
+      // otherwise below, with its arrow pointing at the item.
+      const place = cardPlacement(
+        { top: bounds.y, bottom: bounds.y + bounds.height },
+        cardHeight,
+        space,
+      );
+      calloutTop = place.top;
+      arrow = {
+        side: place.side,
+        left: arrowLeft(
+          bounds.x,
+          bounds.x + bounds.width,
+          calloutLeft,
+          calloutWidth,
+        ),
+      };
+      // Never under the status bar, never behind the card: a tall
+      // highlight is cut at those edges (its top part shows).
       const clipped =
-        side === "top"
-          ? { top: Math.max(top, calloutTop + cardHeight + 4), bottom }
-          : { top: Math.max(top, edges.top + 4), bottom: Math.min(bottom, calloutTop - 4) };
+        place.side === "above"
+          ? {
+              top: Math.max(
+                top,
+                edges.top + 4,
+                calloutTop + cardHeight + cardGap + 3,
+              ),
+              bottom,
+            }
+          : {
+              top: Math.max(top, edges.top + 4),
+              bottom: Math.min(bottom, calloutTop - cardGap - 3),
+            };
       if (clipped.bottom - clipped.top >= 24)
         hole = {
           ...clipped,
@@ -373,62 +445,67 @@ function TourCallout({
     }
   }
   const overlay = (
-      <View style={{ flex: 1 }}>
-        {hole ? (
-          <>
-            {/* The shade with a rounded cutout (even-odd fill). */}
-            <Svg
-              width={width}
-              height={height}
-              style={{ position: "absolute", top: 0, left: 0 }}
-              pointerEvents="none"
-            >
-              <Path
-                fillRule="evenodd"
-                fill={shade}
-                d={`M0 0H${width}V${height}H0Z ${roundedRect(
-                  hole.left,
-                  hole.top,
-                  hole.right - hole.left,
-                  hole.bottom - hole.top,
-                  hole.radius,
-                )}`}
-              />
-            </Svg>
-            {/* The outline, just outside the cutout, with matching corners. */}
-            <View
-              pointerEvents="none"
-              style={{
-                position: "absolute",
-                top: hole.top - 3,
-                left: hole.left - 3,
-                width: hole.right - hole.left + 6,
-                height: hole.bottom - hole.top + 6,
-                borderWidth: 3,
-                borderColor: c.primaryOutline,
-                borderRadius: hole.radius + 3,
-              }}
-            />
-          </>
-        ) : (
-          <View style={{ flex: 1, backgroundColor: shade }} />
-        )}
-        <Card
-          style={{
-            position: "absolute",
-            top: calloutTop,
-            left: calloutLeft,
-            width: calloutWidth,
-            padding: 14,
-            gap: 8,
-          }}
-        >
-          <View
-            onLayout={({ nativeEvent }) =>
-              setCardHeight(nativeEvent.layout.height + 32)
-            }
-            style={{ gap: 10 }}
+    <View style={{ flex: 1 }}>
+      {hole ? (
+        <>
+          {/* The shade with a rounded cutout (even-odd fill). */}
+          <Svg
+            width={width}
+            height={height}
+            style={{ position: "absolute", top: 0, left: 0 }}
+            pointerEvents="none"
           >
+            <Path
+              fillRule="evenodd"
+              fill={shade}
+              d={`M0 0H${width}V${height}H0Z ${roundedRect(
+                hole.left,
+                hole.top,
+                hole.right - hole.left,
+                hole.bottom - hole.top,
+                hole.radius,
+              )}`}
+            />
+          </Svg>
+          {/* The outline, just outside the cutout, with matching corners. */}
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: hole.top - 3,
+              left: hole.left - 3,
+              width: hole.right - hole.left + 6,
+              height: hole.bottom - hole.top + 6,
+              borderWidth: 3,
+              borderColor: c.primaryOutline,
+              borderRadius: hole.radius + 3,
+            }}
+          />
+        </>
+      ) : placed ? (
+        <View style={{ flex: 1, backgroundColor: shade }} />
+      ) : null}
+      <View
+        ref={cardRef}
+        testID="tour-card"
+        onLayout={({ nativeEvent }) => {
+          const h = Math.round(nativeEvent.layout.height);
+          if (h && Math.abs(h - cardHeight) > 0.5) setCardHeight(h);
+        }}
+        style={{
+          position: "absolute",
+          top: calloutTop,
+          left: calloutLeft,
+          width: calloutWidth,
+          opacity: placed ? 1 : 0,
+        }}
+        pointerEvents={placed ? "auto" : "none"}
+        // Hidden from screen readers too until it's placed.
+        accessibilityElementsHidden={!placed}
+        importantForAccessibility={placed ? "auto" : "no-hide-descendants"}
+      >
+        <Card style={{ padding: 14, gap: 8 }}>
+          <View style={{ gap: 10 }}>
             <Row style={{ alignItems: "center" }}>
               {/* The counter opens a list of every step to jump to. */}
               <Pressable
@@ -564,7 +641,24 @@ function TourCallout({
             </Row>
           </View>
         </Card>
+        {arrow && (
+          // A small pointer on the card's edge, toward the highlighted item.
+          <View
+            testID={`tour-arrow-${arrow.side === "above" ? "down" : "up"}`}
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: arrow.left - 8,
+              width: 16,
+              height: 16,
+              backgroundColor: c.surface,
+              transform: [{ rotate: "45deg" }],
+              ...(arrow.side === "above" ? { bottom: -7 } : { top: -7 }),
+            }}
+          />
+        )}
       </View>
+    </View>
   );
   // On the web, sheets and panels are <dialog>s in the browser's top layer:
   // draw the tour inside the topmost one so it's never hidden behind a panel.
@@ -594,7 +688,11 @@ function RichText({ text }: { text: string }) {
     <T size={14} style={{ lineHeight: 20 }}>
       {parts.map((part, i) =>
         i % 2 ? (
-          <T key={i} size={14} style={{ fontFamily: fonts.bold, lineHeight: 20 }}>
+          <T
+            key={i}
+            size={14}
+            style={{ fontFamily: fonts.bold, lineHeight: 20 }}
+          >
             {part}
           </T>
         ) : (
@@ -699,7 +797,12 @@ export function TourResumePill() {
             useFlow.getState().set({ tourPaused: null, tourResume: paused })
           }
           hitSlop={6}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+          style={{
+            width: 44,
+            height: 44,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
           <T size={18} style={{ color: c.onPrimary }}>
             ×
