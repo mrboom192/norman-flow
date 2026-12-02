@@ -13,6 +13,7 @@ import { OverCapacityTag, VcChip } from "./decor";
 import { Explainable } from "./ExplainMetric";
 import { CompareWithButton, useNoteRoadOpened } from "./CompareWith";
 import { Button, T } from "./ui";
+import { GoogleMapsButton } from "./GoogleMapsButton";
 
 export function SegmentCard({
   segment: s,
@@ -153,6 +154,7 @@ export function SegmentCard({
         </T>
       )}
       <Button label="View details" onPress={onDetails} />
+      <GoogleMapsButton geometry={s.geometry} />
       {/* Compare with the last other road opened (or pick one). */}
       <CompareWithButton id={s.id} />
     </View>

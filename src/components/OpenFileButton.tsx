@@ -15,6 +15,11 @@ import { fonts } from "../theme";
 import { ConfirmDialog, type DialogAction } from "./ConfirmDialog";
 import { Sheet } from "./Sheet";
 import { Button, T } from "./ui";
+import { useIsAdmin } from "../store/useFlow";
+
+/** A raw data file (not a document): shown to City admins only. */
+export const isRawDataFile = (file: { name: string }) =>
+  /\.(csv|geojson|json|kmz|kml|xlsx|xlsm|xls|ipynb|docx)$/i.test(file.name);
 
 /**
  * "Open …" for a file bundled with the app. Native apps go straight to the
@@ -37,6 +42,7 @@ export function OpenFileButton({
     extra?: DialogAction;
   };
 }) {
+  const admin = useIsAdmin();
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState("");
@@ -47,6 +53,9 @@ export function OpenFileButton({
     if (Platform.OS === "web") setOpen(true);
     else openBundledFile(file).catch(report);
   };
+  // The raw data files (CSV, GeoJSON, KMZ, spreadsheets, the notebook and
+  // its guide) are for City admins; the ACOG PDF is for everyone.
+  if (isRawDataFile(file) && !admin) return null;
   return (
     <View style={{ gap: 6 }}>
       <Button

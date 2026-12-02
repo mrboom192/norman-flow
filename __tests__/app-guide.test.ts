@@ -14,7 +14,7 @@ import { kinds, sorts } from "../src/config/rankingOptions";
 const root = join(__dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 const plain = (s: string) => s.replace(/[’‘]/g, "'");
-const guide = plain(appGuideText());
+const guide = plain(appGuideText(undefined, true));
 
 it("names every Menu item, map layer, ranking type and sort option", () => {
   const titles = [
@@ -95,7 +95,7 @@ it("answers feedback and admin questions from the guide (no control characters i
   // eslint-disable-next-line no-control-regex
   expect(readFileSync("src/config/appGuide.ts", "utf8")).not.toMatch(/[\x00-\x08]/);
   expect(guideMatches("How do I edit my report?")[0]?.id).toBe("feedback");
-  expect(guideMatches("Where is the inbox?").map((g) => g.id)).toContain(
+  expect(guideMatches("Where is the inbox?", true).map((g) => g.id)).toContain(
     "admin",
   );
 });

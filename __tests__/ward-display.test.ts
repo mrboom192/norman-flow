@@ -65,9 +65,9 @@ it("explains the switches in the chatbot, glossary and detailed tour", () => {
     /Ward names .* Ward colors/,
   );
   const step = tourSteps.detailed.find(
-    (s) => s.title === "Ward names and ward colors",
+    (s) => s.title === "Ward names, colors and focus",
   )!;
-  expect(stepText(step.body, {} as never)).toMatch(/Ward names .* Ward colors/);
+  expect(stepText(step.body, {} as never)).toMatch(/Ward boundaries.*names and colors/);
 });
 
 it("shows no layer count on Data layers", () => {

@@ -4,15 +4,19 @@ import { faqs } from "../src/config/faq";
 import { askChat } from "../src/services/aiChat";
 
 it("answers every suggested question with its own FAQ entry", () => {
+  // Admin-only answers are asked as a City admin, the citizen answer as anyone else.
   for (const faq of faqs)
-    expect([faq.question, answerQuestion(faq.question, null).text]).toEqual([
+    expect([
+      faq.question,
+      answerQuestion(faq.question, null, { admin: !faq.citizenOnly }).text,
+    ]).toEqual([
       faq.question,
       fillFaq(faq.answer, null),
     ]);
 });
 
 it("routes common phrasings to the intended answers", () => {
-  const answer = (q: string) => answerQuestion(q, null).text;
+  const answer = (q: string) => answerQuestion(q, null, { admin: true }).text;
   const find = (q: string) => faqs.find((f) => f.question === q)!.answer;
   expect(answer("How do I refresh the data next year?")).toBe(
     find("How do I update the data next year?"),

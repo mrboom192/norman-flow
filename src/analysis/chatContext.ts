@@ -6,7 +6,8 @@ import { computeStats } from "./dataStats";
 import type { CrashStats } from "./crashStats";
 import { rankSegments } from "./rankings";
 import type { Inputs, Results, SegmentResult } from "./types";
-import { glossary } from "../config/glossary";
+import { fillGlossary, glossary } from "../config/glossary";
+import { glossaryNumbers } from "./glossaryNumbers";
 import { aboutText } from "../config/aboutPages";
 import { appGuideText } from "../config/appGuide";
 import {
@@ -56,7 +57,10 @@ export function buildChatContext({
   crashes,
   dataset,
   watchLine = defaultWatchLine,
+  admin = false,
 }: {
+  /** A City admin: the context includes the admin-only pages. */
+  admin?: boolean;
   inputs: Inputs;
   results: Results | null;
   /** Crash counts by segment, ward and year (src/analysis/crashStats.ts). */
@@ -211,15 +215,16 @@ export function buildChatContext({
     "Steps: " + excelToolSteps.map((x, i) => `${i + 1}. ${x}`).join(" "),
     excelToolNotice.text,
   );
-  lines.push("", appGuideText(watchLine));
+  lines.push("", appGuideText(watchLine, admin));
   lines.push(
     "",
     "GLOSSARY (Menu → Data → Glossary)",
     ...glossary.map(
-      (g) => `- ${g.term}: ${fillWatchLine(g.definition, watchLine)}`,
+      (g) =>
+        `- ${g.term}: ${fillGlossary(fillWatchLine(g.definition, watchLine), glossaryNumbers(results))}`,
     ),
   );
-  lines.push("", "ABOUT THIS ANALYSIS PAGES", aboutText());
+  lines.push("", "ABOUT THIS ANALYSIS PAGES", aboutText(admin));
   const stats = computeStats(inputs, results);
   lines.push("", "DATA IN THIS ANALYSIS PAGES");
   for (const page of dataPages)

@@ -25,19 +25,32 @@ const placeNames: { name: RegExp; id: string }[] = [
  * (a ward's list, the hotspot map, the Watch list, a Glossary term, a Data
  * page), then the app guide's page buttons for "how do I" questions.
  */
-export function pageLinks(question: string, answer = ""): PageLink[] {
-  return answerLinks(question, answer, guidePageLinks(question, answer));
+/** Pages only City admins can open: never offered to anyone else. */
+const adminPaths =
+  /^\/(?:import|diagnostics|section\/update|about\/(?:excel|colab|downloads|timeline))(?:[?/]|$)/;
+
+export function pageLinks(
+  question: string,
+  answer = "",
+  admin = false,
+): PageLink[] {
+  const links = answerLinks(question, answer, guidePageLinks(question, answer, admin));
+  return admin ? links : links.filter((l) => !adminPaths.test(l.path));
 }
 
 /** The app guide's page buttons: places the question asks about, else the places the answer names. */
-function guidePageLinks(question: string, answer = ""): PageLink[] {
+function guidePageLinks(
+  question: string,
+  answer = "",
+  admin = false,
+): PageLink[] {
   const links: PageLink[] = [];
   const add = (link: PageLink | undefined) => {
     if (link && !links.some((l) => l.path === link.path)) links.push(link);
   };
   if (excelTool.test(question))
     add({ label: "Open the Excel tool", path: "/about/excel" });
-  for (const g of guideMatches(question)) add(g.link);
+  for (const g of guideMatches(question, admin)) add(g.link);
   if (!links.length)
     for (const p of placeNames)
       if (p.name.test(answer)) add(appGuide.find((g) => g.id === p.id)?.link);

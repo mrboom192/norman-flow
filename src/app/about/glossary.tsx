@@ -1,6 +1,6 @@
 import { TourSpot } from "../../components/TourSpot";
 import { useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { BleedScroll } from "../../components/ChipRow";
 import {
@@ -12,13 +12,15 @@ import { InfoPage } from "../../components/InfoPage";
 import { FullSection, Input, T } from "../../components/ui";
 import {
   glossaryByLetter,
+  fillGlossary,
   glossaryCategories,
   type GlossaryCategory,
   type GlossaryEntry,
   searchGlossary,
 } from "../../config/glossary";
 import { fillWatchLine } from "../../config/watchLine";
-import { useWatchLine } from "../../store/useFlow";
+import { useFlow, useWatchLine } from "../../store/useFlow";
+import { glossaryNumbers } from "../../analysis/glossaryNumbers";
 import { fonts, useTheme } from "../../theme";
 
 /**
@@ -223,6 +225,9 @@ function TermCard({
 }) {
   const c = useTheme();
   const watchLine = useWatchLine();
+  // Numbers in definitions follow the loaded data.
+  const loaded = useFlow((s) => s.results);
+  const numbers = useMemo(() => glossaryNumbers(loaded), [loaded]);
   const [opened, setOpened] = useState(false);
   const open = forceOpen || opened;
   return (
@@ -259,7 +264,7 @@ function TermCard({
       </Pressable>
       <Collapsible open={open}>
         <T size={14} style={{ lineHeight: 21, paddingBottom: 14 }}>
-          {fillWatchLine(entry.definition, watchLine)}
+          {fillGlossary(fillWatchLine(entry.definition, watchLine), numbers)}
         </T>
       </Collapsible>
     </FullSection>

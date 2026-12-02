@@ -29,7 +29,7 @@ export type MenuGroup = {
     | "/feedback"
     | "/inbox"
     | "/reports";
-  /** Shown only to City admins (the inbox). */
+  /** Shown only to City admins (the inbox, Update data). */
   adminOnly?: boolean;
 };
 
@@ -59,17 +59,18 @@ export const menuGroups: readonly MenuGroup[] = [
   {
     id: "data",
     title: "Data",
-    summary: "Data in this analysis • Sources • Downloads",
+    summary: "Data in this analysis • Sources • City maps",
   },
   {
     id: "update",
     title: "Update data",
     summary: "Add new data • Saved versions • Restore",
+    adminOnly: true,
   },
   {
     id: "recommendations",
-    title: "Notes on the data",
-    summary: "Improving the data behind the lists",
+    title: "Our ideas: improving the data",
+    summary: "A few points on better data behind the lists",
     href: "/about/recommendations",
   },
   {

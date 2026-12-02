@@ -29,6 +29,8 @@ export type GuideEntry = {
   keywords: RegExp;
   /** A button under the answer that goes straight there. */
   link?: GuideLink;
+  /** Only City admins see this place (Update data, the Excel tool, Colab). */
+  adminOnly?: boolean;
 };
 
 const list = (items: readonly string[]) =>
@@ -69,16 +71,16 @@ export const appGuide: GuideEntry[] = [
   {
     id: "map",
     where: "Map (the Search screen)",
-    text: "Open the map from Home's map card. At the top: a street search (it suggests spellings and has Browse all roads), the Filters button and the basemap button. On the right: Data layers, Reset view and zoom in/out. Pinch, scroll or double-tap to zoom. Tap a road to see its card (V/C, crashes, ranks, View details, Compare). Tap inside a ward to see that ward's card. On a computer, the side panel can be hidden to give the map the full screen.",
+    text: "Open the map from Home's map card. At the top: a street search (it suggests spellings and has Browse all roads), the Filters button and the Map style button. On the right: Data layers, Reset view and zoom in/out. Pinch, scroll or double-tap to zoom. Tap a road to see its card (V/C, crashes, ranks, View details, Compare). Tap inside a ward to see that ward's card. On a computer, the side panel can be hidden to give the map the full screen.",
     keywords:
       /\b(?:the )?map\b(?! layers)|\bzoom|\bpan\b|\bsearch (?:for )?(?:a )?(?:street|road)|\bbrowse all roads\b|\breset view\b|\bsegment card\b/i,
     link: { label: "Open the map", path: "/search" },
   },
   {
     id: "basemap",
-    where: "Map → basemap button (top right)",
-    text: "The basemap button switches between Map and Satellite. With Satellite, Labels on imagery shows street names on the photo. Your choice is saved.",
-    keywords: /\bbasemap|satellite|aerial (?:view|imagery|photo)|map type|street labels? on/i,
+    where: "Map → Map style button (top right)",
+    text: "The Map style button switches between Map and Satellite. With Satellite, Labels on imagery shows street names on the photo. Your choice is saved.",
+    keywords: /\bbasemap|\bmap style|satellite|aerial (?:view|imagery|photo)|map type|street labels? on/i,
     link: { label: "Open the map", path: "/search" },
   },
   {
@@ -240,14 +242,16 @@ export const appGuide: GuideEntry[] = [
   },
   {
     id: "update",
+    adminOnly: true,
     where: "Menu → Update data",
-    text: "Update data has three groups. Update: Add new data & re-rank (choose the Excel tool workbook after Update Rankings, or the Colab CSV), What changed last update, Data files, the Excel tool, Google Colab and Analysis settings. Saved versions: Save current rankings, Open a saved file, and Load, Rename, Download or Delete each version. Start over: Restore original rankings (asks first and offers to save) and Undo last analysis run.",
+    text: "Update data has three groups. Update: Add new data & re-rank (choose the Excel tool workbook after Update Rankings, or the Colab CSV), What changed last update, Data files, the Excel tool, Google Colab, Analysis settings and Compare versions (a switch that puts a Compare button on every screen: switch the whole app between the Original data and each upload, or see two versions side by side). Saved versions: Save current rankings, Open a saved file, and Load, Rename, Download or Delete each version. Start over: Restore original rankings (asks first and offers to save) and Undo last analysis run.",
     keywords:
       /\bupdate (?:the )?data\b|\badd (?:new )?data\b|\bre-?rank\b|\bimport\b|\bupload\b|\bnew (?:counts?|files?|data)\b|\bsaved versions?\b|\bsave (?:my |current )?rankings\b|\brestore\b|\bundo\b|\bstart over\b|\banalysis settings\b|\bdata files\b/i,
     link: { label: "Open Update data", path: "/section/update" },
   },
   {
     id: "excel",
+    adminOnly: true,
     where: "Menu → Update data → Excel tool (also on Downloads)",
     text: "The Excel tool page has the macro-enabled workbook to download (it needs Excel on a computer), a walkthrough video and a view-only web preview. In the workbook: Start Here → 1. Import data files → 2. Update Rankings, save, then choose the workbook in Add new data & re-rank.",
     keywords: /\bexcel tool\b|\bxlsm\b|\bmacro/i,
@@ -255,6 +259,7 @@ export const appGuide: GuideEntry[] = [
   },
   {
     id: "colab",
+    adminOnly: true,
     where: "Menu → Update data → Google Colab (also on Downloads)",
     text: "The Google Colab page has step-by-step instructions, Open in Colab, the notebook download and the files used in its steps. The notebook makes norman_flow_rankings.csv, which you choose in Add new data & re-rank.",
     keywords: /\bcolab\b|\bnotebook\b|\bpython\b/i,
@@ -284,8 +289,8 @@ export const appGuide: GuideEntry[] = [
   },
   {
     id: "about",
-    where: "Menu → About and Notes on the data",
-    text: "About has About Norman Flow (the team and app version), What's strong / what's missing and Timeline & lessons learned. Notes on the data (ideas for improving the data behind the lists; the City asked for ranked lists, not recommendations) is its own row in the Menu.",
+    where: "Menu → About and Our ideas: improving the data",
+    text: "About has About Norman Flow (the team and app version), What's strong / what's missing and (for City admins) Timeline & lessons learned. Our ideas: improving the data (a few points on the data behind the lists; the City asked for ranked lists, not recommendations) is its own row in the Menu.",
     keywords: /\babout (?:norman flow|the (?:app|team))\b|\bteam\b|\bversion\b|\btimeline\b|\bwhat'?s strong\b|\brecommendations?\b|\bnotes on the data\b/i,
     link: { label: "Open About", path: "/section/about" },
   },
@@ -299,6 +304,7 @@ export const appGuide: GuideEntry[] = [
   },
   {
     id: "admin",
+    adminOnly: true,
     where: "Settings → Admin and Menu → Inbox (City admins only)",
     text: "City of Norman admins have two extra tools, and nothing else: their own watch line (Settings → Admin or the top of the Watch list page; it only changes their own view, everyone else sees 0.80) and the Inbox in the Menu, where they read citizen feedback, mark it read or unread, archive it and reply by email. Admins can't delete feedback, edit rankings or data, or change anyone's role; roles are set only by the project owner. Non-admins don't see these.",
     keywords:
@@ -317,11 +323,17 @@ export const appGuide: GuideEntry[] = [
 /** Every map layer by name, so a guide test can check none is missing. */
 export const guideLayerNames = layerNames;
 
+/** The guide for this person: admin-only places only for City admins. */
+export const guideFor = (admin: boolean) =>
+  admin ? appGuide : appGuide.filter((g) => !g.adminOnly);
+
 /** The guide as text for the AI's context, with the watch line in use. */
-export function appGuideText(watchLine?: number) {
+export function appGuideText(watchLine?: number, admin = false) {
   return [
     "APP GUIDE (every screen and setting, and where it is):",
-    ...appGuide.map((g) => `- ${g.where}: ${fillWatchLine(g.text, watchLine)}`),
+    ...guideFor(admin).map(
+      (g) => `- ${g.where}: ${fillWatchLine(g.text, watchLine)}`,
+    ),
   ].join("\n");
 }
 
@@ -330,9 +342,9 @@ const usageQuestion =
   /\b(?:how (?:do|can|to|would)|where|can i|could i|is there|are there|find|open|hide|show|turn|change|switch|toggle|set|use|get to|go to|take me|button|page|screen|tab|menu)\b/i;
 
 /** Guide entries that answer a question, best first (most specific first). */
-export function guideMatches(question: string): GuideEntry[] {
+export function guideMatches(question: string, admin = false): GuideEntry[] {
   if (!usageQuestion.test(question)) return [];
-  return appGuide
+  return guideFor(admin)
     .map((g, i) => {
       const m = question.match(g.keywords);
       return m ? { g, score: m[0].length * 100 - i } : null;

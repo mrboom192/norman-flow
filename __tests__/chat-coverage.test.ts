@@ -46,7 +46,7 @@ beforeAll(async () => {
 });
 
 const ask = (q: string) =>
-  answerQuestion(q, results, { inputs: combine(base) }).text;
+  answerQuestion(q, results, { inputs: combine(base), admin: true }).text;
 const notSure = /not sure about that|couldn’t find/i;
 
 describe("each ward's #1 on every list", () => {

@@ -74,7 +74,7 @@ import {
   boxRadius,
 } from "../../components/ui";
 import { faqs } from "../../config/faq";
-import { combine, effectiveWatchLine, useFlow } from "../../store/useFlow";
+import { combine, effectiveWatchLine, isAdminState, useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 
 /** The app icon for the header (132 px, shown at 44). */
@@ -225,6 +225,8 @@ export default function Chat() {
           .replace(/\.$/, "");
     // The watch line in use (the user's setting) at the time of asking.
     const watchLine = effectiveWatchLine(useFlow.getState());
+    // City admins can be pointed to admin-only pages; nobody else.
+    const admin = isAdminState(useFlow.getState());
     // Whatever happens, the next message can be sent.
     let answer: Awaited<ReturnType<typeof askChat>>;
     try {
@@ -232,12 +234,13 @@ export default function Chat() {
         question,
         history,
         results,
-        data: { inputs, watchLine },
+        data: { inputs, watchLine, admin },
         context: buildChatContext({
           inputs,
           results,
           crashes,
           watchLine,
+          admin,
           dataset: [`Data in use: ${dataUsed}.`, dataset.header, dataset.whatIf]
             .filter(Boolean)
             .join(" "),
@@ -268,7 +271,7 @@ export default function Chat() {
         .join("\n"),
       blocks,
       target: rankTarget(question, answer.text),
-      links: pageLinks(question, answer.text),
+      links: pageLinks(question, answer.text, admin),
       source: answer.source,
       sources: [
         `Data used: ${dataUsed}${dataset.whatIf ? ` (${dataset.whatIf})` : ""}`,

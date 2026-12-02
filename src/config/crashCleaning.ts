@@ -17,3 +17,16 @@ export const crashCleaning = {
   placedOnStudySegment: 17981,
   dateRange: "January 1, 2016 to August 11, 2026",
 };
+
+/**
+ * The last day of the crash records: { year: 2026, label: "Aug 11" }, from
+ * `dateRange`, for "2026 (through Aug 11)".
+ */
+export function crashDataEnd() {
+  const m = crashCleaning.dateRange.match(/to (\w+) (\d+), (\d{4})/);
+  if (!m) return undefined;
+  return { year: Number(m[3]), label: `${m[1].slice(0, 3)} ${m[2]}` };
+}
+
+/** The note on a partial last year of crashes. */
+export const partialYearNote = "Partial year, not comparable to full years.";

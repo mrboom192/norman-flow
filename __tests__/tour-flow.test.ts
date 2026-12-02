@@ -59,7 +59,10 @@ function registeredOn(route: string, target: string) {
   const file = screenFile(route);
   if (!file) return false;
   const pattern = new RegExp(
-    `useTourTarget\\(\\s*"${target}"|TourSpot id="${target}"|"${target}"`,
+    `useTourTarget\\(\\s*"${target}"|TourSpot id="${target}"|"${target}"${
+      // Data layers registers one per layer card: `layer-${layer}`.
+      target.startsWith("layer-") ? "|`layer-\\$\\{layer\\}`" : ""
+    }`,
   );
   // Tab screens also have the tab bar (the tabs layout) around them.
   const files = fileTree(file);
@@ -162,9 +165,16 @@ it("follows one road and one ward through the presentation tour", () => {
   for (const title of ["Rankings", "Ward 7"])
     expect(steps.find((s) => s.title === title)!.setup?.(ctx)).toMatchObject({ ward: 7 });
   expect(steps.find((s) => s.title === "Search")!.searchDemo).toBe("linsey");
-  // Guests see every step (feedback works for guests too); no admin inbox.
+  // Guests see every step but the admin-only pages (Downloads and Update
+  // data); feedback works for guests too. No admin inbox.
   const guest = tourStepsFor("presentation", { signedIn: false, admin: false });
-  expect(guest).toHaveLength(steps.length);
+  expect(guest.map((s) => s.title)).not.toEqual(
+    expect.arrayContaining(["Downloads", "Add new data", "Restore original rankings"]),
+  );
+  expect(guest).toHaveLength(steps.length - 3);
+  expect(tourStepsFor("presentation", { signedIn: true, admin: true })).toHaveLength(
+    steps.length,
+  );
   expect(steps.some((s) => s.route.startsWith("/inbox"))).toBe(false);
 });
 

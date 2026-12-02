@@ -70,6 +70,7 @@ import {
   combine,
   useFlow,
   tourAccessState,
+  useIsAdmin,
   useWatchLine,
   visibleGeometry,
 } from "../store/useFlow";
@@ -106,6 +107,7 @@ export default function SearchScreen() {
   const scopeWard = state.mapScopeWard,
     crashYear = state.mapCrashYear;
   const tourStep = getTourStep(state.tour, tourAccessState(state));
+  const admin = useIsAdmin();
   const mapView = tourStep?.mapView;
   // Tour steps about the map card show it open.
   const cardExpanded = cardOpen || tourStep?.target === "map-summary";
@@ -152,6 +154,18 @@ export default function SearchScreen() {
     if (next) setSheetContent(next);
     setSheetOpen(Boolean(next));
   }, []);
+  // A tour step can open Data layers or Filters to show what it describes,
+  // and closes it again when the tour moves on.
+  const tourPanel = tourStep?.mapPanel;
+  // Starts at none, so a step that opens the map opens its panel too.
+  const [lastTourPanel, setLastTourPanel] = useState<typeof tourPanel>(undefined);
+  if (tourPanel !== lastTourPanel) {
+    setLastTourPanel(tourPanel);
+    if (tourPanel) {
+      setSheetContent(tourPanel);
+      setSheetOpen(true);
+    } else if (lastTourPanel) setSheetOpen(false);
+  }
   // A selected road shows in a small card (SegmentCard), not the big sheet.
   // Leaving the map closes any open sheet.
   useFocusEffect(useCallback(() => () => setSheet(""), [setSheet]));
@@ -332,7 +346,7 @@ export default function SearchScreen() {
     <Pressable
       {...modesTarget}
       accessibilityRole="button"
-      accessibilityLabel={`Basemap settings, ${state.basemap === "satellite" ? "Satellite" : "Map"}`}
+      accessibilityLabel={`Map style, ${state.basemap === "satellite" ? "Satellite" : "Map"}`}
       onPress={() => setSheet("basemap")}
       style={({ pressed }) => ({
         width: 50,
@@ -372,6 +386,7 @@ export default function SearchScreen() {
         badge={activeFilterCount(filters)}
         onPress={() => setSheet("filters")}
       />
+      <TourSpot id="map-zoom">
       <StackButton
         icon={RotateCcw}
         label="Reset view"
@@ -403,6 +418,7 @@ export default function SearchScreen() {
         label="Zoom out"
         onPress={() => setZoom(zoomOut)}
       />
+      </TourSpot>
     </View>
   );
   const controls = (
@@ -638,7 +654,7 @@ export default function SearchScreen() {
   );
   const panelTitle =
     sheet === "basemap"
-      ? "Basemap settings"
+      ? "Map style"
       : sheet === "filters"
         ? "Filter the map"
         : sheet === "layers"
@@ -861,7 +877,11 @@ export default function SearchScreen() {
               ? "Try clearing your search or filters."
               : "Add a KML or KMZ file to put Norman’s segments and wards on the map."
           }
-          action={() => navigateAfterClose(() => router.push("/import"))}
+          action={
+            admin
+              ? () => navigateAfterClose(() => router.push("/import"))
+              : undefined
+          }
         />
       )
     ) : sheet === "filters" ? (

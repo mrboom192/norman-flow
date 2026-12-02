@@ -11,7 +11,8 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Animated, Platform, View } from "react-native";
 import { fullFlapMs } from "../components/flapTiming";
 import { useEffect, useRef, useState } from "react";
-import { CoachTour } from "../components/CoachTour";
+import { CoachTour, TourResumePill } from "../components/CoachTour";
+import { CompareVersionsButton } from "../components/CompareVersions";
 import { InstallSheet } from "../components/Install";
 import { WhatChangedSheet } from "../components/WhatChanged";
 import { ExplainSheet } from "../components/ExplainMetric";
@@ -250,6 +251,8 @@ export default function Layout() {
             {!landing && (
               <>
                 <CoachTour />
+                <TourResumePill />
+                <CompareVersionsButton />
                 <InstallSheet />
                 <WhatChangedSheet />
                 <ExplainSheet />

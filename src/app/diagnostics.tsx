@@ -10,7 +10,17 @@ import { Card, Chip, IconButton, Row, Screen, T } from "../components/ui";
 import { colabRun } from "../config/colabRun";
 import { useFlow } from "../store/useFlow";
 import { useTheme } from "../theme";
+import { AdminOnly } from "../components/AdminOnly";
+// City admins only: everyone else sees a short note (src/components/AdminOnly).
 export default function Diagnostics() {
+  return (
+    <AdminOnly title="Analysis review">
+      <DiagnosticsPage />
+    </AdminOnly>
+  );
+}
+
+function DiagnosticsPage() {
   const c = useTheme(),
     result = useFlow((s) => s.results),
     [filter, setFilter] = useState("Traffic"),

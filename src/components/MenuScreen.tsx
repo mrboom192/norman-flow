@@ -124,7 +124,8 @@ import { teamWalkthrough } from "../config/videos";
 import { HeaderButtons } from "./HeaderButtons";
 import { TeamWalkthrough } from "./WalkthroughVideo";
 import { tourNames, tourStepsFor } from "../config/tours";
-import { matchesQuery, type Searchable } from "../services/menuSearch";
+import { searchMenu, type Searchable } from "../services/menuSearch";
+import { stopComparing } from "../services/compareVersions";
 import { setForYouHidden } from "../services/homePins";
 import {
   effectiveWatchLine,
@@ -140,6 +141,9 @@ import { WatchLineControl } from "./WatchLineControl";
 type MenuSheet = "" | "files" | "analysis" | "remove" | "undo" | "capacity";
 
 /** One Menu item; `render` replaces the standard row (buttons, swatches). */
+/** Menu items only City admins see (with the whole Update data group). */
+export const adminOnlyEntries = new Set(["timeline", "downloads", "excel", "colab"]);
+
 type MenuEntry = Searchable & {
   key: string;
   icon: LucideIcon;
@@ -259,7 +263,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
 
   // Every Menu item, in display order. The sections and the search results
   // are both drawn from this list, so anything added here is searchable.
-  const entries: MenuEntry[] = [
+  const allEntries: MenuEntry[] = [
     {
       key: "import",
       page: true,
@@ -375,6 +379,26 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       order: 1,
       render: (inResults) =>
         inResults ? undefined : <AppearanceGroup key="appearance" />,
+    },
+    {
+      key: "compare-versions",
+      section: "Update data",
+      sub: "Update",
+      order: 9,
+      title: "Compare versions",
+      subtitle: "A Compare button on every screen",
+      keywords: "before after compare versions uploads original added 2027 side by side",
+      icon: GitCompare,
+      trailing: (
+        <Toggle
+          accessibilityLabel="Compare versions"
+          value={state.compareMode}
+          onValueChange={(on) => {
+            state.set({ compareMode: on });
+            if (!on) stopComparing();
+          }}
+        />
+      ),
     },
     {
       key: "dark",
@@ -634,9 +658,9 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
     {
       key: "recommendations",
       page: true,
-      section: "Notes on the data",
+      section: "Our ideas: improving the data",
       order: 1,
-      title: "Notes on the data",
+      title: "Our ideas: improving the data",
       subtitle: "Improving the data behind the lists",
       // "recommendations" stays a search word so people still find it.
       keywords: "recommendations next steps data quality recount watch line",
@@ -830,6 +854,37 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       icon: FileSpreadsheet,
       onPress: () => router.push("/about/excel"),
     },
+    // Search only: the main screens people look for by name.
+    {
+      key: "feedback",
+      inSection: false,
+      page: true,
+      section: "Send feedback",
+      title: "Send feedback to the City",
+      keywords: "pothole report problem road damage signal complaint",
+      icon: MessageSquareWarning,
+      onPress: () => router.push("/feedback"),
+    },
+    {
+      key: "rankings",
+      inSection: false,
+      page: true,
+      section: "Rankings",
+      title: "Rankings",
+      keywords: "ranked lists worst top roads wards v/c collisions combined",
+      icon: ChartColumn,
+      onPress: () => router.push("/ranks"),
+    },
+    {
+      key: "map",
+      inSection: false,
+      page: true,
+      section: "Map",
+      title: "Map",
+      keywords: "map roads wards satellite map style layers",
+      icon: Globe,
+      onPress: () => router.push("/search"),
+    },
     {
       key: "city-map",
       section: "Data",
@@ -851,10 +906,19 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       onPress: () => openLink(cityLinks.wardMap),
     },
   ];
+  // Admin-only pages (Update data, the Excel tool and Colab, Downloads of the
+  // raw files, the Timeline): hidden from the Menu and its search for
+  // everyone else.
+  const entries = admin
+    ? allEntries
+    : allEntries.filter(
+        (e) => !adminOnlyEntries.has(e.key) && e.section !== "Update data",
+      );
   const searching = query.trim().length > 0;
-  const results = searching
-    ? entries.filter((e) => matchesQuery(e, query))
-    : [];
+  // The best 3 matches by meaning (synonyms, typos and what people mean),
+  // each with a one-line reason.
+  const hits = searching ? searchMenu(entries, query, 3) : [];
+  const results = hits.map((h) => h.item);
   // "Did you mean…?": menu items whose title is close to what was typed
   // ("glosary" → Glossary), leaving out ones already in the results.
   const suggestions = searching
@@ -1305,6 +1369,14 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                     </T>
                   )}
                   {renderEntry(entry, true)}
+                  <T
+                    muted
+                    size={12}
+                    testID={`menu-hit-reason-${entry.key}`}
+                    style={{ paddingLeft: 36, paddingBottom: 6 }}
+                  >
+                    {hits[i]?.reason}
+                  </T>
                 </View>
               ))}
             </View>

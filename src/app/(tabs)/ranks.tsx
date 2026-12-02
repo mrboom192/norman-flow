@@ -58,7 +58,7 @@ import {
 import { download, pdfType } from "../../services/download";
 import { rankingsPdf } from "../../services/rankingsPdf";
 import { exportWorkbook } from "../../services/export";
-import { useFlow, useWatchLine } from "../../store/useFlow";
+import { useFlow, useIsAdmin, useWatchLine } from "../../store/useFlow";
 import { roadLabel } from "../../analysis/chatRoads";
 import { displayRoad } from "../../analysis/roads";
 import { fonts, useTheme } from "../../theme";
@@ -66,6 +66,7 @@ import { fonts, useTheme } from "../../theme";
 const directions = ["ascending", "descending"] as const;
 
 export default function Rankings() {
+  const admin = useIsAdmin();
   const desktop = useDesktopLayout();
   const c = useTheme(),
     ward = useFlow((s) => s.ward),
@@ -805,7 +806,7 @@ export default function Rankings() {
                       ? "Try another road name."
                       : "Import a rankings file to load the ward lists."
                   }
-                  action={() => router.push("/import")}
+                  action={admin ? () => router.push("/import") : undefined}
                 />
               )}
             </Collapsible>

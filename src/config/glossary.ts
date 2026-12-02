@@ -60,7 +60,7 @@ export const glossary: GlossaryEntry[] = [
     term: "Over capacity",
     category: "Traffic & capacity",
     definition:
-      "A V/C of 1.0 or more. Only Lindsey St · Berry Rd → Jenkins Ave (1.06) is over capacity.",
+      "A V/C of 1.0 or more. {overCapacity}",
   },
   {
     term: "Watch line",
@@ -119,7 +119,7 @@ export const glossary: GlossaryEntry[] = [
     term: "Removed records",
     category: "Crashes",
     definition:
-      "272 duplicates, 1,638 parking-lot crashes, and 532 with no usable location. 17,981 crashes (76%) were placed on a segment.",
+      "In the City’s FY26 crash file: 272 duplicates, 1,638 parking-lot crashes, and 532 with no usable location were left out before placing crashes on segments.",
   },
 
   // Roads & wards
@@ -127,17 +127,17 @@ export const glossary: GlossaryEntry[] = [
     term: "Segment",
     category: "Roads & wards",
     definition:
-      "A piece of road about 1 mile long, cut at major intersections. 383 segments on 54 roads.",
+      "A piece of road about 1 mile long, cut at major intersections. {segments} segments on {roads} roads.",
   },
   {
     term: "Ranked segment",
     category: "Roads & wards",
-    definition: "Has a traffic count, so it gets a V/C. 119 are ranked.",
+    definition: "Has a traffic count, so it gets a V/C. {ranked} are ranked.",
   },
   {
     term: "Unranked segment",
     category: "Roads & wards",
-    definition: "No traffic count yet (242), or a collector road (22).",
+    definition: "No traffic count yet ({noCount}), or a collector road ({collectors}).",
   },
   {
     term: "Arterial road",
@@ -155,6 +155,12 @@ export const glossary: GlossaryEntry[] = [
     category: "Roads & wards",
     definition:
       "The map’s Layers panel: turn each layer on or off and set its order. The Ward boundaries card has Ward names (the “Ward 1” to “Ward 8” labels) and Ward colors (the shading) switches.",
+  },
+  {
+    term: "Map style",
+    category: "Roads & wards",
+    definition:
+      "The button at the top right of the map: switch between the street map and satellite photos, with or without street names on the photos.",
   },
   {
     term: "Ward",
@@ -368,4 +374,28 @@ export function searchGlossary(
         words.every((w) => fold(`${e.term} ${e.definition}`).includes(w)),
     ),
   );
+}
+
+/** The numbers in Glossary definitions, counted from the loaded data. */
+export type GlossaryNumbers = {
+  segments: number;
+  roads: number;
+  ranked: number;
+  noCount: number;
+  collectors: number;
+  /** "Only Lindsey St · Berry Rd → Jenkins Ave (1.06) is over capacity." */
+  overCapacity: string;
+};
+
+/** Fills {segments}, {ranked}, {overCapacity}… in a definition. */
+export function fillGlossary(text: string, numbers: GlossaryNumbers | undefined) {
+  if (!numbers) return text;
+  return text.replace(/\{(\w+)\}/g, (all, key: string) => {
+    const value = numbers[key as keyof GlossaryNumbers];
+    return value === undefined
+      ? all
+      : typeof value === "number"
+        ? value.toLocaleString("en-US")
+        : value;
+  });
 }

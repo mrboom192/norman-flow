@@ -3,16 +3,15 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import { gapCounts } from "../../analysis/dataGaps";
 import { rankSegments } from "../../analysis/rankings";
-import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
+import { InfoPage } from "../../components/InfoPage";
 import { T } from "../../components/ui";
-import { cityRulesNote } from "../../config/aboutPages";
 import { crashCleaning } from "../../config/crashCleaning";
 import { notesIntro, recommendationDetails } from "../../config/insightPages";
 import { combine, useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import { isCloseToCapacity, isOverCapacity } from "../../config/watchLine";
 
-/** Notes on the data: four notes, each with what it's based on and what to do. */
+/** Our ideas: a few short points on improving the data behind the lists. */
 export default function NotesOnTheData() {
   const c = useTheme();
   const files = useFlow((s) => s.files),
@@ -32,45 +31,25 @@ export default function NotesOnTheData() {
   }, [files, results]);
 
   return (
-    <InfoPage
-      title="Notes on the data"
-      intro={notesIntro}
-    >
-      <Paragraph>{cityRulesNote}</Paragraph>
-      <T muted size={13}>
-        Numbers are counted from the loaded data.
-      </T>
-      <TourSpot id="recommendations-list" style={{ gap: 24 }}>
-        {recommendationDetails.map((r, i) => (
-          <InfoSection key={r.title} title={`${i + 1}. ${r.title}`}>
-            <View
-              style={{
-                gap: 12,
-                padding: 16,
-                borderRadius: 20,
-                backgroundColor: c.dataSurface,
-              }}
-            >
-              <Part label="Based on" text={r.basedOn(numbers)} />
-              <View style={{ height: 1, backgroundColor: c.divider }} />
-              <Part label="What to do" text={r.whatToDo} />
-            </View>
-          </InfoSection>
+    <InfoPage title="Our ideas" intro={notesIntro}>
+      <TourSpot id="recommendations-list" style={{ gap: 12 }}>
+        {recommendationDetails.map((r) => (
+          <View
+            key={r.title}
+            style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}
+          >
+            <T size={16} style={{ color: c.primaryText, lineHeight: 22 }}>
+              •
+            </T>
+            <T size={15} style={{ flex: 1, lineHeight: 22 }}>
+              <T size={15} style={{ fontFamily: fonts.bold }}>
+                {r.title}.
+              </T>{" "}
+              {r.basedOn(numbers)}
+            </T>
+          </View>
         ))}
       </TourSpot>
     </InfoPage>
-  );
-}
-
-function Part({ label, text }: { label: string; text: string }) {
-  return (
-    <View style={{ gap: 3 }}>
-      <T muted size={12} style={{ fontFamily: fonts.bold }}>
-        {label}
-      </T>
-      <T size={14} style={{ lineHeight: 21 }}>
-        {text}
-      </T>
-    </View>
   );
 }

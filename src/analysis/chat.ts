@@ -1,6 +1,6 @@
 import { guideMatches } from "../config/appGuide";
 import { timeline } from "../config/aboutPages";
-import { faqs, logoFaq } from "../config/faq";
+import { faqsFor, logoFaq } from "../config/faq";
 import {
   collisionHeavySegments,
   comparisonScope,
@@ -46,6 +46,8 @@ export type ChatData = {
   inputs?: Inputs;
   /** The watch line in use (the user's setting; default 0.80). */
   watchLine?: number;
+  /** A City admin: answers may point to admin-only pages. */
+  admin?: boolean;
 };
 
 const compareWords =
@@ -354,7 +356,8 @@ export function answerQuestion(
     };
   }
   // "When did you build the Excel tool?": the matching Timeline step(s).
-  if (/\bwhen\b|\bwhat date\b|\bhow long\b/i.test(question)) {
+  // The Timeline is an admin-only page.
+  if (data.admin && /\bwhen\b|\bwhat date\b|\bhow long\b/i.test(question)) {
     const topics: [RegExp, RegExp][] = [
       [/excel/i, /excel/i],
       [/colab|notebook/i, /colab|notebook/i],
@@ -376,11 +379,13 @@ export function answerQuestion(
         text: `${steps.map((t) => `${t.date}: ${t.title}. ${t.body}`).join("\n")}\nMenu → About → Timeline has every step.`,
       };
   }
-  const faq = faqs.find((f) => f.keywords.test(question));
+  const faq = faqsFor(Boolean(data.admin)).find((f) =>
+    f.keywords.test(question),
+  );
   if (faq)
     return { text: fillFaq(faq.answer, results, line), source: faq.source };
   // "How do I…" / "Where is…": the app guide says where it is.
-  const guide = guideMatches(question)[0];
+  const guide = guideMatches(question, Boolean(data.admin))[0];
   if (guide)
     return { text: `${guide.where}. ${fillWatchLine(guide.text, line)}` };
   if (results && mentions.roadsOnly.length && compareWords.test(question))

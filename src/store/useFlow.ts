@@ -284,6 +284,18 @@ type State = {
   offlineNotice: number;
   /** Where a tour was closed mid-way, for Menu's Resume tour. Saved. */
   tourResume: ActiveTour | null;
+  /** A tour paused from its card (Pause): the floating Resume pill. Not saved. */
+  tourPaused: ActiveTour | null;
+  /** Menu → Update data → Compare versions: the floating Compare button. Saved. */
+  compareMode: boolean;
+  /** The version being viewed (an earlier one); null = the current data. Not saved. */
+  compareView: { index: number; label: string } | null;
+  /** The real (current) results while an earlier version is shown. Not saved. */
+  compareStash: {
+    results: Results | null;
+    rankMovesFrom: RankSnapshot | null;
+    hideRankMoves: boolean;
+  } | null;
   /**
    * One-off request from the map's "See its rank": Rankings scrolls to and
    * highlights this segment in this ward. `key` changes on every request.
@@ -405,6 +417,7 @@ type SavedState = Pick<
   | "mapPanelCollapsed"
   | "rankMovesFrom"
   | "hideRankMoves"
+  | "compareMode"
   | "showStatusLabels"
   | "feedbackLog"
   | "sentReports"
@@ -480,6 +493,10 @@ export const useFlow = create<State>()(
       basemapLabels: true,
       tour: null,
       tourResume: null,
+      tourPaused: null,
+      compareMode: false,
+      compareView: null,
+      compareStash: null,
       online: true,
       sidebarCollapsed: false,
       mapPanelCollapsed: false,
@@ -808,7 +825,8 @@ export const useFlow = create<State>()(
         font: s.font,
         boldText: s.boldText,
         files: s.files,
-        results: s.results,
+        // While an earlier version is shown, the real results are saved.
+        results: s.compareStash ? s.compareStash.results : s.results,
         previous: s.previous,
         settings: s.settings,
         aliases: s.aliases,
@@ -832,8 +850,13 @@ export const useFlow = create<State>()(
         tourResume: s.tourResume,
         sidebarCollapsed: s.sidebarCollapsed,
         mapPanelCollapsed: s.mapPanelCollapsed,
-        rankMovesFrom: s.rankMovesFrom,
-        hideRankMoves: s.hideRankMoves,
+        rankMovesFrom: s.compareStash
+          ? s.compareStash.rankMovesFrom
+          : s.rankMovesFrom,
+        hideRankMoves: s.compareStash
+          ? s.compareStash.hideRankMoves
+          : s.hideRankMoves,
+        compareMode: s.compareMode,
         showStatusLabels: s.showStatusLabels,
         feedbackLog: s.feedbackLog,
         sentReports: s.sentReports,

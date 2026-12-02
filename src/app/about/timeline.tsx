@@ -7,9 +7,19 @@ import {
   timeline,
 } from "../../config/aboutPages";
 import { fonts, useTheme } from "../../theme";
+import { AdminOnly } from "../../components/AdminOnly";
 
 /** How the project went and what we learned. Wording: src/config/aboutPages.ts. */
+// City admins only: everyone else sees a short note (src/components/AdminOnly).
 export default function Timeline() {
+  return (
+    <AdminOnly title="Timeline">
+      <TimelinePage />
+    </AdminOnly>
+  );
+}
+
+function TimelinePage() {
   const c = useTheme();
   return (
     <InfoPage

@@ -5,9 +5,19 @@ import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { T } from "../../components/ui";
 import { excelToolSheets, excelToolSteps } from "../../config/excelTool";
 import { fonts } from "../../theme";
+import { AdminOnly } from "../../components/AdminOnly";
 
 /** The Excel tool on its own page (Menu → Update data). */
+// City admins only: everyone else sees a short note (src/components/AdminOnly).
 export default function ExcelTool() {
+  return (
+    <AdminOnly title="Excel tool">
+      <ExcelToolPage />
+    </AdminOnly>
+  );
+}
+
+function ExcelToolPage() {
   return (
     <InfoPage
       title="Excel tool"

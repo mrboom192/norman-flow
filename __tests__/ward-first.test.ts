@@ -56,17 +56,17 @@ it("Key findings lists each ward's top road first and all wards last", () => {
   expect(page).not.toMatch(/#1 citywide/);
 });
 
-it("calls them notes on the data, never recommendations", () => {
+it("calls them our ideas on the data, never recommendations", () => {
   const group = menuGroups.find((g) => g.id === "recommendations")!;
   expect([group.title, group.summary]).toEqual([
-    "Notes on the data",
-    "Improving the data behind the lists",
+    "Our ideas: improving the data",
+    "A few points on better data behind the lists",
   ]);
   expect(notesIntro).toBe(
-    "The City asked for ranked lists, not recommendations. These notes are only about improving the data behind the lists.",
+    "A few ideas for improving the data behind the ranked lists. They aren’t project recommendations.",
   );
   expect(read("src/app/about/recommendations.tsx")).toMatch(
-    /title="Notes on the data"[\s\S]*intro=\{notesIntro\}/,
+    /title="Our ideas" intro=\{notesIntro\}/,
   );
   const tours = Object.values(tourSteps)
     .flat()
@@ -79,7 +79,7 @@ it("calls them notes on the data, never recommendations", () => {
   expect(tours).not.toMatch(/citywide/i);
   // Search can still find the page by the old word.
   expect(read("src/components/MenuScreen.tsx")).toMatch(
-    /title: "Notes on the data",[\s\S]{0,200}keywords: "recommendations/,
+    /title: "Our ideas: improving the data",[\s\S]{0,200}keywords: "recommendations/,
   );
   // The chatbot leads with wards and never calls the notes recommendations.
   const rules = cityRules.join(" ");
@@ -88,5 +88,5 @@ it("calls them notes on the data, never recommendations", () => {
   expect(read("proxy/src/index.js")).toMatch(
     /Never call anything a recommendation/,
   );
-  expect(appGuideText()).toMatch(/Notes on the data/);
+  expect(appGuideText()).toMatch(/Our ideas: improving the data/);
 });

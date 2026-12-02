@@ -41,6 +41,7 @@ export default function Home() {
   const dataTarget = useTourTarget("home-data", scroll);
   const helpTarget = useTourTarget("home-help", scroll);
   const accountTarget = useTourTarget("home-account", scroll);
+  const buttonsTarget = useTourTarget("home-buttons", scroll);
   const glanceTarget = useTourTarget("home-glance", scroll);
   const moreTarget = useTourTarget("home-more", scroll);
   const wardsTarget = useTourTarget("home-wards", scroll);
@@ -182,6 +183,7 @@ export default function Home() {
             onHeader={!desktop}
             helpTarget={helpTarget}
             accountTarget={accountTarget}
+            buttonsTarget={buttonsTarget}
           />
         </Row>
       </HeaderBand>

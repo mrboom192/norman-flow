@@ -21,7 +21,7 @@ const types: { type: BasemapType; label: string; body: string }[] = [
   },
 ];
 
-/** The map's Basemap settings page: map type and imagery labels. */
+/** The map's Map style page: map type and imagery labels. */
 export function BasemapSettings({ status }: { status: BasemapStatus }) {
   const c = useTheme();
   const basemap = useFlow((s) => s.basemap);

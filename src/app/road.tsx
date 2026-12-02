@@ -33,6 +33,8 @@ import { crashReasonData } from "../services/crashReasonData";
 import { roadLink } from "../services/roadLinks";
 import { combine, useFlow, useWatchLine } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
+import { crashDataEnd, partialYearNote } from "../config/crashCleaning";
+import { GoogleMapsButton } from "../components/GoogleMapsButton";
 
 const kindLabels: [RankKind, string][] = [
   ["vc", "V/C"],
@@ -46,6 +48,9 @@ const kindLabels: [RankKind, string][] = [
  * crashes by year (with trend charts) and the top police-recorded crash
  * reasons. Unranked segments open too, with the reason they aren't ranked.
  */
+// The last day of the crash records (2026 through Aug 11 is a partial year).
+const dataEnd = crashDataEnd();
+
 export default function RoadPage() {
   const c = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -175,6 +180,7 @@ export default function RoadPage() {
         <TourSpot id="road-share">
           <Button outline icon={Share2} label="Share" onPress={share} />
         </TourSpot>
+        <GoogleMapsButton geometry={s.geometry} />
         <TourSpot id="road-compare-button">
           <CompareWithButton id={s.id} />
         </TourSpot>
@@ -425,21 +431,21 @@ export default function RoadPage() {
             s.collisions !== null && s.collisions !== detail.placed
               ? `; the ${format(s.collisions)} in the rankings also include intersection crashes credited from cross streets`
               : ""
-          }).${detail.partialThrough ? ` The last year runs through ${detail.partialThrough}.` : ""}`}
+          }).`}
         >
           <BarChart
             accessibilityLabel="Crashes by year"
             valueName="Crashes"
-            bars={detail.crashesByYear.map((y, i) => ({
-              label: `’${String(y.year).slice(2)}`,
+            bars={detail.crashesByYear.map((y) => ({
+              label: `’${String(y.year).slice(2)}${y.year === dataEnd?.year ? "*" : ""}`,
               value: y.count,
-              partial:
-                !!detail.partialThrough &&
-                i === detail.crashesByYear.length - 1,
+              // The last year of the crash records isn't a full year.
+              partial: y.year === dataEnd?.year,
             }))}
             partialNote={
-              detail.partialThrough
-                ? `The last year runs through ${detail.partialThrough}.`
+              dataEnd &&
+              detail.crashesByYear.some((y) => y.year === dataEnd.year)
+                ? `${dataEnd.year} (through ${dataEnd.label}): ${partialYearNote}`
                 : undefined
             }
           />

@@ -16,9 +16,19 @@ import {
   yearlyRankingsCsv,
 } from "../../services/bundledFiles";
 import { fonts, useTheme } from "../../theme";
+import { AdminOnly } from "../../components/AdminOnly";
 
 /** Every file behind the analysis, in one place. */
+// City admins only: everyone else sees a short note (src/components/AdminOnly).
 export default function Downloads() {
+  return (
+    <AdminOnly title="Downloads">
+      <DownloadsPage />
+    </AdminOnly>
+  );
+}
+
+function DownloadsPage() {
   const rankings = bundledDataFile(rankingsName);
   return (
     <InfoPage

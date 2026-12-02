@@ -45,9 +45,9 @@ function overCapacityText(list: OverCapacitySegment[]) {
   return `${fmt(list.length)} segments are over capacity, led by ${segmentName(list[0])} (${list[0].vc.toFixed(2)})`;
 }
 
-/** The first line of Notes on the data (the City's brief). */
+/** The first line of Our ideas (the City's brief: ranked lists, not recommendations). */
 export const notesIntro =
-  "The City asked for ranked lists, not recommendations. These notes are only about improving the data behind the lists.";
+  "A few ideas for improving the data behind the ranked lists. They aren’t project recommendations.";
 
 export const recommendationDetails: Recommendation[] = [
   {

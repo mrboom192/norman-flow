@@ -23,7 +23,7 @@ import { useDatasetLabel } from "../../components/OfficialNote";
 import { TourSpot } from "../../components/TourSpot";
 import { IconTile, nativeLabel, Row, T } from "../../components/ui";
 import { dataPages, fillStats } from "../../config/dataPages";
-import { combine, useFlow } from "../../store/useFlow";
+import { combine, useFlow, useIsAdmin } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import { useVision } from "../../theme/vision";
 
@@ -51,6 +51,7 @@ export default function DataInThisAnalysis() {
   const perRow = useVision().scale > 1 && !desktop ? 1 : 2;
   const files = useFlow((s) => s.files);
   const results = useFlow((s) => s.results);
+  const admin = useIsAdmin();
   const data = useMemo(() => combine(files), [files]);
   const stats = useMemo(() => computeStats(data, results), [data, results]);
   const dataset = useDatasetLabel();
@@ -92,7 +93,7 @@ export default function DataInThisAnalysis() {
       </TourSpot>
       <CoverageDonut />
       <InfoSection title="Checks and crash reasons" icon={null}>
-        {results && (
+        {results && admin && (
           <ActionRow
             icon={Stethoscope}
             title="Review analysis diagnostics"

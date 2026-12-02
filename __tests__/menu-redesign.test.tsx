@@ -73,9 +73,9 @@ it("lists the groups in order, each with its “•” summary", () => {
     ["Findings", "Key findings • Watch list • Year by year"],
     ["How it works", "How a score is calculated • Glossary"],
     ["Crashes", "Crash data • Crash reasons • When and where crashes happen"],
-    ["Data", "Data in this analysis • Sources • Downloads"],
+    ["Data", "Data in this analysis • Sources • City maps"],
     ["Update data", "Add new data • Saved versions • Restore"],
-    ["Notes on the data", "Improving the data behind the lists"],
+    ["Our ideas: improving the data", "A few points on better data behind the lists"],
     ["Send feedback to the City", "A road problem, a signal or this app’s data"],
     ["My reports", "Feedback you sent · edit for 20 minutes"],
     ["Settings", "App color • Font • Text size"],
@@ -129,7 +129,7 @@ it("rows open their own pages; Recommendations and Account open directly", async
     params: { group: "crashes" },
   });
   await fireEvent.press(
-    screen.getByLabelText("Notes on the data, Improving the data behind the lists"),
+    screen.getByLabelText("Our ideas: improving the data, A few points on better data behind the lists"),
   );
   expect(router.push).toHaveBeenLastCalledWith("/about/recommendations");
   await fireEvent.press(
@@ -164,6 +164,10 @@ it("search still finds items inside the pages", async () => {
 });
 
 it("Update data has Update, Saved versions and Start over, and no account buttons", async () => {
+  // Update data is for City admins.
+  useFlow.setState({
+    cloudUser: { id: "a1", email: "admin@example.test", username: "cityadmin", role: "admin" },
+  } as never);
   await render(<MenuScreen group="update" />);
   expect(
     screen.getByText("Current rankings · City of Norman data through FY26"),
@@ -205,8 +209,9 @@ it("tours use the new Menu layout and names", () => {
     all.map((s) => [s.title, typeof s.body === "string" ? s.body : ""]),
   );
   expect(text).not.toMatch(/Menu → Explore|Replay tutorial|Menu header/);
+  // Update data (admin only) is in the admin tour.
   expect(
-    all.some((s) => s.route === "/section/update" && s.target === "menu-saved"),
+    all.some((s) => s.route === "/section/update" && s.target === "menu-update"),
   ).toBe(true);
   expect(
     all.some(

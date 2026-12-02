@@ -7,6 +7,7 @@ import Svg, { Line, Rect, Text as SvgText } from "react-native-svg";
 import { fonts, useTheme } from "../theme";
 import { resolveFontFamily, useVision } from "../theme/vision";
 import { ChartAlt } from "./ChartAlt";
+import { T } from "./ui";
 
 export type Bar = { label: string; value: number; partial?: boolean };
 
@@ -150,6 +151,27 @@ export function BarChart({
           </Svg>
         )}
       </View>
+      {/* The partial year, said in words beside its own swatch. */}
+      {!!partialNote && bars.some((b) => b.partial) && (
+        <View
+          style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 6 }}
+        >
+          <View
+            style={{
+              width: 14,
+              height: 14,
+              borderRadius: 4,
+              backgroundColor: c.barPartial,
+              borderWidth: 1.5,
+              borderColor: c.barFull,
+              borderStyle: "dashed",
+            }}
+          />
+          <T muted size={12} style={{ flex: 1 }} testID="bar-partial-note">
+            {partialNote}
+          </T>
+        </View>
+      )}
     </ChartAlt>
   );
 }

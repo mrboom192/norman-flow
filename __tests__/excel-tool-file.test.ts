@@ -77,14 +77,14 @@ it("ships only the Excel walkthrough video and no old setup steps", () => {
 });
 
 it("takes people to the Excel tool from the chatbot", () => {
-  expect(pageLinks("take me to the Excel tool")).toEqual([
+  expect(pageLinks("take me to the Excel tool", "", true)).toEqual([
     { label: "Open the Excel tool", path: "/about/excel" },
   ]);
-  const text = answerQuestion("take me to the Excel tool", null).text;
+  const text = answerQuestion("take me to the Excel tool", null, { admin: true }).text;
   expect(text).toContain("Menu → Update data → Excel tool");
   expect(text).toContain("1. Import data files");
   expect(text).toContain("needs Excel on a computer");
-  expect(pageLinks("How do I export the rankings?")).toEqual([
+  expect(pageLinks("How do I export the rankings?", "", true)).toEqual([
     { label: "Open Rankings", path: "/ranks" },
   ]);
 });

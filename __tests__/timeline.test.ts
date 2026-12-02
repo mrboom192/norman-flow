@@ -23,7 +23,7 @@ it("lists the fifteen steps in order with real dates", () => {
   expect(timeline.find((t) => t.date === "November 15")?.dateSource).toBe(
     "Email from the City of Norman",
   );
-  const text = aboutText();
+  const text = aboutText(true);
   expect(text).not.toMatch(/Add date|Date not given|Presented to the City/);
   expect(text).toContain("Oct 6–22: Cleaned the crash records.");
 });

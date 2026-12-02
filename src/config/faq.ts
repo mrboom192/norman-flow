@@ -15,6 +15,10 @@ export type Faq = {
   keywords: RegExp;
   answer: string;
   source?: string;
+  /** About an admin-only page (Update data, the Excel tool, Colab, the Timeline). */
+  adminOnly?: boolean;
+  /** The answer everyone except City admins gets instead. */
+  citizenOnly?: boolean;
 };
 export const faqTopics: FaqTopic[] = [
   "Rankings",
@@ -70,7 +74,18 @@ export const faqs: Faq[] = [
       "Combined score = V/C rank + collision rank, both within the same ward. For example, 2nd in collisions and 4th in V/C gives a score of 6. The lowest score ranks first. Only segments with both a V/C and at least one collision are in the combined list.",
   },
   {
+    // For everyone but City admins: the update tools aren't theirs to use.
+    question: "Can I update the data?",
+    citizenOnly: true,
+    topic: "Using the app",
+    keywords:
+      /\b(?:excel tool|xlsm|macro|workbook|google colab|colab|notebook|update (?:the )?(?:data|rankings)|upload|add (?:a |new )?(?:file|data)|import|re-?rank|restore original|saved versions?|timeline|lessons learned|raw (?:data )?files?|diagnostics|lane checks?)\b/i,
+    answer:
+      "Updating the data is done by City of Norman staff with an admin account, so those tools aren’t shown here. The rankings you see use the City’s data through FY26. Menu → Data → Sources explains where every number comes from.",
+  },
+  {
     question: "Can I use the Excel tool on a phone?",
+    adminOnly: true,
     topic: "Using the app",
     keywords:
       /(?:excel|xlsm|macro|workbook|update rankings).*(?:phone|iphone|ipad|tablet|android|mobile|on the web|excel online|browser)|(?:phone|iphone|ipad|tablet|android|mobile).*(?:excel|xlsm|macro|workbook)/i,
@@ -78,6 +93,7 @@ export const faqs: Faq[] = [
   },
   {
     question: "Where is the Excel tool?",
+    adminOnly: true,
     topic: "Using the app",
     keywords:
       /\b(?:excel tool|xlsm|macro(?:-enabled)? workbook|excel workbook|start here sheet|ward view|citywide top 20)\b|\btake me to (?:the )?excel\b/i,
@@ -247,6 +263,7 @@ export const faqs: Faq[] = [
   logoFaq,
   {
     question: "How do I add a file?",
+    adminOnly: true,
     topic: "Using the app",
     keywords: /add|upload|import|new file|replace/i,
     answer:
@@ -254,6 +271,7 @@ export const faqs: Faq[] = [
   },
   {
     question: "How do I update the data next year?",
+    adminOnly: true,
     topic: "Using the app",
     keywords: /update|next year|refresh|rerun|re-run|new year/i,
     answer:
@@ -268,6 +286,7 @@ export const faqs: Faq[] = [
   },
   {
     question: "Which file types work?",
+    adminOnly: true,
     topic: "Using the app",
     keywords: /file type|format|csv|kmz|kml|geojson/i,
     answer:
@@ -288,12 +307,14 @@ export const faqs: Faq[] = [
   },
   {
     question: "What’s the project timeline?",
+    adminOnly: true,
     topic: "Using the app",
     keywords: /timeline|when did (?:you|the team|we)|when was|how long did|schedule/i,
     answer: `${timeline.map((t) => `${t.date}: ${t.title}.`).join(" ")} Menu → About → Timeline has the details.`,
   },
   {
     question: "Is there a video walkthrough?",
+    adminOnly: true,
     topic: "Using the app",
     keywords: /video|walkthrough|tutorial|\bwatch\b(?!\s*(?:list|line))/i,
     answer:
@@ -307,3 +328,7 @@ export const faqs: Faq[] = [
     answer: `No. Norman Flow ranks and explains; it never recommends road projects, construction or fixes, and doesn’t say which road to fund. Those decisions belong to the City, which asked for ranked lists, not recommendations. Our only notes are about the data: review the top of each ward’s list first, re-count traffic where it matters (including roads with no count), ${watchLineRecommendation.replace("Track", "track")}, and improve data quality at the source.`,
   },
 ];
+
+/** The FAQ for this person: admin-only answers only for City admins. */
+export const faqsFor = (admin: boolean) =>
+  faqs.filter((f) => (admin ? !f.citizenOnly : !f.adminOnly));

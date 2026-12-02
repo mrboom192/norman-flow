@@ -8,11 +8,14 @@ import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   View,
+  type ViewStyle,
   useWindowDimensions,
 } from "react-native";
+import { topLayerPortal } from "./topLayerPortal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { buildTourContext, type TourContext } from "../analysis/tourContext";
 import {
@@ -33,6 +36,9 @@ import { fonts, useTheme } from "../theme";
 import Svg, { Path } from "react-native-svg";
 import { getTourTarget } from "./tourTargets";
 import { Button, Card, Row, T } from "./ui";
+
+/** About 2 s of looking for a highlight before showing the step without one. */
+const findTries = 20;
 
 type Bounds = {
   x: number;
@@ -65,6 +71,11 @@ export function CoachTour() {
     !!current &&
     pathname === current.route &&
     Object.entries(params ?? {}).every(([k, v]) => search[k] === v);
+  // Starting or resuming a tour drops a paused one.
+  useEffect(() => {
+    if (tour && useFlow.getState().tourPaused)
+      useFlow.getState().set({ tourPaused: null });
+  }, [tour]);
   // The state a step needs (a road selected on the map, Ward 7 on
   // Rankings), set once when the step starts, before its page opens.
   const setupFor = useRef<string | null>(null);
@@ -83,12 +94,21 @@ export function CoachTour() {
       );
   }, [current, pathname, params, onPage]);
 
-  if (!tour || !current || !onPage) return null;
+  // If the page never opens (a route that doesn't load, a panel in the
+  // way), show the card anyway after 2 s, so a tour never hangs.
+  const [lateFor, setLateFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!stepKey || onPage) return;
+    const timer = setTimeout(() => setLateFor(stepKey), 2000);
+    return () => clearTimeout(timer);
+  }, [stepKey, onPage]);
+  if (!tour || !current || (!onPage && lateFor !== stepKey)) return null;
 
   /** Ends the tour; before the last step, remembers it for Resume tour. */
   function finish(completed: boolean) {
     useFlow.getState().set({
       tour: null,
+      tourPaused: null,
       tourResume: completed || !tour ? null : tour,
     });
     if (pathname !== "/") router.navigate("/");
@@ -101,6 +121,10 @@ export function CoachTour() {
       access={access}
       ctx={ctx}
       onEnd={finish}
+      onPause={() =>
+        // Hide the tour; the Resume pill brings back the same step and page.
+        useFlow.getState().set({ tour: null, tourPaused: tour })
+      }
     />
   );
 }
@@ -110,16 +134,40 @@ function TourCallout({
   access,
   ctx,
   onEnd,
+  onPause,
 }: {
   tour: ActiveTour;
   access: TourAccess;
   ctx: TourContext;
   onEnd: (completed: boolean) => void;
+  onPause: () => void;
 }) {
   const { mode, step } = tour;
   const steps = tourStepsFor(mode, access);
   const current = steps[step];
   const [listOpen, setListOpen] = useState(false);
+  const listRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // Panels (web <dialog>s) opening or closing: draw the tour again inside
+  // the topmost one.
+  const [dialogs, setDialogs] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof MutationObserver === "undefined") return;
+    const count = () => document.querySelectorAll("dialog[open]").length;
+    let last = count();
+    const observer = new MutationObserver(() => {
+      const now = count();
+      if (now !== last) {
+        last = now;
+        setDialogs(now);
+      }
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["open"],
+    });
+    return () => observer.disconnect();
+  }, []);
   const c = useTheme();
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -139,7 +187,7 @@ function TourCallout({
         // Not laid out yet: look again shortly, rather than show the card
         // with nothing highlighted.
         if (!width || !height) {
-          if (++tries < 50) later(find, 100);
+          if (++tries < findTries) later(find, 100);
           else setBounds(null);
           return;
         }
@@ -160,9 +208,9 @@ function TourCallout({
       }
       const target = getTourTarget(current.target);
       if (!target?.view) {
-        // Wait for the page and its highlight to load (up to 5 s); only
-        // then show the card without a highlight.
-        if (++tries < 50) later(find, 100);
+        // Wait for the page and its highlight to load (about 2 s); then show
+        // the card in the middle without a highlight, never hang.
+        if (++tries < findTries) later(find, 100);
         else setBounds(null);
         return;
       }
@@ -204,7 +252,7 @@ function TourCallout({
   const last = step === steps.length - 1;
   const go = (step: number) => useFlow.getState().set({ tour: { mode, step } });
   const shade = "rgba(24,12,20,0.68)";
-  const calloutWidth = Math.min(width - 32, 410);
+  const calloutWidth = Math.min(width - 32, 380);
   const topLimit = insets.top + 12;
   const bottomLimit = Math.max(
     topLimit,
@@ -234,16 +282,25 @@ function TourCallout({
         (bottom - top) / 2,
         (right - left) / 2,
       );
-      hole = { top, bottom, left, right, radius };
-      calloutLeft = Math.max(16, Math.min(left, width - calloutWidth - 16));
-      if (bottom + 12 <= bottomLimit) calloutTop = bottom + 12;
-      else if (top - cardHeight - 12 >= topLimit)
-        calloutTop = top - cardHeight - 12;
-      else calloutTop = top > height - bottom ? topLimit : bottomLimit;
+      calloutLeft = (width - calloutWidth) / 2;
+      // The card goes on the other side of the screen from the highlight.
+      const targetBelowMiddle = (top + bottom) / 2 > height / 2;
+      calloutTop = targetBelowMiddle ? topLimit : bottomLimit;
+      // A tall highlight is cut where the card starts, so nothing overlaps.
+      const clipped = targetBelowMiddle
+        ? { top: Math.max(top, calloutTop + cardHeight + 4), bottom }
+        : { top, bottom: Math.min(bottom, calloutTop - 4) };
+      if (clipped.bottom - clipped.top >= 24)
+        hole = {
+          ...clipped,
+          left,
+          right,
+          radius: Math.min(radius, (clipped.bottom - clipped.top) / 2),
+        };
+      else hole = { top, bottom, left, right, radius };
     }
   }
-  return (
-    <Modal transparent visible onRequestClose={() => onEnd(false)}>
+  const overlay = (
       <View style={{ flex: 1 }}>
         {hole ? (
           <>
@@ -290,7 +347,7 @@ function TourCallout({
             top: calloutTop,
             left: calloutLeft,
             width: calloutWidth,
-            padding: 16,
+            padding: 14,
             gap: 8,
           }}
         >
@@ -342,7 +399,15 @@ function TourCallout({
             </T>
             {listOpen ? (
               <ScrollView
+                ref={listRef}
                 accessibilityLabel="All tour steps"
+                // Opens at the current step (highlighted).
+                onContentSizeChange={() =>
+                  listRef.current?.scrollTo({
+                    y: Math.max(0, step * 44 - 88),
+                    animated: false,
+                  })
+                }
                 style={{
                   maxHeight: Math.max(
                     160,
@@ -395,7 +460,7 @@ function TourCallout({
               <>
                 <T
                   heading
-                  size={21}
+                  size={18}
                   accessibilityRole="header"
                   accessibilityLiveRegion="polite"
                 >
@@ -409,13 +474,14 @@ function TourCallout({
                     ),
                   }}
                 >
-                  <T size={14} style={{ lineHeight: 21 }}>
-                    {stepText(current.body, ctx)}
-                  </T>
+                  <RichText text={stepText(current.body, ctx)} />
                 </ScrollView>
               </>
             )}
-            <Row style={{ justifyContent: "flex-end" }}>
+            <Row style={{ justifyContent: "flex-end", flexWrap: "wrap" }}>
+              {/* Pause hides the tour; the Resume pill brings it back. */}
+              <Button outline label="Pause" onPress={onPause} />
+              <View style={{ flex: 1 }} />
               {step > 0 && (
                 <Button outline label="Back" onPress={() => go(step - 1)} />
               )}
@@ -427,7 +493,42 @@ function TourCallout({
           </View>
         </Card>
       </View>
+  );
+  // On the web, sheets and panels are <dialog>s in the browser's top layer:
+  // draw the tour inside the topmost one so it's never hidden behind a panel.
+  if (Platform.OS === "web")
+    return topLayerPortal(
+      <View
+        key={dialogs}
+        style={
+          { position: "fixed", inset: 0, zIndex: 10001 } as unknown as ViewStyle
+        }
+      >
+        {overlay}
+      </View>,
+    );
+  return (
+    <Modal transparent visible onRequestClose={() => onEnd(false)}>
+      {overlay}
     </Modal>
+  );
+}
+
+/** Tour text with **bold** app part names. */
+function RichText({ text }: { text: string }) {
+  const parts = text.split(/\*\*(.+?)\*\*/g);
+  return (
+    <T size={14} style={{ lineHeight: 20 }}>
+      {parts.map((part, i) =>
+        i % 2 ? (
+          <T key={i} size={14} style={{ fontFamily: fonts.bold, lineHeight: 20 }}>
+            {part}
+          </T>
+        ) : (
+          part
+        ),
+      )}
+    </T>
   );
 }
 
@@ -463,4 +564,75 @@ function targetRadius(view: unknown, width: number, height: number) {
         if (child instanceof HTMLElement) queue.push([child, depth + 1]);
   }
   return Math.min(best, Math.min(width, height) / 2);
+}
+
+/**
+ * A paused tour: a small floating pill, "Resume tour (step 12)", that brings
+ * back the same step on the same screen. × drops it (Menu → Help → Resume
+ * tour still has it).
+ */
+export function TourResumePill() {
+  const c = useTheme();
+  const insets = useSafeAreaInsets();
+  const paused = useFlow((s) => s.tourPaused);
+  if (!paused) return null;
+  const resume = () =>
+    useFlow.getState().set({ tour: paused, tourPaused: null });
+  return (
+    <View
+      pointerEvents="box-none"
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        // Above the phone tab bar (and the home indicator).
+        bottom: insets.bottom + 84,
+        alignItems: "center",
+        zIndex: 50,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          borderRadius: 999,
+          backgroundColor: c.primary,
+          boxShadow: c.floatShadow,
+          borderWidth: 2,
+          borderColor: c.primaryOutline,
+        }}
+      >
+        <Pressable
+          testID="tour-resume-pill"
+          accessibilityRole="button"
+          accessibilityLabel={`Resume tour, step ${paused.step + 1}`}
+          onPress={resume}
+          style={({ pressed }) => ({
+            minHeight: 44,
+            paddingLeft: 18,
+            paddingRight: 8,
+            justifyContent: "center",
+            opacity: pressed ? 0.8 : 1,
+          })}
+        >
+          <T size={14} style={{ fontFamily: fonts.bold, color: c.onPrimary }}>
+            {`Resume tour (step ${paused.step + 1})`}
+          </T>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close the paused tour"
+          onPress={() =>
+            useFlow.getState().set({ tourPaused: null, tourResume: paused })
+          }
+          hitSlop={6}
+          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        >
+          <T size={18} style={{ color: c.onPrimary }}>
+            ×
+          </T>
+        </Pressable>
+      </View>
+    </View>
+  );
 }

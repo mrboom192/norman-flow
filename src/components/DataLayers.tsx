@@ -37,7 +37,9 @@ import { rankedRows } from "../analysis/mapViews";
 import type { SegmentResult } from "../analysis/types";
 import { fileDisplayName } from "../services/displayNames";
 import { setAccountPrefs } from "../services/cloud/prefs";
-import { useFlow, visibleGeometry } from "../store/useFlow";
+import { useFlow, useIsAdmin, visibleGeometry } from "../store/useFlow";
+import { TourSpot } from "./TourSpot";
+import type { TourTargetId } from "./tourTargets";
 import { fonts, format, useTheme } from "../theme";
 import { LayerThumb } from "./MapThumbs";
 import { openRoad } from "../services/roadLinks";
@@ -68,6 +70,7 @@ export function DataLayers({
   onDragging?: (dragging: boolean) => void;
 }) {
   const c = useTheme();
+  const admin = useIsAdmin();
   const order = useFlow((s) => s.mapLayerOrder);
   const visible = useFlow((s) => s.mapLayersVisible);
   const scopeWard = useFlow((s) => s.mapScopeWard);
@@ -109,7 +112,7 @@ export function DataLayers({
       : undefined;
 
   return (
-    <View style={{ gap: 14 }}>
+    <TourSpot id="layers-panel" style={{ gap: 14 }}>
       <Row style={{ gap: 12, alignItems: "flex-start" }}>
         <T muted size={13} style={{ flex: 1 }}>
           {reordering
@@ -173,8 +176,8 @@ export function DataLayers({
             const expanded = Boolean(open[layer]);
             const note = status(layer);
             return (
+              <TourSpot key={layer} id={`layer-${layer}` as TourTargetId}>
               <View
-                key={layer}
                 testID={`layer-card-${layer}`}
                 ref={(node) => {
                   cards.current[layer] = node;
@@ -294,12 +297,14 @@ export function DataLayers({
                   </LayerSettings>
                 )}
               </View>
+              </TourSpot>
             );
           })}
         </View>
       )}
-      {!reordering && <SourceFiles onAddFiles={onAddFiles} />}
-    </View>
+      {/* The source files and Add data are for City admins. */}
+      {!reordering && admin && <SourceFiles onAddFiles={onAddFiles} />}
+    </TourSpot>
   );
 }
 

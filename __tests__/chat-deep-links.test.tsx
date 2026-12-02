@@ -102,7 +102,7 @@ it("opens the Glossary at the term, the Watch list, Data pages and the Excel too
     label: "Data: Traffic counts",
     path: "/data/traffic",
   });
-  expect(pageLinks("take me to the Excel tool")[0].path).toBe("/about/excel");
+  expect(pageLinks("take me to the Excel tool", "", true)[0].path).toBe("/about/excel");
   // App questions keep the guide's button.
   expect(pageLinks("How do I export the rankings?")).toEqual([
     { label: "Open Rankings", path: "/ranks" },

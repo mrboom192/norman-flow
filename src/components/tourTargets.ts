@@ -86,7 +86,18 @@ export type TourTargetId =
   | "chat-questions"
   | "update-restore"
   | "tab-chat"
-  | "map-did-you-mean";
+  | "map-did-you-mean"
+  | "home-buttons"
+  | "layers-panel"
+  | "layer-combined"
+  | "layer-vc"
+  | "layer-collisions"
+  | "layer-hotspots"
+  | "layer-gaps"
+  | "layer-segments"
+  | "layer-wards"
+  | "filters-panel"
+  | "map-zoom";
 
 type Target = {
   view: TargetView | null;

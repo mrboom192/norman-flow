@@ -171,12 +171,14 @@ it("says the Excel tool needs Excel on a computer when asked about phones", () =
   const text = answerQuestion(
     "Can I use the Excel tool on my iPhone?",
     results,
-    {
-      inputs,
-    },
+    { inputs, admin: true },
   ).text;
   expect(text).toContain("Updating the rankings needs Excel on a computer.");
   expect(
-    answerQuestion("How do I add a file?", results, { inputs }).text,
+    answerQuestion("How do I add a file?", results, { inputs, admin: true }).text,
   ).not.toContain("needs Excel on a computer");
+  // Everyone else hears that updating is for City staff.
+  expect(
+    answerQuestion("Can I use the Excel tool on my iPhone?", results, { inputs }).text,
+  ).toMatch(/^Updating the data is done by City of Norman staff/);
 });

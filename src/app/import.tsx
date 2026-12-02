@@ -36,10 +36,20 @@ import {
   readVersionFile,
   type SavedVersion,
 } from "../services/savedVersions";
+import { AdminOnly } from "../components/AdminOnly";
 // Let React commit and paint before starting synchronous workbook parsing or
 // analysis (with the same background-tab fallback as startup).
 const paintLoadingScreen = paintStartup;
+// City admins only: everyone else sees a short note (src/components/AdminOnly).
 export default function Import() {
+  return (
+    <AdminOnly title="Add new data">
+      <ImportPage />
+    </AdminOnly>
+  );
+}
+
+function ImportPage() {
   const c = useTheme(),
     state = useFlow();
   const restore = useRestoreOriginal(() => router.back());

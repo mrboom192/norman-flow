@@ -14,6 +14,7 @@ import { useWatchLine } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { LabeledSlider } from "./DataLayers";
 import { Button, Row, T, Toggle } from "./ui";
+import { TourSpot } from "./TourSpot";
 
 export const rankingLabels: Record<RankKind, string> = {
   combined: "Combined",
@@ -117,7 +118,7 @@ export function MapFiltersPanel({
   const active = activeFilterCount(f);
   const years = f.crashYears ?? yearBounds;
   return (
-    <View style={{ gap: 16 }}>
+    <TourSpot id="filters-panel" style={{ gap: 16 }}>
       <Row>
         <T size={13} accessibilityLiveRegion="polite" style={{ flex: 1 }}>
           Showing {shown.toLocaleString()} of {total.toLocaleString()} segments
@@ -288,6 +289,6 @@ export function MapFiltersPanel({
         </Group>
       )}
       {onDone && <Button label="Show results" onPress={onDone} />}
-    </View>
+    </TourSpot>
   );
 }

@@ -16,14 +16,17 @@ export function HeaderButtons({
   onHeader = true,
   helpTarget,
   accountTarget,
+  buttonsTarget,
 }: {
   /** false on the light page (desktop title rows). */
   onHeader?: boolean;
   helpTarget?: object;
   accountTarget?: object;
+  /** Both buttons together (the tour's "Help and account buttons"). */
+  buttonsTarget?: object;
 }) {
   return (
-    <View style={{ flexDirection: "row", gap: 8 }}>
+    <View {...buttonsTarget} style={{ flexDirection: "row", gap: 8 }}>
       <View {...helpTarget}>
         <HelpButton onHeader={onHeader} />
       </View>

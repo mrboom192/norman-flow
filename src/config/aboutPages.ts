@@ -275,25 +275,27 @@ export const cityRulesNote =
   "The City asked us to rank and explain only: no road project, construction or engineering recommendations, no crash cause analysis and no crash severity analysis.";
 
 /** Plain text of these pages for the AI chatbot's context. */
-export function aboutText() {
+/** The About pages as text for the AI. The Timeline and lessons learned are admin-only pages. */
+export function aboutText(admin = false) {
   return [
     "## Sources",
     ...sources.map(
       (s) =>
         `${s.name} (${s.from}; ${s.covers}): ${s.gives} Used for: ${s.usedFor}${s.note ? ` ${s.note}` : ""}`,
     ),
-    "## Timeline",
-    ...timeline.map(
-      (t) =>
-        `${t.date}: ${t.title}. ${t.body}`,
-    ),
-    "## Lessons learned",
-    ...lessons.map((l) => `${l.title}: ${l.body}`),
+    ...(admin
+      ? [
+          "## Timeline",
+          ...timeline.map((t) => `${t.date}: ${t.title}. ${t.body}`),
+          "## Lessons learned",
+          ...lessons.map((l) => `${l.title}: ${l.body}`),
+        ]
+      : []),
     "## What's strong",
     ...strengths.map((l) => `${l.title}: ${l.body}`),
     "## What's missing",
     ...gaps.map((l) => `${l.title}: ${l.body}`),
-    "## Notes on the data (only about improving the data behind the lists; never call them recommendations)",
+    "## Our ideas: improving the data (only about improving the data behind the lists; never call them recommendations)",
     ...recommendations,
   ].join("\n");
 }

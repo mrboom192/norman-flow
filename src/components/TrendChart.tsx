@@ -18,6 +18,38 @@ import { ChartAlt } from "./ChartAlt";
 import { T } from "./ui";
 
 export type TrendPoint = { label: string; value: number | null };
+
+/**
+ * Where a point's value goes: above the point, or below it when above would
+ * touch a reference line or the top of the plot. `size` is the label height.
+ */
+export function pointLabelY(
+  pointY: number,
+  lineYs: number[],
+  size: number,
+  plotTop: number,
+  plotBottom: number,
+) {
+  const clear = (baseline: number) =>
+    baseline - size >= plotTop &&
+    baseline <= plotBottom &&
+    lineYs.every((ly) => ly < baseline - size - 2 || ly > baseline + 3);
+  const above = pointY - 9;
+  const below = pointY + size + 7;
+  if (clear(above)) return above;
+  if (clear(below)) return below;
+  return above;
+}
+
+/** Reference line labels on the right edge, nudged apart so they never overlap. */
+export function referenceLabelYs(lineYs: number[], size: number) {
+  const order = lineYs.map((y, i) => ({ y: y + size / 3, i })).sort((a, b) => a.y - b.y);
+  for (let k = 1; k < order.length; k++)
+    if (order[k].y - order[k - 1].y < size + 2) order[k].y = order[k - 1].y + size + 2;
+  const out = new Array<number>(lineYs.length);
+  for (const o of order) out[o.i] = o.y;
+  return out;
+}
 export type ReferenceLine = {
   value: number;
   label: string;
@@ -48,7 +80,12 @@ export function TrendChart({
   const s = vision.scale;
   const font = resolveFontFamily(fonts.bold, vision.font, vision.bold);
   const height = 170 * Math.max(1, s * 0.9);
-  const pad = { top: 22 * s, bottom: 24 * s, left: 20, right: 20 };
+  // Room at the top for the highest value, and a gutter on the right for the
+  // line labels ("Over capacity 1.0", "Watch line 0.80"), away from the points.
+  const gutter = references.length
+    ? Math.max(...references.map((r) => r.label.length)) * 5.6 * s + 12
+    : 20;
+  const pad = { top: 30 * s, bottom: 24 * s, left: 20, right: gutter };
   const values = points.flatMap((p) => (p.value === null ? [] : [p.value]));
   const max = Math.max(
     ...values,
@@ -61,7 +98,9 @@ export function TrendChart({
   const x = (i: number) =>
     pad.left +
     (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
-  const y = (v: number) => pad.top + plotH - (v / (max * 1.08)) * plotH;
+  const y = (v: number) => pad.top + plotH - (v / (max * 1.12)) * plotH;
+  const lineYs = references.map((r) => y(r.value));
+  const refLabelYs = referenceLabelYs(lineYs, 10 * s);
 
   // Labels at the ends hug the edge so they aren't cut off.
   const anchor = (i: number) =>
@@ -127,7 +166,7 @@ export function TrendChart({
               fill={c.dataSurface}
               rx={8}
             />
-            {references.map((r) => (
+            {references.map((r, ri) => (
               <G key={r.label}>
                 <Line
                   x1={pad.left}
@@ -139,8 +178,8 @@ export function TrendChart({
                   strokeDasharray={r.dashed ? "5 4" : undefined}
                 />
                 <SvgText
-                  x={pad.left + 6}
-                  y={y(r.value) + 12 * s}
+                  x={pad.left + plotW + 6}
+                  y={refLabelYs[ri]}
                   textAnchor="start"
                   fontSize={10 * s}
                   fontFamily={font}
@@ -182,7 +221,13 @@ export function TrendChart({
                   />
                   <SvgText
                     x={labelX(i)}
-                    y={y(p.value) - 9}
+                    y={pointLabelY(
+                      y(p.value),
+                      lineYs,
+                      10.5 * s,
+                      4,
+                      pad.top + plotH,
+                    )}
                     textAnchor={anchor(i)}
                     fontSize={10.5 * s}
                     fontFamily={font}
