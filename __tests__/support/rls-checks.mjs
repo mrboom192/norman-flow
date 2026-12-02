@@ -661,6 +661,123 @@ describe("official data", () => {
   });
 });
 
+describe("admin inbox state (each admin's own inbox)", () => {
+  const m1 = "44444444-4444-4444-8444-444444444441";
+  const m2 = "44444444-4444-4444-8444-444444444442";
+  const m3 = "44444444-4444-4444-8444-444444444443";
+  const adminB = "00000000-0000-4000-8000-0000000000b2";
+  const adminC = "00000000-0000-4000-8000-0000000000c3";
+  /** The inbox as one admin sees it: every message with their own state. */
+  const inbox = async (who) =>
+    (
+      await as(
+        who,
+        `select f.id,
+                s.read_at is not null as read,
+                coalesce(s.archived, false) as archived,
+                s.deleted_at is not null as deleted
+           from public.feedback f
+           left join public.feedback_admin_state s
+             on s.feedback_id = f.id and s.admin_id = auth.uid()
+          where f.id in ($1, $2, $3)
+          order by f.id`,
+        [m1, m2, m3],
+      )
+    ).rows;
+
+  it("every admin sees every message; one admin's read, archive and delete don't touch another's", async () => {
+    ids.adminB = adminB;
+    await owner("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [
+      adminB, "b@example.test", { username: "adminb" },
+    ]);
+    await owner("update public.profiles set role = 'admin' where user_id = $1", [adminB]);
+    for (const [id, when] of [[m1, "2026-11-01"], [m2, "2026-11-15"], [m3, "2026-12-01"]])
+      await owner(
+        "insert into public.feedback (id, created_at, category, message) values ($1, $2, 'road', 'Sample')",
+        [id, when],
+      );
+    // Admin A reads m1, archives m2 and deletes m3 (their inbox only).
+    await as(
+      "admin",
+      `insert into public.feedback_admin_state (feedback_id, admin_id, read_at, archived, deleted_at)
+       values ($1, auth.uid(), now(), false, null), ($2, auth.uid(), now(), true, null), ($3, auth.uid(), null, false, now())`,
+      [m1, m2, m3],
+    );
+    expect(await inbox("admin")).toEqual([
+      { id: m1, read: true, archived: false, deleted: false },
+      { id: m2, read: true, archived: true, deleted: false },
+      { id: m3, read: false, archived: false, deleted: true },
+    ]);
+    // Admin B still has all three, unread and in the inbox.
+    expect(await inbox("adminB")).toEqual([
+      { id: m1, read: false, archived: false, deleted: false },
+      { id: m2, read: false, archived: false, deleted: false },
+      { id: m3, read: false, archived: false, deleted: false },
+    ]);
+    // The shared message is untouched.
+    expect((await owner("select count(*)::int as n from public.feedback where id in ($1, $2, $3)", [m1, m2, m3])).rows[0].n).toBe(3);
+  });
+
+  it("an admin can't see, add or change another admin's state", async () => {
+    expect((await as("adminB", "select * from public.feedback_admin_state")).rows).toHaveLength(0);
+    await expect(
+      as("adminB", "insert into public.feedback_admin_state (feedback_id, admin_id, archived) values ($1, $2, true)", [m1, ids.admin]),
+    ).rejects.toThrow(/row-level security/);
+    const changed = await as("adminB", "update public.feedback_admin_state set archived = true where admin_id = $1 returning 1", [ids.admin]);
+    expect(changed.rows).toHaveLength(0);
+    const removed = await as("adminB", "delete from public.feedback_admin_state where admin_id = $1 returning 1", [ids.admin]);
+    expect(removed.rows).toHaveLength(0);
+    expect((await owner("select count(*)::int as n from public.feedback_admin_state where admin_id = $1", [ids.admin])).rows[0].n).toBe(3);
+  });
+
+  it("restore, undo and empty-deleted change only the admin's own rows; messages are never deleted", async () => {
+    await as("admin", "update public.feedback_admin_state set deleted_at = null where feedback_id = $1 and admin_id = auth.uid()", [m3]);
+    expect((await inbox("admin"))[2]).toEqual({ id: m3, read: false, archived: false, deleted: false });
+    await as("admin", "update public.feedback_admin_state set deleted_at = now(), purged_at = now() where feedback_id = $1 and admin_id = auth.uid()", [m3]);
+    // Admins can't delete the shared message, from either role.
+    for (const who of ["admin", "adminB"]) {
+      const gone = await as(who, "delete from public.feedback where id = $1 returning 1", [m3]).catch(() => ({ rows: [] }));
+      expect(gone.rows).toHaveLength(0);
+    }
+    expect((await owner("select count(*)::int as n from public.feedback where id = $1", [m3])).rows[0].n).toBe(1);
+  });
+
+  it("an admin created later sees every past message, all unread", async () => {
+    ids.adminC = adminC;
+    await owner("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [
+      adminC, "c@example.test", { username: "adminc" },
+    ]);
+    await owner("update public.profiles set role = 'admin' where user_id = $1", [adminC]);
+    expect(await inbox("adminC")).toEqual([
+      { id: m1, read: false, archived: false, deleted: false },
+      { id: m2, read: false, archived: false, deleted: false },
+      { id: m3, read: false, archived: false, deleted: false },
+    ]);
+    const all = (await as("adminC", "select count(*)::int as n from public.feedback")).rows[0].n;
+    const total = (await owner("select count(*)::int as n from public.feedback")).rows[0].n;
+    expect(all).toBe(total);
+  });
+
+  it("a regular account and a guest can't see or write the state table", async () => {
+    expect((await as("user", "select * from public.feedback_admin_state")).rows).toHaveLength(0);
+    await expect(
+      as("user", "insert into public.feedback_admin_state (feedback_id, admin_id, archived) values ($1, auth.uid(), true)", [m1]),
+    ).rejects.toThrow(/row-level security/);
+    await expect(as("guest", "select * from public.feedback_admin_state")).rejects.toThrow(/permission denied/);
+    await expect(
+      as("guest", "insert into public.feedback_admin_state (feedback_id, admin_id) values ($1, $2)", [m1, ids.admin]),
+    ).rejects.toThrow(/permission denied/);
+    // And a regular account still can't read the inbox itself.
+    expect((await as("user", "select id from public.feedback where id in ($1, $2, $3)", [m1, m2, m3])).rows).toHaveLength(0);
+  });
+
+  it("the migration runs again without errors", async () => {
+    await db.exec("reset role");
+    await db.exec(readFileSync(join(root, "supabase/migrations/20261204_admin_inbox_state.sql"), "utf8"));
+    expect((await owner("select count(*)::int as n from public.feedback_admin_state")).rows[0].n).toBe(3);
+  });
+});
+
 db = new PGlite();
 const results = [];
 try {

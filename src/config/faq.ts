@@ -75,12 +75,20 @@ export const faqs: Faq[] = [
     answer: `Norman Flow turns the City of Norman’s traffic counts, police-recorded crashes and road segments into ranked lists of road segments for each of the 8 wards: by traffic load (V/C), by collisions, and combined. City staff and council members use it to see which segments rank highest in each ward, residents can explore their roads and send feedback, and City admins update the data and read the feedback inbox. It ranks and explains; it doesn’t recommend projects. ${teamAnswer.split(". ")[0]}.`,
   },
   {
+    question: "Does deleting a message in the Inbox delete it for everyone?",
+    topic: "Using the app",
+    keywords:
+      /\b(?:delete|deleting|deleted|archive|archived|star|starred|mark(?:ed)? (?:as )?read|unread|note)\b[^?]*\b(?:inbox|message|messages|report|reports|other admins?|everyone)\b|\b(?:other admins?|another admin|every admin|all admins)\b[^?]*\b(?:inbox|see|message|messages)\b|\brecently deleted\b|\bempty deleted\b|\bdelete (?:messages )?before\b/i,
+    answer:
+      "No. Every admin sees every message, including admins added later. Read, archive, star, notes and delete are just for you: deleting moves a message to your Deleted view for 30 days (Restore brings it back, and Undo appears for 5 seconds), and the other admins keep it. The Inbox menu (⋯) can delete messages before a date from your inbox, or empty Deleted. Select lets you change several messages at once. City admins only.",
+  },
+  {
     question: "How do I email, share or export a report from the Inbox?",
     topic: "Using the app",
     keywords:
       /\b(?:email|e-mail|share|send|export|pdf|csv|forward|pass)\b[^?]*\b(?:report|reports|inbox|feedback (?:message|report)s?)\b[^?]*\b(?:inbox|admin|staff|along|someone|colleague)|\binbox\b[^?]*\b(?:email|share|export|pdf|csv|forward|pass (?:it )?along)\b|\bpass (?:a |the )?reports? along\b/i,
     answer:
-      "City admins only. Open Menu → Inbox, then a report, and use Pass it along: Email opens your own email app with the report filled in (you pick who gets it), Share opens the phone’s share sheet (Copy as text on a computer), Download PDF makes one page per report with its photos, and Export CSV makes a spreadsheet. In the Inbox list, tap Select to do this for several reports; Export CSV with nothing selected takes every report in the filter. The sender’s name and email are left out unless you tick “Include sender’s contact info”, and photo links expire in 7 days.",
+      "City admins only. Every admin sees every message; read, archive, star, notes and delete are just for you. Open Menu → Inbox, then a report, and use Pass it along: Email opens your own email app with the report filled in (you pick who gets it), Share opens the phone’s share sheet (Copy as text on a computer), Download PDF makes one page per report with its photos, and Export CSV makes a spreadsheet. In the Inbox list, tap Select to do this for several reports; Export CSV with nothing selected takes every report in the filter. The sender’s name and email are left out unless you tick “Include sender’s contact info”, and photo links expire in 7 days.",
   },
   {
     question: "What can City admins do?",
@@ -88,7 +96,7 @@ export const faqs: Faq[] = [
     keywords:
       /\badmins?\b|\badministrators?\b|\badmin (?:account|tools?)\b|\bcity staff (?:accounts?|tools?)\b/i,
     answer:
-      "City of Norman admins sign in with an admin account and get a few extra tools: Update data (add new traffic counts or crash files and re-rank, saved versions, Restore original rankings, the Excel tool and Colab), the Inbox (read citizen feedback, mark it, archive it, reply, and pass reports along by email, share, PDF or CSV), their own watch line (Settings → Admin; only changes their own view, everyone else sees 0.80) and Finalize data on the Account page (publish their data as the official rankings for everyone, after three confirmations). Admins can’t edit rankings by hand or delete feedback. Everyone else doesn’t see these tools.",
+      "City of Norman admins sign in with an admin account and get a few extra tools: Update data (add new traffic counts or crash files and re-rank, saved versions, Restore original rankings, the Excel tool and Colab), the Inbox (every admin sees every message; read, archive, star, a private note and delete are just for you; select messages to change them together, and pass reports along by email, share, PDF or CSV), their own watch line (Settings → Admin; only changes their own view, everyone else sees 0.80) and Finalize data on the Account page (publish their data as the official rankings for everyone, after three confirmations). Admins can’t edit rankings by hand or delete feedback. Everyone else doesn’t see these tools.",
   },
   {
     question: "How do I send feedback to the City?",

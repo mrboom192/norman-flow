@@ -6,6 +6,7 @@
 // server, every button disabled. Outside a tour it goes back to the Menu.
 import { router, useLocalSearchParams } from "expo-router";
 import {
+  Check,
   CheckSquare,
   CloudUpload,
   FileDown,
@@ -158,6 +159,26 @@ function InboxDemo() {
               borderColor: c.divider,
             }}
           >
+            {/* Select mode: a checkbox on each message (the first one ticked). */}
+            <View
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: i === 0, disabled: true }}
+              accessibilityLabel={`Select: ${r.subject}`}
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: 6,
+                borderWidth: 2,
+                marginTop: 2,
+                borderColor: i === 0 ? c.primary : c.muted,
+                backgroundColor: i === 0 ? c.primary : c.surface,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: 0.6,
+              }}
+            >
+              {i === 0 && <Check size={16} color={c.onPrimary} strokeWidth={3} />}
+            </View>
             <View style={{ flex: 1, gap: 3 }}>
               <View
                 style={{ flexDirection: "row", gap: 8, alignItems: "center" }}

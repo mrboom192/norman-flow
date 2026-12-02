@@ -247,7 +247,7 @@ function presentationSteps(): TourStep[] {
       params: () => ({ view: "inbox" }),
       target: "demo-inbox-list",
       title: "The City’s inbox",
-      body: "The City gets an admin account with an Inbox. Staff see every report with its location and photos, and can sort and mark them as they work through them.",
+      body: "Every admin sees every report, with its location and photos. Read, archive, star, notes and delete are just for each admin.",
     },
     {
       route: "/tour-admin",
@@ -661,7 +661,7 @@ function adminSteps(): TourStep[] {
       route: "/inbox",
       target: "inbox-list",
       title: "Reading feedback",
-      body: "Unread messages are bold. Open one to read it, mark it, reply, or email, share or export it to pass it along.",
+      body: "Unread messages are bold. **Select** messages to mark, star, archive, delete or pass them along; that only changes your own inbox.",
       needs: "admin",
     },
     {

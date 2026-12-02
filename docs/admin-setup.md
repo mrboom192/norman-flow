@@ -63,6 +63,17 @@ rankings for everyone (Menu → Account → Admin → Finalize data):
 Until it runs, everyone keeps the bundled FY26 data and the Admin section
 says "No versions found."
 
+## 1d. Each admin's own inbox (run this one too)
+
+Run `supabase/migrations/20261204_admin_inbox_state.sql` the same way (SQL
+editor, paste, Run), after the files above. It's safe to run more than once.
+It adds `public.feedback_admin_state`: each admin's own read, archived,
+starred, note and deleted state for each message. Every admin sees every
+message (including admins added later); one admin's actions never change
+another admin's inbox, and the shared messages are never deleted. Until it's
+run, the Inbox shows "Database setup incomplete: run
+supabase/migrations/20261204_admin_inbox_state.sql".
+
 ## 2. Make someone an admin
 
 Roles are set **only by the project owner, in the Supabase dashboard**. The

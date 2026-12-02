@@ -31,6 +31,7 @@ import {
   sendFeedback,
 } from "../src/services/feedback";
 import { useFlow } from "../src/store/useFlow";
+import { freshState, withStates } from "../src/analysis/inboxState";
 
 jest.mock("expo-router", () => ({
   router: {
@@ -108,6 +109,8 @@ const message: Feedback = {
 };
 const calls: { op: string; table?: string; args: unknown[] }[] = [];
 let rows: Feedback[] = [];
+// This admin's own inbox state rows (feedback_admin_state).
+let states: Record<string, unknown>[] = [];
 const query = (table: string) => {
   const q = {
     select: (...args: unknown[]) => {
@@ -115,8 +118,21 @@ const query = (table: string) => {
       return q;
     },
     eq: () => q,
+    in: () => q,
     order: () => q,
     limit: async () => ({ data: rows, error: null }),
+    range: async () => ({
+      data: table === "feedback_admin_state" ? states : rows,
+      error: null,
+    }),
+    upsert: async (values: Record<string, unknown>[]) => {
+      calls.push({ op: "upsert", table, args: [values] });
+      for (const v of values) {
+        states = states.filter((x) => x.feedback_id !== v.feedback_id);
+        states.push(v);
+      }
+      return { error: null };
+    },
     maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
     insert: async (values: unknown) => {
       calls.push({ op: "insert", table, args: [values] });
@@ -153,7 +169,7 @@ jest.mock("../src/services/cloud/client", () => ({
         }),
       }),
     },
-    channel: () => ({ on: () => ({ subscribe: () => ({}) }) }),
+    channel: () => { const ch = { on: () => ch, subscribe: () => ({}) }; return ch; },
     removeChannel: async () => {},
   }),
 }));
@@ -167,6 +183,7 @@ const admin = {
 beforeEach(() => {
   calls.length = 0;
   rows = [{ ...message }];
+  states = [];
   useFlow.setState({
     cloudUser: null,
     inboxUnread: 0,
@@ -301,17 +318,29 @@ it.each([
   expect(screen.queryByText("Pothole on Lindsey")).toBeNull();
 });
 
-it("filters and searches the inbox, and builds the reply link", () => {
-  const items: Feedback[] = [
-    message,
-    { ...message, id: "2", status: "archived", subject: "Old" },
-    { ...message, id: "3", status: "read", category: "data", subject: "Wrong count" },
-  ];
-  expect(filterInbox(items, "all", "").map((f) => f.id)).toEqual([message.id, "3"]);
-  expect(filterInbox(items, "unread", "").map((f) => f.id)).toEqual([message.id]);
-  expect(filterInbox(items, "archived", "").map((f) => f.id)).toEqual(["2"]);
-  expect(filterInbox(items, "data", "").map((f) => f.id)).toEqual(["3"]);
-  expect(filterInbox(items, "all", "count").map((f) => f.id)).toEqual(["3"]);
+it("filters and searches the inbox by this admin's own state, and builds the reply link", () => {
+  const items = withStates(
+    [
+      message,
+      { ...message, id: "2", subject: "Old" },
+      { ...message, id: "3", category: "data" as const, subject: "Wrong count" },
+      { ...message, id: "4", subject: "Gone" },
+    ],
+    [
+      { ...freshState("2"), archived: true },
+      { ...freshState("3"), read_at: "2026-12-01T16:00:00Z", starred: true },
+      { ...freshState("4"), deleted_at: new Date().toISOString() },
+    ],
+  );
+  const ids = (view: "inbox" | "starred" | "archived" | "deleted", f: "all" | "unread" | "data", q = "") =>
+    filterInbox(items, view, f, q).map((x) => x.id);
+  expect(ids("inbox", "all")).toEqual([message.id, "3"]);
+  expect(ids("inbox", "unread")).toEqual([message.id]);
+  expect(ids("archived", "all")).toEqual(["2"]);
+  expect(ids("starred", "all")).toEqual(["3"]);
+  expect(ids("deleted", "all")).toEqual(["4"]);
+  expect(ids("inbox", "data")).toEqual(["3"]);
+  expect(ids("inbox", "all", "count")).toEqual(["3"]);
   expect(firstLine(message.message)).toBe("Deep pothole by the curb.");
   expect(replyLink(message)).toBe(
     "mailto:pat%40example.test?subject=Re%3A%20Pothole%20on%20Lindsey",
@@ -387,7 +416,7 @@ it("counts down 20 minutes, then can't be edited", async () => {
 
 it("shows an edited report as Edited and unread in the inbox", async () => {
   useFlow.setState({ cloudUser: admin });
-  rows = [{ ...message, status: "new", edited_at: "2026-12-01T15:15:00Z" }];
+  rows = [{ ...message, edited_at: "2026-12-01T15:15:00Z" }];
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { default: InboxPage } = require("../src/app/inbox/index") as {
     default: () => ReactNode;
@@ -427,18 +456,27 @@ it("an admin reads the inbox, opens a message (marks it read) and archives it", 
   ).toBeTruthy();
   expect(screen.getByText("Pat")).toBeTruthy();
   expect(screen.getByText(/^Edited · /)).toBeTruthy();
-  const updates = () =>
-    calls.filter((c) => c.op === "update").map((c) => c.args[0]);
-  expect(updates()).toEqual([{ status: "read" }]);
+  // Opening marks it read for this admin only: their own state row, never
+  // the shared message's status.
+  const upserts = () =>
+    calls
+      .filter((c) => c.op === "upsert")
+      .map((c) => (c.args[0] as Record<string, unknown>[])[0]);
+  expect(calls.filter((c) => c.op === "update")).toEqual([]);
+  expect(upserts()).toHaveLength(1);
+  expect(upserts()[0]).toMatchObject({ feedback_id: message.id, admin_id: admin.id, archived: false });
+  expect(upserts()[0].read_at).toEqual(expect.any(String));
   await fireEvent.press(await screen.findByText("Mark unread"));
+  expect(upserts()[1]).toMatchObject({ read_at: null });
+  await fireEvent.press(await screen.findByText("Star"));
+  expect(upserts()[2]).toMatchObject({ starred: true });
   await fireEvent.press(screen.getByText("Archive"));
-  expect(updates()).toEqual([
-    { status: "read" },
-    { status: "new" },
-    { status: "archived" },
-  ]);
-  // Only the status ever changes, and there's no delete anywhere.
-  expect(screen.queryByText(/Delete/)).toBeNull();
+  expect(upserts()[3]).toMatchObject({ archived: true, starred: true });
+  // Archive offers Undo for 5 seconds.
+  expect(await screen.findByText("1 message archived.")).toBeTruthy();
+  expect(screen.getByLabelText("Undo")).toBeTruthy();
+  // The shared message is never changed or deleted from the app.
+  expect(calls.filter((c) => c.table === "feedback" && c.op !== "select")).toEqual([]);
   expect(Object.keys(feedbackService).filter((k) => /delete|remove/i.test(k))).toEqual([]);
   expect(screen.getByText("Reply by email")).toBeTruthy();
   // Let the page finish loading its photos before the next test.

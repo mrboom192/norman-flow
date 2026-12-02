@@ -1435,3 +1435,37 @@ No data or ranking changes.
 
   Use object rows in `it.each`: with 2-item rows Jest reads a third parameter as `done` and the test hangs.
 - **AI mode:** the same list was sent to the deployed proxy with the new context, but Gemini returned 503 (unavailable) for every request on December 2, 2026. The app then shows the basic answers above. Rerun it once Gemini is back and after redeploying the Worker.
+
+### Admin Inbox: shared messages, personal inbox state (December 2, 2026)
+
+Supersedes the Inbox's use of `feedback.status` in "City admins, citizen feedback, the inbox and smoother tours". `feedback.status` itself is unchanged and senders' My reports still read it.
+
+- **SQL:** `supabase/migrations/20261204_admin_inbox_state.sql`. It is safe to run again and must be run after the earlier feedback files (`docs/admin-setup.md` §1d). It adds `public.feedback_admin_state`: `(feedback_id, admin_id)` primary key, `read_at`, `archived`, `starred`, `note` (≤ 2,000), `deleted_at`, `purged_at` (Empty deleted) and `updated_at` (trigger).
+  - RLS: select, insert, update and delete only where `admin_id = auth.uid() and is_admin()`.
+  - Grants: nothing for `anon`.
+  - The table is added to the Realtime publication.
+  - No keys, passwords or emails.
+- **Rules:** every admin sees every message, including admins created later (they read `feedback` directly). A missing state row means unread, not archived, not starred. One admin's actions never change another admin's inbox. The shared message is never deleted from the app.
+- **Code:**
+  - `src/analysis/inboxState.ts` (pure): `withStates`, views `inbox` / `starred` / `archived` / `deleted`, `inView`, `unreadIn`, `applyAction`, `beforeDate`, `parseDay`, the 30-day Deleted folder (`inDeleted`, `deletedDaysLeft`, `gone`) and `sharedNote`.
+  - `src/services/feedback.ts`: `listFeedback` and `loadAdminStates` page through everything (1,000 at a time), `saveAdminStates(adminId, states)` upserts the admin's own rows, `unreadCount` is per admin, and `watchFeedback` also listens to `feedback_admin_state`. `setFeedbackStatus` was removed. A missing table shows `stateTableMissing`.
+  - `src/components/AdminInbox.tsx`: `useAdminInbox()` (optimistic changes, reverted on error, live reload) and one shared Undo toast (`showInboxToast`, `undoInbox`, `UndoToast`). The toast lasts 5 s after a delete or archive and works across the list and a message.
+- **Inbox (`src/app/inbox/index.tsx`):**
+  - View chips Inbox / Starred / Archived / Deleted, with per-admin unread counts, then the filter chips and search.
+  - **Select** adds checkboxes. Select all takes the current view and filter. Bulk actions: Mark read, Mark unread, Archive / Unarchive, Star / Unstar and Delete, or Restore in Deleted. Email / Share / PDF / CSV stay.
+  - The **⋯ Inbox menu** has "Delete messages before a date" (YYYY-MM-DD; shows the count; optional "Only messages I’ve already read"; confirm) and Empty Deleted (confirm).
+  - Deleted rows show "N days left".
+- **Message page:** opening it marks it read for that admin (no toast). It has Mark read / unread, Star, Archive or Move to inbox, Delete or Restore, Reply, a private **Your note** with Save note, and Pass it along.
+- **Tour, guide, chatbot:**
+  - The sample inbox shows checkboxes (disabled).
+  - The "City’s inbox" and "Reading feedback" steps use the shared-inbox wording.
+  - The app guide, FAQ ("Does deleting a message in the Inbox delete it for everyone?", plus the admin and Inbox answers) and the chatbot context say "Every admin sees every message. Read, archive, star, notes and delete are just for you."
+- **Tests:**
+  - `supabase-rls.test.ts` (PGlite, real SQL) covers:
+    - A reads, archives and deletes, and B still has all three unread;
+    - B can't see, add, change or delete A's rows;
+    - restore and empty-deleted change only A's rows, and nobody can delete the shared message;
+    - an admin C created later sees every past message, unread;
+    - a regular account gets no rows and can't insert, and a guest gets permission denied;
+    - the migration re-runs.
+  - `admin-inbox-state.test.tsx` covers the same per admin in the app (separate fake states for A, B and C), Select and Select all, bulk Delete with Undo, Restore from Deleted, delete-before-date with the read-only option and confirm, Empty Deleted, and non-admins.

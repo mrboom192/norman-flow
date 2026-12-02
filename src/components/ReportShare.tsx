@@ -105,9 +105,12 @@ export function ContactCheckbox({
   checked,
   onChange,
   hideNote = false,
+  label = contactLabel,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
+  /** Another yes/no choice in the same style. */
+  label?: string;
   /** The tour's compact sample leaves the note out. */
   hideNote?: boolean;
 }) {
@@ -118,8 +121,8 @@ export function ContactCheckbox({
         accessibilityRole="checkbox"
         accessibilityState={{ checked }}
         aria-checked={checked}
-        accessibilityLabel={contactLabel}
-        testID="share-contact"
+        accessibilityLabel={label}
+        testID={label === contactLabel ? "share-contact" : undefined}
         onPress={() => onChange(!checked)}
         style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}
       >
@@ -138,7 +141,7 @@ export function ContactCheckbox({
           {checked && <Check size={16} color={c.onPrimary} strokeWidth={3} />}
         </View>
         <T size={14} style={{ flex: 1, fontFamily: fonts.bold }}>
-          {contactLabel}
+          {label}
         </T>
       </Pressable>
       {!hideNote && (

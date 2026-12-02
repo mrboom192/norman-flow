@@ -3,6 +3,14 @@
 // analysis: nothing here touches the rankings, the data files or the chatbot.
 // The database rules (supabase/migrations/20261201_admin_feedback.sql) decide
 // who can read or change what; the app only follows them.
+import {
+  type AdminState,
+  type InboxView,
+  inView,
+  unreadIn,
+  withStates,
+  type WithState,
+} from "../analysis/inboxState";
 import { getSupabase } from "./cloud/client";
 import { feedbackLimits } from "./feedbackLimits";
 import { requireOnline } from "./network";
@@ -347,20 +355,31 @@ export const draftOf = (f: Feedback): FeedbackDraft => ({
 });
 
 // ---- Admin inbox (the database refuses all of this for non-admins) --------
+// Every admin sees every message; each admin's read, archived, starred, note
+// and deleted state is their own (public.feedback_admin_state). The shared
+// feedback.status column is left for senders' "My reports".
 
+const page = 1000;
+
+/** Every message, newest first (paged, so nothing is cut off). */
 export async function listFeedback() {
   const client = getSupabase();
   if (!client) return [];
-  const data = await readFeedback(
-    (columns) =>
-      client
-        .from("feedback")
-        .select(columns)
-        .order("created_at", { ascending: false })
-        .limit(500),
-    "Couldn’t load the inbox.",
-  );
-  return (data ?? []) as unknown as Feedback[];
+  const all: Feedback[] = [];
+  for (let from = 0; ; from += page) {
+    const data = await readFeedback(
+      (columns) =>
+        client
+          .from("feedback")
+          .select(columns)
+          .order("created_at", { ascending: false })
+          .range(from, from + page - 1),
+      "Couldn’t load the inbox.",
+    );
+    const rows = (data ?? []) as unknown as Feedback[];
+    all.push(...rows);
+    if (rows.length < page) return all;
+  }
 }
 
 export async function getFeedback(id: string) {
@@ -373,23 +392,73 @@ export async function getFeedback(id: string) {
   return data as unknown as Feedback | null;
 }
 
-/** Mark read or unread, or archive: the only change admins can make. */
-export async function setFeedbackStatus(id: string, status: FeedbackStatus) {
+export const stateTableMissing =
+  "Database setup incomplete: run supabase/migrations/20261204_admin_inbox_state.sql";
+const stateColumns =
+  "feedback_id, read_at, archived, starred, note, deleted_at, purged_at";
+
+/** This admin's own state rows (the database only returns their own). */
+export async function loadAdminStates(ids?: string[]): Promise<AdminState[]> {
+  const client = getSupabase();
+  if (!client) return [];
+  const all: AdminState[] = [];
+  for (let from = 0; ; from += page) {
+    let q = client.from("feedback_admin_state").select(stateColumns);
+    if (ids) q = q.in("feedback_id", ids);
+    const { data, error } = await q.range(from, from + page - 1);
+    if (error)
+      throw new FeedbackLoadError(
+        "Couldn’t load your inbox.",
+        isMissingColumn(error) ? stateTableMissing : reasonOf(error),
+      );
+    const rows = (data ?? []) as AdminState[];
+    all.push(...rows);
+    if (rows.length < page) return all;
+  }
+}
+
+/**
+ * Saves this admin's state for some messages (insert or update their own
+ * rows). Never touches the shared message or another admin's rows.
+ */
+export async function saveAdminStates(adminId: string, states: AdminState[]) {
   requireOnline();
   const client = getSupabase();
   if (!client) throw new Error(notSetUp);
-  const { error } = await client.from("feedback").update({ status }).eq("id", id);
-  if (error) throw new Error("Couldn’t update this message.");
+  for (let i = 0; i < states.length; i += 500) {
+    const rows = states.slice(i, i + 500).map((s) => ({
+      feedback_id: s.feedback_id,
+      admin_id: adminId,
+      read_at: s.read_at,
+      archived: s.archived,
+      starred: s.starred,
+      note: s.note,
+      deleted_at: s.deleted_at,
+      purged_at: s.purged_at,
+    }));
+    const { error } = await client
+      .from("feedback_admin_state")
+      .upsert(rows, { onConflict: "feedback_id,admin_id" });
+    if (error)
+      throw new Error(
+        isMissingColumn(error) ? stateTableMissing : "Couldn’t update your inbox. Please try again.",
+      );
+  }
 }
 
+/** This admin's unread messages in their Inbox (the Menu badge). */
 export async function unreadCount() {
   const client = getSupabase();
   if (!client) return 0;
-  const { count, error } = await client
-    .from("feedback")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "new");
-  return error ? 0 : (count ?? 0);
+  try {
+    const [messages, states] = await Promise.all([
+      listFeedback(),
+      loadAdminStates(),
+    ]);
+    return unreadIn(withStates(messages, states).map((m) => m.state));
+  } catch {
+    return 0;
+  }
 }
 
 /** Short-lived links to private photos (admins only). */
@@ -403,7 +472,10 @@ export async function photoUrls(paths: string[]) {
   return (data ?? []).map((d) => d.signedUrl).filter(Boolean) as string[];
 }
 
-/** Calls back whenever feedback arrives or changes (admins only). */
+/**
+ * Calls back whenever feedback arrives or changes, or this admin's own state
+ * changes on another device (admins only; Realtime follows the policies).
+ */
 export function watchFeedback(onChange: () => void) {
   const client = getSupabase();
   if (!client) return () => {};
@@ -415,29 +487,35 @@ export function watchFeedback(onChange: () => void) {
       { event: "*", schema: "public", table: "feedback" },
       onChange,
     )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "feedback_admin_state" },
+      onChange,
+    )
     .subscribe();
   return () => {
     void client.removeChannel(channel);
   };
 }
 
-/** Inbox filters and search. */
-export type InboxFilter = "all" | "unread" | "archived" | FeedbackCategory;
-export function filterInbox(items: Feedback[], filter: InboxFilter, query: string) {
+export type InboxMessage = WithState<Feedback>;
+/** Inbox filters inside a view: all, unread or one category. */
+export type InboxFilter = "all" | "unread" | FeedbackCategory;
+export function filterInbox(
+  items: InboxMessage[],
+  view: InboxView,
+  filter: InboxFilter,
+  query: string,
+  now = Date.now(),
+) {
   const q = query.trim().toLowerCase();
   return items.filter((f) => {
-    if (filter === "archived" ? f.status !== "archived" : f.status === "archived")
-      return false;
-    if (filter === "unread" && f.status !== "new") return false;
-    if (
-      filter !== "all" &&
-      filter !== "unread" &&
-      filter !== "archived" &&
-      f.category !== filter
-    )
+    if (!inView(f.state, view, now)) return false;
+    if (filter === "unread" && f.state.read_at) return false;
+    if (filter !== "all" && filter !== "unread" && f.category !== filter)
       return false;
     if (!q) return true;
-    return [f.subject, f.message, f.name, f.email, categoryLabel(f.category)]
+    return [f.subject, f.message, f.name, f.email, f.state.note, categoryLabel(f.category)]
       .filter(Boolean)
       .some((s) => s!.toLowerCase().includes(q));
   });

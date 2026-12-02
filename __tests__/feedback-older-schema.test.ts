@@ -42,6 +42,7 @@ function mockQuery(columns: string) {
     eq: () => chain,
     order: () => chain,
     limit: () => chain,
+    range: () => chain,
     maybeSingle: () => {
       const r = result();
       return Promise.resolve({ ...r, data: Array.isArray(r.data) ? r.data[0] : r.data });

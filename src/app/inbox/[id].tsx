@@ -1,9 +1,10 @@
 // One feedback message (City admins only): the full text, sender (or
 // "Guest"), date, road (linked to its page) or map pin, and photos that open
-// full screen and swipe. Opening it marks it read. Actions: Mark unread,
-// Archive (or Move to inbox) and Reply by email when the sender gave one,
-// and Pass it along (Email, Share, Download PDF, Export CSV).
-// Admins can't delete feedback or change anything but its status.
+// full screen and swipe. Opening it marks it read for this admin. Actions:
+// Mark read/unread, Star, Archive (or Move to inbox), Delete (or Restore),
+// Reply by email, a private note, and Pass it along (Email, Share, PDF, CSV).
+// Read, archived, starred, the note and deleted are this admin's own; the
+// shared message is never deleted or changed.
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Archive,
@@ -13,9 +14,13 @@ import {
   Mail,
   MailOpen,
   MapPin,
+  RotateCcw,
+  Star,
+  StickyNote,
+  Trash2,
   X,
 } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Image,
   Linking,
@@ -26,22 +31,18 @@ import {
   View,
 } from "react-native";
 import { roadLabel } from "../../analysis/chatRoads";
+import { deletedDaysLeft, sharedNote } from "../../analysis/inboxState";
 import { AdminOnly } from "../../components/AdminOnly";
+import { UndoToast, useAdminInbox } from "../../components/AdminInbox";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { ShareActions } from "../../components/ReportShare";
 import { TourSpot } from "../../components/TourSpot";
-import { Button, T } from "../../components/ui";
+import { Button, Input, T } from "../../components/ui";
 import {
   categoryLabel,
-  type Feedback,
-  type FeedbackStatus,
-  getFeedback,
-  loadErrorParts,
   longDate,
   photoUrls,
   replyLink,
-  setFeedbackStatus,
-  watchFeedback,
 } from "../../services/feedback";
 import { openExternal } from "../../services/network";
 import { openRoad } from "../../services/roadLinks";
@@ -60,70 +61,46 @@ function Message() {
   const c = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const segments = useFlow((s) => s.results?.segments);
-  const [item, setItem] = useState<Feedback | null | undefined>(undefined);
+  // Every message with this admin's own state (read, archived, starred,
+  // note, deleted); nothing here changes another admin's inbox.
+  const { items, error, detail, act, saveNote } = useAdminInbox();
+  const item = items?.find((m) => m.id === id);
   const [photos, setPhotos] = useState<string[]>([]);
   const [viewer, setViewer] = useState<number | null>(null);
-  const [error, setError] = useState("");
-  const [detail, setDetail] = useState("");
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const [noteStatus, setNoteStatus] = useState("");
 
-  // Reload when this report changes (the sender edited it): admins always
-  // see the latest version.
-  const [version, setVersion] = useState(0);
-  useEffect(() => watchFeedback(() => setVersion((v) => v + 1)), []);
+  // Opening a message marks it read for this admin only (no toast).
+  const markedRead = useRef(false);
   useEffect(() => {
+    if (!item || markedRead.current) return;
+    markedRead.current = true;
+    if (!item.state.read_at) void act([item.id], "read", true);
+  }, [item, act]);
+  // The latest photos (an edit can add or remove them).
+  const paths = item?.photo_paths.join("|") ?? "";
+  useEffect(() => {
+    if (!paths) return;
     let live = true;
-    getFeedback(id)
-      .then(async (f) => {
-        if (!live) return;
-        setItem(f);
-        if (!f) return;
-        // Opening a message marks it read.
-        if (f.status === "new") {
-          await setFeedbackStatus(f.id, "read").catch(() => {});
-          if (live) setItem({ ...f, status: "read" });
-          useFlow.setState((s) => ({
-            inboxUnread: Math.max(0, s.inboxUnread - 1),
-          }));
-        }
-        // The latest photos (an edit can add or remove them).
-        const urls = f.photo_paths.length ? await photoUrls(f.photo_paths) : [];
-        if (live) setPhotos(urls);
-      })
-      .catch((e: unknown) => {
-        if (!live) return;
-        const parts = loadErrorParts(e);
-        setError(parts.message);
-        setDetail(parts.detail);
-      });
+    void photoUrls(paths.split("|")).then((urls) => live && setPhotos(urls));
     return () => {
       live = false;
     };
-  }, [id, version]);
+  }, [paths]);
   const road = useMemo(
     () => segments?.find((s) => s.id === item?.segment_key),
     [segments, item],
   );
 
-  const setStatus = async (status: FeedbackStatus, done: string) => {
+  /** Delete or archive leaves the message: back to the list (Undo is there). */
+  const leave = async (action: "archive" | "delete") => {
     if (!item) return;
-    setError("");
-    try {
-      await setFeedbackStatus(item.id, status);
-      setItem({ ...item, status });
-      if (status === "new")
-        useFlow.setState((s) => ({ inboxUnread: s.inboxUnread + 1 }));
-      setNote(done);
-      if (status === "archived") {
-        if (router.canGoBack()) router.back();
-        else router.replace("/inbox");
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
+    await act([item.id], action);
+    if (router.canGoBack()) router.back();
+    else router.replace("/inbox");
   };
 
-  if (item === undefined && !error)
+  if (items === null && !error)
     return (
       <InfoPage title="Message">
         <Paragraph>Loading…</Paragraph>
@@ -141,156 +118,200 @@ function Message() {
       </InfoPage>
     );
 
+  const s = item.state;
   const reply = replyLink(item);
+  const noteText = note ?? s.note ?? "";
   return (
-    <InfoPage title={item.subject || categoryLabel(item.category)}>
-      <TourSpot id="inbox-message" style={{ gap: 16 }}>
-        <InfoSection title="From" icon={null}>
-          <T size={15} style={{ fontFamily: fonts.bold }}>
-            {item.name || "Guest"}
-          </T>
-          {item.email && (
-            <T muted size={14} selectable>
-              {item.email}
+    <View style={{ flex: 1 }}>
+      <InfoPage title={item.subject || categoryLabel(item.category)}>
+        <TourSpot id="inbox-message" style={{ gap: 16 }}>
+          <InfoSection title="From" icon={null}>
+            <T size={15} style={{ fontFamily: fonts.bold }}>
+              {item.name || "Guest"}
             </T>
-          )}
-          <T muted size={13}>
-            {longDate(item.created_at)} · {categoryLabel(item.category)}
-            {item.status === "archived" ? " · Archived" : ""}
-          </T>
-          {item.edited_at && (
-            <T size={13} style={{ fontFamily: fonts.bold }}>
-              Edited · {longDate(item.edited_at)}
-            </T>
-          )}
-        </InfoSection>
-
-        <InfoSection title="Message" icon={null}>
-          <T size={15} selectable style={{ lineHeight: 22 }}>
-            {item.message}
-          </T>
-        </InfoSection>
-
-        {(item.segment_key || item.lat != null) && (
-          <InfoSection title="Location" icon={null}>
-            {item.segment_key && (
-              <Pressable
-                accessibilityRole="link"
-                onPress={() => road && openRoad(road.id)}
-                disabled={!road}
-                style={{ minHeight: 44, justifyContent: "center" }}
-              >
-                <T size={15} style={{ fontFamily: fonts.bold, color: c.primaryText }}>
-                  {road ? roadLabel(road) : item.segment_key}
-                </T>
-              </Pressable>
+            {item.email && (
+              <T muted size={14} selectable>
+                {item.email}
+              </T>
             )}
-            {item.lat != null && item.lng != null && (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <MapPin size={18} color={c.danger} />
-                <T size={14} style={{ flex: 1 }}>
-                  {item.lat.toFixed(5)}, {item.lng.toFixed(5)}
-                </T>
+            <T muted size={13}>
+              {longDate(item.created_at)} · {categoryLabel(item.category)}
+              {s.starred ? " · Starred" : ""}
+              {s.archived ? " · Archived" : ""}
+              {s.deleted_at ? ` · Deleted (${deletedDaysLeft(s)} days left)` : ""}
+            </T>
+            {item.edited_at && (
+              <T size={13} style={{ fontFamily: fonts.bold }}>
+                Edited · {longDate(item.edited_at)}
+              </T>
+            )}
+          </InfoSection>
+
+          <InfoSection title="Message" icon={null}>
+            <T size={15} selectable style={{ lineHeight: 22 }}>
+              {item.message}
+            </T>
+          </InfoSection>
+
+          {(item.segment_key || item.lat != null) && (
+            <InfoSection title="Location" icon={null}>
+              {item.segment_key && (
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={() => road && openRoad(road.id)}
+                  disabled={!road}
+                  style={{ minHeight: 44, justifyContent: "center" }}
+                >
+                  <T size={15} style={{ fontFamily: fonts.bold, color: c.primaryText }}>
+                    {road ? roadLabel(road) : item.segment_key}
+                  </T>
+                </Pressable>
+              )}
+              {item.lat != null && item.lng != null && (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <MapPin size={18} color={c.danger} />
+                  <T size={14} style={{ flex: 1 }}>
+                    {item.lat.toFixed(5)}, {item.lng.toFixed(5)}
+                  </T>
+                  <Button
+                    outline
+                    label="Open in Maps"
+                    onPress={() =>
+                      openExternal(
+                        `https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}`,
+                        false,
+                      )
+                    }
+                  />
+                </View>
+              )}
+            </InfoSection>
+          )}
+
+          {item.photo_paths.length > 0 && (
+            <InfoSection title={`Photos (${item.photo_paths.length})`} icon={null}>
+              <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+                {photos.map((url, i) => (
+                  <Pressable
+                    key={url}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open photo ${i + 1} full screen`}
+                    onPress={() => setViewer(i)}
+                  >
+                    <Image
+                      source={{ uri: url }}
+                      style={{ width: 104, height: 104, borderRadius: 12 }}
+                    />
+                  </Pressable>
+                ))}
+                {!photos.length && <Paragraph>Loading photos…</Paragraph>}
+              </View>
+            </InfoSection>
+          )}
+
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+            {s.deleted_at ? (
+              <Button
+                outline
+                icon={RotateCcw}
+                label="Restore"
+                onPress={() => act([item.id], "restore")}
+              />
+            ) : (
+              <>
+                {s.read_at ? (
+                  <Button outline icon={Mail} label="Mark unread" onPress={() => act([item.id], "unread")} />
+                ) : (
+                  <Button outline icon={MailOpen} label="Mark read" onPress={() => act([item.id], "read")} />
+                )}
                 <Button
                   outline
-                  label="Open in Maps"
-                  onPress={() =>
-                    openExternal(
-                      `https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}`,
-                      false,
-                    )
-                  }
+                  icon={Star}
+                  label={s.starred ? "Unstar" : "Star"}
+                  onPress={() => act([item.id], s.starred ? "unstar" : "star")}
                 />
-              </View>
-            )}
-          </InfoSection>
-        )}
-
-        {item.photo_paths.length > 0 && (
-          <InfoSection title={`Photos (${item.photo_paths.length})`} icon={null}>
-            <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
-              {photos.map((url, i) => (
-                <Pressable
-                  key={url}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open photo ${i + 1} full screen`}
-                  onPress={() => setViewer(i)}
-                >
-                  <Image
-                    source={{ uri: url }}
-                    style={{ width: 104, height: 104, borderRadius: 12 }}
+                {s.archived ? (
+                  <Button
+                    outline
+                    icon={InboxIcon}
+                    label="Move to inbox"
+                    onPress={() => act([item.id], "unarchive")}
                   />
-                </Pressable>
-              ))}
-              {!photos.length && <Paragraph>Loading photos…</Paragraph>}
-            </View>
-          </InfoSection>
-        )}
+                ) : (
+                  <Button outline icon={Archive} label="Archive" onPress={() => leave("archive")} />
+                )}
+                <Button outline danger icon={Trash2} label="Delete" onPress={() => leave("delete")} />
+              </>
+            )}
+            {reply && (
+              <Button
+                icon={Mail}
+                label="Reply by email"
+                onPress={() => void Linking.openURL(reply)}
+              />
+            )}
+          </View>
+        </TourSpot>
 
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-          {item.status !== "new" && item.status !== "archived" && (
+        <InfoSection title="Your note" icon={null}>
+          <T muted size={13}>
+            Only you can see it. Other admins have their own notes.
+          </T>
+          <Input
+            value={noteText}
+            onChangeText={(t) => {
+              setNote(t);
+              setNoteStatus("");
+            }}
+            placeholder="Add a private note"
+            accessibilityLabel="Your private note on this message"
+            multiline
+            maxLength={2000}
+            testID="inbox-note"
+            style={{ borderRadius: 16, alignItems: "flex-start", paddingVertical: 8 }}
+          />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Button
               outline
-              icon={Mail}
-              label="Mark unread"
-              onPress={() => setStatus("new", "Marked unread.")}
+              icon={StickyNote}
+              label="Save note"
+              disabled={note === null || noteText === (s.note ?? "")}
+              onPress={async () => {
+                try {
+                  await saveNote(item.id, noteText);
+                  setNote(null);
+                  setNoteStatus("Note saved.");
+                } catch (e) {
+                  setNoteStatus((e as Error).message);
+                }
+              }}
             />
-          )}
-          {item.status === "archived" ? (
-            <Button
-              outline
-              icon={InboxIcon}
-              label="Move to inbox"
-              onPress={() => setStatus("read", "Moved back to the inbox.")}
-            />
-          ) : (
-            <Button
-              outline
-              icon={Archive}
-              label="Archive"
-              onPress={() => setStatus("archived", "Archived.")}
-            />
-          )}
-          {item.status === "new" && (
-            <Button
-              outline
-              icon={MailOpen}
-              label="Mark read"
-              onPress={() => setStatus("read", "Marked read.")}
-            />
-          )}
-          {reply && (
-            <Button
-              icon={Mail}
-              label="Reply by email"
-              onPress={() => void Linking.openURL(reply)}
-            />
-          )}
-        </View>
-      </TourSpot>
-      <InfoSection title="Pass it along" icon={null}>
-        <T muted size={13}>
-          Email, share or export this report. You choose who gets it.
+            {!!noteStatus && (
+              <T muted size={13} accessibilityLiveRegion="polite">
+                {noteStatus}
+              </T>
+            )}
+          </View>
+        </InfoSection>
+
+        <InfoSection title="Pass it along" icon={null}>
+          <T muted size={13}>
+            Email, share or export this report. You choose who gets it.
+          </T>
+          <ShareActions items={[item]} />
+        </InfoSection>
+        <T muted size={12}>
+          {sharedNote}
         </T>
-        <ShareActions items={[item]} />
-      </InfoSection>
-      {!!note && (
-        <T muted size={13} accessibilityLiveRegion="polite">
-          {note}
-        </T>
-      )}
-      {!!error && (
-        <T size={14} style={{ color: c.dangerText }}>
-          {error}
-        </T>
-      )}
+      </InfoPage>
       <PhotoViewer
         key={viewer ?? "closed"}
         photos={photos}
         index={viewer}
         onClose={() => setViewer(null)}
       />
-    </InfoPage>
+      <UndoToast />
+    </View>
   );
 }
 
