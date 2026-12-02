@@ -29,11 +29,14 @@ export function QrCode({
   size,
   label,
   testID,
+  color = linggo.navy,
 }: {
   text: string;
   size: number;
   label: string;
   testID?: string;
+  /** The modules' color (navy; the /landing pop-up uses black). */
+  color?: string;
 }) {
   const { d, size: units } = useMemo(() => qrPath(text), [text]);
   return (
@@ -46,7 +49,7 @@ export function QrCode({
       accessibilityLabel={label}
     >
       <Rect x={0} y={0} width={units} height={units} fill="#FFFFFF" />
-      <Path d={d} fill={linggo.navy} />
+      <Path d={d} fill={color} />
     </Svg>
   );
 }

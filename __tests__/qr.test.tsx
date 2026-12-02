@@ -10,6 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import Landing from "../src/app/landing";
 import QrPage from "../src/app/qr";
 import { qrPath, quietZone } from "../src/components/QrCode";
+import { qrPopupSize } from "../src/components/QrPopup";
 import { landingUrl, landingUrlText, qrPrompt } from "../src/config/qr";
 
 jest.mock("../src/store/storage", () => ({
@@ -62,13 +63,42 @@ it("shows /qr with the prompt, the link and an Open landing page button", async 
   expect(mockPush).toHaveBeenCalledWith("/landing");
 });
 
-it("opens the same QR in a pop-up from the landing page header", async () => {
+it("the landing header's QR button shows only the QR code, and closes without navigating", async () => {
+  mockPush.mockClear();
   await render(wrap(<Landing />));
   await act(async () => new Promise((r) => setTimeout(r, 10)));
-  expect(screen.queryByTestId("landing-qr-sheet")).toBeNull();
-  await act(async () => fireEvent.press(screen.getByLabelText("Show QR code for this page")));
-  expect(screen.getByTestId("landing-qr-sheet")).toBeTruthy();
-  expect(screen.getByText(qrPrompt)).toBeTruthy();
+  expect(screen.queryByTestId("landing-qr-popup")).toBeNull();
+  const open = async () => {
+    await act(async () => fireEvent.press(screen.getByLabelText("Show QR code for this page")));
+    expect(screen.getByTestId("landing-qr-popup")).toBeTruthy();
+  };
+  await open();
+  // Only the code: no title, prompt, link or buttons besides the X.
+  expect(screen.queryByText("Share this page")).toBeNull();
+  expect(screen.queryByText(qrPrompt)).toBeNull();
+  expect(screen.queryByText(landingUrlText)).toBeNull();
+  expect(screen.queryByTestId("qr-open-landing")).toBeNull();
+  const code = screen.getByTestId("landing-qr-code");
+  expect(code.props.width).toBeGreaterThanOrEqual(160);
+  // The X, a tap outside and Esc each close it; nothing navigates.
+  await act(async () => fireEvent.press(screen.getByTestId("landing-qr-close")));
+  expect(screen.queryByTestId("landing-qr-popup")).toBeNull();
+  await open();
+  await act(async () => fireEvent.press(screen.getByTestId("landing-qr-backdrop", { includeHiddenElements: true })));
+  expect(screen.queryByTestId("landing-qr-popup")).toBeNull();
+  await open();
+  expect(mockPush).not.toHaveBeenCalled();
+});
+
+it("sizes the pop-up QR at 300 on phones and 360 on desktop, black on white with a quiet zone", () => {
+  expect(qrPopupSize(390, false)).toBe(300);
+  expect(qrPopupSize(1440, true)).toBe(360);
+  expect(qrPopupSize(320, false)).toBe(248);
+  const src = readFileSync(join(root, "src/components/QrPopup.tsx"), "utf8");
+  expect(src).toMatch(/color="#000000"/);
+  expect(src).toMatch(/text=\{landingUrl\}/);
+  expect(src).not.toMatch(/router|Link|href/);
+  expect(quietZone).toBeGreaterThanOrEqual(4);
 });
 
 it("is not in the Menu, search, tours or chatbot, and tells search engines not to index it", () => {

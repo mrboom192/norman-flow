@@ -18,14 +18,13 @@ import {
   Sun,
   Undo2,
 } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Platform,
   Pressable,
   ScrollView,
   TextInput,
   useColorScheme,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -65,7 +64,7 @@ import { LandingUploadPanel } from "../components/LandingUpload";
 import type { Picked } from "../services/files";
 import { loadLandingBase } from "../services/landingBase";
 import { combine } from "../store/useFlow";
-import { LandingQr } from "../components/QrCode";
+import { QrPopup } from "../components/QrPopup";
 import { Sheet } from "../components/Sheet";
 import { capacityStatus, StatusPill } from "../components/decor";
 import { useDesktopLayout } from "../components/desktopLayout";
@@ -732,8 +731,8 @@ function Hero({
 }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
-  const { width: screenWidth } = useWindowDimensions();
   const [qrOpen, setQrOpen] = useState(false);
+  const closeQr = useCallback(() => setQrOpen(false), []);
   const headerButton = {
     width: 44,
     height: 44,
@@ -796,16 +795,7 @@ function Hero({
           <CtaButton desktop={desktop} testID="landing-cta-top" onLeave={onLeave} />
         </View>
       </View>
-      <Sheet title="Share this page" visible={qrOpen} onClose={() => setQrOpen(false)}>
-        <View testID="landing-qr-sheet" style={{ alignItems: "center", paddingBottom: 8 }}>
-          <LandingQr
-            size={Math.min(340, screenWidth - 96)}
-            titleSize={19}
-            linkSize={16}
-            onOpen={() => setQrOpen(false)}
-          />
-        </View>
-      </Sheet>
+      <QrPopup visible={qrOpen} onClose={closeQr} desktop={desktop} />
     </OnHeader.Provider>
   );
 }
