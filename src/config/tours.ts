@@ -14,6 +14,10 @@ export const tourNames: Record<TourMode, string> = {
   admin: "Admin tour",
 };
 
+/** The Presentation tour in one line: the start screen and the tour picker. */
+export const presentationTourDescription =
+  "Follow our presentation: Home, the map, Rankings, a road’s page, the chatbot, search, downloads, updating the data, accounts and feedback, and the City’s admin tools.";
+
 /** Shown before the detailed tour starts (Start tour / Cancel). */
 export const detailedTourIntro =
   "This is the detailed tour. It takes you through every part of Norman Flow, one screen at a time. You can finish or jump to any step whenever you want.";

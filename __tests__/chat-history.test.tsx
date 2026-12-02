@@ -341,7 +341,7 @@ it("the value and its label stack with a gap and their own line heights", async 
 
 it("on the Chatbot page the install banner sits above the text box and suggestions", () => {
   const banner = read("src/components/Install.tsx");
-  expect(banner).toMatch(/onChat = usePathname\(\) === "\/chat"/);
+  expect(banner).toMatch(/onChat = pathname === "\/chat"/);
   expect(banner).toMatch(
     /bottom: tabBarHeight\(insets\.bottom\) \+ 10 \+ lift/,
   );

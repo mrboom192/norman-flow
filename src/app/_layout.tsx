@@ -30,6 +30,8 @@ import {
 // Loaded early so the browser's install event is caught during startup.
 import "../services/installPrompt";
 import "../services/devHooks";
+// Reads where this app open began before any navigation (the start screen).
+import "../services/launch";
 
 import { ScreenTransition } from "../components/ScreenTransition";
 import { useReducedMotion } from "../components/motion";
@@ -247,6 +249,7 @@ export default function Layout() {
                 name="welcome"
                 options={{ presentation: "modal" }}
               />
+              <Stack.Screen name="start" options={{ presentation: "modal" }} />
               <Stack.Screen name="import" options={{ presentation: "modal" }} />
               <Stack.Screen
                 name="diagnostics"

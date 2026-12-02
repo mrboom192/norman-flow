@@ -5,6 +5,7 @@ import { Home, ChartNoAxesColumn, Menu } from "lucide-react-native";
 import { PegasusGlyph } from "../../components/Pegasus";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCallback, useEffect } from "react";
+import { takeStartScreen } from "../../services/launch";
 import { tabBarBehind } from "../../services/webApp";
 import { fonts, useTheme } from "../../theme";
 import { DesktopNav } from "../../components/DesktopNav";
@@ -30,7 +31,6 @@ export default function TabLayout() {
   const c = useTheme(),
     insets = useSafeAreaInsets(),
     hydrated = useFlow((s) => s.hydrated),
-    seen = useFlow((s) => s.welcomeSeen),
     // The chat box has focus on a phone: hide the tab bar for the keyboard.
     typing = useChats((s) => s.typing);
   // Phones: the tab bar's color behind the app while a tab is showing, so
@@ -43,12 +43,11 @@ export default function TabLayout() {
     ),
   );
   useEffect(() => {
-    // A shared road link opens straight to that road, even on a first visit.
-    const sharedRoad =
-      typeof window !== "undefined" &&
-      window.location?.pathname?.startsWith("/road");
-    if (hydrated && !seen && !sharedRoad) router.push("/welcome");
-  }, [hydrated, seen]);
+    // Every app open at its home address starts on the Presentation tour
+    // screen (once per open). Direct links (/landing, /qr, shared roads and
+    // wards, reset password, any other page) open where they point.
+    if (hydrated && takeStartScreen()) router.push("/start");
+  }, [hydrated]);
   return (
     // Nothing is pinned at the top: each screen's header band carries the
     // navy behind the status bar and scrolls away (see AGENTS.md).

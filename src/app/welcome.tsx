@@ -20,6 +20,7 @@ import { Sheet } from "../components/Sheet";
 import { useDesktopLayout } from "../components/desktopLayout";
 import {
   detailedTourIntro,
+  presentationTourDescription,
   type TourMode,
   tourStepsFor,
 } from "../config/tours";
@@ -116,8 +117,7 @@ export default function Welcome() {
                 {
                   mode: "presentation",
                   label: "Presentation tour",
-                  description:
-                    "Follows our presentation with one road and one ward: Home, the map, Rankings, a road’s page, scores, the chatbot, search, downloads, updating the data, settings and feedback.",
+                  description: presentationTourDescription,
                   icon: Presentation,
                 },
                 {

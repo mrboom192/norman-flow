@@ -1,0 +1,107 @@
+// Every app open at its home address starts on the Presentation tour screen,
+// once per open; direct links skip it.
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { beforeEach, expect, it, jest } from "@jest/globals";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
+import Start from "../src/app/start";
+import { presentationTourDescription } from "../src/config/tours";
+import { opensToStart, resetLaunchForTests, takeStartScreen } from "../src/services/launch";
+import { useFlow } from "../src/store/useFlow";
+
+jest.mock("expo-router", () => ({
+  router: { dismissTo: jest.fn(), navigate: jest.fn(), push: jest.fn() },
+  usePathname: () => "/start",
+  useGlobalSearchParams: () => ({}),
+}));
+jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaView: require("react-native").View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  SafeAreaInsetsContext: require("react").createContext(null),
+}));
+jest.mock("../src/store/storage", () => ({
+  __esModule: true,
+  default: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} },
+}));
+jest.mock(
+  "lucide-react-native",
+  () => new Proxy({}, { get: (_t, key) => (key === "__esModule" ? false : () => null) }),
+);
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetLaunchForTests();
+  useFlow.setState({ welcomeSeen: false, tour: null });
+});
+
+it("shows the title, the one line and two buttons only", async () => {
+  await render(<Start />);
+  expect(screen.getByText("Presentation tour")).toBeTruthy();
+  expect(screen.getByText(presentationTourDescription)).toBeTruthy();
+  expect(screen.getAllByRole("button").map((b) => b.props.accessibilityLabel)).toEqual([
+    "Start tour",
+    "Go home",
+  ]);
+  expect(screen.queryByText(/Short tour|Detailed tour|Admin tour/)).toBeNull();
+});
+
+it("Start tour starts the Presentation tour at step 1", async () => {
+  await render(<Start />);
+  await fireEvent.press(screen.getByRole("button", { name: "Start tour" }));
+  expect(useFlow.getState()).toMatchObject({
+    welcomeSeen: true,
+    tour: { mode: "presentation", step: 0 },
+  });
+  expect(router.dismissTo).toHaveBeenCalledWith("/");
+});
+
+it("Go home goes to Home with no tour", async () => {
+  await render(<Start />);
+  await fireEvent.press(screen.getByRole("button", { name: "Go home" }));
+  expect(useFlow.getState()).toMatchObject({ welcomeSeen: true, tour: null });
+  expect(router.dismissTo).toHaveBeenCalledWith("/");
+});
+
+it("shows once per app open, only at the home address", () => {
+  expect(takeStartScreen("/")).toBe(true);
+  // Switching tabs, going back or returning from the background.
+  expect(takeStartScreen("/")).toBe(false);
+  resetLaunchForTests(); // a reload or reopening the app
+  expect(takeStartScreen("/")).toBe(true);
+  for (const path of [
+    "/landing",
+    "/qr",
+    "/road",
+    "/ranks",
+    "/reset-password",
+    "/search",
+    "/about/glossary",
+    "/menu",
+  ]) {
+    resetLaunchForTests();
+    expect([path, opensToStart(path), takeStartScreen(path)]).toEqual([path, false, false]);
+  }
+});
+
+it("the tabs open it on every app open, the install banner waits, and no stale description remains", () => {
+  const tabs = readFileSync("src/app/(tabs)/_layout.tsx", "utf8");
+  expect(tabs).toMatch(/takeStartScreen\(\)\) router\.push\("\/start"\)/);
+  expect(tabs).not.toMatch(/router\.push\("\/welcome"\)/);
+  expect(readFileSync("src/components/Install.tsx", "utf8")).toMatch(/pathname === "\/start"/);
+  expect(readFileSync("public/manifest.webmanifest", "utf8")).toMatch(/"start_url": "\/"/);
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const f of readdirSync(dir)) {
+      const p = join(dir, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(ts|tsx)$/.test(f)) files.push(p);
+    }
+  };
+  walk("src");
+  for (const f of files) {
+    const text = readFileSync(f, "utf8");
+    expect([f, /Follows our presentation/.test(text)]).toEqual([f, false]);
+  }
+  expect(presentationTourDescription).not.toMatch(/score|settings/i);
+});

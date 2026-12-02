@@ -428,7 +428,8 @@ export function InstallBanner() {
     // On the Chatbot page the banner sits above the text box and the
     // suggested questions, never over them.
     chatInput = useChats((s) => s.inputHeight),
-    onChat = usePathname() === "/chat";
+    pathname = usePathname(),
+    onChat = pathname === "/chat";
   const lift = onChat ? chatInput : 0;
   const [delayed, setDelayed] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -442,6 +443,8 @@ export function InstallBanner() {
     !delayed ||
     !hydrated ||
     !welcomeSeen ||
+    // The start screen first; the banner can come after it.
+    pathname === "/start" ||
     touring ||
     sheetOpen ||
     typing ||
