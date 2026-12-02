@@ -306,7 +306,7 @@ export const appGuide: GuideEntry[] = [
     id: "admin",
     adminOnly: true,
     where: "Settings → Admin and Menu → Inbox (City admins only)",
-    text: "City of Norman admins have a few extra tools: their own watch line (Settings → Admin or the top of the Watch list page; it only changes their own view, everyone else sees 0.80), the Inbox in the Menu (read citizen feedback, mark it read or unread, archive it and reply by email), the Update data pages, and Finalize data with Official versions at the bottom of the Account page. Admins can't delete feedback, edit rankings by hand, or change anyone's role; roles are set only by the project owner. Non-admins don't see these.",
+    text: "City of Norman admins have a few extra tools: their own watch line (Settings → Admin or the top of the Watch list page; it only changes their own view, everyone else sees 0.80), the Inbox in the Menu (read citizen feedback, mark it read or unread, archive it, reply by email, and pass reports along with Email, Share, Download PDF or Export CSV, leaving out the sender's contact info unless they tick the box), the Update data pages, and Finalize data with Official versions at the bottom of the Account page. Admins can't delete feedback, edit rankings by hand, or change anyone's role; roles are set only by the project owner. Non-admins don't see these.",
     keywords:
       /\badmins?\b|\binbox\b|\badministrator\b|\bcity staff (?:tools|settings)\b/i,
   },

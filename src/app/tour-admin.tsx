@@ -6,17 +6,21 @@
 // server, every button disabled. Outside a tour it goes back to the Menu.
 import { router, useLocalSearchParams } from "expo-router";
 import {
-  Archive,
+  CheckSquare,
   CloudUpload,
+  FileDown,
   ImageIcon,
   Mail,
   MapPin,
   Minus,
   Plus,
+  Share2,
+  Sheet,
 } from "lucide-react-native";
 import { useEffect } from "react";
 import { View } from "react-native";
 import { InfoPage, InfoSection } from "../components/InfoPage";
+import { ContactCheckbox } from "../components/ReportShare";
 import { TourSpot } from "../components/TourSpot";
 import { Button, T } from "../components/ui";
 import { defaultWatchLine, formatWatchLine } from "../config/watchLine";
@@ -84,7 +88,7 @@ export default function TourAdminDemo() {
   return (
     <InfoPage
       title={titles[v]}
-      intro="A sample screen for the tour. These reports are made up, and nothing here can be changed."
+      intro="Sample screen: made-up reports, nothing can be changed."
     >
       {v === "inbox" && <InboxDemo />}
       {v === "report" && <ReportDemo />}
@@ -113,11 +117,35 @@ function SampleTag() {
   );
 }
 
+/** The "pass it along" buttons, all disabled (nothing is shared in a tour). */
+function SampleShare({ compact = false }: { compact?: boolean }) {
+  return (
+    <View style={{ gap: compact ? 6 : 10 }} testID="demo-share">
+      <ContactCheckbox checked={false} onChange={() => {}} hideNote={compact} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <Button outline icon={Mail} label="Email" disabled onPress={() => {}} />
+        <Button outline icon={Share2} label="Share" disabled onPress={() => {}} />
+        <Button outline icon={FileDown} label="Download PDF" disabled onPress={() => {}} />
+        <Button outline icon={Sheet} label="Export CSV" disabled onPress={() => {}} />
+      </View>
+    </View>
+  );
+}
+
 function InboxDemo() {
   const c = useTheme();
   return (
     <InfoSection title="Messages" icon={Mail}>
       <TourSpot id="demo-inbox-list" style={{ gap: 0 }}>
+        <View style={{ gap: 10, paddingBottom: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <T size={15} style={{ flex: 1, fontFamily: fonts.bold }}>
+              Pass reports along
+            </T>
+            <Button outline icon={CheckSquare} label="Select" disabled onPress={() => {}} />
+          </View>
+          <SampleShare />
+        </View>
         {sampleReports.map((r, i) => (
           <View
             key={r.id}
@@ -136,7 +164,7 @@ function InboxDemo() {
               >
                 <SampleTag />
                 <T muted size={12}>
-                  {r.category}
+                  {`${r.category} · ${r.when.replace("Sample · ", "")}`}
                 </T>
               </View>
               <T
@@ -147,9 +175,6 @@ function InboxDemo() {
               </T>
               <T muted size={13} numberOfLines={1}>
                 {r.message}
-              </T>
-              <T muted size={12}>
-                {r.when}
               </T>
             </View>
             {r.photos > 0 && <PhotoBox size={56} />}
@@ -197,49 +222,30 @@ function ReportDemo() {
         <T size={15} style={{ lineHeight: 22 }}>
           {r.message}
         </T>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-            padding: 12,
-            borderRadius: 14,
-            backgroundColor: c.dataSurface,
-          }}
-        >
-          <MapPin size={18} color={c.primaryText} />
-          <T size={14} style={{ flex: 1 }}>
-            {r.place}
-          </T>
-        </View>
-        <View style={{ flexDirection: "row", gap: 10 }}>
+        {/* Location and photos side by side, so the whole report (and its
+            share buttons) fits next to the tour card. */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View
+            style={{
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              padding: 10,
+              borderRadius: 14,
+              backgroundColor: c.dataSurface,
+            }}
+          >
+            <MapPin size={18} color={c.primaryText} />
+            <T size={13} style={{ flex: 1 }}>
+              {r.place}
+            </T>
+          </View>
           {Array.from({ length: r.photos }, (_, i) => (
-            <PhotoBox key={i} size={96} />
+            <PhotoBox key={i} size={56} />
           ))}
         </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          <Button
-            outline
-            icon={MapPin}
-            label="Open in Maps"
-            disabled
-            onPress={() => {}}
-          />
-          <Button
-            outline
-            icon={Archive}
-            label="Archive"
-            disabled
-            onPress={() => {}}
-          />
-          <Button
-            outline
-            icon={Mail}
-            label="Reply by email"
-            disabled
-            onPress={() => {}}
-          />
-        </View>
+        <SampleShare compact />
       </TourSpot>
     </InfoSection>
   );

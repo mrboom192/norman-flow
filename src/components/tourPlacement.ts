@@ -74,7 +74,18 @@ export function scrollPlan(
   scrollTop: number,
   maxScroll: number,
 ) {
-  const next = Math.max(0, scrollTop + itemTop - targetTop(itemHeight, cardHeight, space));
+  let next = scrollTop + itemTop - targetTop(itemHeight, cardHeight, space);
+  // Near the top of a page the item can't move down far enough for the card
+  // to go above it: move it up instead, with the card below.
+  // (Only when the card wouldn't fit under it where it stands at the top.)
+  const atTop = scrollTop + itemTop;
+  if (
+    next < 0 &&
+    fitsWithCard(itemHeight, cardHeight, space) &&
+    atTop + itemHeight + ring + cardGap + cardHeight > space.bottom
+  )
+    next = scrollTop + itemTop - (space.top + ring);
+  next = Math.max(0, next);
   return { scrollTop: next, extra: Math.max(0, Math.ceil(next - maxScroll)) };
 }
 
@@ -158,6 +169,13 @@ export function scrollIntoSpace(el: HTMLElement, cardHeight: number, space: Free
       spacers.set(scroller, spacer);
     }
     spacer.style.height = `${(parseFloat(spacer.style.height) || 0) + plan.extra}px`;
+    // Content stretched to fill the screen takes up part of the spacer:
+    // grow it until the page really scrolls that far.
+    for (let i = 0; i < 3; i++) {
+      const short = plan.scrollTop - (scroller.scrollHeight - scroller.clientHeight);
+      if (short <= 0.5) break;
+      spacer.style.height = `${parseFloat(spacer.style.height) + Math.ceil(short)}px`;
+    }
   }
   if (Math.abs(scroller.scrollTop - plan.scrollTop) > 0.5) scroller.scrollTop = plan.scrollTop;
   return true;

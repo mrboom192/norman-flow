@@ -89,3 +89,16 @@ it("waits for the page to settle, watches scrolls and size changes, and clears t
   expect(tour).toMatch(/if \(!tour\) clearTourSpacers\(\)/);
   expect(tour).toMatch(/tour-arrow-/);
 });
+
+it("moves an item near the top of a short page up, with the card below, when the card can't go above", () => {
+  // The item starts 218px down at the top of the page (it can't move lower)
+  // and is too tall for the card to fit under it there.
+  const plan = scrollPlan(218, 484, card, space, 0, 2000);
+  expect(plan.scrollTop).toBe(218 - (space.top + ring));
+  const top = 218 - plan.scrollTop;
+  const place = cardPlacement({ top, bottom: top + 484 }, card, space);
+  expect(place.side).toBe("below");
+  expect(place.top + card).toBeLessThanOrEqual(space.bottom);
+  // A short item at the top stays put; the card just goes below it.
+  expect(scrollPlan(100, 60, card, space, 0, 2000).scrollTop).toBe(0);
+});

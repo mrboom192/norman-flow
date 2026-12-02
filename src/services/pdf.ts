@@ -60,7 +60,7 @@ const winAnsi: Record<string, [code: number, width: number]> = {
 };
 
 /** Text in WinAnsi bytes; arrows become en dashes, anything else unknown "?". */
-function encode(text: string) {
+export function encode(text: string) {
   let out = "";
   for (const ch of text.replace(/→/g, "–")) {
     const code = ch.charCodeAt(0);
@@ -91,8 +91,8 @@ export function fit(text: string, width: number, size: number, isBold = false) {
   return cut.trimEnd() + "…";
 }
 
-const escape = (s: string) => s.replace(/[\\()]/g, (m) => "\\" + m);
-const num = (n: number) => String(Math.round(n * 100) / 100);
+export const escape = (s: string) => s.replace(/[\\()]/g, (m) => "\\" + m);
+export const num = (n: number) => String(Math.round(n * 100) / 100);
 
 /** How many table rows fit on the page with the given number of text lines. */
 export function rowsThatFit(lines: number, hasNote = true) {

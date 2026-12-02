@@ -1,7 +1,8 @@
 // One feedback message (City admins only): the full text, sender (or
 // "Guest"), date, road (linked to its page) or map pin, and photos that open
 // full screen and swipe. Opening it marks it read. Actions: Mark unread,
-// Archive (or Move to inbox) and Reply by email when the sender gave one.
+// Archive (or Move to inbox) and Reply by email when the sender gave one,
+// and Pass it along (Email, Share, Download PDF, Export CSV).
 // Admins can't delete feedback or change anything but its status.
 import { router, useLocalSearchParams } from "expo-router";
 import {
@@ -27,6 +28,7 @@ import {
 import { roadLabel } from "../../analysis/chatRoads";
 import { AdminOnly } from "../../components/AdminOnly";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
+import { ShareActions } from "../../components/ReportShare";
 import { TourSpot } from "../../components/TourSpot";
 import { Button, T } from "../../components/ui";
 import {
@@ -266,6 +268,12 @@ function Message() {
           )}
         </View>
       </TourSpot>
+      <InfoSection title="Pass it along" icon={null}>
+        <T muted size={13}>
+          Email, share or export this report. You choose who gets it.
+        </T>
+        <ShareActions items={[item]} />
+      </InfoSection>
       {!!note && (
         <T muted size={13} accessibilityLiveRegion="polite">
           {note}

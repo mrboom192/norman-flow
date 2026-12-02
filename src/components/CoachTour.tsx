@@ -301,9 +301,19 @@ function TourCallout({
                   }
                   const r = el.getBoundingClientRect();
                   if (!r.width || !r.height) return;
-                  readEdges();
+                  const e = readEdges();
+                  // A page's entrance animation can still shift the content
+                  // after the scroll: shortly after placing, put an item
+                  // that drifted under the top edge back in the free space.
+                  // (Later, the user may be scrolling to look around.)
+                  const space = freeSpace(e.top, e.bottom);
+                  if (Date.now() - placedAt < 1500 && r.top < space.top + ring - 2) {
+                    scrollIntoSpace(el, cardHeightRef.current, space);
+                    return;
+                  }
                   show(r.left, r.top, r.width, r.height, view);
                 };
+                const placedAt = Date.now();
                 measure();
                 cleanups.push(watchTarget(el, measure));
               }),

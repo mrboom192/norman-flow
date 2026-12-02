@@ -254,7 +254,7 @@ function presentationSteps(): TourStep[] {
       params: () => ({ view: "report" }),
       target: "demo-report",
       title: "Open a report",
-      body: "Each report shows what was sent, where it is on the map, and any photos.",
+      body: "Each report shows what was sent, where it is on the map, and any photos. Admins can email, share or export a report to pass it along.",
     },
     {
       route: "/section/settings",
@@ -661,7 +661,7 @@ function adminSteps(): TourStep[] {
       route: "/inbox",
       target: "inbox-list",
       title: "Reading feedback",
-      body: "Unread messages are bold. Open one to read it, then mark it unread, archive it or reply by email.",
+      body: "Unread messages are bold. Open one to read it, mark it, reply, or email, share or export it to pass it along.",
       needs: "admin",
     },
     {
