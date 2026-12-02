@@ -153,7 +153,10 @@ export default function Layout() {
       />
     </SafeAreaView>
   );
-  if (!appReady)
+  // The landing page (/landing) stands on its own: it shows the bundled
+  // ward lists, so it doesn't wait for the loading screen.
+  const landing = pathname === "/landing";
+  if (!appReady && !(landing && fontsReady))
     return (
       <SafeAreaProvider>
         <View style={{ flex: 1, backgroundColor: c.background }}>{splash}</View>
@@ -182,14 +185,18 @@ export default function Layout() {
                   kind={
                     // Pages with the navy header fade their content in below
                     // it (InfoPage), so the header itself never fades.
-                    route.name === "(tabs)" || route.name.startsWith("about/")
+                    route.name === "(tabs)" ||
+                    route.name === "landing" ||
+                    route.name.startsWith("about/")
                       ? "none"
                       : pushRoutes.has(route.name)
                         ? "push"
                         : "modal"
                   }
                 >
-                  {desktop && route.name !== "(tabs)" ? (
+                  {desktop &&
+                  route.name !== "(tabs)" &&
+                  route.name !== "landing" ? (
                     <DesktopPage>{children}</DesktopPage>
                   ) : (
                     children
@@ -202,6 +209,7 @@ export default function Layout() {
               }}
             >
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="landing" />
               <Stack.Screen name="search" />
               <Stack.Screen name="layers" />
               <Stack.Screen name="road" options={{ presentation: "modal" }} />
@@ -240,7 +248,7 @@ export default function Layout() {
             <ExplainSheet />
             <CloudPrompts />
           </View>
-          {!splashGone && (
+          {!splashGone && !landing && (
             <Animated.View
               style={{
                 position: "absolute",

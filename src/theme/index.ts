@@ -366,15 +366,33 @@ export function buildTheme(
   // Selected-tab labels (accent text on the tint) stay at 4.5:1 in light mode.
   if (!dark)
     theme.primaryText = darkenUntil(theme.primaryText, theme.primaryTint);
+  // Shapes are checked against the busiest backdrop they sit on: in light
+  // mode the tinted page (darker than cards), in dark mode the cards
+  // (lighter than the page).
+  const shapeBackdrop = dark ? theme.surface : theme.background;
   return {
     ...theme,
     /**
-     * Selected outlines (border only): the accent darkened until it reads at
-     * 3:1 on cards, since gold itself is too faint on white.
+     * Selected outlines (border only): the accent darkened (lightened in dark
+     * mode) until it reads at 3:1 on cards and on the page.
      */
     primaryOutline: dark
-      ? lightenUntil(theme.primary, theme.surface, 3)
-      : darkenUntil(theme.primary, theme.surface, 3),
+      ? lightenUntil(theme.primary, shapeBackdrop, 3)
+      : darkenUntil(theme.primary, shapeBackdrop, 3),
+    // Chart bars and the donut keep 3:1 on the card in every app color.
+    barFull: dark
+      ? lightenUntil(theme.barFull, theme.surface, 3)
+      : darkenUntil(theme.barFull, theme.surface, 3),
+    donutCounted: dark
+      ? lightenUntil(theme.donutCounted, theme.surface, 3)
+      : darkenUntil(theme.donutCounted, theme.surface, 3),
+    // Colorblind blue is too dark on dark cards: its lighter sky blue.
+    ...(dark && colorblind && { vcChipUnder: "#56B4E9" }),
+    /**
+     * The edge around legend swatches and color ramps, so light data colors
+     * (the first V/C or crash shade) still show on the card: 3:1 or more.
+     */
+    swatchEdge: theme.muted,
   };
 }
 export function useTheme() {

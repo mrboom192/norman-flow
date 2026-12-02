@@ -7,6 +7,7 @@ import {
   type ReactNode,
   useRef,
   useEffect,
+  useLayoutEffect,
   useCallback,
   useState,
   useMemo,
@@ -50,6 +51,7 @@ import {
   type MapProps,
 } from "./useRoadMapData";
 import { MapLoadError } from "./MapLoadError";
+import { glideProgress } from "./mapGlide";
 import { T } from "./ui";
 // The web renderer supports DOM click handlers; its shared native types omit them.
 // react-native-svg's web build always sets a shape's click handler from
@@ -80,7 +82,10 @@ function MapSurface({
   onZoomTo,
   resetKey,
   retryKey = 0,
+  ready = true,
 }: {
+  /** The first view has been worked out; until then the map stays hidden. */
+  ready?: boolean;
   /** A new value remounts the basemap (Retry after it couldn't load). */
   retryKey?: number;
   children: ReactNode;
@@ -104,41 +109,82 @@ function MapSurface({
   const shownZoom = liveZoom ?? zoom;
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const animation = useRef<number | null>(null);
+  const glideFrame = useRef<number | null>(null);
   const [committing, setCommitting] = useState<number | null>(null);
   const [lastZoom, setLastZoom] = useState(zoom);
-  const [animateFrom, setAnimateFrom] = useState<number | null>(null);
-  if (zoom !== lastZoom) {
-    setLastZoom(zoom);
-    // Our own commit: nothing to animate. Anything else: glide to it.
-    if (committing === zoom) setCommitting(null);
-    else if (liveZoom === null) setAnimateFrom(lastZoom);
-  }
+  // A move set from code (the + / − buttons, a ward focus, a road zoomed to
+  // fit, Reset): one glide from what's showing to the new view. The first
+  // view and Reduce motion jump straight there (`instant`).
+  const [glide, setGlide] = useState<Glide | null>(null);
   const [size, setSize] = useState({ width: 360, height: 360 });
+  const [measured, setMeasured] = useState(false);
   const [lastFocus, setLastFocus] = useState(focus);
   const [lastReset, setLastReset] = useState(resetKey);
-  if (resetKey !== lastReset) {
-    setLastReset(resetKey);
-    setCenter({ x: 0, y: 0 });
+  {
+    let target = center;
+    let moved = false;
+    let instant = false;
+    if (resetKey !== lastReset) {
+      setLastReset(resetKey);
+      target = { x: 0, y: 0 };
+      moved = true;
+    }
+    if (focus !== lastFocus) {
+      setLastFocus(focus);
+      // Place the focused road in the upper part of the map, above the details sheet.
+      if (focus) {
+        target = {
+          x: focus.x,
+          y:
+            focus.y +
+            (size.height * (focus.shift ?? 0.22) * 360) /
+              Math.max(1, Math.min(size.width, size.height)) /
+              zoom,
+        };
+        moved = true;
+        instant = Boolean(focus.instant);
+      }
+    }
+    const zoomChanged = zoom !== lastZoom;
+    if (zoomChanged) setLastZoom(zoom);
+    // Our own commit (a wheel, pinch or drag that settled): nothing to move.
+    const own = zoomChanged && committing === zoom;
+    if (own) setCommitting(null);
+    if ((zoomChanged && !own) || moved) {
+      const from = liveZoom ?? lastZoom;
+      if (instant || reducedMotion()) {
+        setCenter(target);
+        setLiveZoom(null);
+        setGlide(null);
+      } else {
+        // Keep showing the current view this frame: the glide starts here,
+        // so the map never jumps to the new zoom and back.
+        setLiveZoom(from);
+        setGlide({
+          fromZoom: from,
+          toZoom: zoom,
+          fromCenter: center,
+          toCenter: target,
+        });
+      }
+    }
   }
-  if (focus !== lastFocus) {
-    setLastFocus(focus);
-    // Place the focused road in the upper part of the map, above the details sheet.
-    if (focus)
-      setCenter({
-        x: focus.x,
-        y:
-          focus.y +
-          (size.height * (focus.shift ?? 0.22) * 360) /
-            Math.max(1, Math.min(size.width, size.height)) /
-            zoom,
-      });
-  }
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     const element = surface.current;
     if (!element) return;
+    // Measure before the first paint, so the first view is already right.
+    const box = element.getBoundingClientRect();
+    if (box.width && box.height) {
+      setSize({ width: box.width, height: box.height });
+      setMeasured(true);
+    }
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      if (width && height) setSize({ width, height });
+      // A hidden screen measures 0 × 0: keep the last real size.
+      if (width && height) {
+        setSize({ width, height });
+        setMeasured(true);
+      }
     });
     observer.observe(element);
     return () => observer.disconnect();
@@ -157,7 +203,10 @@ function MapSurface({
   // Latest zoom and center, updated synchronously so several gesture events
   // between renders build on each other instead of on stale props.
   const live = useRef({ zoom, center, onZoomTo });
-  useEffect(() => {
+  // Synced right after each commit, before the next event can run. (A
+  // passive effect ran later, after newer wheel events, and put an older zoom
+  // back: the map jumped in, bounced back, then settled.)
+  useIsoLayoutEffect(() => {
     live.current = { zoom: shownZoom, center, onZoomTo };
   }, [shownZoom, center, onZoomTo]);
   /** Hands the settled zoom to the parent, which redraws the layers once. */
@@ -206,9 +255,13 @@ function MapSurface({
     (target: number, clientX: number, clientY: number) => {
       if (animation.current) cancelAnimationFrame(animation.current);
       const from = live.current.zoom;
-      const start = performance.now();
+      let start: number | null = null;
       const step = (now: number) => {
-        const t = Math.min(1, (now - start) / 220);
+        // The clock starts at the first frame. (A frame's timestamp can be
+        // earlier than performance.now() when the glide was asked for, which
+        // made the first step go backwards: part of the bounce.)
+        start ??= now;
+        const t = glideProgress(now, start);
         const eased = 1 - (1 - t) ** 3;
         // Geometric interpolation feels even at every zoom level.
         const z = from * (target / from) ** eased;
@@ -219,25 +272,37 @@ function MapSurface({
     },
     [zoomAt],
   );
-  // A zoom set from outside (buttons, zoom to fit): the layers redraw once
-  // at the new zoom, and the view glides there from the old one.
+  // A move set from code: the layers redraw once at the new zoom, and the
+  // view glides there (zoom and center together) from where it was.
   useEffect(() => {
-    if (animateFrom === null) return;
-    const start = performance.now();
+    if (!glide) return;
+    let start: number | null = null;
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / 220);
+      start ??= now;
+      const t = glideProgress(now, start);
       const eased = 1 - (1 - t) ** 3;
-      const z = animateFrom * (zoom / animateFrom) ** eased;
-      live.current = { ...live.current, zoom: t < 1 ? z : zoom };
+      const z = glide.fromZoom * (glide.toZoom / glide.fromZoom) ** eased;
+      const c = {
+        x: glide.fromCenter.x + (glide.toCenter.x - glide.fromCenter.x) * eased,
+        y: glide.fromCenter.y + (glide.toCenter.y - glide.fromCenter.y) * eased,
+      };
+      live.current = { ...live.current, zoom: t < 1 ? z : glide.toZoom, center: c };
+      setCenter(c);
       setLiveZoom(t < 1 ? z : null);
-      if (t >= 1) setAnimateFrom(null);
-      animation.current = t < 1 ? requestAnimationFrame(step) : null;
+      if (t >= 1) setGlide(null);
+      glideFrame.current = t < 1 ? requestAnimationFrame(step) : null;
     };
-    animation.current = requestAnimationFrame(step);
+    glideFrame.current = requestAnimationFrame(step);
     return () => {
-      if (animation.current) cancelAnimationFrame(animation.current);
+      if (glideFrame.current) cancelAnimationFrame(glideFrame.current);
     };
-  }, [animateFrom, zoom]);
+  }, [glide]);
+  /** The user takes over: a glide from code stops where it is. */
+  const stopGlide = useCallback(() => {
+    if (glideFrame.current) cancelAnimationFrame(glideFrame.current);
+    glideFrame.current = null;
+    setGlide(null);
+  }, []);
   useEffect(
     () => () => {
       if (commitTimer.current) clearTimeout(commitTimer.current);
@@ -251,6 +316,7 @@ function MapSurface({
     // Mouse wheel and trackpad pinch (ctrlKey) zoom around the cursor.
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      stopGlide();
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       const rate = e.ctrlKey ? 0.01 : 0.0025;
       zoomAt(live.current.zoom * Math.exp(-delta * rate), e.clientX, e.clientY);
@@ -265,6 +331,7 @@ function MapSurface({
     };
     const onGestureStart = (e: Event) => {
       e.preventDefault();
+      stopGlide();
       gestureStart = live.current.zoom;
     };
     const onGestureChange = (e: Event) => {
@@ -286,7 +353,7 @@ function MapSurface({
       element.removeEventListener("gesturestart", onGestureStart);
       element.removeEventListener("gesturechange", onGestureChange);
     };
-  }, [preview, zoomAt]);
+  }, [preview, zoomAt, stopGlide]);
   const endPointer = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     const wasPinching = Boolean(pinch.current);
@@ -322,9 +389,10 @@ function MapSurface({
       ? { id: rest[0], x: rest[1].x, y: rest[1].y, moved: true }
       : null;
   };
-  const [basemapStatus, setBasemapStatus] =
-    useState<BasemapStatus>("unavailable");
   const hasBasemap = Boolean(googleMapsWebKey);
+  const [basemapStatus, setBasemapStatus] = useState<BasemapStatus>(
+    hasBasemap ? "loading" : "unavailable",
+  );
   const showAttribution = hasBasemap && basemapStatus === "ready";
   useEffect(() => {
     onBasemapStatus(hasBasemap ? basemapStatus : "unavailable");
@@ -340,8 +408,29 @@ function MapSurface({
     }),
     [center, pixelsPerUnit, projection, shownZoom],
   );
+  // Hidden behind a short fade until the first view is right: measured,
+  // fitted, and the street tiles drawn (or 1.2 s, so a slow basemap never
+  // keeps the roads hidden).
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!measured || !ready) return;
+    const timer = setTimeout(() => setWaited(true), 1200);
+    return () => clearTimeout(timer);
+  }, [measured, ready]);
+  const visible =
+    measured && ready && (!hasBasemap || basemapStatus !== "loading" || waited);
   return (
-    <>
+    <div
+      data-testid="map-fade"
+      data-zoom={shownZoom}
+      style={{
+        position: "absolute",
+        inset: 0,
+        overscrollBehavior: "none",
+        opacity: visible ? 1 : 0,
+        transition: reducedMotion() ? undefined : "opacity 160ms ease-out",
+      }}
+    >
       {hasBasemap && (
         <GoogleBasemap
           key={retryKey}
@@ -357,7 +446,7 @@ function MapSurface({
           position: "absolute",
           inset: 0,
           touchAction: preview ? "auto" : "none",
-          overscrollBehavior: "contain",
+          overscrollBehavior: "none",
           clipPath: showAttribution ? "inset(0 0 26px 0)" : undefined,
           cursor: preview ? undefined : "grab",
           pointerEvents: preview ? "none" : "auto",
@@ -398,6 +487,7 @@ function MapSurface({
         }}
         onPointerDown={(e) => {
           if (preview || e.button !== 0) return;
+          stopGlide();
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (pointers.current.size === 2) {
             // Second finger down: switch from panning to pinching.
@@ -494,7 +584,7 @@ function MapSurface({
           </MapViewport.Provider>
         </Svg>
       </div>
-    </>
+    </div>
   );
 }
 /** Captures a pointer, ignoring pointers the browser no longer tracks. */
@@ -505,7 +595,26 @@ function capture(element: HTMLElement, pointerId: number) {
     // The pointer already ended; nothing to capture.
   }
 }
-type Focus = { x: number; y: number; key: number; shift?: number };
+type Focus = {
+  x: number;
+  y: number;
+  key: number;
+  shift?: number;
+  /** The first view: jump straight there, no glide. */
+  instant?: boolean;
+};
+type Glide = {
+  fromZoom: number;
+  toZoom: number;
+  fromCenter: { x: number; y: number };
+  toCenter: { x: number; y: number };
+};
+// Layout effects warn during the web build's server render; effects don't.
+const useIsoLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
+const reducedMotion = () =>
+  typeof window !== "undefined" &&
+  Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 // Ranked-road widths by emphasis tier (0 = strongest), in SVG units.
 const tierWidths = [5, 4.2, 3.4, 2.6];
 export type { MapProps } from "./useRoadMapData";
@@ -640,61 +749,96 @@ export function RoadMap({
   const selectedSegment = roads.find((s) => s.id === state.selected);
   const [focus, setFocus] = useState<Focus>();
   const lastSelected = useRef<string | undefined>(undefined);
+  const wardScope = preview ? undefined : scopeWard;
+  const lastScope = useRef<number | undefined>(undefined);
+  /** The view that fits a road: its center and zoom. */
+  const roadView = useCallback(
+    (segment: { geometry: [number, number][] }) => {
+      const points = segment.geometry.map(mercator);
+      const xs = points.map((p) => p.x);
+      const ys = points.map((p) => p.y);
+      const left = Math.min(...xs);
+      const right = Math.max(...xs);
+      const top = Math.min(...ys);
+      const bottom = Math.max(...ys);
+      const extent =
+        Math.max(right - left, bottom - top, 0.000002) * projection.scale;
+      return {
+        x: ((left + right) / 2 - projection.x) * projection.scale,
+        y: ((top + bottom) / 2 - projection.y) * projection.scale,
+        shift: desktop ? 0 : undefined,
+        zoom: Math.min(Math.max(200 / extent, 1), 1024),
+      };
+    },
+    [projection, desktop],
+  );
+  /** The view that fits a ward, or the whole city without one. */
+  const wardView = useCallback(
+    (ward: number | undefined) => {
+      const box = ward ? wardBounds(data.wards, ward) : undefined;
+      if (!box) return { x: 0, y: 0, shift: 0, zoom: 1 };
+      const [[south, west], [north, east]] = box;
+      const a = mercator([north, west]);
+      const b = mercator([south, east]);
+      const extent = Math.max(b.x - a.x, b.y - a.y) * projection.scale;
+      return {
+        x: ((a.x + b.x) / 2 - projection.x) * projection.scale,
+        y: ((a.y + b.y) / 2 - projection.y) * projection.scale,
+        shift: desktop ? 0 : 0.2,
+        zoom: Math.min(Math.max((desktop ? 245 : 150) / extent, 1), 64),
+      };
+    },
+    [data.wards, projection, desktop],
+  );
+  // The first view is worked out before the map is shown: a road opened from
+  // elsewhere, else the focused ward, else the whole city. It's applied
+  // straight away (no glide), so the map never opens at a default view and
+  // then moves. Later changes glide.
+  const [fitted, setFitted] = useState(preview);
+  const firstView = useRef(true);
+  useIsoLayoutEffect(() => {
+    if (preview || !firstView.current || minLat === Infinity) return;
+    firstView.current = false;
+    lastSelected.current = selectedSegment?.id;
+    lastScope.current = wardScope;
+    const view = selectedSegment ? roadView(selectedSegment) : wardView(wardScope);
+    if (view.zoom !== 1 || view.x || view.y) {
+      setFocus({ ...view, key: Date.now(), instant: true });
+      onZoomTo?.(view.zoom);
+    }
+    setFitted(true);
+  }, [preview, minLat, selectedSegment, wardScope, roadView, wardView, onZoomTo]);
   useEffect(() => {
     const id = selectedSegment?.id;
-    if (preview || id === lastSelected.current) return;
+    if (preview || firstView.current || id === lastSelected.current) return;
     lastSelected.current = id;
     if (!selectedSegment || minLat === Infinity) return;
     if (tapped.current === id) {
       tapped.current = null;
       return;
     }
-    const points = selectedSegment.geometry.map(mercator);
-    const xs = points.map((p) => p.x);
-    const ys = points.map((p) => p.y);
-    const left = Math.min(...xs);
-    const right = Math.max(...xs);
-    const top = Math.min(...ys);
-    const bottom = Math.max(...ys);
-    const extent =
-      Math.max(right - left, bottom - top, 0.000002) * projection.scale;
-    setFocus({
-      x: ((left + right) / 2 - projection.x) * projection.scale,
-      y: ((top + bottom) / 2 - projection.y) * projection.scale,
-      key: Date.now(),
-      shift: desktop ? 0 : undefined,
-    });
-    onZoomTo?.(Math.min(Math.max(200 / extent, 1), 1024));
-  }, [preview, selectedSegment, minLat, projection, desktop, onZoomTo]);
+    const view = roadView(selectedSegment);
+    setFocus({ ...view, key: Date.now() });
+    onZoomTo?.(view.zoom);
+  }, [preview, selectedSegment, minLat, roadView, onZoomTo]);
   // Zoom to the focused ward (or back to the whole city).
-  const wardScope = preview ? undefined : scopeWard;
-  const lastScope = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (preview || wardScope === lastScope.current || minLat === Infinity)
+    if (
+      preview ||
+      firstView.current ||
+      wardScope === lastScope.current ||
+      minLat === Infinity
+    )
       return;
     // Zoom on the next frame, after the panel has rendered the new focus.
     const frame = requestAnimationFrame(() => {
       lastScope.current = wardScope;
-      const box = wardScope ? wardBounds(data.wards, wardScope) : undefined;
-      if (!box) {
-        setFocus({ x: 0, y: 0, key: Date.now(), shift: 0 });
-        onZoomTo?.(1);
-        return;
-      }
-      const [[south, west], [north, east]] = box;
-      const a = mercator([north, west]);
-      const b = mercator([south, east]);
-      const extent = Math.max(b.x - a.x, b.y - a.y) * projection.scale;
-      setFocus({
-        x: ((a.x + b.x) / 2 - projection.x) * projection.scale,
-        y: ((a.y + b.y) / 2 - projection.y) * projection.scale,
-        key: Date.now(),
-        shift: desktop ? 0 : 0.2,
-      });
-      onZoomTo?.(Math.min(Math.max((desktop ? 245 : 150) / extent, 1), 64));
+      const view = wardView(wardScope);
+      setFocus({ ...view, key: Date.now() });
+      onZoomTo?.(view.zoom);
     });
     return () => cancelAnimationFrame(frame);
-  }, [preview, wardScope, data.wards, minLat, projection, desktop, onZoomTo]);
+  }, [preview, wardScope, minLat, wardView, onZoomTo]);
   if (minLat === Infinity)
     return (
       <View
@@ -894,6 +1038,7 @@ export function RoadMap({
   return (
     <View style={{ flex: 1, backgroundColor: c.mapBackground }}>
       <MapSurface
+        ready={fitted}
         resetKey={state.mapReset}
         retryKey={retry + basemapRetry}
         zoom={zoom}

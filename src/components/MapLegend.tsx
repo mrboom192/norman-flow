@@ -128,6 +128,7 @@ function Scale({
   max: string;
   note?: string;
 }) {
+  const c = useTheme();
   return (
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -142,6 +143,9 @@ function Scale({
             height: 8,
             borderRadius: 4,
             overflow: "hidden",
+            // An edge, so the lightest shade still shows on the card.
+            borderWidth: 1,
+            borderColor: c.swatchEdge,
           }}
         >
           {colors.map((color) => (
@@ -170,14 +174,17 @@ function Swatch({
   label: string;
   height: number;
 }) {
+  const c = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
       <View
         style={{
           width: 16,
-          height,
-          borderRadius: height / 2,
+          height: height + 2,
+          borderRadius: (height + 2) / 2,
           backgroundColor: color,
+          borderWidth: 1,
+          borderColor: c.swatchEdge,
         }}
       />
       <T muted size={11}>

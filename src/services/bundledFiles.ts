@@ -100,6 +100,14 @@ export const yearlyRankingsCsv: BundledFile = {
   mimeType: "text/csv",
   buttonLabel: "Download yearly_rankings.csv",
 };
+/** The 24 ward lists (8 wards × V/C, collisions, combined), shown on /landing. */
+export const wardRankingsXlsx: BundledFile = {
+  name: "Norman Ward Rankings (24 Lists).xlsx",
+  label: "Norman Ward Rankings (24 Lists).xlsx",
+  module: require("../../assets/data/downloads/Norman Ward Rankings (24 Lists).xlsx"),
+  mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  buttonLabel: "Download the 24 lists (.xlsx)",
+};
 /* eslint-enable @typescript-eslint/no-require-imports */
 const downloadOnly = [
   finalSegmentsKmz,
@@ -108,6 +116,7 @@ const downloadOnly = [
   colabGuide,
   colabNotebook,
   yearlyRankingsCsv,
+  wardRankingsXlsx,
 ];
 
 const mimeTypes: Record<string, string> = {

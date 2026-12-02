@@ -50,7 +50,7 @@ export function CrashPointDots({
             transform={`translate(${x} ${y}) scale(${view.unitsPerPixel})`}
           >
             {site.count === 1 ? (
-              <Circle r={4} fill={c.crashMarker} stroke={c.white} />
+              <Circle r={4} fill={c.crashMarker} stroke={c.markerRing} />
             ) : (
               <>
                 <Rect
@@ -60,12 +60,12 @@ export function CrashPointDots({
                   height={24}
                   rx={12}
                   fill={c.crashMarker}
-                  stroke={c.white}
+                  stroke={c.markerRing}
                 />
                 <Text
                   y={4}
                   textAnchor="middle"
-                  fill={c.white}
+                  fill={c.markerText}
                   fontSize={11}
                   fontWeight="bold"
                 >
