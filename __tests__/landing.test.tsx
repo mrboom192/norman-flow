@@ -1,7 +1,7 @@
 // /landing: the 24 ranked lists (8 wards × V/C, collisions, combined) match
 // "Norman Ward Rankings (24 Lists).xlsx" exactly at the start (every ward and
 // segment row, every rank and value), re-rank with the app's own rules after
-// an edit, and can be reverted. Edits stay on /landing.
+// an edit, and can be reverted. Edits last only while the page is open.
 import { expect, it, jest } from "@jest/globals";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,6 +19,7 @@ import {
   readTemplate,
   segmentText,
   templateCsv,
+  topRows,
   wardNumbers,
   wardSheetRows,
 } from "../src/analysis/landing";
@@ -178,6 +179,7 @@ jest.mock("lucide-react-native", () => new Proxy({}, { get: () => () => null }))
 jest.mock("../src/services/download", () => ({
   download: (...a: unknown[]) => mockDownload(...a),
 }));
+jest.mock("../src/services/landingBase", () => ({ loadLandingBase: async () => [] }));
 
 const store = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
@@ -240,13 +242,19 @@ it("edits a value, re-ranks with arrows, then reverts by cell, Undo and Reset", 
   await act(async () => fireEvent.changeText(input, "40000"));
   await act(async () => fireEvent(input, "blur"));
   expect(
-    screen.getByText("You’re viewing your own edits, not the City’s data. Reset to City data anytime."),
+    screen.getByText(
+      "Your changes aren’t saved. They only last while this page is open and are gone if you refresh or leave. Export to keep a copy.",
+    ),
   ).toBeTruthy();
+  // The banner has the exports.
+  // (Print PDF is web only; jest runs as a phone.)
+  for (const label of ["Export Excel", "Export CSV"])
+    expect(screen.getAllByText(label).length).toBeGreaterThan(1);
   expect(screen.getByTestId(`move-vc-${chautauquaId}`)).toHaveTextContent("↑4");
   expect(screen.getByTestId(`move-vc-${lindseyId}`)).toHaveTextContent("↓1");
   expect(screen.getByTestId(`changed-volume-${chautauquaId}`)).toBeTruthy();
-  // Saved in this browser only.
-  expect(JSON.parse(store.get("nf-landing-edits-v1")!).overrides[chautauquaId]).toEqual({ volume: 40000 });
+  // Nothing is stored in the browser (only the dark mode choice).
+  expect([...store.keys()].filter((k) => k !== "nf-landing-dark")).toEqual([]);
   // The cell's own reset.
   await press(screen.getByTestId(`reset-volume-${chautauquaId}`));
   expect(screen.queryByTestId("landing-edits-banner")).toBeNull();
@@ -257,6 +265,79 @@ it("edits a value, re-ranks with arrows, then reverts by cell, Undo and Reset", 
   await press(screen.getAllByText("Reset to City data")[0]);
   await press(screen.getByText("Reset"));
   expect(screen.queryByTestId("landing-edits-banner")).toBeNull();
+});
+
+it("warns before leaving with changes, and nothing offers to save", async () => {
+  store.clear();
+  {
+    // (The browser's own refresh warning is checked in a browser: jest runs as a phone.)
+    await open();
+    await press(screen.getByLabelText("Ward 7"));
+    await press(screen.getByText("Try your own numbers"));
+    const input = screen.getByTestId(`edit-volume-${chautauquaId}`);
+    await act(async () => fireEvent.changeText(input, "40000"));
+    await act(async () => fireEvent(input, "blur"));
+    // The app link asks first.
+    await press(screen.getByTestId("landing-cta-top"));
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.getByText("Leave? Your changes will be lost. Export first?")).toBeTruthy();
+    await press(screen.getByText("Leave"));
+    expect(mockReplace).toHaveBeenCalledWith("/");
+    mockReplace.mockClear();
+  }
+  expect(screen.queryByText("Save this version")).toBeNull();
+  expect(screen.queryByText(/Saved versions/)).toBeNull();
+});
+
+it("shows the top X of every list, ties included, and exports follow it", async () => {
+  store.clear();
+  await open();
+  // A new visit starts from the City's data (nothing was kept).
+  expect(screen.queryByTestId("landing-edits-banner")).toBeNull();
+  await press(screen.getByLabelText("Ward 1"));
+  await press(screen.getByLabelText("Combined"));
+  await press(screen.getByLabelText("Top 3"));
+  // Ward 1 combined: two share #1 and two share #3, so Top 3 shows 4 rows.
+  const combined = city[1].combined;
+  const expected = combined.filter((r) => r.combinedRank! <= combined[2].combinedRank!).length;
+  expect(screen.getAllByTestId(/^row-combined-/)).toHaveLength(expected);
+  expect(screen.getByTestId("landing-count-combined")).toHaveTextContent(
+    new RegExp(`^Showing top 3 of ${combined.length}.*Includes ties\\.$`),
+  );
+  // The choice applies to the other wards and to all 3 lists at once.
+  await press(screen.getByLabelText("Ward 7"));
+  await press(screen.getByLabelText("All 3 lists"));
+  for (const k of ["vc", "collisions", "combined"])
+    expect(screen.getByTestId(`landing-count-${k}`)).toHaveTextContent(/^Showing top 3 of/);
+  // A short list shows all its rows.
+  await act(async () => fireEvent.changeText(screen.getByTestId("landing-top-custom"), "7"));
+  await act(async () => fireEvent(screen.getByTestId("landing-top-custom"), "blur"));
+  expect(screen.getByTestId("landing-count-vc")).toHaveTextContent(`Showing all ${city[7].vc.length}`);
+  await press(screen.getByLabelText("Ward 1"));
+  // A custom number.
+  await act(async () => fireEvent.changeText(screen.getByTestId("landing-top-custom"), "7"));
+  await act(async () => fireEvent(screen.getByTestId("landing-top-custom"), "blur"));
+  expect(screen.getByTestId("landing-count-vc")).toHaveTextContent(/^Showing top 7 of/);
+  // Exports follow it, then "Export all rows".
+  await press(screen.getByText("Export CSV"));
+  let [bytes, name] = mockDownload.mock.calls.at(-1)! as [Uint8Array, string];
+  expect(name).toBe("Norman Ward Rankings (24 Lists) - Top 7.csv");
+  let csv = new TextDecoder().decode(bytes);
+  expect(csv.split("\r\n")[0]).toMatch(/Top 7 in each list\. Includes ties\./);
+  const top7 = wardNumbers.reduce(
+    (sum, w) => sum + listKinds.reduce((t, k) => t + topRows(city[w][k], k, 7).length, 0),
+    0,
+  );
+  expect(csv.split("\r\n").filter(Boolean)).toHaveLength(2 + top7);
+  await press(screen.getByTestId("landing-export-all"));
+  await press(screen.getByText("Export CSV"));
+  [bytes, name] = mockDownload.mock.calls.at(-1)! as [Uint8Array, string];
+  expect(name).toBe("Norman Ward Rankings (24 Lists).csv");
+  csv = new TextDecoder().decode(bytes);
+  expect(csv.split("\r\n").filter(Boolean)).toHaveLength(1 + 161 * 3);
+  // All.
+  await press(screen.getByLabelText("All rows"));
+  expect(screen.getByTestId("landing-count-vc")).toHaveTextContent(/^Showing all/);
 });
 
 it("rejects bad input with a clear message", async () => {
@@ -273,33 +354,15 @@ it("rejects bad input with a clear message", async () => {
   expect(screen.queryByTestId("landing-edits-banner")).toBeNull();
 });
 
-it("saves a named version and loads it back", async () => {
-  store.clear();
-  await open();
-  await press(screen.getByLabelText("Ward 7"));
-  await press(screen.getByLabelText("Collisions"));
-  await press(screen.getByText("Try your own numbers"));
-  await act(async () =>
-    fireEvent.changeText(screen.getByTestId(`edit-collisions-${chautauquaId}`), "900"),
-  );
-  await act(async () => fireEvent(screen.getByTestId(`edit-collisions-${chautauquaId}`), "blur"));
-  await act(async () => fireEvent.changeText(screen.getByLabelText("Version name"), "More crashes"));
-  await press(screen.getByText("Save this version"));
-  await press(screen.getAllByText("Reset to City data")[0]);
-  await press(screen.getByText("Reset"));
-  expect(screen.queryByTestId("landing-edits-banner")).toBeNull();
-  expect(screen.getByText("More crashes")).toBeTruthy();
-  await press(screen.getByText("Load"));
-  expect(screen.getByTestId("landing-edits-banner")).toBeTruthy();
-});
-
 it("downloads the lists, marked when edited, and links into the app", async () => {
   store.clear();
   await open();
-  await press(screen.getByText("CSV"));
+  await press(screen.getByText("Export CSV"));
   expect(mockDownload.mock.calls.at(-1)![1]).toBe("Norman Ward Rankings (24 Lists).csv");
   await press(screen.getByTestId("landing-cta-top"));
   expect(mockReplace).toHaveBeenCalledWith("/");
   expect(screen.getAllByText("Explore in the Norman Flow app →")).toHaveLength(2);
+  expect(screen.getAllByText("Sign in there to save versions across devices.")).toHaveLength(2);
+  expect(screen.getByText(/Files stay on your device\./)).toBeTruthy();
   expect(screen.getByText(/Built by Team LINGGO/)).toBeTruthy();
 });

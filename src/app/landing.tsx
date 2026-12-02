@@ -1,8 +1,9 @@
 // /landing: the City of Norman's 24 ranked lists (8 wards × V/C, collisions,
 // combined), as in "Norman Ward Rankings (24 Lists).xlsx", with "Try your own
-// numbers" (edit, re-rank, revert), downloads and print. Its own page: no tab
-// bar, sidebar, tours, chatbot, sign-in or install banner (see the root
-// layout), its own light/dark switch, and edits that stay in this browser.
+// numbers" (edit, upload data, re-rank, revert), Top X, downloads and print.
+// Its own page: no tab bar, sidebar, tours, chatbot, sign-in or install banner
+// (see the root layout), its own light/dark switch. Edits and uploads last
+// only while the page is open: nothing is saved or sent anywhere.
 // Ranking uses the app's own rules (src/analysis/landing.ts → rankSegments).
 import { router } from "expo-router";
 import {
@@ -14,9 +15,8 @@ import {
   RotateCcw,
   Sun,
   Undo2,
-  Upload,
 } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -43,17 +43,20 @@ import {
   rankAll,
   rankField,
   rankMoves,
-  readTemplate,
   segmentText,
   type SortKey,
   sortRows,
   templateCsv,
   tiedIn,
+  topLists,
+  topNote,
+  topRows,
   wardNumbers,
 } from "../analysis/landing";
 import type { RankKind } from "../analysis/types";
 import { displayRoad } from "../analysis/roads";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { LandingUploadPanel } from "../components/LandingUpload";
 import { capacityStatus, StatusPill } from "../components/decor";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { RankShield } from "../components/RankShield";
@@ -62,10 +65,9 @@ import { Button, cardStyle, Input, Logo, OnHeader, T } from "../components/ui";
 import { download } from "../services/download";
 import {
   emptyEdits,
+  hasChanges,
   type LandingEdits,
-  loadEdits,
   pushEdit,
-  saveEdits,
   undoEdit,
 } from "../services/landingEdits";
 import { fonts, ThemeOverride, useTheme } from "../theme";
@@ -77,8 +79,11 @@ const dataDate = new Date(`${landingData.dataDate}T12:00:00`).toLocaleDateString
   "en-US",
   { month: "short", day: "numeric", year: "numeric" },
 );
-const editsBanner =
-  "You’re viewing your own edits, not the City’s data. Reset to City data anytime.";
+export const editsBanner =
+  "Your changes aren’t saved. They only last while this page is open and are gone if you refresh or leave. Export to keep a copy.";
+export const leaveWarning = "Leave? Your changes will be lost. Export first?";
+/** Show top: the presets (undefined = All). */
+const topPresets = [3, 5, 10, 20];
 
 /** Lane types and their LOS E capacities (the ACOG table the app uses). */
 const laneOptions: { label: string; capacity: number }[] = [
@@ -142,15 +147,26 @@ function LandingPage({
   );
   const [confirmReset, setConfirmReset] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  // Show top X (undefined = All), for every ward, list, print and export.
+  const [top, setTop] = useState<number | undefined>(undefined);
+  const [customTop, setCustomTop] = useState("");
+  const [exportAll, setExportAll] = useState(false);
+  // In memory only: a refresh or leaving brings back the City's data.
+  const update = (next: LandingEdits) => setEdits(next);
+  const edited = hasChanges(edits);
+
+  // Warn before a refresh or closing the tab while changes are on.
   useEffect(() => {
-    const timer = setTimeout(() => setEdits(loadEdits()), 0);
-    return () => clearTimeout(timer);
-  }, []);
-  const update = (next: LandingEdits) => {
-    setEdits(next);
-    saveEdits(next);
-  };
-  const edited = Object.keys(edits.overrides).length > 0;
+    if (!edited || Platform.OS !== "web" || typeof window === "undefined") return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = leaveWarning;
+      return leaveWarning;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [edited]);
 
   const city = useMemo(() => rankAll(citySegments), []);
   const segments = useMemo(
@@ -199,25 +215,39 @@ function LandingPage({
   }, [printing]);
   usePrintStyles();
 
+  // Exports follow Show top unless "Export all rows" is on.
+  const exportTop = exportAll ? undefined : top;
+  const exportName = `Norman Ward Rankings (24 Lists)${exportTop ? ` - Top ${exportTop}` : ""}${edited ? " - Edited version" : ""}`;
   // The spreadsheet tools load only when a download is asked for.
   const downloadExcel = async () => {
     const [XLSX, { listsWorkbook }] = await Promise.all([
       import("xlsx"),
       import("../analysis/landing"),
     ]);
-    const book = listsWorkbook(XLSX, lists, edited);
+    const book = listsWorkbook(XLSX, topLists(lists, exportTop), edited, topNote(exportTop));
     const bytes = XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
     await download(
       new Uint8Array(bytes),
-      `Norman Ward Rankings (24 Lists)${edited ? " - Edited version" : ""}.xlsx`,
+      `${exportName}.xlsx`,
     );
   };
   const downloadCsv = () =>
     download(
-      new TextEncoder().encode(listsCsv(lists, edited)),
-      `Norman Ward Rankings (24 Lists)${edited ? " - Edited version" : ""}.csv`,
+      new TextEncoder().encode(listsCsv(topLists(lists, exportTop), edited, topNote(exportTop))),
+      `${exportName}.csv`,
       csvType,
     );
+  const exportButtons = (
+    <>
+      <Button label="Export Excel" icon={FileSpreadsheet} outline onPress={downloadExcel} />
+      <Button label="Export CSV" icon={Download} outline onPress={downloadCsv} />
+      {Platform.OS === "web" && (
+        <Button label="Print PDF" icon={Printer} outline onPress={() => setPrinting(true)} />
+      )}
+    </>
+  );
+  // On screen and in print the lists follow Show top (print: unless "Export all rows").
+  const shownTop = printing ? exportTop : top;
 
   const pad = desktop ? 32 : 16;
   const width = desktop ? 1080 : undefined;
@@ -230,7 +260,14 @@ function LandingPage({
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}
       >
-        <Hero dark={dark} onToggleDark={onToggleDark} pad={pad} width={width} desktop={desktop} />
+        <Hero
+          dark={dark}
+          onToggleDark={onToggleDark}
+          pad={pad}
+          width={width}
+          desktop={desktop}
+          onLeave={edited ? () => setConfirmLeave(true) : undefined}
+        />
         <View
           style={{
             width: "100%",
@@ -247,8 +284,6 @@ function LandingPage({
               accessibilityRole="alert"
               {...noPrint}
               style={{
-                flexDirection: desktop ? "row" : "column",
-                alignItems: desktop ? "center" : "stretch",
                 gap: 10,
                 padding: 14,
                 borderRadius: 16,
@@ -257,15 +292,25 @@ function LandingPage({
                 backgroundColor: c.noticeFill,
               }}
             >
-              <T size={14} style={{ flex: 1, color: c.onNotice, fontFamily: fonts.medium }}>
+              <T size={14} style={{ color: c.onNotice, fontFamily: fonts.medium, lineHeight: 20 }}>
                 {editsBanner}
               </T>
-              <Button
-                label="Reset to City data"
-                icon={RotateCcw}
-                outline
-                onPress={() => setConfirmReset(true)}
-              />
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {exportButtons}
+                <Button
+                  label="Undo"
+                  icon={Undo2}
+                  outline
+                  disabled={!edits.history.length}
+                  onPress={() => update(undoEdit(edits))}
+                />
+                <Button
+                  label="Reset to City data"
+                  icon={RotateCcw}
+                  outline
+                  onPress={() => setConfirmReset(true)}
+                />
+              </View>
             </View>
           )}
 
@@ -303,6 +348,13 @@ function LandingPage({
               }}
               grid={!desktop}
             />
+            <TopPicker
+              top={top}
+              custom={customTop}
+              onCustom={setCustomTop}
+              onChange={setTop}
+              onError={(text) => setMessage({ text, error: true })}
+            />
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               <Button
                 label={editing ? "Done editing" : "Try your own numbers"}
@@ -310,17 +362,49 @@ function LandingPage({
                 outline={!editing}
                 onPress={() => setEditing((e) => !e)}
               />
-              <Button label="Excel (.xlsx)" icon={FileSpreadsheet} outline onPress={downloadExcel} />
-              <Button label="CSV" icon={Download} outline onPress={downloadCsv} />
-              {Platform.OS === "web" && (
-                <Button
-                  label="Print / Save as PDF"
-                  icon={Printer}
-                  outline
-                  onPress={() => setPrinting(true)}
-                />
-              )}
+              {exportButtons}
             </View>
+            {top !== undefined && (
+              <Pressable
+                testID="landing-export-all"
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: exportAll }}
+                onPress={() => setExportAll((x) => !x)}
+                style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}
+              >
+                <View
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: 6,
+                    borderWidth: 2,
+                    borderColor: exportAll ? c.primaryOutline : c.muted,
+                    backgroundColor: exportAll ? c.primary : c.surface,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {exportAll && (
+                    <T size={13} style={{ color: c.onPrimary, fontFamily: fonts.bold }}>
+                      ✓
+                    </T>
+                  )}
+                </View>
+                <T size={14} style={{ flex: 1 }}>
+                  {`Export all rows (not just the top ${top})`}
+                </T>
+              </Pressable>
+            )}
+            <LandingUploadPanel
+              overrides={edits.overrides}
+              addedCrashes={edits.addedCrashes}
+              lists={lists}
+              onApply={(overrides, addedCrashes, text) => {
+                update(pushEdit(edits, overrides, addedCrashes));
+                setMessage({ text });
+              }}
+            />
+            {message && !editing && <MessageLine message={message} />}
           </View>
 
           {editing && (
@@ -358,10 +442,11 @@ function LandingPage({
                 kind={kind}
                 ward={ward}
                 first={i === 0}
+                note={countNote(lists[ward][kind], kind, shownTop)}
                 rows={
                   view === kind && !printing
-                    ? sortRows(lists[ward][kind], kind, sort.key, sort.ascending)
-                    : lists[ward][kind]
+                    ? sortRows(topRows(lists[ward][kind], kind, shownTop), kind, sort.key, sort.ascending)
+                    : topRows(lists[ward][kind], kind, shownTop)
                 }
                 ties={tiedIn(lists[ward][kind], kind)}
                 sort={view === kind && !printing ? sort : undefined}
@@ -386,14 +471,14 @@ function LandingPage({
             ))}
           </View>
 
-          <Cta desktop={desktop} />
+          <Cta desktop={desktop} onLeave={edited ? () => setConfirmLeave(true) : undefined} />
           <Footer />
         </View>
       </ScrollView>
       <ConfirmDialog
         visible={confirmReset}
         title="Reset to City data?"
-        body="All your edits will be removed and the City’s numbers come back. Saved versions are kept."
+        body="All your edits and uploads will be removed and the City’s numbers come back."
         onDismiss={() => setConfirmReset(false)}
         actions={[
           { label: "Cancel", onPress: () => setConfirmReset(false), tone: "cancel" },
@@ -408,11 +493,42 @@ function LandingPage({
           },
         ]}
       />
+      <ConfirmDialog
+        visible={confirmLeave}
+        title={leaveWarning}
+        body="Nothing on this page is saved. Export Excel or CSV to keep a copy of your changes."
+        onDismiss={() => setConfirmLeave(false)}
+        actions={[
+          {
+            label: "Export Excel",
+            onPress: () => {
+              setConfirmLeave(false);
+              void downloadExcel();
+            },
+          },
+          { label: "Stay", onPress: () => setConfirmLeave(false), tone: "cancel" },
+          {
+            label: "Leave",
+            tone: "destructive",
+            onPress: () => {
+              setConfirmLeave(false);
+              router.replace("/");
+            },
+          },
+        ]}
+      />
     </View>
   );
 }
 
 const noPrint = { dataSet: { noprint: "1" } } as object;
+
+/** "Showing top 10 of 24 · Includes ties." (or "Showing all 5"). */
+export function countNote(rows: LandingRow[], kind: RankKind, top: number | undefined) {
+  if (!top || top >= rows.length) return `Showing all ${rows.length}`;
+  const shown = topRows(rows, kind, top).length;
+  return `Showing top ${top} of ${rows.length}${shown > top ? ` (${shown} rows with ties)` : ""} · Includes ties.`;
+}
 
 /** Print CSS: only the lists, at full length. */
 function usePrintStyles() {
@@ -435,12 +551,14 @@ function Hero({
   pad,
   width,
   desktop,
+  onLeave,
 }: {
   dark: boolean;
   onToggleDark: () => void;
   pad: number;
   width?: number;
   desktop: boolean;
+  onLeave?: () => void;
 }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
@@ -487,15 +605,27 @@ function Hero({
               FY26 traffic counts · police-recorded collisions 2016–2026
             </T>
           </View>
-          <CtaButton desktop={desktop} testID="landing-cta-top" />
+          <CtaButton desktop={desktop} testID="landing-cta-top" onLeave={onLeave} />
         </View>
       </View>
     </OnHeader.Provider>
   );
 }
 
-/** "Explore in the Norman Flow app →" and "See the map, road details and more." */
-function CtaButton({ desktop, testID }: { desktop: boolean; testID: string }) {
+/**
+ * "Explore in the Norman Flow app →" with "See the map, road details and
+ * more." and "Sign in there to save versions across devices." With unsaved
+ * changes, `onLeave` asks first.
+ */
+function CtaButton({
+  desktop,
+  testID,
+  onLeave,
+}: {
+  desktop: boolean;
+  testID: string;
+  onLeave?: () => void;
+}) {
   const c = useTheme();
   return (
     <View
@@ -512,7 +642,8 @@ function CtaButton({ desktop, testID }: { desktop: boolean; testID: string }) {
         {...({ href: "/" } as object)}
         onPress={(e) => {
           (e as unknown as { preventDefault?: () => void }).preventDefault?.();
-          router.replace("/");
+          if (onLeave) onLeave();
+          else router.replace("/");
         }}
         style={({ pressed }) => ({
           minHeight: 52,
@@ -530,9 +661,14 @@ function CtaButton({ desktop, testID }: { desktop: boolean; testID: string }) {
           Explore in the Norman Flow app →
         </T>
       </Pressable>
-      <T size={14} style={{ color: c.onHeaderMuted }}>
-        See the map, road details and more.
-      </T>
+      <View style={{ gap: 2 }}>
+        <T size={14} style={{ color: c.onHeaderMuted }}>
+          See the map, road details and more.
+        </T>
+        <T size={14} style={{ color: c.onHeaderMuted }}>
+          Sign in there to save versions across devices.
+        </T>
+      </View>
     </View>
   );
 }
@@ -645,6 +781,7 @@ function ListTable({
   kind,
   ward,
   first,
+  note,
   rows,
   ties,
   sort,
@@ -661,6 +798,8 @@ function ListTable({
   kind: RankKind;
   ward: number;
   first: boolean;
+  /** "Showing top 10 of 24 · Includes ties." */
+  note: string;
   rows: LandingRow[];
   ties: Set<number>;
   sort?: { key: SortKey; ascending: boolean };
@@ -948,6 +1087,9 @@ function ListTable({
       <T heading size={18} testID={`landing-list-${kind}`}>
         {`${number}. ${listTitles[kind]}`}
       </T>
+      <T size={13} muted testID={`landing-count-${kind}`}>
+        {note}
+      </T>
       {desktop ? table : phone}
     </View>
   );
@@ -1063,12 +1205,10 @@ function EditPanel({
   onMessage: (m: { text: string; error?: boolean } | null) => void;
 }) {
   const c = useTheme();
-  const [name, setName] = useState("");
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string>();
   const [count, setCount] = useState("");
   const [crashes, setCrashes] = useState("");
-  const fileInput = useRef<HTMLInputElement | null>(null);
   const label = (s: LandingSegment) => `${displayRoad(s.road)} · ${segmentText(s)}`;
   const matches =
     query.trim() && !picked
@@ -1110,36 +1250,6 @@ function EditPanel({
       text: `${label(segment)} now has ${n(total)} police-recorded collisions. Lists re-ranked.`,
     });
   };
-  const upload = () => {
-    if (Platform.OS !== "web") return;
-    const input = (fileInput.current ??= Object.assign(document.createElement("input"), {
-      type: "file",
-      accept: ".csv,text/csv",
-    }));
-    input.onchange = async () => {
-      const f = input.files?.[0];
-      if (!f) return;
-      if (f.size > 2_000_000)
-        return onMessage({ text: "That file is too large (2 MB at most).", error: true });
-      const { changes, errors, count: rows } = readTemplate(await f.text(), citySegments);
-      if (rows) onApply(changes);
-      onMessage({
-        text: [
-          rows
-            ? `Used ${rows} row${rows > 1 ? "s" : ""} from ${f.name}. Lists re-ranked.`
-            : `Nothing changed from ${f.name}.`,
-          ...errors.slice(0, 8),
-          errors.length > 8 ? `…and ${errors.length - 8} more.` : "",
-        ]
-          .filter(Boolean)
-          .join("\n"),
-        error: errors.length > 0,
-      });
-      input.value = "";
-    };
-    input.click();
-  };
-
   return (
     <View
       {...noPrint}
@@ -1152,7 +1262,7 @@ function EditPanel({
         </T>
         <T size={13} muted style={{ lineHeight: 19 }}>
           Change a daily volume, capacity or collision count right in the table, or add data below.
-          All 24 lists re-rank right away with the same rules. Your edits stay in this browser only.
+          All 24 lists re-rank right away with the same rules. Your changes last only while this page is open.
         </T>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -1259,14 +1369,13 @@ function EditPanel({
       {Platform.OS === "web" && (
         <View style={{ gap: 8 }}>
           <T size={14} style={{ fontFamily: fonts.bold }}>
-            Upload a CSV
+            Edit template (CSV)
           </T>
           <T size={13} muted>
             Columns: Ward, Road, From, To, Daily volume, Capacity, Collisions. Blank cells keep the value
-            as it is.
+            as it is. Fill it in, then use Upload data above.
           </T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            <Button label="Upload CSV" icon={Upload} onPress={upload} />
             <Button
               label="Download template"
               icon={Download}
@@ -1283,93 +1392,79 @@ function EditPanel({
         </View>
       )}
 
-      <View style={{ gap: 8 }}>
-        <T size={14} style={{ fontFamily: fonts.bold }}>
-          Saved versions
-        </T>
-        <Row2>
-          <Input
-            placeholder="Name this version"
-            value={name}
-            onChangeText={setName}
-            accessibilityLabel="Version name"
-            maxLength={60}
-            style={{ flex: 1, minWidth: 160 }}
-          />
-          <Button
-            label="Save this version"
-            onPress={() => {
-              const trimmed = name.trim();
-              if (!trimmed) return onMessage({ text: "Give the version a name.", error: true });
-              onUpdate({
-                ...edits,
-                versions: [
-                  {
-                    id: String(Date.now()),
-                    name: trimmed,
-                    savedAt: new Date().toISOString(),
-                    overrides: edits.overrides,
-                  },
-                  ...edits.versions,
-                ],
-              });
-              setName("");
-              onMessage({ text: `Saved “${trimmed}”.` });
-            }}
-          />
-        </Row2>
-        {edits.versions.length === 0 ? (
-          <T size={13} muted>
-            No saved versions yet.
-          </T>
-        ) : (
-          edits.versions.map((v) => {
-            const changed = Object.keys(v.overrides).length;
-            return (
-              <View
-                key={v.id}
-                style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 }}
-              >
-                <View style={{ flex: 1 }}>
-                  <T size={14} style={{ fontFamily: fonts.bold }}>
-                    {v.name}
-                  </T>
-                  <T size={12} muted>
-                    {`${changed} changed segment${changed === 1 ? "" : "s"} · ${new Date(v.savedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`}
-                  </T>
-                </View>
-                <Button
-                  label="Load"
-                  outline
-                  onPress={() => {
-                    onUpdate(pushEdit(edits, v.overrides));
-                    onMessage({ text: `Loaded “${v.name}”.` });
-                  }}
-                />
-                <Button
-                  label="Delete"
-                  outline
-                  danger
-                  onPress={() =>
-                    onUpdate({ ...edits, versions: edits.versions.filter((x) => x.id !== v.id) })
-                  }
-                />
-              </View>
-            );
-          })
-        )}
-      </View>
+      {message && <MessageLine message={message} />}
+    </View>
+  );
+}
 
-      {message && (
-        <T
-          size={13}
-          accessibilityLiveRegion="polite"
-          testID="landing-message"
-          style={{ color: message.error ? c.dangerText : c.successText, lineHeight: 19 }}
-        >
-          {message.text}
+function MessageLine({ message }: { message: { text: string; error?: boolean } }) {
+  const c = useTheme();
+  return (
+    <T
+      size={13}
+      accessibilityLiveRegion="polite"
+      testID="landing-message"
+      style={{ color: message.error ? c.dangerText : c.successText, lineHeight: 19 }}
+    >
+      {message.text}
+    </T>
+  );
+}
+
+/** Show top: Top 3, 5, 10, 20, All, or a typed number. Ties at the cutoff are kept. */
+function TopPicker({
+  top,
+  custom,
+  onCustom,
+  onChange,
+  onError,
+}: {
+  top: number | undefined;
+  custom: string;
+  onCustom: (text: string) => void;
+  onChange: (n: number | undefined) => void;
+  onError: (text: string) => void;
+}) {
+  const isPreset = top === undefined || topPresets.includes(top);
+  const applyCustom = () => {
+    const text = custom.trim();
+    if (!text) return;
+    if (!/^\d+$/.test(text) || Number(text) < 1)
+      return onError("Show top needs a whole number, 1 or more.");
+    onChange(Math.min(Number(text), 999));
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      <Picker
+        label="Show top"
+        testID="landing-top"
+        options={[
+          ...topPresets.map((n) => ({ key: String(n), label: `Top ${n}`, a11y: `Top ${n}` })),
+          { key: "all", label: "All", a11y: "All rows" },
+        ]}
+        value={top === undefined ? "all" : isPreset ? String(top) : "custom"}
+        onChange={(k) => {
+          onCustom("");
+          onChange(k === "all" ? undefined : Number(k));
+        }}
+        grid={false}
+      />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <Input
+          placeholder="Or type a number"
+          value={custom}
+          onChangeText={onCustom}
+          onSubmitEditing={applyCustom}
+          onBlur={applyCustom}
+          inputMode="numeric"
+          accessibilityLabel="Show top, custom number"
+          testID="landing-top-custom"
+          style={{ width: 170 }}
+        />
+        <T size={13} muted>
+          Includes ties.
         </T>
-      )}
+      </View>
     </View>
   );
 }
@@ -1382,7 +1477,7 @@ function Row2({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Cta({ desktop }: { desktop: boolean }) {
+function Cta({ desktop, onLeave }: { desktop: boolean; onLeave?: () => void }) {
   const c = useTheme();
   return (
     <OnHeader.Provider value>
@@ -1393,7 +1488,7 @@ function Cta({ desktop }: { desktop: boolean }) {
         <T heading size={21}>
           See these roads on a map
         </T>
-        <CtaButton desktop={desktop} testID="landing-cta-bottom" />
+        <CtaButton desktop={desktop} testID="landing-cta-bottom" onLeave={onLeave} />
       </View>
     </OnHeader.Provider>
   );

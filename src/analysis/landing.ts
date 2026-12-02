@@ -358,14 +358,23 @@ export function readTemplate(text: string, segments: LandingSegment[]) {
 
 // ---- Downloads -------------------------------------------------------------
 
-export const editedNote = "Edited version: includes your own numbers, not the City’s data.";
+export const editedNote = "Edited version: not City data";
+/** The note on exports cut to a Top X ("Top 10 in each list. Includes ties."). */
+export const topNote = (n: number | undefined) =>
+  n ? `Top ${n} in each list. Includes ties.` : undefined;
 export const listSummary = (lists: WardLists) =>
   `${lists.vc.length} ranked segments · City of Norman FY26 traffic counts · police-recorded collisions 2016–2026 · ties share a rank`;
 
 /** One ward's sheet, laid out like the City's workbook (three lists stacked). */
-export function wardSheetRows(ward: number, lists: WardLists, edited: boolean) {
+export function wardSheetRows(
+  ward: number,
+  lists: WardLists,
+  edited: boolean,
+  note?: string,
+) {
   const rows: unknown[][] = [];
   if (edited) rows.push([editedNote]);
+  if (note) rows.push([note]);
   rows.push([`Ward ${ward}: Ranked Lists`], [listSummary(lists)], []);
   rows.push(["1. " + listTitles.vc]);
   rows.push(["Rank", "Road", "Segment (from → to)", "V/C", "Daily volume", "LOS E capacity", "Miles"]);
@@ -383,9 +392,10 @@ export function wardSheetRows(ward: number, lists: WardLists, edited: boolean) {
 }
 
 /** All 24 lists as one CSV (one row per ward, list and segment). */
-export function listsCsv(lists: AllLists, edited: boolean) {
+export function listsCsv(lists: AllLists, edited: boolean, note?: string) {
   const rows: unknown[][] = [];
   if (edited) rows.push([editedNote]);
+  if (note) rows.push([note]);
   rows.push([
     "Ward", "List", "Rank", "Road", "Segment (from → to)", "V/C", "Daily volume",
     "LOS E capacity", "Miles", "Collisions", "V/C rank", "Collision rank", "Combined score",
@@ -407,12 +417,35 @@ export function listsWorkbook(
   XLSX: typeof import("xlsx"),
   lists: AllLists,
   edited: boolean,
+  note?: string,
 ) {
   const book = XLSX.utils.book_new();
   for (const ward of wardNumbers) {
-    const sheet = XLSX.utils.aoa_to_sheet(wardSheetRows(ward, lists[ward], edited));
+    const sheet = XLSX.utils.aoa_to_sheet(wardSheetRows(ward, lists[ward], edited, note));
     sheet["!cols"] = [{ wch: 6 }, { wch: 22 }, { wch: 40 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 8 }];
     XLSX.utils.book_append_sheet(book, sheet, `Ward ${ward}`);
   }
   return book;
+}
+
+/**
+ * The top `n` of a ranked list, with every row tied at the cutoff (Top 10
+ * shows 11 rows when two roads share #10). `undefined` = all rows.
+ */
+export function topRows(rows: LandingRow[], kind: RankKind, n: number | undefined) {
+  if (!n || n >= rows.length) return rows;
+  const cutoff = rows[n - 1][rankField[kind]];
+  if (cutoff === undefined) return rows.slice(0, n);
+  return rows.filter((r) => (r[rankField[kind]] ?? Infinity) <= cutoff);
+}
+
+/** Every list cut to the top `n` (ties included), for the page and its exports. */
+export function topLists(lists: AllLists, n: number | undefined): AllLists {
+  if (!n) return lists;
+  return Object.fromEntries(
+    wardNumbers.map((w) => [
+      w,
+      Object.fromEntries(listKinds.map((k) => [k, topRows(lists[w][k], k, n)])) as WardLists,
+    ]),
+  );
 }
