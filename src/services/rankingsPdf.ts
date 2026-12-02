@@ -38,6 +38,7 @@ export function rankingsPdf({
   dataDate,
   view,
   watchLine = defaultWatchLine,
+  partialYear,
 }: {
   kind: RankKind;
   /** "Ward 1" or "Citywide". */
@@ -50,6 +51,8 @@ export function rankingsPdf({
   view: string;
   /** The watch line in use (the user's setting), for the Status column. */
   watchLine?: number;
+  /** "2026 is a partial year. Crashes only run through Aug 11, 2026, …" */
+  partialYear?: string;
 }) {
   const field = rankField[kind];
   return buildTablePdf({
@@ -58,6 +61,7 @@ export function rankingsPdf({
       `${scope} · ${kindLabel[kind]} ranking`,
       dataDate,
       `${view} · Watch line V/C ${formatWatchLine(watchLine)}`,
+      ...(partialYear ? [`Crashes: ${partialYear}`] : []),
     ],
     columns: [
       { label: "Rank", width: 52 },

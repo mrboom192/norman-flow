@@ -161,7 +161,8 @@ export const faqs: Faq[] = [
     question: "Why do crashes happen on a road?",
     topic: "Data",
     keywords:
-      /\b(why|cause[sd]?|causing|reason|because|due to)\b.*\b(crash|collision|accident)|\b(crash|collision|accident)e?s?\b.*\b(cause[sd]?|reason|why|speed|speeding|drunk|alcohol|distract|weather|behavior|behaviour)\b/i,
+      // Not "why is the last crash year partial?" (that's about the dates).
+      /^(?!.*\b(?:partial|incomplete)\b).*(?:\b(why|cause[sd]?|causing|reason|because|due to)\b.*\b(crash|collision|accident)|\b(crash|collision|accident)e?s?\b.*\b(cause[sd]?|reason|why|speed|speeding|drunk|alcohol|distract|weather|behavior|behaviour)\b)/i,
     answer:
       "The City asked us not to analyze or guess the cause of crashes, so the app never says why they happen. It shows where and how many crashes were recorded: by segment, ward and year, and at an intersection or along the road (Menu → Crash data). Menu → Crash reasons lists the cause codes police recorded on the reports, exactly as recorded. They describe what was reported, not why a road ranks where it does, and they are not a safety or engineering finding.",
   },
@@ -177,7 +178,7 @@ export const faqs: Faq[] = [
     topic: "Data",
     keywords:
       /missing|gap|limit|weak|uncounted|no count|strength|how (good|reliable)/i,
-    answer: `The biggest gaps: {noCountSegments} have no usable traffic count, so they can’t be ranked; ${crashCleaning.noUsableLocation.toLocaleString("en-US")} crash records had no usable location; and the City records traffic counts as text (for example “NB 2,009vpd - 55mph / SB 1,889vpd”), which has to be read carefully. Strengths: 24 ranked lists (3 lists in each of 8 wards), a repeatable tool, and lane counts checked by the team. See Menu → What’s strong / what’s missing.`,
+    answer: `The biggest gaps: {noCountSegments} have no usable traffic count, so they can’t be ranked; some crash records had no usable location; and the City records traffic counts as text (for example “NB 2,009vpd - 55mph / SB 1,889vpd”), which has to be read carefully. Strengths: 24 ranked lists (3 lists in each of 8 wards), a repeatable tool, and lane counts checked by the team. See Menu → What’s strong / what’s missing.`,
   },
   {
     question: "Which traffic count is used?",
@@ -195,11 +196,12 @@ export const faqs: Faq[] = [
       "Collector roads are the smaller streets that carry traffic from neighborhoods to the main (arterial) roads. City rule: they’re left out of the rankings, so their {collectorSegments} stay on the map (gray on the Data gaps layer) but aren’t ranked, and collector-class traffic counts aren’t used.",
   },
   {
-    question: "How did 23,595 crash records become 17,981?",
+    question: "How were the crash records cleaned?",
     topic: "Data",
     keywords:
       /23,?595|17,?981|21,?153|duplicate|parking[- ]lot|crash(?:es)?.*(?:clean|removed|dropped|funnel)|how many crash(?:es)? (?:were )?(?:removed|left out|dropped)/i,
-    answer: `The City’s ${crashCleaning.rawRecords.toLocaleString("en-US")} police crash records were cleaned in steps: ${crashCleaning.duplicates.toLocaleString("en-US")} duplicates removed, ${crashCleaning.privateProperty.toLocaleString("en-US")} parking-lot (private property) crashes removed and ${crashCleaning.noUsableLocation.toLocaleString("en-US")} with no usable location removed, leaving ${crashCleaning.usableLocation.toLocaleString("en-US")}. Of those, ${crashCleaning.placedOnStudySegment.toLocaleString("en-US")} were placed on one of the study road segments; the other ${crashCleaning.notOnStudySegment.toLocaleString("en-US")} were on streets outside the study.`,
+    answer:
+      "The City’s police crash records were cleaned in steps: duplicate records removed, parking-lot (private property) crashes removed, and crashes with no usable location removed. Each remaining crash was then placed on its road segment when it was on one of the study roads; the rest were on streets outside the study. Menu → Crashes → Crash data shows the counts for the data loaded now.",
     source: crashCleaning.source,
   },
   {
@@ -211,17 +213,19 @@ export const faqs: Faq[] = [
       "Each police report names the street and a cross street. A crash coded “at” an intersection counts for both roads that meet there. A crash coded some distance “from” an intersection is moved that far along its own street and placed on the segment it lands in. Duplicates, parking-lot crashes and crashes with no usable location are left out first. Menu → Crashes → Crash data shows them by segment, ward and year.",
   },
   {
-    question: "Why is 2026 a partial year?",
+    question: "Why is the last crash year partial?",
     topic: "Data",
     keywords: /partial|incomplete year|why.*2026|2026.*(?:fewer|lower|less|only)/i,
-    answer: `The crash records run from ${crashCleaning.dateRange}, so 2026 only covers part of the year and has fewer crashes than a full year. Charts mark it as partial. Rankings use every year together, so the partial year doesn’t change how they’re calculated.`,
+    answer:
+      "The crash records loaded now run {crashDates}, so {lastCrashYear} only covers part of the year and has fewer crashes than a full year. Charts mark it as partial. Rankings use every year together, so the partial year doesn’t change how they’re calculated.",
   },
   {
     question: "Which years of crashes are included?",
     topic: "Data",
     keywords:
       /which years|years? of (crash|collision)|2016|2026|how (old|recent)|date range/i,
-    answer: `Police crash records from ${crashCleaning.dateRange} (the last year is partial). Duplicates, parking-lot crashes and crashes with no usable location are removed first. An intersection crash counts for both roads that meet there.`,
+    answer:
+      "Police crash records {crashDates} (the last year is partial). Duplicates, parking-lot crashes and crashes with no usable location are removed first. An intersection crash counts for both roads that meet there.",
   },
   {
     question: "Where does the data come from?",

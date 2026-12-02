@@ -310,7 +310,7 @@ it("D5: themed buttons follow the selected accent color immediately", async () =
 it("D7: the banner says official by default, and offers a way back after an import", async () => {
   await render(<DatasetBanner />);
   expect(
-    screen.getByText("Current rankings · City of Norman data through FY26"),
+    screen.getByText("Current rankings · Rankings use FY19–FY26 counts"),
   ).toBeTruthy();
   expect(screen.queryByText("Use base data only")).toBeNull();
 

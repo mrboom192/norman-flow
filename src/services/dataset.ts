@@ -2,6 +2,32 @@
 // results file, an in-app (unofficial) calculation, or a what-if preset.
 import type { Results, Settings } from "../analysis/types";
 import type { DatasetFile } from "../store/useFlow";
+import yearly from "../../assets/data/derived/yearly-rankings.json";
+
+/** The count years in the bundled data (FY19, FY21, FY23, FY25, FY26). */
+export const baseCountYears = (yearly as { years: { year: number }[] }).years.map((y) => y.year);
+
+/** Every count year loaded: the bundled ones and uploaded years (history included). */
+export function loadedCountYears(files: DatasetFile[]) {
+  return [...new Set([...baseCountYears, ...files.flatMap((f) => (f.countYear ? [f.countYear.year] : []))])].sort();
+}
+
+/** The count years the rankings use: the bundled ones and uploaded years used in rankings. */
+export function rankingCountYears(files: DatasetFile[]) {
+  return [
+    ...new Set([
+      ...baseCountYears,
+      ...files.flatMap((f) => (f.countYear?.use === "rankings" ? [f.countYear.year] : [])),
+    ]),
+  ].sort();
+}
+
+const fy = (year: number) => `FY${String(year).slice(-2)}`;
+/** "Rankings use FY19–FY26 counts" (the range of count years in the rankings). */
+export function rankingYearsLabel(files: DatasetFile[]) {
+  const years = rankingCountYears(files);
+  return `Rankings use ${fy(years[0])}–${fy(years[years.length - 1])} counts`;
+}
 
 export type DatasetKind = "official" | "imported" | "unofficial" | "none";
 export type Dataset = {
@@ -55,7 +81,7 @@ export function describeDataset(
       : uploads.length
         ? {
             kind: results.official || preset ? "imported" : "unofficial",
-            viewing: `Viewing base data plus your uploaded data: ${names}${added}.`,
+            viewing: `Viewing base data plus your uploaded data: ${names}${added}. ${rankingYearsLabel(files)}.`,
           }
         : !results.official && !preset
           ? {
@@ -66,7 +92,7 @@ export function describeDataset(
           : {
               kind: "official",
               // The team's current rankings (not official City results).
-              viewing: "Current rankings · City of Norman data through FY26",
+              viewing: `Current rankings · ${rankingYearsLabel(files)}`,
             };
   const tag =
     base.kind === "official"
@@ -82,8 +108,8 @@ export function describeDataset(
     header: [
       base.kind === "official"
         ? whatIf
-          ? "Dataset: current rankings file (City of Norman data through FY26)."
-          : "Dataset: current rankings (City of Norman data through FY26)."
+          ? `Dataset: current rankings file (${rankingYearsLabel(files)}).`
+          : `Dataset: current rankings (${rankingYearsLabel(files)}).`
         : base.viewing.replace(/^Viewing /, "Dataset: "),
       whatIf,
     ]

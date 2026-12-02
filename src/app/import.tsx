@@ -3,7 +3,6 @@ import { View, ActivityIndicator, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import {
   Check,
-  FlaskConical,
   RotateCcw,
   ShieldCheck,
   TriangleAlert,
@@ -19,7 +18,6 @@ import {
   Row,
   Screen,
   T,
-  Toggle,
   Logo,
 } from "../components/ui";
 import { useTourTarget } from "../components/tourTargets";
@@ -37,6 +35,8 @@ import {
   type SavedVersion,
 } from "../services/savedVersions";
 import { AdminOnly } from "../components/AdminOnly";
+import { RawPreviewCard } from "../components/RawPreviewCard";
+import { applyRawUploads, type RawChoice } from "../services/rawImport";
 // Let React commit and paint before starting synchronous workbook parsing or
 // analysis (with the same background-tab fallback as startup).
 const paintLoadingScreen = paintStartup;
@@ -62,9 +62,12 @@ function ImportPage() {
     [aliases, setAliases] = useState<Aliases>(state.aliases),
     [kind, setKind] = useState<"traffic" | "collisions">("traffic"),
     [stage, setStage] = useState("choose"),
-    [advanced, setAdvanced] = useState(false),
+    // Raw counts and crashes are recognized by their contents and ranked
+    // with the team's rules: there's no separate "Advanced" mode.
+    [rawChoices, setRawChoices] = useState<Record<string, RawChoice>>({}),
     // A downloaded saved version (Menu → Saved versions → Open a saved file).
     [version, setVersion] = useState<SavedVersion | null>(null);
+  const advanced = false;
   async function parse(
     files: Picked[],
     mappings: Aliases,
@@ -138,6 +141,14 @@ function ImportPage() {
       setBusy(false);
     }
   }
+  // Raw count or crash files become re-ranked results (their rows are never saved).
+  const applied = useMemo(
+    () => applyRawUploads(state.files, parsed, rawChoices),
+    [state.files, parsed, rawChoices],
+  );
+  const waitingForYear = applied.previews.some(
+    (p) => p.kind === "counts" && p.needsYear,
+  );
   const nextFiles = useMemo(
     () =>
       // A saved version replaces the added files with its own.
@@ -150,24 +161,29 @@ function ImportPage() {
             ...state.files.filter(
               (f) =>
                 f.source === "base" ||
-                (!parsed.some((p) => p.name === f.name) &&
+                (!applied.files.some((p) => p.name === f.name) &&
                   !(
-                    parsed.some((p) => p.data.segments.length) &&
+                    applied.files.some((p) => p.data.segments.length) &&
                     f.data.segments.length
                   ) &&
                   !(
-                    parsed.some((p) => p.data.wards.length) &&
+                    applied.files.some((p) => p.data.wards.length) &&
                     f.data.wards.length
                   ) &&
-                  // A new results or crash-points file replaces the earlier upload.
-                  !(parsed.some((p) => p.data.summaries) && f.data.summaries) &&
+                  // A results file from the Excel tool or Colab replaces the
+                  // earlier ones; raw uploads build on them (counts keep
+                  // their year, crash points merge by ID).
                   !(
-                    parsed.some((p) => p.data.crashPoints) && f.data.crashPoints
+                    applied.files.some((p) => p.data.summaries && !p.countYear && !p.data.crashPoints?.length) &&
+                    f.data.summaries
+                  ) &&
+                  !(
+                    parsed.some((p) => p.data.crashPoints && !p.raw) && f.data.crashPoints
                   )),
             ),
-            ...parsed,
+            ...applied.files,
           ],
-    [state.files, parsed, version],
+    [state.files, parsed, version, applied],
   );
   const nextSettings = version?.settings ?? state.settings;
   const previous = useMemo(() => combine(state.files), [state.files]),
@@ -272,46 +288,6 @@ function ImportPage() {
             </View>
           </Card>
         </View>
-        <Row style={{ gap: 12, minHeight: 56 }}>
-          <FlaskConical size={20} color={c.muted} />
-          <View style={{ flex: 1 }}>
-            <T size={14} style={{ fontFamily: fonts.bold }}>
-              Advanced (calculate in app)
-            </T>
-            <T muted size={12}>
-              Recalculate from raw traffic and crash spreadsheets in the app.
-            </T>
-          </View>
-          <Toggle
-            accessibilityLabel="Advanced (calculate in app) import"
-            value={advanced}
-            disabled={busy}
-            onValueChange={(on) => {
-              setAdvanced(on);
-              setParsed([]);
-              setVersion(null);
-              setStage("choose");
-            }}
-          />
-        </Row>
-        {advanced && (
-          <Row
-            style={{
-              gap: 10,
-              padding: 12,
-              borderRadius: 16,
-              backgroundColor: c.chipTint,
-            }}
-          >
-            <TriangleAlert size={18} color={c.primaryDeep} />
-            <T size={12} style={{ flex: 1, color: c.primaryDeep }}>
-              Results calculated in the app use different rules from the team’s
-              Excel tool (for example, crash crediting at intersections and the
-              team’s lane checks), so they can differ from our baseline
-              rankings.
-            </T>
-          </Row>
-        )}
         {Boolean(error) && (
           <Card>
             <T
@@ -411,6 +387,16 @@ function ImportPage() {
                 </View>
               ))}
             </Card>
+            {applied.previews.map((p) => (
+              <RawPreviewCard
+                key={p.name}
+                preview={p}
+                choice={rawChoices[p.name] ?? {}}
+                onChoose={(c) =>
+                  setRawChoices((all) => ({ ...all, [p.name]: { ...all[p.name], ...c } }))
+                }
+              />
+            ))}
             {check?.error ? (
               <Card>
                 <Row style={{ justifyContent: "flex-start", gap: 10 }}>
@@ -526,8 +512,13 @@ function ImportPage() {
                       : "Confirm & re-rank"
                 }
                 onPress={confirm}
-                disabled={busy || Boolean(check?.error)}
+                disabled={busy || Boolean(check?.error) || waitingForYear}
               />
+              {waitingForYear && (
+                <T muted size={12}>
+                  Pick the count year above to continue.
+                </T>
+              )}
             </Card>
           </>
         )}
@@ -537,9 +528,7 @@ function ImportPage() {
               A few taps, no manual cleanup
             </T>
             <T muted size={13}>
-              {advanced
-                ? "1. Select raw traffic, crash or road files.\n2. Check the preview and column matches.\n3. Confirm to recalculate all eight ward lists in the app."
-                : "1. Open the Excel tool and click Update Rankings.\n2. Save it.\n3. Choose that Excel file here.\n\nUsing the Colab notebook instead? Choose the norman_flow_rankings.csv it downloads. Either way you’ll see a preview before anything is saved."}
+              {"1. Choose the Excel tool after Update Rankings, or a new year of traffic counts or crash data straight from the City (any file name).\n2. Check the preview: what matched and which ranks change.\n3. Confirm, or Cancel and nothing changes.\n\nColab’s norman_flow_rankings.csv works too."}
             </T>
             <Button
               outline

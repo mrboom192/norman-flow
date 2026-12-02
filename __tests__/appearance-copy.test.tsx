@@ -145,7 +145,7 @@ const upload = (name: string, data = emptyInputs()): DatasetFile => ({
 
 it("banner says base data, or base data plus uploads for any uploaded file", () => {
   expect(describeDataset(results, []).viewing).toBe(
-    "Current rankings · City of Norman data through FY26",
+    "Current rankings · Rankings use FY19–FY26 counts",
   );
   const crashes = describeDataset(results, [upload("crashes.geojson")]);
   expect(crashes.kind).toBe("imported");

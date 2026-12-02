@@ -1,11 +1,11 @@
 import { ShieldCheck, TriangleAlert } from "lucide-react-native";
 import { View } from "react-native";
 import { useFlow } from "../store/useFlow";
+import { rankingYearsLabel } from "../services/dataset";
 import { fonts, useTheme } from "../theme";
 import { T } from "./ui";
 
-export const ourResultsTitle =
-  "Current rankings · City of Norman data through FY26";
+export const ourResultsTitle = `Current rankings · ${rankingYearsLabel([])}`;
 
 /** The same note on the import screen, where "below" would be wrong. */
 export const importNote =

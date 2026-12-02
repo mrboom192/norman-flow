@@ -57,13 +57,14 @@ export function BarChart({
       )
       .join(", ")}.${partialNote ? ` ${partialNote}` : ""}`;
   return (
+    <>
     <ChartAlt
       name={`${accessibilityLabel} chart`}
       summary={summary}
       table={{
         columns: [labelName, valueName],
         rows: bars.map((b) => [
-          `${b.label}${b.partial ? " (partial)" : ""}`,
+          `${b.label}${b.partial ? " (partial year)" : ""}`,
           b.value.toLocaleString("en-US"),
         ]),
       }}
@@ -75,6 +76,25 @@ export function BarChart({
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         style={{ width: "100%", minHeight: height }}
       >
+        {/* Hover (web): the partial bar explains itself. */}
+        {width > 0 &&
+          partialNote &&
+          bars.map((b, i) =>
+            b.partial ? (
+              <View
+                key={`tip-${b.label}`}
+                {...({ title: partialNote } as object)}
+                style={{
+                  position: "absolute",
+                  left: pad.left + slot * i,
+                  top: 0,
+                  width: slot,
+                  height,
+                  zIndex: 1,
+                }}
+              />
+            ) : null,
+          )}
         {width > 0 && (
           <Svg width={width} height={height}>
             <Line
@@ -151,7 +171,9 @@ export function BarChart({
           </Svg>
         )}
       </View>
-      {/* The partial year, said in words beside its own swatch. */}
+    </ChartAlt>
+      {/* The partial year, said in words beside its own swatch, under the
+          chart and the table alike. */}
       {!!partialNote && bars.some((b) => b.partial) && (
         <View
           style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 6 }}
@@ -172,6 +194,6 @@ export function BarChart({
           </T>
         </View>
       )}
-    </ChartAlt>
+    </>
   );
 }

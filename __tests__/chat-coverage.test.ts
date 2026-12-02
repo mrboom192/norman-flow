@@ -88,7 +88,7 @@ const cases: [string, string | RegExp][] = [
   ["How were crashes placed on road segments?", "“from” an intersection"],
   ["Why aren't some roads ranked?", "242 segments have no usable count"],
   ["What is a collector road?", "22 segments"],
-  ["How did 23,595 crash records become 17,981?", "272 duplicates"],
+  ["How did 23,595 crash records become 17,981?", "duplicate records removed, parking-lot"],
   ["Why is 2026 a partial year?", "August 11, 2026"],
   ["Where does the data come from?", "City traffic counts"],
   ["What's the project timeline?", "Oct 20 – Nov 21"],

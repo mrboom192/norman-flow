@@ -208,7 +208,7 @@ it("Restore original rankings removes added data and presets in use and returns 
 
 it("D7: dataset says official by default and new rankings after an import", async () => {
   expect(describeDataset(official, base, official.settings).viewing).toBe(
-    "Current rankings · City of Norman data through FY26",
+    "Current rankings · Rankings use FY19–FY26 counts",
   );
   const upload = await parseFile({
     name: "norman_flow_rankings 2027.csv",

@@ -170,7 +170,7 @@ it("Update data has Update, Saved versions and Start over, and no account button
   } as never);
   await render(<MenuScreen group="update" />);
   expect(
-    screen.getByText("Current rankings · City of Norman data through FY26"),
+    screen.getByText("Current rankings · Rankings use FY19–FY26 counts"),
   ).toBeTruthy();
   for (const heading of updateGroups)
     expect(screen.getByText(heading)).toBeTruthy();

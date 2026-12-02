@@ -30,3 +30,25 @@ export function crashDataEnd() {
 
 /** The note on a partial last year of crashes. */
 export const partialYearNote = "Partial year, not comparable to full years.";
+
+/**
+ * The last day of the loaded crash records (ISO dates), when its year isn't
+ * complete: { year: 2026, text: "2026 is a partial year. Crashes only run
+ * through Aug 11, 2026, so it isn't comparable to full years." }.
+ */
+export function partialCrashYear(dates: string[]) {
+  const last = dates.filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d)).sort().pop();
+  if (!last || last.slice(5, 10) === "12-31") return undefined;
+  const year = Number(last.slice(0, 4));
+  const day = new Date(`${last.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return {
+    year,
+    through: day,
+    text: `${year} is a partial year. Crashes only run through ${day}, so it isn’t comparable to full years.`,
+  };
+}

@@ -18,6 +18,7 @@ import { type CrashPoint, emptyInputs } from "../analysis/types";
 import { Aliases } from "../analysis/parse/columns";
 import { parseKml } from "../analysis/parse/kml";
 import { parseWorkbook } from "../analysis/parse/workbook";
+import { detectSheet } from "../analysis/rawUpdate";
 import { DatasetFile } from "../store/useFlow";
 export type Picked = { name: string; bytes: Uint8Array };
 export async function pickFiles(
@@ -44,6 +45,70 @@ export async function pickFiles(
   }
   return files;
 }
+/** The message for any file that isn't ours: honest, and nothing changes. */
+export const notOursMessage =
+  "This file isn’t a Norman Flow file, so nothing was changed. Choose the Norman Flow Excel tool (after Update Rankings) or a Norman map file.";
+/** Largest file read (bigger files are refused before reading). */
+export const maxUploadBytes = 40 * 1024 * 1024;
+
+/** A plain message for a file the app won't read; nothing is kept from it. */
+export class UploadRejected extends Error {}
+
+const startsWith = (bytes: Uint8Array, sig: number[]) =>
+  sig.every((b, i) => bytes[i] === b);
+/** What the bytes really are (not the name): zip (xlsx, xlsm, kmz), OLE (xls or an encrypted workbook), text, or other. */
+export function fileContents(bytes: Uint8Array) {
+  if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) return "zip";
+  if (startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0])) return "ole";
+  const head = bytes.subarray(0, 4096);
+  // Text: no NUL bytes and mostly printable.
+  if (head.length && !head.includes(0)) {
+    let printable = 0;
+    for (const b of head) if (b === 9 || b === 10 || b === 13 || (b >= 32 && b !== 127)) printable++;
+    if (printable / head.length > 0.95) return "text";
+  }
+  return "other";
+}
+
+/**
+ * Checks a file before reading it: not empty, not too large, contents that
+ * match its type, and not password-protected. Throws UploadRejected with a
+ * clear message.
+ */
+export function checkUpload(file: Picked) {
+  if (!file.bytes.length)
+    throw new UploadRejected(`${file.name} is empty, so nothing was changed.`);
+  if (file.bytes.length > maxUploadBytes)
+    throw new UploadRejected(
+      `${file.name} is larger than ${maxUploadBytes / 1024 / 1024} MB, so it wasn’t read and nothing was changed.`,
+    );
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const kind = fileContents(file.bytes);
+  const expected: Record<string, string[]> = {
+    xlsx: ["zip", "ole"],
+    xlsm: ["zip", "ole"],
+    xls: ["ole", "zip", "text"],
+    kmz: ["zip"],
+    csv: ["text"],
+    geojson: ["text"],
+    json: ["text"],
+    kml: ["text"],
+  };
+  if (!expected[ext]) throw new UploadRejected(notOursMessage);
+  if (!expected[ext].includes(kind))
+    throw new UploadRejected(
+      `${file.name} doesn’t contain what a .${ext} file should, so nothing was changed. ${notOursMessage.replace(/^This file isn’t a Norman Flow file, so nothing was changed\. /, "")}`,
+    );
+  // An encrypted .xlsx is an OLE container holding "EncryptedPackage".
+  if ((ext === "xlsx" || ext === "xlsm") && kind === "ole") {
+    const text = new TextDecoder("utf-16le").decode(file.bytes.subarray(0, 65536));
+    if (text.includes("EncryptedPackage") || text.includes("EncryptionInfo"))
+      throw new UploadRejected(
+        `${file.name} is password-protected. Save it without a password, then choose it again. Nothing was changed.`,
+      );
+  }
+}
+
 /**
  * Which official file this is, by name or by content, so a renamed export
  * (e.g. "norman_flow_rankings (2027).csv") is still recognized.
@@ -81,15 +146,6 @@ export function detectPrepared(file: Picked): string | undefined {
   return undefined;
 }
 
-// Norman's bounding box for raw crash coordinates used on the hotspot map.
-const inNorman = ([lat, lon]: [number, number]) =>
-  lat >= 35 && lat <= 35.5 && lon >= -97.7 && lon <= -97;
-const privateProperty = (raw: Record<string, unknown>) =>
-  Object.entries(raw).some(
-    ([k, v]) =>
-      /private/i.test(k) && /^(y|yes|true|1|x)$/i.test(String(v).trim()),
-  );
-
 /** " · 2016–2026" from the points' known years, or "" when none are known. */
 export function crashYears(points: CrashPoint[]) {
   const years = points.map((p) => p.year).filter((y) => y > 0);
@@ -106,8 +162,10 @@ export async function parseFile(
   onProgress?: (percent: number) => void,
   { advanced = true }: { advanced?: boolean } = {},
 ): Promise<DatasetFile> {
+  checkUpload(file);
   const data = emptyInputs();
   let rawSheets;
+  let raw: DatasetFile["raw"];
   // The Excel tool workbook itself (.xlsm/.xlsx): read its ranking sheets
   // into the same data as norman_flow_rankings.csv.
   const excelTool =
@@ -122,46 +180,33 @@ export async function parseFile(
     // Records use the canonical layer name so joins work for renamed files.
     Object.assign(data, readPrepared(file.bytes, prepared));
   else if (/\.(kmz|kml)$/i.test(file.name)) {
-    if (!advanced)
-      throw new Error(
-        `${file.name} is a raw road file. Choose the Norman Flow Excel tool after Update Rankings (or the Colab notebook’s norman_flow_rankings.csv, plus norman_segments.geojson for new roads), or turn on Advanced (calculate in app).`,
-      );
+    if (!advanced) throw new UploadRejected(notOursMessage);
     Object.assign(data, await parseKml(file.bytes, file.name, onProgress));
   } else if (/\.(xlsx|xls|csv)$/i.test(file.name)) {
-    const parsed = parseWorkbook(file.bytes, file.name, aliases, kind);
-    if (advanced) {
+    if (!advanced) {
+      // New raw data, whatever the file is called: a year of traffic counts
+      // or a crash export, recognized by its columns and values.
+      raw = detectRawUpload(file);
+    }
+    const parsed = advanced
+      ? parseWorkbook(file.bytes, file.name, aliases, kind)
+      : { traffic: [], collisions: [], rawSheets: undefined };
+    if (raw) {
+      // Kept only until the import is confirmed or cancelled; the app saves
+      // the re-ranked results, never the file's rows.
+    } else if (advanced) {
       data.traffic = parsed.traffic;
       data.collisions = parsed.collisions;
       rawSheets = parsed.rawSheets;
-    } else if (parsed.collisions.length && !parsed.traffic.length) {
-      // Official mode: a raw crash sheet only refreshes the hotspot map. It never
-      // changes collision counts or ranks.
-      data.crashPoints = parsed.collisions
-        .filter((c) => c.point && inNorman(c.point) && !privateProperty(c.raw))
-        .map((c): CrashPoint => ({
-          id: c.id,
-          point: c.point!,
-          year: c.year ?? 0,
-          date: "",
-          street: c.road,
-          crossStreet: c.crossRoad,
-          segment: "",
-          onStudySegment: false,
-          source: crashLayer,
-        }));
-      if (!data.crashPoints.length)
-        throw new Error(
-          `${file.name} has no crash coordinates inside Norman (Lat 35.0–35.5, Lon −97.7 to −97.0) for the hotspot map.`,
-        );
-    } else
-      throw new Error(
-        `${file.name} looks like raw traffic data. Our rankings come from the Norman Flow Excel tool: add this data there, click Update Rankings, save, and choose that Excel file here. To recalculate in the app instead, turn on Advanced (calculate in app).`,
-      );
-  } else
-    throw new Error(
-      "Choose the Norman Flow Excel tool (after Update Rankings), the Colab notebook’s norman_flow_rankings.csv, or a Norman segments, wards or crash-points GeoJSON file.",
-    );
+    }
+  } else throw new UploadRejected(notOursMessage);
   const summary = [
+    raw?.kind === "counts"
+      ? `${raw.year ? `FY${raw.year}` : "New"} traffic counts · ${raw.rows.length.toLocaleString()} rows`
+      : "",
+    raw?.kind === "crashes"
+      ? `Crash data · ${raw.rows.length.toLocaleString()} rows`
+      : "",
     data.crashPoints?.length
       ? `${data.crashPoints.length.toLocaleString()} crash locations${crashYears(data.crashPoints)}`
       : "",
@@ -189,9 +234,58 @@ export async function parseFile(
     type: file.name.split(".").pop()!.toUpperCase(),
     data,
     rawSheets,
+    raw,
     summary,
     parserVersion: preparedParserVersion,
     importedAt: new Date().toISOString(),
     visible: true,
   };
+}
+
+/**
+ * A raw count or crash file, from its contents. Every sheet is checked; the
+ * first that holds counts or crashes is used. Anything else is rejected with
+ * the honest message (and "looks like raw traffic data" only when it really
+ * has count or volume columns).
+ */
+export function detectRawUpload(file: Picked): NonNullable<DatasetFile["raw"]> {
+  let book: XLSX.WorkBook;
+  try {
+    book = XLSX.read(file.bytes, { type: "array", cellDates: false, raw: false });
+  } catch (e) {
+    const text = e instanceof Error ? e.message : String(e);
+    throw new UploadRejected(
+      /password|encrypt/i.test(text)
+        ? `${file.name} is password-protected. Save it without a password, then choose it again. Nothing was changed.`
+        : notOursMessage,
+    );
+  }
+  let trafficLike = false;
+  let reason = "";
+  for (const name of book.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[name], {
+      header: 1,
+      raw: true,
+      defval: "",
+      blankrows: false,
+    });
+    if (!rows.length) continue;
+    const found = detectSheet(rows, name, file.name);
+    if (found.kind === "counts" || found.kind === "crashes") {
+      if (!found.rows.length)
+        throw new UploadRejected(`${file.name} has the right columns but no rows, so nothing was changed.`);
+      return found.kind === "counts"
+        ? { kind: "counts", rows: found.rows, year: found.year, yearFrom: found.yearFrom }
+        : { kind: "crashes", rows: found.rows };
+    }
+    trafficLike ||= found.trafficLike;
+    reason ||= found.reason;
+  }
+  if (!book.SheetNames.some((n) => XLSX.utils.sheet_to_json(book.Sheets[n], { header: 1 }).length))
+    throw new UploadRejected(`${file.name} is empty, so nothing was changed.`);
+  throw new UploadRejected(
+    trafficLike
+      ? `${file.name} looks like raw traffic data, but ${reason.charAt(0).toLowerCase()}${reason.slice(1)} Nothing was changed.`
+      : notOursMessage,
+  );
 }

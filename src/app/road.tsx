@@ -33,7 +33,7 @@ import { crashReasonData } from "../services/crashReasonData";
 import { roadLink } from "../services/roadLinks";
 import { combine, useFlow, useWatchLine } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
-import { crashDataEnd, partialYearNote } from "../config/crashCleaning";
+import { partialCrashYear } from "../config/crashCleaning";
 import { GoogleMapsButton } from "../components/GoogleMapsButton";
 
 const kindLabels: [RankKind, string][] = [
@@ -48,15 +48,14 @@ const kindLabels: [RankKind, string][] = [
  * crashes by year (with trend charts) and the top police-recorded crash
  * reasons. Unranked segments open too, with the reason they aren't ranked.
  */
-// The last day of the crash records (2026 through Aug 11 is a partial year).
-const dataEnd = crashDataEnd();
-
 export default function RoadPage() {
   const c = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const files = useFlow((s) => s.files);
   const results = useFlow((s) => s.results);
   const points = useMemo(() => combine(files).crashPoints ?? [], [files]);
+  // The last day of the loaded crash records (a partial last year).
+  const dataEnd = useMemo(() => partialCrashYear(points.map((p) => p.date)), [points]);
   const watchLine = useWatchLine();
   const detail = useMemo(
     () =>
@@ -439,13 +438,13 @@ export default function RoadPage() {
             bars={detail.crashesByYear.map((y) => ({
               label: `’${String(y.year).slice(2)}${y.year === dataEnd?.year ? "*" : ""}`,
               value: y.count,
-              // The last year of the crash records isn't a full year.
+              // The last year of the loaded crash records isn't a full year.
               partial: y.year === dataEnd?.year,
             }))}
             partialNote={
               dataEnd &&
               detail.crashesByYear.some((y) => y.year === dataEnd.year)
-                ? `${dataEnd.year} (through ${dataEnd.label}): ${partialYearNote}`
+                ? dataEnd.text
                 : undefined
             }
           />

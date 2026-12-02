@@ -1,3 +1,4 @@
+import type { CountRow, CrashRow } from "../analysis/rawMatch";
 import { useMemo } from "react";
 import { defaultWatchLine } from "../config/watchLine";
 import type { SentReport } from "../services/feedback";
@@ -73,6 +74,16 @@ export type DatasetFile = {
   summary: string;
   data: Inputs;
   rawSheets?: Record<string, RawRow[]>;
+  /**
+   * A raw count or crash upload, kept only while its import is being
+   * previewed. The import replaces it with the re-ranked results; its rows
+   * are never saved.
+   */
+  raw?:
+    | { kind: "counts"; rows: CountRow[]; year?: number; yearFrom?: string }
+    | { kind: "crashes"; rows: CrashRow[] };
+  /** Results made from a raw count upload: its year, and whether it counts toward the rankings. */
+  countYear?: { year: number; use: "rankings" | "history"; volumes: Record<string, number> };
   visible: boolean;
 };
 export function visibleGeometry(files: DatasetFile[]) {

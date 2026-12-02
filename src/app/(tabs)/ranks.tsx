@@ -58,7 +58,8 @@ import {
 import { download, pdfType } from "../../services/download";
 import { rankingsPdf } from "../../services/rankingsPdf";
 import { exportWorkbook } from "../../services/export";
-import { useFlow, useIsAdmin, useWatchLine } from "../../store/useFlow";
+import { combine, useFlow, useIsAdmin, useWatchLine } from "../../store/useFlow";
+import { partialCrashYear } from "../../config/crashCleaning";
 import { roadLabel } from "../../analysis/chatRoads";
 import { displayRoad } from "../../analysis/roads";
 import { fonts, useTheme } from "../../theme";
@@ -395,6 +396,9 @@ export default function Rankings() {
           dataDate: dataChipText(dataEvent, uploads),
           view,
           watchLine,
+          partialYear: partialCrashYear(
+            (combine(useFlow.getState().files).crashPoints ?? []).map((p) => p.date),
+          )?.text,
         }),
         `Norman-Flow-${kindInfo.label.replace(/[^A-Za-z]+/g, "-")}-${scope.replace(" ", "-")}.pdf`,
         pdfType,

@@ -75,12 +75,37 @@ function segmentRankSummary(results: Results, s: Segment) {
   return lines;
 }
 
-/** Fills FAQ placeholders from the loaded results ({noCountSegments}). */
+/**
+ * The loaded crash records' dates: "from January 1, 2016 to August 11, 2026"
+ * and the last (partial) year, from the crash points themselves.
+ */
+export function crashDates(inputs: Inputs | undefined) {
+  const dates = (inputs?.crashPoints ?? [])
+    .map((p) => p.date)
+    .filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d))
+    .sort();
+  if (!dates.length) return undefined;
+  const long = (iso: string) =>
+    new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  return {
+    range: `from ${long(dates[0])} to ${long(dates[dates.length - 1])}`,
+    lastYear: dates[dates.length - 1].slice(0, 4),
+  };
+}
+
+/** Fills FAQ placeholders from the loaded data ({noCountSegments}, {crashDates}…). */
 export function fillFaq(
   answer: string,
   results: Results | null,
   watchLine: number = defaultWatchLine,
+  inputs?: Inputs,
 ) {
+  const dates = crashDates(inputs);
   const gaps = results ? gapCounts(results.segments) : undefined;
   const count = (n: number | undefined, unknown: string) =>
     n === undefined
@@ -91,7 +116,9 @@ export function fillFaq(
     .replace(
       "{collectorSegments}",
       count(gaps?.collector, "some segments"),
-    );
+    )
+    .replace("{crashDates}", dates?.range ?? "in the loaded data")
+    .replace("{lastCrashYear}", dates?.lastYear ?? "the last year");
 }
 
 export function answerQuestion(
@@ -383,7 +410,10 @@ export function answerQuestion(
     f.keywords.test(question),
   );
   if (faq)
-    return { text: fillFaq(faq.answer, results, line), source: faq.source };
+    return {
+      text: fillFaq(faq.answer, results, line, data.inputs),
+      source: faq.source,
+    };
   // "How do I…" / "Where is…": the app guide says where it is.
   const guide = guideMatches(question, Boolean(data.admin))[0];
   if (guide)
