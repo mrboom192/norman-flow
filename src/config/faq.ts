@@ -89,7 +89,7 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords:
       /(?:excel|xlsm|macro|workbook|update rankings).*(?:phone|iphone|ipad|tablet|android|mobile|on the web|excel online|browser)|(?:phone|iphone|ipad|tablet|android|mobile).*(?:excel|xlsm|macro|workbook)/i,
-    answer: `${excelToolNotice.text} You can still download it on a phone and open it later on a computer, or copy the link from Menu → Excel tool and open it there. After clicking Update Rankings and saving, choose the workbook in Add new data & re-rank on any device.`,
+    answer: `${excelToolNotice.text} You can still download it on a phone and open it later on a computer, or copy the link from Menu → Excel tool and open it there. If you do use it, choose the saved workbook in Add new data & re-rank on any device.`,
   },
   {
     question: "Where is the Excel tool?",
@@ -97,7 +97,7 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords:
       /\b(?:excel tool|xlsm|macro(?:-enabled)? workbook|excel workbook|start here sheet|ward view|citywide top 20)\b|\btake me to (?:the )?excel\b/i,
-    answer: `Open Menu → Update data → Excel tool to download it (${excelToolDetails()}) or view it on the web. ${excelToolAbout} To update: on Start Here, click 1. Import data files, then 2. Update Rankings, save, and choose the workbook in Add new data & re-rank. ${excelToolNotice.text}`,
+    answer: `Open Menu → Update data → Excel tool to download it (${excelToolDetails()}) or view it on the web. ${excelToolAbout} It’s one way to rerun the rankings, not a required step: Add new data & re-rank takes the City’s new count and crash files directly. To use the tool: on Start Here, click 1. Import data files, then 2. Update Rankings, save, and choose the workbook in Add new data & re-rank. ${excelToolNotice.text}`,
   },
   {
     question: "How are ties ranked?",
@@ -271,7 +271,7 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords: /add|upload|import|new file|replace/i,
     answer:
-      "Open the Norman Flow Excel tool, add the new data and click Update Rankings, then save it. In the app, tap “Add new data & re-rank” in Menu and choose that Excel file (or the norman_flow_rankings.csv the Colab notebook downloads), plus new segment, ward or crash-point files if they changed. The app checks the file, shows a preview, and updates every screen when you confirm. You can undo the last run, or restore the original rankings, from Menu.",
+      "Tap “Add new data & re-rank” in Menu → Update data and choose a new year of traffic counts, a police crash export, or both, with any file name. The app matches them to each road segment, shows a preview of what matched and which ranks change in each ward, and re-ranks all 8 wards when you confirm. It also accepts the Norman Flow Excel tool, Colab’s norman_flow_rankings.csv, and road, ward or crash map files. You can undo the last run, or restore the original rankings, from Menu.",
   },
   {
     question: "How do I update the data next year?",
@@ -279,7 +279,7 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords: /update|next year|refresh|rerun|re-run|new year/i,
     answer:
-      "Don’t edit the base data. Add the new traffic and crash data to the team’s Excel tool, click Update Rankings, save, and import that Excel file (or the Colab notebook’s norman_flow_rankings.csv). Add new norman_segments.geojson and norman_wards.geojson files only if the segments or wards changed. The app checks every ward rank against the file before anything changes, and keeps the previous run so you can undo.",
+      "When a new year of traffic counts or crash reports comes in, add the files in Menu → Update data → Add new data & re-rank. The app reads them (any file name), matches them to each road segment and re-ranks every ward, with a preview before anything changes. Don’t edit the base data. The Excel tool and the Colab notebook are other ways to rerun the rankings; their results files work here too. Add new norman_segments.geojson and norman_wards.geojson files only if the segments or wards changed. The app keeps the previous run so you can undo.",
   },
   {
     question: "How do I export the rankings?",

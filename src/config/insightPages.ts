@@ -94,7 +94,7 @@ export const colab = {
   /** Section title everywhere (Menu, Resources, search, tours, Glossary). */
   title: "Google Colab",
   description:
-    "These are the steps we used to build the rankings, maps and files in this app from the City’s data. It’s here to show how the work was done. The City doesn’t need to use it. To update rankings each year, use the Excel tool or this app.",
+    "These are the steps we used to build the rankings, maps and files in this app from the City’s data. It’s here to show how the work was done. The City doesn’t need to use it. To update rankings each year, add the new files in this app (Add new data & re-rank), or use the Excel tool.",
 };
 
 /**

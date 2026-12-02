@@ -163,7 +163,7 @@ it("reads a crash export with different column names, and never counts a crash t
 
 it("rejects files that aren't ours with an honest message, and nothing changes", async () => {
   expect(notOursMessage).toBe(
-    "This file isn’t a Norman Flow file, so nothing was changed. Choose the Norman Flow Excel tool (after Update Rankings) or a Norman map file.",
+    "This file isn’t a Norman Flow file, so nothing was changed. Choose a new year of traffic counts, a police crash export, the Norman Flow Excel tool or a Norman map file.",
   );
   // An unrelated spreadsheet, a tax form, a class schedule.
   expect(await rejects("budget.xlsx", xlsx({ Sheet1: [["Item", "Amount", "Category"], ["Rent", 1200, "Home"]] }))).toBe(notOursMessage);

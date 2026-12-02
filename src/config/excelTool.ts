@@ -79,11 +79,11 @@ export const excelToolSteps = [
   "On Start Here, click 1. Import data files and select all the ACOG FY##.xlsx count files plus the full police crash workbook.",
   "Click 2. Update Rankings. It offers to save a backup copy first, then takes about a minute. A message says when it’s done.",
   "Check Ward View, Watch List or Citywide Top 20, then save the workbook.",
-  "In Norman Flow, choose Add new data & re-rank and pick the saved workbook.",
+  "To use these rankings in Norman Flow, choose Add new data & re-rank and pick the saved workbook. (The app can also re-rank the City’s count and crash files directly.)",
 ];
 
 export const excelToolNotice = {
-  text: "Updating the rankings needs Excel on a computer. Phones, tablets and Excel on the web can view the file, but the Import and Update Rankings buttons won’t work.",
+  text: "The Excel tool needs Excel on a computer. Phones, tablets and Excel on the web can view the file, but the Import and Update Rankings buttons won’t work. You don’t need it to update the app: Add new data & re-rank takes the City’s files on any device.",
   downloadLabel: "Download for Excel",
   viewLabel: "Open on the web (view only)",
   confirmTitle: "Download the Excel tool?",

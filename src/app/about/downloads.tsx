@@ -90,7 +90,7 @@ function DownloadsPage() {
           </Item>
           <Item
             name="Norman Flow Excel tool"
-            about="The team’s macro-enabled workbook that reruns the rankings when new counts or crash reports arrive."
+            about="The team’s macro-enabled workbook: another way to rerun the rankings when new counts or crash reports arrive. The app’s Add new data takes the City’s files directly."
           >
             <ExcelToolSection />
           </Item>

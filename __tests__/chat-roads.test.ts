@@ -173,7 +173,9 @@ it("says the Excel tool needs Excel on a computer when asked about phones", () =
     results,
     { inputs, admin: true },
   ).text;
-  expect(text).toContain("Updating the rankings needs Excel on a computer.");
+  expect(text).toContain("The Excel tool needs Excel on a computer.");
+  // It is an option, not a required step.
+  expect(text).toContain("You don’t need it to update the app");
   expect(
     answerQuestion("How do I add a file?", results, { inputs, admin: true }).text,
   ).not.toContain("needs Excel on a computer");

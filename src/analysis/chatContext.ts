@@ -209,7 +209,9 @@ export function buildChatContext({
   }
   lines.push(
     "",
-    "EXCEL TOOL (Menu → Update data → Excel tool, file Norman_Flow_Macro_Enabled.xlsm)",
+    "ADDING NEW DATA (Menu → Update data → Add new data & re-rank): choose a new year of traffic counts, a police crash export, or both, with any file name. The app matches them to each road segment and re-ranks all 8 wards after a preview. The Excel tool and Colab are other options, never required steps.",
+    "",
+    "EXCEL TOOL (optional; Menu → Update data → Excel tool, file Norman_Flow_Macro_Enabled.xlsm)",
     excelToolAbout,
     ...excelToolSheets.map((x) => `- ${x.name}: ${x.about}`),
     "Steps: " + excelToolSteps.map((x, i) => `${i + 1}. ${x}`).join(" "),

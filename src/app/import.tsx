@@ -22,6 +22,7 @@ import {
 } from "../components/ui";
 import { useTourTarget } from "../components/tourTargets";
 import { importNote, OfficialNote } from "../components/OfficialNote";
+import { addDataAlso, addDataSteps, addDataText } from "../config/addData";
 import { useRestoreOriginal } from "../components/ResetActions";
 import { runPipeline } from "../analysis/pipeline";
 import { fonts, useTheme } from "../theme";
@@ -198,7 +199,7 @@ function ImportPage() {
     )
       return {
         error:
-          "New road segments need the matching rankings. Choose the Excel tool (after Update Rankings) or the Colab notebook’s norman_flow_rankings.csv from the same run.",
+          "New road segments need matching rankings. Add the new traffic counts and crash data with them, or choose the Excel tool or Colab’s norman_flow_rankings.csv from the same run.",
       };
     try {
       return { results: runPipeline(next, nextSettings) };
@@ -269,13 +270,18 @@ function ImportPage() {
             >
               <Upload size={32} color={c.primaryText} />
               <T heading size={20}>
-                Bring your files together
+                Add your data
               </T>
-              <T muted size={13} style={{ textAlign: "center" }}>
+              <T size={14} style={{ textAlign: "center", lineHeight: 20 }}>
                 {advanced
                   ? "Raw traffic counts and collisions: CSV or XLSX\nRoad segments and wards: KML, KMZ or GeoJSON"
-                  : "Required: the Norman Flow Excel tool (.xlsm or .xlsx), or the Colab notebook’s norman_flow_rankings.csv\nOptional: norman_segments.geojson, norman_wards.geojson, norman_crash_points.geojson (or a crash sheet with Lat/Lon, for the hotspot map)"}
+                  : addDataText}
               </T>
+              {!advanced && (
+                <T muted size={12} style={{ textAlign: "center" }}>
+                  {addDataAlso}
+                </T>
+              )}
               <Button
                 label={
                   picked.length || parsed.length
@@ -528,7 +534,7 @@ function ImportPage() {
               A few taps, no manual cleanup
             </T>
             <T muted size={13}>
-              {"1. Choose the Excel tool after Update Rankings, or a new year of traffic counts or crash data straight from the City (any file name).\n2. Check the preview: what matched and which ranks change.\n3. Confirm, or Cancel and nothing changes.\n\nColab’s norman_flow_rankings.csv works too."}
+              {addDataSteps.map((step, i) => `${i + 1}. ${step}`).join("\n")}
             </T>
             <Button
               outline

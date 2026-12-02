@@ -625,14 +625,14 @@ function adminSteps(): TourStep[] {
       route: "/import",
       target: "import-files",
       title: "Upload new data",
-      body: "Choose the Excel tool workbook (or Colab’s rankings CSV), check the preview, then confirm.",
+      body: "Choose a new year of traffic counts or crash data, check the preview, then confirm. The app re-ranks every ward.",
       needs: "admin",
     },
     {
       route: "/about/excel",
       target: "excel-tool",
       title: "The Excel tool",
-      body: "Rerun the rankings in Excel on a computer: **Import data files**, **Update Rankings**, save.",
+      body: "Another way to rerun the rankings, in Excel on a computer: **Import data files**, **Update Rankings**, save.",
       needs: "admin",
     },
     {

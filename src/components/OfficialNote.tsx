@@ -9,10 +9,10 @@ export const ourResultsTitle = `Current rankings · ${rankingYearsLabel([])}`;
 
 /** The same note on the import screen, where "below" would be wrong. */
 export const importNote =
-  "When new traffic counts or crash reports come in, open the Norman Flow Excel tool and click Update Rankings. Then bring the new results into the app here. (The Colab notebook does the same thing and is the backup.)";
+  "When a new year of traffic counts or crash reports comes in, add the files here. The app re-ranks every ward for you.";
 
 export const officialNote =
-  "When new traffic counts or crash reports come in, open the Norman Flow Excel tool and click Update Rankings. Then tap Add new data & re-rank below to bring the new results into the app. (The Colab notebook does the same thing and is the backup.)";
+  "When a new year of traffic counts or crash reports comes in, tap Add new data & re-rank below and add the files. The app re-ranks every ward for you.";
 
 /** Names the loaded dataset: the bundled official results, an imported results file, or an in-app calculation. */
 export function useDatasetLabel() {

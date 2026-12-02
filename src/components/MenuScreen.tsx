@@ -286,8 +286,8 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
               onPress={() => router.push("/import")}
             />
             <T muted size={12}>
-              Choose the results file from the Excel tool. You’ll see a preview
-              before anything is saved.
+              Choose a new year of traffic counts or crash data (any file
+              name). You’ll see a preview before anything is saved.
             </T>
           </View>
         ),

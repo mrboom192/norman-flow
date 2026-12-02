@@ -219,7 +219,7 @@ export const glossary: GlossaryEntry[] = [
     term: "Excel tool",
     category: "Tools & files",
     definition:
-      "The City’s yearly tool (Norman_Flow_Macro_Enabled.xlsm). On Start Here, click 1. Import data files, then 2. Update Rankings to re-rank every road; Restore original rankings puts back the FY26 data that came with the tool. The buttons need Excel on a computer; the web and phones can only view it.",
+      "The team’s workbook (Norman_Flow_Macro_Enabled.xlsm), another way to rerun the rankings; the app’s Add new data & re-rank takes the City’s count and crash files directly. On Start Here, click 1. Import data files, then 2. Update Rankings to re-rank every road; Restore original rankings puts back the FY26 data that came with the tool. The buttons need Excel on a computer; the web and phones can only view it.",
   },
   {
     term: "Start Here",
@@ -272,7 +272,7 @@ export const glossary: GlossaryEntry[] = [
     term: "Google Colab",
     category: "Tools & files",
     definition:
-      "The steps (a Python notebook) we used to build the rankings, maps and files in this app from the City’s data. It shows how the work was done; the City doesn’t need it. To update rankings each year, use the Excel tool or this app.",
+      "The steps (a Python notebook) we used to build the rankings, maps and files in this app from the City’s data. It shows how the work was done; the City doesn’t need it. To update rankings each year, add the new files in this app (Add new data & re-rank), or use the Excel tool.",
   },
   {
     term: "Power BI dashboard",

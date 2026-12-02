@@ -139,3 +139,35 @@ it("never lets a button or tour highlight grow wider than its row", () => {
   expect(read("src/components/TourSpot.tsx")).toMatch(/maxWidth: "100%"/);
   expect(read("src/services/webApp.css")).toMatch(/overflow-x: clip/);
 });
+
+it("words Add new data around the City's own files; the Excel tool is optional", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { addDataAlso, addDataSteps, addDataText } = require("../src/config/addData") as typeof import("../src/config/addData");
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { importNote } = require("../src/components/OfficialNote") as typeof import("../src/components/OfficialNote");
+  expect(importNote).toBe(
+    "When a new year of traffic counts or crash reports comes in, add the files here. The app re-ranks every ward for you.",
+  );
+  expect(addDataText).toBe(
+    "Choose a new year of traffic counts, a police crash export, or both, with any file name. The app reads them, matches them to each road segment and re-ranks all 8 wards.",
+  );
+  expect(addDataAlso).toBe(
+    "Also accepts: the Norman Flow Excel tool, Colab’s norman_flow_rankings.csv, and road, ward or crash map files.",
+  );
+  expect(addDataSteps).toEqual([
+    "Choose your new traffic counts or crash data.",
+    "Check the preview: what matched, and which ranks change in each ward.",
+    "Confirm to re-rank, or Cancel and nothing changes.",
+  ]);
+  const page = read("src/app/import.tsx");
+  expect(page).toMatch(/Add your data/);
+  expect(page).toMatch(/"Choose files"/);
+  expect(page).toMatch(/A few taps, no manual cleanup/);
+  expect(page).not.toMatch(/works too/);
+  expect(page).toMatch(/Restore original rankings/);
+  // Nowhere says the Excel tool must come first.
+  for (const f of ["src/config/faq.ts", "src/config/appGuide.ts", "src/config/tours.ts", "src/config/glossary.ts", "src/config/excelTool.ts", "src/app/about/downloads.tsx", "src/services/files.ts", "src/components/MenuScreen.tsx", "src/components/OfficialNote.tsx", "src/analysis/chatContext.ts"]) {
+    const text = read(f);
+    expect([f, /after Update Rankings|Required: the Norman Flow Excel tool|Updating the rankings needs Excel|Choose the results file from the Excel tool|open the Norman Flow Excel tool and click Update Rankings/i.test(text)]).toEqual([f, false]);
+  }
+});

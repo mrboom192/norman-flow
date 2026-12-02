@@ -47,7 +47,7 @@ export async function pickFiles(
 }
 /** The message for any file that isn't ours: honest, and nothing changes. */
 export const notOursMessage =
-  "This file isn’t a Norman Flow file, so nothing was changed. Choose the Norman Flow Excel tool (after Update Rankings) or a Norman map file.";
+  "This file isn’t a Norman Flow file, so nothing was changed. Choose a new year of traffic counts, a police crash export, the Norman Flow Excel tool or a Norman map file.";
 /** Largest file read (bigger files are refused before reading). */
 export const maxUploadBytes = 40 * 1024 * 1024;
 
