@@ -1,3 +1,4 @@
+import { dismissKeyboard, keepInputFocus } from "../services/keyboard";
 import { LucideIcon, Search } from "lucide-react-native";
 import React, { useContext } from "react";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
@@ -410,6 +411,24 @@ export function Button({
   disabled?: boolean;
 }) {
   const c = useTheme();
+  // One tap acts, even while the keyboard is open; a tap while an earlier
+  // press is still saving (its promise hasn't settled) does nothing, so a
+  // quick double tap can't submit twice.
+  const busyRef = React.useRef(false);
+  const press = () => {
+    if (busyRef.current) return;
+    const result = onPress() as unknown;
+    // Then close the keyboard so the result is visible.
+    dismissKeyboard();
+    if (result && typeof (result as Promise<unknown>).finally === "function") {
+      busyRef.current = true;
+      void (result as Promise<unknown>)
+        .catch(() => undefined)
+        .finally(() => {
+          busyRef.current = false;
+        });
+    }
+  };
   const textColor = accent
     ? c.primaryText
     : outline
@@ -424,7 +443,8 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
-      onPress={onPress}
+      {...keepInputFocus}
+      onPress={press}
       style={({ pressed }) => [
         {
           minHeight: 46,

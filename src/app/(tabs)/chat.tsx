@@ -47,6 +47,7 @@ import { dotted, openExplain } from "../../components/ExplainMetric";
 import { openRoad } from "../../services/roadLinks";
 import { useTabScrollTop } from "../../services/tabScroll";
 import { askChat } from "../../services/aiChat";
+import { dismissKeyboard, keepInputFocus } from "../../services/keyboard";
 import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
 import { QuestionList, useDataQuestions } from "../../components/ChatQuestions";
@@ -196,15 +197,21 @@ export default function Chat() {
     );
   }
 
+  // Set at once on a send, so a quick second tap (before the next render)
+  // can't send the message twice.
+  const sending = useRef(false);
   async function send(text: string) {
     const question = text.trim();
-    if (!question || thinking) return;
+    if (!question || thinking || sending.current) return;
+    sending.current = true;
     followReplies.current = true;
     const history = messages.slice(1).map(({ role, text }) => ({ role, text }));
     const chat = chatId.current;
     const asked: Message[] = [...messages, { role: "user", text: question }];
     setMessages(asked);
+    // Clear the box, then close the keyboard so the answer is visible.
     setDraft("");
+    dismissKeyboard();
     setThinking(true);
     // The data this answer uses: whatever is loaded right now (bundled FY26,
     // an import, a restore or a saved version).
@@ -217,21 +224,27 @@ export default function Chat() {
           .replace(/\.$/, "");
     // The watch line in use (the user's setting) at the time of asking.
     const watchLine = effectiveWatchLine(useFlow.getState());
-    const answer = await askChat({
-      question,
-      history,
-      results,
-      data: { inputs, watchLine },
-      context: buildChatContext({
-        inputs,
+    // Whatever happens, the next message can be sent.
+    let answer: Awaited<ReturnType<typeof askChat>>;
+    try {
+      answer = await askChat({
+        question,
+        history,
         results,
-        crashes,
-        watchLine,
-        dataset: [`Data in use: ${dataUsed}.`, dataset.header, dataset.whatIf]
-          .filter(Boolean)
-          .join(" "),
-      }),
-    });
+        data: { inputs, watchLine },
+        context: buildChatContext({
+          inputs,
+          results,
+          crashes,
+          watchLine,
+          dataset: [`Data in use: ${dataUsed}.`, dataset.header, dataset.whatIf]
+            .filter(Boolean)
+            .join(" "),
+        }),
+      });
+    } finally {
+      sending.current = false;
+    }
     // "Start a new chat" while waiting: drop the old chat's reply.
     if (chat !== chatId.current) return;
     setAiUnavailable(answer.mode === "basic");
@@ -578,6 +591,8 @@ export default function Chat() {
                 placeholder="Ask about the data…"
                 style={{ flex: 1 }}
                 onSubmitEditing={() => send(draft)}
+                // Send clears the box and closes the keyboard itself.
+                blurOnSubmit={false}
                 returnKeyType="send"
                 // Phones: the tab bar hides while the keyboard is open.
                 onFocus={() => {
@@ -588,8 +603,12 @@ export default function Chat() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Send message"
-                accessibilityState={{ disabled: !draft.trim() }}
-                disabled={!draft.trim()}
+                accessibilityState={{ disabled: !draft.trim() || thinking }}
+                disabled={!draft.trim() || thinking}
+                testID="chat-send"
+                // iPhone: the tap goes to Send instead of first closing the
+                // keyboard (one tap sends).
+                {...keepInputFocus}
                 onPress={() => send(draft)}
                 style={({ pressed }) => ({
                   width: 50,
@@ -597,13 +616,14 @@ export default function Chat() {
                   borderRadius: 25,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: draft.trim() ? c.primary : c.dataSurface,
+                  backgroundColor:
+                    draft.trim() && !thinking ? c.primary : c.dataSurface,
                   opacity: pressed ? 0.75 : 1,
                 })}
               >
                 <ArrowUp
                   size={21}
-                  color={draft.trim() ? c.onPrimary : c.muted}
+                  color={draft.trim() && !thinking ? c.onPrimary : c.muted}
                 />
               </Pressable>
             </Row>
