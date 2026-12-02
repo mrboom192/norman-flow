@@ -35,6 +35,16 @@ import {
 import { fonts, useTheme } from "../theme";
 import Svg, { Path } from "react-native-svg";
 import { getTourTarget } from "./tourTargets";
+import {
+  cardSide,
+  clearTourSpacers,
+  freeSpace,
+  onLateLayout,
+  safeBottomPx,
+  scrollIntoSpace,
+  targetTop,
+  topObstruction,
+} from "./tourPlacement";
 import { Button, Card, Row, T } from "./ui";
 
 /** About 2 s of looking for a highlight before showing the step without one. */
@@ -76,6 +86,12 @@ export function CoachTour() {
     if (tour && useFlow.getState().tourPaused)
       useFlow.getState().set({ tourPaused: null });
   }, [tour]);
+  // The room added at the bottom of pages for the tour goes away when the
+  // tour ends or pauses.
+  useEffect(() => {
+    if (!tour) clearTourSpacers();
+  }, [tour]);
+  useEffect(() => () => clearTourSpacers(), []);
   // The state a step needs (a road selected on the map, Ward 7 on
   // Rankings), set once when the step starts, before its page opens.
   const setupFor = useRef<string | null>(null);
@@ -174,11 +190,39 @@ function TourCallout({
   const [bounds, setBounds] = useState<Bounds | null>();
   const [cardHeight, setCardHeight] = useState(250);
 
+  // The top and bottom edges the tour keeps clear: the status bar / notch
+  // (plus any fixed bar along the top) and the home indicator. Measured on
+  // the web, where the safe-area insets come from CSS env().
+  const [edges, setEdges] = useState({ top: insets.top, bottom: insets.bottom });
+  const cardHeightRef = useRef(cardHeight);
+  useEffect(() => {
+    cardHeightRef.current = cardHeight;
+  });
+
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
     let cancelled = false;
     const later = (callback: () => void, delay: number) =>
       timers.push(setTimeout(callback, delay));
+    const web = Platform.OS === "web" && typeof document !== "undefined";
+    const readEdges = () => {
+      const next = web
+        ? {
+            top: topObstruction(document.querySelector("[data-tour-overlay]")),
+            bottom: safeBottomPx(),
+          }
+        : { top: insets.top, bottom: insets.bottom };
+      setEdges((e) =>
+        e.top === next.top && e.bottom === next.bottom ? e : next,
+      );
+      return next;
+    };
+    /** The free space for the item, with the card at the bottom. */
+    const space = () => {
+      const e = readEdges();
+      return freeSpace(e.top, height - e.bottom - 12 - cardHeightRef.current);
+    };
+    let tries = 0;
     const measure = () => {
       if (!current.target) return;
       const view = getTourTarget(current.target)?.view;
@@ -191,6 +235,7 @@ function TourCallout({
           else setBounds(null);
           return;
         }
+        readEdges();
         setBounds({
           x,
           y,
@@ -200,7 +245,15 @@ function TourCallout({
         });
       });
     };
-    let tries = 0;
+    /** Measures now and again as the scroll and layout settle. */
+    const settle = () => {
+      if (typeof requestAnimationFrame !== "undefined")
+        requestAnimationFrame(() => {
+          if (!cancelled) measure();
+        });
+      later(measure, 120);
+      later(measure, 450);
+    };
     const find = () => {
       if (!current.target) {
         setBounds(null);
@@ -214,49 +267,65 @@ function TourCallout({
         else setBounds(null);
         return;
       }
+      // Web: scroll the item's own scroll container so the item sits in the
+      // free space between the status bar and the tour card.
+      const el = target.view as unknown;
+      if (web && typeof HTMLElement !== "undefined" && el instanceof HTMLElement) {
+        scrollIntoSpace(el, space());
+        settle();
+        return;
+      }
+      // Native: the same placement through the screen's ScrollView.
       const scroll = target.scroll?.current;
-      const scrollTo = (y: number) => {
-        if (cancelled) return;
-        scroll?.scrollTo({ y: Math.max(0, y - 32), animated: false });
-        later(measure, 100);
-      };
       const content = scroll?.getInnerViewRef();
-      // A target without its screen's scroll view (web): bring it into view
-      // directly, so a step never points at something scrolled off screen.
-      if (!content && typeof HTMLElement !== "undefined") {
-        const el = target.view as unknown;
-        if (el instanceof HTMLElement) {
-          const box = el.getBoundingClientRect();
-          if (box.top < 0 || box.bottom > window.innerHeight)
-            el.scrollIntoView({ block: "center", inline: "nearest" });
-        }
-      }
-      if (content) {
-        target.view.measureLayout(
-          content,
-          (_x, y) => scrollTo(y),
-          () => scrollTo(target.y),
-        );
-      } else {
+      if (!scroll || !content) {
         measure();
+        return;
       }
+      const scrollBox = scroll as unknown as {
+        measureInWindow?: (cb: (x: number, y: number) => void) => void;
+      };
+      const view = target.view;
+      const place = (contentY: number) =>
+        view.measureInWindow((_x, _y, _w, itemHeight) => {
+          if (!scrollBox.measureInWindow) return settle();
+          scrollBox.measureInWindow((_sx, scrollTop) => {
+            if (cancelled) return;
+            const want = targetTop(itemHeight, space());
+            scroll.scrollTo({
+              y: Math.max(0, contentY - (want - scrollTop)),
+              animated: false,
+            });
+            settle();
+          });
+        });
+      view.measureLayout(
+        content,
+        (_x, y) => place(y),
+        () => place(target.y),
+      );
     };
     later(find, 260);
+    const stopLate = onLateLayout(() => {
+      if (!cancelled) measure();
+    });
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
+      stopLate();
     };
-  }, [current.target, height, width]);
+    // Placed again on rotate or resize, and once the card's real height is known.
+  }, [current.target, height, width, cardHeight, insets.top, insets.bottom]);
 
   if (bounds === undefined) return null;
   const last = step === steps.length - 1;
   const go = (step: number) => useFlow.getState().set({ tour: { mode, step } });
   const shade = "rgba(24,12,20,0.68)";
   const calloutWidth = Math.min(width - 32, 380);
-  const topLimit = insets.top + 12;
+  const topLimit = edges.top + 12;
   const bottomLimit = Math.max(
     topLimit,
-    height - insets.bottom - 12 - cardHeight,
+    height - edges.bottom - 12 - cardHeight,
   );
   let calloutTop = (topLimit + bottomLimit) / 2;
   let calloutLeft = (width - calloutWidth) / 2;
@@ -283,13 +352,16 @@ function TourCallout({
         (right - left) / 2,
       );
       calloutLeft = (width - calloutWidth) / 2;
-      // The card goes on the other side of the screen from the highlight.
-      const targetBelowMiddle = (top + bottom) / 2 > height / 2;
-      calloutTop = targetBelowMiddle ? topLimit : bottomLimit;
-      // A tall highlight is cut where the card starts, so nothing overlaps.
-      const clipped = targetBelowMiddle
-        ? { top: Math.max(top, calloutTop + cardHeight + 4), bottom }
-        : { top, bottom: Math.min(bottom, calloutTop - 4) };
+      // The card sits at the bottom, below the item (scrolled into the space
+      // above it), unless the item is fixed low on the screen.
+      const side = cardSide({ top, bottom }, cardHeight, { top: topLimit, bottom: bottomLimit });
+      calloutTop = side === "top" ? topLimit : bottomLimit;
+      // Never under the status bar or a top bar, never behind the card: a
+      // tall highlight is cut at those edges.
+      const clipped =
+        side === "top"
+          ? { top: Math.max(top, calloutTop + cardHeight + 4), bottom }
+          : { top: Math.max(top, edges.top + 4), bottom: Math.min(bottom, calloutTop - 4) };
       if (clipped.bottom - clipped.top >= 24)
         hole = {
           ...clipped,
@@ -500,6 +572,7 @@ function TourCallout({
     return topLayerPortal(
       <View
         key={dialogs}
+        {...({ dataSet: { tourOverlay: "1" } } as object)}
         style={
           { position: "fixed", inset: 0, zIndex: 10001 } as unknown as ViewStyle
         }
