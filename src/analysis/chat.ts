@@ -1,6 +1,9 @@
 import { guideMatches } from "../config/appGuide";
 import { timeline } from "../config/aboutPages";
-import { faqsFor, logoFaq } from "../config/faq";
+import { faqsFor, logoFaq, teamFaq } from "../config/faq";
+import { fillGlossary, glossary } from "../config/glossary";
+import { glossaryNumbers } from "./glossaryNumbers";
+import { explainMetric } from "./explainMetric";
 import {
   collisionHeavySegments,
   comparisonScope,
@@ -129,6 +132,9 @@ export function answerQuestion(
 ): { text: string; source?: string } {
   const line = data.watchLine ?? defaultWatchLine;
   const lineLabel = formatWatchLine(line);
+  // Who made the app comes before the logo: "who created you" is about the
+  // team, never the pegasus.
+  if (teamFaq.keywords.test(question)) return { text: teamFaq.answer };
   if (logoFaq.keywords.test(question)) {
     const wantsDetail =
       /\b(?:more|details?|elaborate|in[- ]depth|expand)\b/i.test(question);
@@ -182,6 +188,47 @@ export function answerQuestion(
             "\n",
           )}\nV/C depends on traffic and capacity (lanes); collisions are counted separately, so the two ranks can differ a lot. Ask about one by name, for example “Why is ${displayRoad(examples[0].road)} segment ${examples[0].index} high on collisions but lower on V/C?”, and I’ll show its lanes, capacity, traffic, length and crash total.`,
       };
+  }
+
+  // "Why is Lindsey St over capacity?", "What's the V/C on Classen Blvd?":
+  // the road's own math (highest count ÷ capacity), not the general answer.
+  if (
+    results &&
+    /over[ -]capacity|\bv\/?c\b|\bcapacity\b|congest/i.test(question) &&
+    /\b(?:why|how|explain|what|which)\b/i.test(question) &&
+    !compareWords.test(question.replace(/over[ -]capacity/gi, "")) &&
+    (mentions.segments.length === 1 || mentions.roadsOnly.length === 1)
+  ) {
+    const named = mentions.segments[0];
+    const ofRoad = named
+      ? results.segments.filter((s) => s.id === named.id)
+      : results.segments.filter(
+          (s) => normalizeRoad(s.road) === normalizeRoad(mentions.roadsOnly[0]),
+        );
+    const withVc = ofRoad
+      .filter((s) => s.vc != null)
+      .sort((a, b) => b.vc! - a.vc!);
+    if (ofRoad.length) {
+      const pick = /over[ -]capacity/i.test(question)
+        ? withVc.filter((s) => isOverCapacity(s.vc!))
+        : withVc.slice(0, 1);
+      const show = (pick.length ? pick : withVc.slice(0, 1)).slice(0, 3);
+      if (!show.length)
+        return {
+          text: `${displayRoad(ofRoad[0].road)} has no usable traffic count on any segment, so it has no V/C ratio and isn’t ranked.`,
+        };
+      const parts = show.map((s) => {
+        const e = explainMetric("vc", s, line);
+        return `${segmentLabel(s)}: V/C = ${e.math}. ${e.lines.slice(0, 3).join(" ")}`;
+      });
+      const note =
+        /over[ -]capacity/i.test(question) && !pick.length
+          ? `No segment of ${displayRoad(ofRoad[0].road)} is over capacity (V/C ${overCapacityLabel} or higher). Its highest:\n`
+          : "";
+      return {
+        text: `${note}${parts.join("\n")}\nV/C is the highest daily traffic count divided by the road’s LOS E capacity; ${overCapacityLabel} or more means more traffic than the road is designed to carry. It’s a measure of traffic load, not a judgment about the road.`,
+      };
+    }
   }
 
   // Explain one segment's rank.
@@ -414,6 +461,33 @@ export function answerQuestion(
       text: fillFaq(faq.answer, results, line, data.inputs),
       source: faq.source,
     };
+  // "What is X?" for a Glossary term (Power BI, KMZ, LOS E…).
+  if (/\b(?:what(?:['’]s| is| are| does)|define|definition|meaning|mean)\b/i.test(question)) {
+    const q = question.toLowerCase();
+    const term = glossary
+      .map((g) => ({
+        g,
+        names: g.term
+          .toLowerCase()
+          .split(/\s*[/(),]\s*/)
+          .map((x) => x.trim())
+          .filter((x) => x.length >= 3),
+      }))
+      .filter(({ names }) =>
+        names.some((name) =>
+          new RegExp(`(?:^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|[^a-z0-9])`).test(q),
+        ),
+      )
+      .sort(
+        (a, b) =>
+          Math.max(...b.names.map((x) => (q.includes(x) ? x.length : 0))) -
+          Math.max(...a.names.map((x) => (q.includes(x) ? x.length : 0))),
+      )[0]?.g;
+    if (term)
+      return {
+        text: `${term.term}: ${fillGlossary(fillWatchLine(term.definition, line), glossaryNumbers(results))} Menu → Data → Glossary has every term.`,
+      };
+  }
   // "How do I…" / "Where is…": the app guide says where it is.
   const guide = guideMatches(question, Boolean(data.admin))[0];
   if (guide)
@@ -427,6 +501,6 @@ export function answerQuestion(
       text: "Each ward is ranked separately, and ties share the best rank (1, 1, 3), as in our Excel tool. The combined score adds the V/C rank and collision rank: the lowest score comes first, and higher V/C breaks a score tie. Only segments with a V/C and at least one matched collision enter the combined list.",
     };
   return {
-    text: "I’m not sure about that, so I won’t guess. If it’s about the app, try the Menu search or the tours. Otherwise try one of the suggested questions, ask “What’s #1 in Ward 3?”, ask why one segment ranks above another, or ask for collisions on a named road segment.",
+    text: "I don’t know that one, so I won’t guess. The Menu search finds any page in the app; Menu → Data → Glossary explains the terms; Menu → Help → Chatbot tips lists the questions I can answer. You can also ask “What’s #1 in Ward 3?”, why one segment ranks above another, or for collisions on a named road segment.",
   };
 }

@@ -17,6 +17,7 @@ import {
   excelToolSteps,
 } from "../config/excelTool";
 import { crashCleaning } from "../config/crashCleaning";
+import { teamContext } from "../config/teamKnowledge";
 import { dataPages } from "../config/dataPages";
 import {
   defaultWatchLine,
@@ -37,6 +38,20 @@ export const cityRules = [
   "If the DATA can't answer a question, say so instead of guessing.",
   "You never see feedback sent to the City (the admin inbox): never show, guess or talk about what anyone reported. You can explain how to send feedback from the APP GUIDE.",
 ];
+
+/** What the app is for, who uses it, the team's other tools and its limits. */
+export const aboutAppContext = [
+  "ABOUT NORMAN FLOW:",
+  "- What it's for: it turns the City of Norman's traffic counts, police-recorded crashes and road segments into ranked lists of road segments for each of the 8 wards (V/C, collisions, combined). It ranks and explains; the City decides what to do.",
+  "- Who uses it: City staff and council members (which segments rank highest in each ward), residents (explore their roads, send feedback), City admins (update the data, read the feedback Inbox, publish official data). Judges of the OU MIS Data Analytics Case Competition also use it.",
+  "- The team's other tools: the Norman Flow Excel tool (macro-enabled workbook that reruns the rankings; admins: Menu → Update data → Excel tool), the Google Colab notebook (the Python steps that built the rankings and files; admins: Menu → Update data → Google Colab), a Power BI dashboard (charts and maps by ward; its year-by-year export powers Menu → Findings → Year by year; the dashboard itself isn't in the app), and Google My Maps (where the final 383-segment map was built; download Final_Segments.kmz from the Road segments data page or Sources).",
+  "- The landing page normanflow.netlify.app/landing: a simple one-page view of the 24 ward lists (Wards 1–8 × V/C, collisions, combined) with Show top X, try-your-own-numbers and upload (nothing saved), print and Excel/CSV download. /qr shows a QR code for it.",
+  "- Matching: a traffic count or crash counts for a segment only on the same street name and within 150 meters (about 490 feet) of its line; nearest segment wins. The crash heat map uses about 650 feet for display only.",
+  "- Admin tools (City admins only): Update data (add new data & re-rank, saved versions, Restore original rankings, Excel tool, Colab), the Inbox (read citizen feedback, mark read/unread, archive, reply by email, and pass reports along with Email (opens the admin's own email app), Share (phone share sheet) or Copy as text, Download PDF and Export CSV; the sender's contact info is left out unless ticked; photo links expire in 7 days), a personal watch line (Settings → Admin; only their own view), and Finalize data on the Account page (publishes their data as the official rankings for everyone after three confirmations).",
+  "- Feedback: anyone can send the City feedback (Menu → Send feedback to the City, or Report something about this road on a road page) and edit it for 20 minutes (Menu → My reports). You never see the messages.",
+  "- What it does NOT do: no project, fix or funding recommendations; no crash cause analysis; no crash severity; every crash is police-recorded and counts the same. Roads with no traffic count and collector roads aren't ranked.",
+  "- If you don't know something, say so plainly and point to the Menu page that covers it (Menu search, Menu → Data → Glossary, Menu → Data → Sources, Menu → Help → Chatbot tips). Never answer a different question instead.",
+].join("\n");
 
 /** How the AI answers questions about using the app. */
 export const appRules = [
@@ -79,6 +94,10 @@ export function buildChatContext({
     "",
     "APP QUESTIONS (always follow):",
     ...appRules.map((r) => `- ${r}`),
+    "",
+    teamContext(),
+    "",
+    aboutAppContext,
     "",
     dataset,
     `WATCH LINE: set by the user: ${formatWatchLine(watchLine)}; default (the team's suggestion) ${watchLineLabel}. The Watch list is every ranked segment at or above it; over capacity stays fixed at ${overCapacityLabel}.`,

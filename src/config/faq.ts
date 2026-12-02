@@ -4,6 +4,7 @@ import { excelToolAbout, excelToolDetails, excelToolNotice } from "./excelTool";
 import logoKnowledge from "./logoKnowledge.json";
 import { timeline } from "./aboutPages";
 import { privacyFull } from "./privacy";
+import { teamAnswer, teamQuestion } from "./teamKnowledge";
 import { overCapacityLabel, watchLineRecommendation } from "./watchLine";
 
 // Offline answers for the Chatbot. Order matters: the first matching entry answers, so specific
@@ -19,6 +20,11 @@ export type Faq = {
   adminOnly?: boolean;
   /** The answer everyone except City admins gets instead. */
   citizenOnly?: boolean;
+  /**
+   * Still answered when asked, but never offered as a suggested question
+   * (the chat's starter chips, the Questions sheet, Menu → Chatbot tips).
+   */
+  hidden?: boolean;
 };
 export const faqTopics: FaqTopic[] = [
   "Rankings",
@@ -35,7 +41,16 @@ export const logoFaq = {
   detailedAnswer: logoKnowledge.detailedAnswer,
 } satisfies Faq & { detailedAnswer: string };
 
+/** "Who made this app?": checked before the logo answer. */
+export const teamFaq = {
+  question: "Who made Norman Flow?",
+  topic: "Using the app",
+  keywords: teamQuestion,
+  answer: teamAnswer,
+} satisfies Faq;
+
 export const faqs: Faq[] = [
+  teamFaq,
   {
     question: "How do I hide the ward names or colors on the map?",
     topic: "Map",
@@ -47,15 +62,39 @@ export const faqs: Faq[] = [
   {
     question: "Can you see my password?",
     topic: "Using the app",
+    hidden: true,
     keywords:
       /\b(?:see|read|know|store|keep|look at|access)\b[^?]*\bpassword|\bpassword\b[^?]*\b(?:private|safe|secure|stored|visible|seen)\b|\bwhat (?:can|do) you see\b[^?]*\baccount/i,
     answer: privacyFull,
   },
   {
+    question: "What is Norman Flow for, and who uses it?",
+    topic: "Using the app",
+    keywords:
+      /\bwhat (?:does|is) (?:this|the) app\b|\bwhat is norman flow\b|\bwhat(?:['’]s| is) (?:this|the|norman flow)(?: app)? for\b|\bwho (?:uses|is (?:this|the|norman flow)(?: app)? for|should use|can use)\b|\bpurpose of (?:this|the) app\b|\bwhy (?:was|did you make) (?:this|the) app\b/i,
+    answer: `Norman Flow turns the City of Norman’s traffic counts, police-recorded crashes and road segments into ranked lists of road segments for each of the 8 wards: by traffic load (V/C), by collisions, and combined. City staff and council members use it to see which segments rank highest in each ward, residents can explore their roads and send feedback, and City admins update the data and read the feedback inbox. It ranks and explains; it doesn’t recommend projects. ${teamAnswer.split(". ")[0]}.`,
+  },
+  {
+    question: "How do I email, share or export a report from the Inbox?",
+    topic: "Using the app",
+    keywords:
+      /\b(?:email|e-mail|share|send|export|pdf|csv|forward|pass)\b[^?]*\b(?:report|reports|inbox|feedback (?:message|report)s?)\b[^?]*\b(?:inbox|admin|staff|along|someone|colleague)|\binbox\b[^?]*\b(?:email|share|export|pdf|csv|forward|pass (?:it )?along)\b|\bpass (?:a |the )?reports? along\b/i,
+    answer:
+      "City admins only. Open Menu → Inbox, then a report, and use Pass it along: Email opens your own email app with the report filled in (you pick who gets it), Share opens the phone’s share sheet (Copy as text on a computer), Download PDF makes one page per report with its photos, and Export CSV makes a spreadsheet. In the Inbox list, tap Select to do this for several reports; Export CSV with nothing selected takes every report in the filter. The sender’s name and email are left out unless you tick “Include sender’s contact info”, and photo links expire in 7 days.",
+  },
+  {
+    question: "What can City admins do?",
+    topic: "Using the app",
+    keywords:
+      /\badmins?\b|\badministrators?\b|\badmin (?:account|tools?)\b|\bcity staff (?:accounts?|tools?)\b/i,
+    answer:
+      "City of Norman admins sign in with an admin account and get a few extra tools: Update data (add new traffic counts or crash files and re-rank, saved versions, Restore original rankings, the Excel tool and Colab), the Inbox (read citizen feedback, mark it, archive it, reply, and pass reports along by email, share, PDF or CSV), their own watch line (Settings → Admin; only changes their own view, everyone else sees 0.80) and Finalize data on the Account page (publish their data as the official rankings for everyone, after three confirmations). Admins can’t edit rankings by hand or delete feedback. Everyone else doesn’t see these tools.",
+  },
+  {
     question: "How do I send feedback to the City?",
     topic: "Using the app",
     keywords:
-      /\bfeedback\b|\binbox\b|\bpothole\b|\breport (?:a |an )?(?:problem|issue|pothole)|\bwhat (?:did )?(?:people|citizens|residents) (?:report|say|send)/i,
+      /\bfeedback\b|\binbox\b|\bpothole\b|\bmy reports?\b|\bedit (?:my |a )?report\b|\breport (?:a |an )?(?:problem|issue|pothole)|\bwhat (?:did )?(?:people|citizens|residents) (?:report|say|send)/i,
     answer:
       "Use Menu → Send feedback to the City, or Report something about this road on any road page. Add a message, and if you like a road or location, up to 3 photos and your name and email for a reply. You can edit it for 20 minutes after sending (Menu → My reports). It’s not for emergencies: for danger on the road, call 911, and use the City of Norman’s service request system for official requests. I can’t see the messages people send, so I can’t tell you what anyone reported.",
   },
@@ -74,14 +113,94 @@ export const faqs: Faq[] = [
       "Combined score = V/C rank + collision rank, both within the same ward. For example, 2nd in collisions and 4th in V/C gives a score of 6. The lowest score ranks first. Only segments with both a V/C and at least one collision are in the combined list.",
   },
   {
+    question: "What is the landing page?",
+    topic: "Using the app",
+    keywords:
+      /\blanding\b|\/landing|\bsimple(?:r)? (?:view|page|version)\b|\b24 (?:ward )?lists\b|\bqr code\b/i,
+    answer:
+      "normanflow.netlify.app/landing is a simple one-page view of the City’s 24 ranked lists (Wards 1–8, each by traffic volume (V/C), collisions and combined), for anyone who wants the lists without the full app. You can show the top 3, 5, 10 or 20, try your own numbers or upload new data there without saving anything, print a ward, and download Excel or CSV. A QR code at /qr opens it. It uses the same rankings as the app.",
+  },
+  {
+    question: "What is the Power BI dashboard?",
+    topic: "Data",
+    keywords: /\bpower ?bi\b|\bdashboard\b/i,
+    answer:
+      "The team built a Power BI dashboard with charts and maps to explore the rankings by ward. It uses the same data as this app, and its year-by-year export powers Menu → Findings → Year by year. The dashboard itself isn’t inside the app.",
+  },
+  {
+    question: "What was Google My Maps used for?",
+    topic: "Data",
+    keywords: /\bmy ?maps\b|\bgoogle earth\b|\bfinal_segments\b/i,
+    answer:
+      "The team built the final road segment map (383 segments and the 8 wards) in Google My Maps while checking lanes on aerial images and Street View. That map is the Final_Segments.kmz download on the Road segments data page and on Sources; open it in Google Earth or import it into Google My Maps.",
+  },
+  {
+    question: "What is the Google Colab notebook?",
+    topic: "Data",
+    keywords: /\bcolab\b|\bnotebook\b|\bpython\b/i,
+    answer:
+      "Google Colab is the Python notebook the team used to build the rankings, maps and files in this app from the City’s data: it matches traffic counts and crashes to road segments and ranks every ward. It shows how the work was done; the City doesn’t need it to update the rankings. City admins can open it from Menu → Update data → Google Colab, with a step-by-step guide.",
+  },
+  {
+    question: "How close does a count or crash have to be to a segment?",
+    topic: "Data",
+    keywords:
+      /\bmatch(?:ing|ed)? distance\b|\b150 ?m(?:eters?|etres?)?\b|\b490\b|\bhow (?:close|near|far)\b[^?]*\b(?:count|crash|collision|segment|road|match)|\bwithin how (?:far|many)\b/i,
+    answer:
+      "A traffic count or crash is matched to a road segment only when it’s on the same street name and within 150 meters (about 490 feet) of the segment’s line; the nearest segment wins. A “From” crash is first moved the reported distance and direction from its cross street. The crash heat map on the map uses a wider radius (about 650 feet) only for display; it doesn’t change any counts.",
+  },
+  {
+    question: "What doesn’t the app do?",
+    topic: "Using the app",
+    keywords:
+      /\bwhat (?:can['’]?t|doesn['’]?t|does not|won['’]?t|will not|cannot) (?:the app|it|you|norman flow|this app) do\b|\blimitations?\b|\bwhat (?:isn['’]?t|is not) (?:included|covered)\b/i,
+    answer:
+      "Norman Flow only ranks and explains. It doesn’t recommend road projects, fixes or funding (the City asked for ranked lists, not recommendations), doesn’t analyze why crashes happen, and doesn’t rate crash severity: every police-recorded crash counts the same. Roads with no traffic count and collector roads aren’t ranked. I also can’t see feedback people send to the City.",
+  },
+  {
+    question: "How do I restore the original rankings?",
+    adminOnly: true,
+    topic: "Using the app",
+    keywords:
+      /\brestore\b|\boriginal (?:rankings|data)\b|\bstart over\b|\bgo back to (?:the )?(?:original|fy26|base)\b|\bundo\b/i,
+    answer:
+      "Menu → Update data → Start over → Restore original rankings. It asks first and offers to save your current rankings as a version, then removes imported files and goes back to the FY26 rankings that came with the app (or the current official version). Saved versions are kept, and Undo last analysis run can bring the previous run back.",
+  },
+  {
+    question: "How do I add a file?",
+    adminOnly: true,
+    topic: "Using the app",
+    keywords:
+      /\b(?:add|upload|import|load|bring in)\b[^?]*\b(?:data|files?|counts?|crash(?:es)?|collisions?|year)\b|\bnew data\b/i,
+    answer:
+      "Menu → Update data → Add new data & re-rank. Choose a new year of the City’s traffic counts, a police crash export, or both, with any file name. The app matches them to each road segment, shows a preview of what matched and which ranks change in each ward, and re-ranks all 8 wards when you confirm. It also takes the Norman Flow Excel tool, Colab’s rankings CSV and map files. To publish it for everyone, use Finalize data on the Account page.",
+  },
+  {
+    question: "Can I save versions of the rankings?",
+    adminOnly: true,
+    topic: "Using the app",
+    keywords: /\bsav(?:e|ed|ing) (?:a |my )?(?:versions?|rankings|copy)\b|\bversions?\b/i,
+    answer:
+      "Yes: Menu → Update data → Saved versions. Save current rankings keeps the files you added and your settings under a name; Load brings them back, and you can rename, download (a file you can open on another device) or delete each one. Signed in, saved versions sync across your devices.",
+  },
+  {
+    // Everyone but City admins (admins get "Where is the Excel tool?").
+    question: "What is the Excel tool?",
+    citizenOnly: true,
+    topic: "Using the app",
+    keywords: /\bexcel tool\b|\bxlsm\b|\bmacro(?:-enabled)? workbook\b/i,
+    answer:
+      "The Norman Flow Excel tool is the team’s macro-enabled workbook that reruns the rankings when the City gets new traffic counts or crash reports. It’s for City staff: admins open it from Menu → Update data → Excel tool. The rankings you see here come from the same data, and Rankings can download them as Excel.",
+  },
+  {
     // For everyone but City admins: the update tools aren't theirs to use.
     question: "Can I update the data?",
     citizenOnly: true,
     topic: "Using the app",
     keywords:
-      /\b(?:excel tool|xlsm|macro|workbook|google colab|colab|notebook|update (?:the )?(?:data|rankings)|upload|add (?:a |new )?(?:file|data)|import|re-?rank|restore original|saved versions?|timeline|lessons learned|raw (?:data )?files?|diagnostics|lane checks?)\b/i,
+      /\b(?:excel tool|xlsm|macro|workbook|google colab|colab|notebook|update (?:the )?(?:data|rankings)|upload|add (?:a |new )?(?:file|data)|import|re-?rank|restore(?: the)? original|\brestore\b|start over|sav(?:e|ed|ing) (?:a |my )?versions?|versions?|timeline|lessons learned|raw (?:data )?files?|diagnostics|lane checks?)\b/i,
     answer:
-      "Updating the data is done by City of Norman staff with an admin account, so those tools aren’t shown here. The rankings you see use the City’s data through FY26. Menu → Data → Sources explains where every number comes from.",
+      "Updating the data is done by City of Norman staff with an admin account, so those tools aren’t shown here. Staff add new traffic counts and crash files in Menu → Update data, which re-ranks every ward; the Norman Flow Excel tool and the team’s Google Colab notebook are other ways they can rerun the rankings, and Restore original rankings and saved versions live there too. The rankings you see use the City’s data through FY26. Menu → Data → Sources explains where every number comes from.",
   },
   {
     question: "Can I use the Excel tool on a phone?",
@@ -266,14 +385,6 @@ export const faqs: Faq[] = [
   },
   logoFaq,
   {
-    question: "How do I add a file?",
-    adminOnly: true,
-    topic: "Using the app",
-    keywords: /add|upload|import|new file|replace/i,
-    answer:
-      "Tap “Add new data & re-rank” in Menu → Update data and choose a new year of traffic counts, a police crash export, or both, with any file name. The app matches them to each road segment, shows a preview of what matched and which ranks change in each ward, and re-ranks all 8 wards when you confirm. It also accepts the Norman Flow Excel tool, Colab’s norman_flow_rankings.csv, and road, ward or crash map files. You can undo the last run, or restore the original rankings, from Menu.",
-  },
-  {
     question: "How do I update the data next year?",
     adminOnly: true,
     topic: "Using the app",
@@ -294,7 +405,7 @@ export const faqs: Faq[] = [
     topic: "Using the app",
     keywords: /file type|format|csv|kmz|kml|geojson/i,
     answer:
-      "To update our results, use the CSV from the Norman Flow Excel tool, optionally with the segments, wards and crash-points GeoJSON files. A crash spreadsheet with Lat/Lon columns can refresh the hotspot map only. Raw traffic and collision spreadsheets and KML/KMZ road files work only under Advanced (calculate in app), and those results can differ from our Excel tool. Rankings export to XLSX.",
+      "Add new data & re-rank takes the City’s traffic count workbooks and police crash exports (.xlsx or .csv, any file name), the saved Norman Flow Excel tool workbook, Colab’s norman_flow_rankings.csv, and GeoJSON, KML or KMZ road, ward or crash map files. Rankings export to XLSX, and Rankings can also save a PDF.",
   },
   {
     question: "Why 1-mile segments?",
@@ -332,6 +443,10 @@ export const faqs: Faq[] = [
     answer: `No. Norman Flow ranks and explains; it never recommends road projects, construction or fixes, and doesn’t say which road to fund. Those decisions belong to the City, which asked for ranked lists, not recommendations. Our only notes are about the data: review the top of each ward’s list first, re-count traffic where it matters (including roads with no count), ${watchLineRecommendation.replace("Track", "track")}, and improve data quality at the source.`,
   },
 ];
+
+/** The questions to suggest (chips, Questions sheet, Chatbot tips): never the hidden ones. */
+export const suggestedFaqs = (admin: boolean) =>
+  faqsFor(admin).filter((f) => !f.hidden);
 
 /** The FAQ for this person: admin-only answers only for City admins. */
 export const faqsFor = (admin: boolean) =>

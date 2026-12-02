@@ -76,7 +76,7 @@ it("answers other app questions from the guide, with a button there", () => {
   ).toEqual([{ label: "Open Data layers", path: "/search?panel=layers" }]);
   // Unknown features: not sure, never "doesn't exist".
   expect(answerQuestion("Can I fly a drone over Norman?", null).text).toMatch(
-    /not sure/,
+    /don’t know that one|not sure/,
   );
 });
 

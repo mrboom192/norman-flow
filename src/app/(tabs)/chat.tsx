@@ -73,8 +73,8 @@ import {
   WebOnlyText,
   boxRadius,
 } from "../../components/ui";
-import { faqs } from "../../config/faq";
-import { combine, effectiveWatchLine, isAdminState, useFlow } from "../../store/useFlow";
+import { suggestedFaqs } from "../../config/faq";
+import { combine, effectiveWatchLine, isAdminState, useFlow, useIsAdmin } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 
 /** The app icon for the header (132 px, shown at 44). */
@@ -137,6 +137,9 @@ export default function Chat() {
   const dataQuestions = useDataQuestions();
   // Three short starters while the chat is empty: one about the data, two
   // common questions.
+  // Never a hidden question (e.g. "Can you see my password?").
+  const isAdmin = useIsAdmin();
+  const faqs = suggestedFaqs(isAdmin);
   const starters = [
     dataQuestions[0],
     faqs[0]?.question,

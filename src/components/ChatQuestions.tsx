@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { collisionHeavySegments } from "../analysis/explain";
 import { displayRoad } from "../analysis/roads";
-import { faqsFor, faqTopics, type FaqTopic } from "../config/faq";
+import { faqTopics, type FaqTopic, suggestedFaqs } from "../config/faq";
 import { useFlow, useIsAdmin } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { BleedScroll } from "./ChipRow";
@@ -53,7 +53,7 @@ export function askInChat(question: string) {
 export function QuestionList({ onAsk }: { onAsk: (question: string) => void }) {
   const c = useTheme();
   const dataQuestions = useDataQuestions();
-  const faqs = faqsFor(useIsAdmin());
+  const faqs = suggestedFaqs(useIsAdmin());
   const [topic, setTopic] = useState<FaqTopic>("Rankings");
   return (
     <View style={{ gap: 12 }}>

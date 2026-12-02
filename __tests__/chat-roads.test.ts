@@ -182,5 +182,5 @@ it("says the Excel tool needs Excel on a computer when asked about phones", () =
   // Everyone else hears that updating is for City staff.
   expect(
     answerQuestion("Can I use the Excel tool on my iPhone?", results, { inputs }).text,
-  ).toMatch(/^Updating the data is done by City of Norman staff/);
+  ).toMatch(/Excel tool[^]*for City staff/);
 });

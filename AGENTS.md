@@ -1389,3 +1389,49 @@ No data or ranking changes. City admins only.
   - no staff emails, `service_role` or public links in `src/`.
 
   The tour placement cases are in `__tests__/tour-placement.test.ts`.
+
+### Chatbot: team answer, hidden password question, wider knowledge (December 2, 2026)
+
+No data or ranking changes.
+
+- **Hidden questions:** `Faq.hidden` keeps an entry answerable but never suggested. `suggestedFaqs(admin)` (`src/config/faq.ts`) feeds the chat's starter chips and `QuestionList` (Questions sheet, Menu → Help → Chatbot tips). "Can you see my password?" is hidden (it was the second starter chip).
+- **Team (`src/config/teamKnowledge.ts`):**
+  - `teamAnswer`: "Norman Flow was made by LINGGO Analytics & Consulting: Chloé Li, Mariazucena (Susi) Gonzalez and Nicole Nguyen, MIS students at the University of Oklahoma, for the City of Norman. Menu → About → About Norman Flow has more about us." The path is the About page's real name; there is no "Team" row.
+  - `teamQuestion` matches who made / built / created / designed / developed, creators, makers, developers, the app or project team (not "the team's …"), LINGGO, about us and "who are you guys".
+  - `answerQuestion` checks it before the logo. The logo regex never matches creator / made / built (tested).
+  - The AI context starts with `teamContext()`: names only, no emails or phone numbers.
+- **AI context:** `aboutAppContext` (`src/analysis/chatContext.ts`) covers:
+  - what the app is for and who uses it (City staff and council, residents, City admins, judges);
+  - the Excel tool, Colab, Power BI, Google My Maps and /landing (with /qr);
+  - the 150 m (about 490 ft) match distance;
+  - the admin tools (Update data, Inbox with Email / Share / PDF / CSV, personal watch line, Finalize data);
+  - feedback and My reports (20 minutes to edit);
+  - what the app does not do;
+  - when it doesn't know, say so and point to the Menu page.
+
+  Proxy `SYSTEM_RULES`: the logo reference is never for who made the app; makers come from the TEAM section; and an answer it doesn't know points to a Menu page instead of answering another question. **Redeploy the Worker** (`cd proxy && npx wrangler deploy`) to apply the prompt changes. The context changes apply without a redeploy.
+- **Offline answers (FAQ):** new entries:
+  - What is Norman Flow for and who uses it?
+  - Email, share or export a report from the Inbox (before the feedback entry, whose keywords include "inbox").
+  - What can City admins do?
+  - Landing page, Power BI, Google My Maps, Colab notebook.
+  - Match distance, and what the app doesn't do.
+  - Restore original rankings, add new data, and saved versions (admins).
+  - "What is the Excel tool?" for non-admins.
+
+  Other changes:
+  - Feedback now also matches "My reports" and "edit my report".
+  - "How do I add a file?" now answers with "Add new data & re-rank" and is placed before the Sources entry, which used to catch "where do I add new data".
+  - "Which file types work?" is updated to what the import now takes.
+  - The non-admin "Can I update the data?" answer names the Excel tool, Colab, Restore original rankings and saved versions.
+- **Built-in answers (`src/analysis/chat.ts`):**
+  - "Why is Lindsey St over capacity?" and "What's the V/C on <road>?" give that road's own math ("18,075 ÷ 17,100 = 1.06") from `explainMetric`. "Over capacity" questions show only the road's over-capacity segments, else its highest.
+  - "What is <term>?" falls back to the Glossary entry (longest matching term).
+  - The "don't know" answer points to the Menu search, the Glossary and Chatbot tips.
+- **Tests:** `__tests__/chat-questions.test.ts` runs the quick question list in basic mode, as admin and non-admin. It also checks:
+  - team before logo, no contact details;
+  - the password question is never suggested but still answered;
+  - the AI context sections and the proxy prompt.
+
+  Use object rows in `it.each`: with 2-item rows Jest reads a third parameter as `done` and the test hangs.
+- **AI mode:** the same list was sent to the deployed proxy with the new context, but Gemini returned 503 (unavailable) for every request on December 2, 2026. The app then shows the basic answers above. Rerun it once Gemini is back and after redeploying the Worker.
