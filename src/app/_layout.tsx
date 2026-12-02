@@ -98,10 +98,11 @@ export default function Layout() {
   const installedTop = lightHeaderTheme ? c.tabPill : c.statusBar;
   // The page color sits behind the app (and the bottom safe area), so pages
   // run to the bottom edge with no navy band.
-  useEffect(
-    () => syncWebChrome(c.statusBar, dark, installedTop, c.background),
-    [c.statusBar, dark, installedTop, c.background],
-  );
+  // /landing sets its own (a light header); leaving it puts the app's back.
+  const ownChrome = pathname === "/landing";
+  useEffect(() => {
+    if (!ownChrome) syncWebChrome(c.statusBar, dark, installedTop, c.background);
+  }, [c.statusBar, dark, installedTop, c.background, ownChrome]);
   // The landing page (/landing) stands on its own: it shows its own bundled
   // ward lists, so the app's data loads only once someone opens the app.
   // /qr (the presentation QR code) stands on its own the same way.

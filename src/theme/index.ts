@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo } from "react";
 import { useFlow } from "../store/useFlow";
 import { colorFamily, isLightColor } from "./families";
+import { landingTheme } from "./landing";
 import {
   accentText,
   darkenUntil,
@@ -388,6 +389,14 @@ export function buildTheme(
       : darkenUntil(theme.donutCounted, theme.surface, 3),
     // Colorblind blue is too dark on dark cards: its lighter sky blue.
     ...(dark && colorblind && { vcChipUnder: "#56B4E9" }),
+    // Set only by a page's own look (/landing, `src/theme/landing.ts`):
+    // pressed main buttons, outline buttons and card edges. Unset = the
+    // shared defaults (opacity on press, `border`, no card edge).
+    primaryPressed: undefined as string | undefined,
+    outlineBorder: undefined as string | undefined,
+    outlineFill: undefined as string | undefined,
+    outlineText: undefined as string | undefined,
+    cardBorder: undefined as string | undefined,
     /**
      * The edge around legend swatches and color ramps, so light data colors
      * (the first V/C or crash shade) still show on the card: 3:1 or more.
@@ -403,6 +412,8 @@ export const ThemeOverride = createContext<{
   primary?: string;
   dark?: boolean;
   colorblind?: boolean;
+  /** /landing's light page with navy buttons (`landingTheme`). */
+  landing?: boolean;
 } | null>(null);
 
 export function useTheme() {
@@ -412,11 +423,12 @@ export function useTheme() {
     storeColorblind = useFlow((s) => s.colorblindMode);
   const dark = override?.dark ?? storeDark,
     primary = override?.primary ?? storePrimary,
-    colorblind = override?.colorblind ?? storeColorblind;
-  return useMemo(
-    () => buildTheme(primary, colorblind, dark),
-    [primary, colorblind, dark],
-  );
+    colorblind = override?.colorblind ?? storeColorblind,
+    landing = !!override?.landing;
+  return useMemo(() => {
+    const theme = buildTheme(primary, colorblind, dark);
+    return landing ? landingTheme(theme, dark) : theme;
+  }, [primary, colorblind, dark, landing]);
 }
 /**
  * Header and accent colors for the chosen app color. LINGGO uses its own set

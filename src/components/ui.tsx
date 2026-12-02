@@ -314,11 +314,17 @@ export function FullSection({
 export const boxRadius = 20;
 
 /** White card look: 20px corners and a soft shadow (no hard border). */
-export function cardStyle(c: { surface: string; cardShadow: string }) {
+export function cardStyle(c: {
+  surface: string;
+  cardShadow: string;
+  cardBorder?: string;
+}) {
   return {
     backgroundColor: c.surface,
     borderRadius: boxRadius,
     boxShadow: c.cardShadow,
+    // A page's own look (/landing) can give cards a thin edge.
+    ...(c.cardBorder ? { borderWidth: 1, borderColor: c.cardBorder } : {}),
   } satisfies ViewStyle;
 }
 export function Card({
@@ -434,7 +440,7 @@ export function Button({
     : outline
     ? danger
       ? c.dangerText
-      : c.ink
+      : (c.outlineText ?? c.ink)
     : danger
       ? c.onDanger
       : c.onPrimary;
@@ -461,19 +467,27 @@ export function Button({
           backgroundColor: accent
             ? c.surface
             : outline
-            ? "transparent"
+            ? (c.outlineFill ?? "transparent")
             : danger
               ? c.danger
-              : c.primary,
+              : pressed && c.primaryPressed
+                ? c.primaryPressed
+                : c.primary,
           borderWidth: accent ? 1.5 : 1,
           borderColor: accent
             ? c.primaryText
             : outline
             ? danger
               ? c.dangerText
-              : c.border
+              : (c.outlineBorder ?? c.border)
             : "transparent",
-          opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
+          opacity: disabled
+            ? 0.45
+            : pressed
+              ? c.primaryPressed && !outline && !accent && !danger
+                ? 1
+                : 0.75
+              : 1,
         },
         style,
       ]}

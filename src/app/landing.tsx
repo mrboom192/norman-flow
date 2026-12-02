@@ -73,6 +73,7 @@ import { RankShield } from "../components/RankShield";
 import { safeTop } from "../components/safeTop";
 import { Button, cardStyle, Input, Logo, OnHeader, T } from "../components/ui";
 import { download } from "../services/download";
+import { syncWebChrome } from "../services/webApp";
 import {
   fetchOfficialLanding,
   officialCheckMs,
@@ -153,7 +154,7 @@ export default function Landing() {
   };
   return (
     <ThemeOverride.Provider
-      value={{ primary: linggo.navy, dark: isDark, colorblind: false }}
+      value={{ primary: linggo.navy, dark: isDark, colorblind: false, landing: true }}
     >
       {/* Its own tab title (otherwise the last page's, e.g. /qr's, stays). */}
       <Head>
@@ -187,6 +188,12 @@ function LandingPage({
   const c = useTheme();
   const desktop = useDesktopLayout();
   const insets = useSafeAreaInsets();
+  // Its own browser colors: the light header behind the status bar and in
+  // Safari's bar; navy behind the installed app's always-white clock.
+  useEffect(
+    () => syncWebChrome(c.header, dark, dark ? c.header : linggo.header, c.background),
+    [c.header, dark, c.background],
+  );
   // Fix file format: a fixed file handed to the upload panel.
   const [fixOpen, setFixOpen] = useState(false);
   const [handed, setHanded] = useState<{ file: Picked; key: number } | null>(null);
@@ -355,8 +362,8 @@ function LandingPage({
     );
   const exportButtons = (
     <>
-      <Button label="Export Excel" icon={FileSpreadsheet} outline onPress={downloadExcel} />
-      <Button label="Export CSV" icon={Download} outline onPress={downloadCsv} />
+      <Button label="Export Excel" icon={FileSpreadsheet} onPress={downloadExcel} />
+      <Button label="Export CSV" icon={Download} onPress={downloadCsv} />
       {Platform.OS === "web" && (
         <Button label="Print PDF" icon={Printer} outline onPress={() => setPrinting(true)} />
       )}
@@ -399,11 +406,11 @@ function LandingPage({
               paddingVertical: 10,
               borderRadius: 16,
               borderWidth: 1,
-              borderColor: c.noticeBorder,
-              backgroundColor: c.noticeFill,
+              borderColor: c.cardBorder ?? c.noticeBorder,
+              backgroundColor: c.cardBorder ? c.surface : c.noticeFill,
             }}
           >
-            <T size={14} style={{ color: c.onNotice, fontFamily: fonts.medium }}>
+            <T size={14} style={{ color: c.cardBorder ? c.ink : c.onNotice, fontFamily: fonts.medium }}>
               {toast}
             </T>
           </View>
@@ -428,11 +435,14 @@ function LandingPage({
                 padding: 14,
                 borderRadius: 16,
                 borderWidth: 1,
-                borderColor: c.noticeBorder,
-                backgroundColor: c.noticeFill,
+                borderColor: c.cardBorder ?? c.noticeBorder,
+                backgroundColor: c.cardBorder ? c.surface : c.noticeFill,
+                // A navy edge on the left marks it as a notice on the light page.
+                borderLeftWidth: c.cardBorder ? 4 : 1,
+                borderLeftColor: c.cardBorder ? c.primaryOutline : c.noticeBorder,
               }}
             >
-              <T size={14} style={{ color: c.onNotice, fontFamily: fonts.medium, lineHeight: 20 }}>
+              <T size={14} style={{ color: c.cardBorder ? c.ink : c.onNotice, fontFamily: fonts.medium, lineHeight: 20 }}>
                 {editsBanner}
               </T>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -730,13 +740,18 @@ function Hero({
     borderRadius: 22,
     alignItems: "center" as const,
     justifyContent: "center" as const,
-    backgroundColor: "rgba(255,255,255,0.14)",
+    // Light header: white with a navy edge, so the icons read as buttons.
+    backgroundColor: dark ? "rgba(255,255,255,0.14)" : c.surface,
+    borderWidth: dark ? 0 : 1,
+    borderColor: c.primaryOutline,
   };
   return (
     <OnHeader.Provider value>
       <View
         style={{
           backgroundColor: c.header,
+          borderBottomWidth: dark ? 0 : 1,
+          borderColor: c.border,
           paddingTop: safeTop(insets.top) as number,
           paddingHorizontal: pad,
           paddingBottom: desktop ? 36 : 24,
@@ -834,10 +849,9 @@ function CtaButton({
           borderRadius: 999,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: c.primary,
+          backgroundColor: pressed ? (c.primaryPressed ?? c.primary) : c.primary,
           borderWidth: 2,
-          borderColor: c.onHeader,
-          opacity: pressed ? 0.85 : 1,
+          borderColor: c.primaryOutline,
         })}
       >
         <T size={16} style={{ color: c.onPrimary, fontFamily: fonts.bold }}>
@@ -891,7 +905,7 @@ function Picker({
               accessibilityState={{ checked: on }}
               accessibilityLabel={o.a11y}
               onPress={() => onChange(o.key)}
-              style={{
+              style={({ pressed }) => ({
                 minHeight: 44,
                 minWidth: 44,
                 flexGrow: grid ? 1 : 0,
@@ -901,11 +915,17 @@ function Picker({
                 alignItems: "center",
                 justifyContent: "center",
                 borderWidth: 1,
-                borderColor: on ? c.primaryOutline : c.border,
-                backgroundColor: on ? c.primary : c.surface,
-              }}
+                borderColor: c.primaryOutline,
+                backgroundColor: on
+                  ? pressed
+                    ? (c.primaryPressed ?? c.primary)
+                    : c.primary
+                  : pressed
+                    ? c.primaryTint
+                    : c.surface,
+              })}
             >
-              <T size={14} style={{ fontFamily: fonts.bold, color: on ? c.onPrimary : c.ink }}>
+              <T size={14} style={{ fontFamily: fonts.bold, color: on ? c.onPrimary : c.primaryText }}>
                 {o.label}
               </T>
             </Pressable>
@@ -1151,12 +1171,12 @@ function ListTable({
                   borderRadius: 999,
                   justifyContent: "center",
                   borderWidth: 1,
-                  borderColor: active ? c.primaryOutline : c.border,
-                  backgroundColor: active ? c.primaryTint : c.surface,
+                  borderColor: c.primaryOutline,
+                  backgroundColor: active ? c.primary : c.surface,
                 }}
                 hitSlop={4}
               >
-                <T size={12} style={{ fontFamily: fonts.bold, color: active ? c.primaryText : c.muted }}>
+                <T size={12} style={{ fontFamily: fonts.bold, color: active ? c.onPrimary : c.primaryText }}>
                   {`${col.label}${active && (col.key !== "rank" || !sort!.ascending) ? (sort!.ascending ? " ↑" : " ↓") : ""}`}
                 </T>
               </Pressable>
@@ -1534,11 +1554,11 @@ function EditPanel({
                       borderRadius: 12,
                       justifyContent: "center",
                       borderWidth: 1,
-                      borderColor: on ? c.primaryOutline : c.border,
+                      borderColor: c.primaryOutline,
                       backgroundColor: on ? c.primary : c.surface,
                     }}
                   >
-                    <T size={12} style={{ color: on ? c.onPrimary : c.ink }}>
+                    <T size={12} style={{ fontFamily: fonts.bold, color: on ? c.onPrimary : c.primaryText }}>
                       {`${o.label} · ${n(o.capacity)}`}
                     </T>
                   </Pressable>
@@ -1666,7 +1686,14 @@ function Cta({ desktop, onLeave }: { desktop: boolean; onLeave?: () => void }) {
     <OnHeader.Provider value>
       <View
         {...noPrint}
-        style={{ borderRadius: 20, padding: desktop ? 28 : 20, gap: 14, backgroundColor: c.header }}
+        style={{
+          borderRadius: 20,
+          padding: desktop ? 28 : 20,
+          gap: 14,
+          backgroundColor: c.header,
+          borderWidth: c.cardBorder ? 1 : 0,
+          borderColor: c.cardBorder ?? c.border,
+        }}
       >
         <T heading size={21}>
           See these roads on a map

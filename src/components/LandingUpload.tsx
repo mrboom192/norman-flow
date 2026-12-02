@@ -202,7 +202,6 @@ export function LandingUploadPanel({
         <Button
           label={busy ? "Reading the file…" : "Upload data"}
           icon={Upload}
-          outline
           disabled={busy}
           onPress={pick}
         />
