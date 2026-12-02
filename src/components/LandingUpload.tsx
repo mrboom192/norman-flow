@@ -13,6 +13,7 @@ import {
   applyOverrides,
   citySegments,
   type EditField,
+  type LandingSegment,
   type Overrides,
   rankAll,
   rankMoves,
@@ -22,6 +23,7 @@ import { applyLandingUpload, type LandingUpload } from "../analysis/landingUploa
 import type { CrashPoint } from "../analysis/types";
 import { parseFile, pickFiles, UploadRejected } from "../services/files";
 import { loadLandingBase } from "../services/landingBase";
+import { fetchOfficialFiles } from "../services/officialData";
 import type { RawChoice } from "../services/rawImport";
 import type { DatasetFile } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
@@ -33,12 +35,16 @@ export const mapFileMessage =
   "That’s a Norman Flow map file. Map files don’t change the ranked lists, so nothing was changed.";
 const unreadable = "That file couldn’t be read, so nothing was changed.";
 
-const cityById = new Map(citySegments.map((s) => [s.id, s]));
 const plural = (x: number, one: string, many = `${one}s`) =>
   `${x.toLocaleString("en-US")} ${x === 1 ? one : many}`;
 
 /** The page's edits with a template's changes on top (City values aren't edits). */
-export function mergeTemplate(current: Overrides, changes: Overrides): Overrides {
+export function mergeTemplate(
+  current: Overrides,
+  changes: Overrides,
+  city: LandingSegment[] = citySegments,
+): Overrides {
+  const cityById = new Map(city.map((s) => [s.id, s]));
   const next = { ...current };
   for (const [id, values] of Object.entries(changes)) {
     const merged = { ...next[id], ...values };
@@ -61,6 +67,8 @@ type Pending =
   | { kind: "engine"; name: string; base: DatasetFile[]; parsed: DatasetFile };
 
 export function LandingUploadPanel({
+  city = citySegments,
+  official = false,
   overrides,
   addedCrashes,
   lists,
@@ -71,6 +79,10 @@ export function LandingUploadPanel({
   /** The lists showing now (to say what will change). */
   lists: AllLists;
   onApply: (overrides: Overrides, addedCrashes: CrashPoint[], message: string) => void;
+  /** The segment list shown (the official version's, or the bundled one). */
+  city?: LandingSegment[];
+  /** An official version is shown: uploads go on top of its files. */
+  official?: boolean;
 }) {
   const c = useTheme();
   const [busy, setBusy] = useState(false);
@@ -88,14 +100,14 @@ export function LandingUploadPanel({
       addedCrashes,
       upload: pending.parsed,
       choice,
-      city: citySegments,
+      city,
     });
-  }, [pending, choice, overrides, addedCrashes]);
+  }, [pending, choice, overrides, addedCrashes, city]);
 
   // What will change: segments whose rank moves in any of the 24 lists.
   const change = useMemo(() => {
     if (!result) return null;
-    const moves = rankMoves(lists, rankAll(applyOverrides(citySegments, result.overrides)));
+    const moves = rankMoves(lists, rankAll(applyOverrides(city, result.overrides)));
     const segments = new Set<string>();
     const wards = new Set<string>();
     for (const key of Object.keys(moves)) {
@@ -104,7 +116,7 @@ export function LandingUploadPanel({
       wards.add(ward);
     }
     return { segments: segments.size, wards: wards.size };
-  }, [result, lists]);
+  }, [result, lists, city]);
 
   const needsYear = !!result?.previews.some((p) => p.kind === "counts" && p.needsYear);
 
@@ -123,14 +135,14 @@ export function LandingUploadPanel({
       if (isTemplate(file.name, file.bytes)) {
         const { changes, errors, count } = readTemplate(
           new TextDecoder().decode(file.bytes),
-          citySegments,
+          city,
         );
         if (!count && errors.length) throw new UploadRejected(errors.slice(0, 4).join("\n"));
         setChoice({});
         setPending({
           kind: "template",
           name: file.name,
-          overrides: mergeTemplate(overrides, changes),
+          overrides: mergeTemplate(overrides, changes, city),
           rows: count,
           errors,
         });
@@ -138,7 +150,10 @@ export function LandingUploadPanel({
       }
       const parsed = await parseFile(file, {}, undefined, undefined, { advanced: false });
       if (!parsed.raw && !parsed.data.summaries) throw new UploadRejected(mapFileMessage);
-      const base = await loadLandingBase();
+      const base = [
+        ...(await loadLandingBase()),
+        ...(official ? await fetchOfficialFiles() : []),
+      ];
       setChoice({});
       setPending({ kind: "engine", name: file.name, base, parsed });
     } catch (e) {

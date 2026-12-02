@@ -5,7 +5,7 @@
 import * as Linking from "expo-linking";
 import { Platform } from "react-native";
 import { cleanWatchLine, defaultWatchLine } from "../../config/watchLine";
-import { useFlow } from "../../store/useFlow";
+import { isPersonalUpload, useFlow } from "../../store/useFlow";
 import { cleanVersionName, newVersionId } from "../savedVersions";
 import type { InstallEnv } from "../installPlatform";
 import {
@@ -763,7 +763,7 @@ export async function saveToCloud(name: string) {
     id: newVersionId(),
     name: cleanVersionName(name) || "Saved version",
     savedAt: new Date().toISOString(),
-    uploads: state.files.filter((f) => f.source !== "base"),
+    uploads: state.files.filter(isPersonalUpload),
     settings: state.settings,
   });
   useFlow.setState((s) => ({

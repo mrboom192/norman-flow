@@ -15,6 +15,7 @@ import {
   useSignOutConfirm,
 } from "../components/AccountConfirm";
 import { InfoPage, InfoSection } from "../components/InfoPage";
+import { OfficialAdminSection } from "../components/OfficialAdmin";
 import { TourSpot } from "../components/TourSpot";
 import { Button, CriticalButton, Input, T } from "../components/ui";
 import { greetingFor, initialsFor } from "../services/cloud/accounts";
@@ -313,6 +314,9 @@ export default function AccountPage() {
             onPress={deleteConfirm.ask}
           />
         </InfoSection>
+
+        {/* City admins only: Finalize data and Official versions. */}
+        <OfficialAdminSection />
         {!!note && (
           <T
             size={13}

@@ -1,7 +1,7 @@
 import { ShieldCheck, TriangleAlert } from "lucide-react-native";
 import { View } from "react-native";
-import { useFlow } from "../store/useFlow";
-import { rankingYearsLabel } from "../services/dataset";
+import { isPersonalUpload, useFlow } from "../store/useFlow";
+import { currentDataLabel, rankingYearsLabel } from "../services/dataset";
 import { fonts, useTheme } from "../theme";
 import { T } from "./ui";
 
@@ -25,7 +25,8 @@ export function useDatasetLabel() {
     );
   const imported = [...files]
     .reverse()
-    .find((f) => f.source !== "base" && f.data.summaries);
+    .filter(isPersonalUpload)
+    .find((f) => f.data.summaries);
   if (!results) return { official: false, label: "No results loaded yet" };
   if (loaded)
     return {
@@ -41,7 +42,7 @@ export function useDatasetLabel() {
     official: true,
     label: imported
       ? `Results imported from ${imported.name}`
-      : ourResultsTitle,
+      : `Current rankings · ${currentDataLabel(files)}`,
   };
 }
 

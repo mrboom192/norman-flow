@@ -29,7 +29,7 @@ import { fonts, useTheme } from "../theme";
 import { crashYears, parseFile, pickFiles, Picked } from "../services/files";
 import { MappingError, Aliases } from "../analysis/parse/columns";
 import { paintStartup } from "../services/startup";
-import { combine, DatasetFile, flowStorage, useFlow } from "../store/useFlow";
+import { combine, DatasetFile, flowStorage, isFoundation, useFlow } from "../store/useFlow";
 import {
   formatSavedAt,
   readVersionFile,
@@ -155,13 +155,13 @@ function ImportPage() {
       // A saved version replaces the added files with its own.
       version
         ? [
-            ...state.files.filter((f) => f.source === "base"),
+            ...state.files.filter(isFoundation),
             ...version.uploads,
           ]
         : [
             ...state.files.filter(
               (f) =>
-                f.source === "base" ||
+                isFoundation(f) ||
                 (!applied.files.some((p) => p.name === f.name) &&
                   !(
                     applied.files.some((p) => p.data.segments.length) &&

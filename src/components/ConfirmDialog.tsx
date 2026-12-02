@@ -1,5 +1,5 @@
 import { restoreFocus } from "../services/focusRing";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Modal, Platform, Pressable, View, type ViewStyle } from "react-native";
 import { fonts, useTheme } from "../theme";
 import { useReducedMotion } from "./motion";
@@ -11,6 +11,8 @@ export type DialogAction = {
   onPress: () => void;
   /** "cancel" is the default, safe choice; "destructive" is red. */
   tone?: "cancel" | "default" | "destructive";
+  /** Shown but not pressable (e.g. until a confirmation word is typed). */
+  disabled?: boolean;
 };
 
 /**
@@ -23,11 +25,14 @@ export function ConfirmDialog({
   body,
   actions,
   onDismiss,
+  children,
 }: {
   visible: boolean;
   title: string;
   body: string;
   actions: DialogAction[];
+  /** Extra content between the text and the buttons (a summary, an input). */
+  children?: ReactNode;
   /** Back button, Escape or tapping outside: the same as Cancel. */
   onDismiss: () => void;
 }) {
@@ -112,6 +117,7 @@ export function ConfirmDialog({
               {body}
             </T>
           )}
+          {children}
           <View
             style={
               // Three choices stack full width so long labels fit on phones.
@@ -133,6 +139,8 @@ export function ConfirmDialog({
                 <Pressable
                   key={a.label}
                   accessibilityRole="button"
+                  accessibilityState={{ disabled: !!a.disabled }}
+                  disabled={a.disabled}
                   onPress={a.onPress}
                   style={({ pressed }) => ({
                     minHeight: 44,
@@ -147,7 +155,7 @@ export function ConfirmDialog({
                       : cancel
                         ? c.surface
                         : c.dataSurface,
-                    opacity: pressed ? 0.75 : 1,
+                    opacity: a.disabled ? 0.45 : pressed ? 0.75 : 1,
                   })}
                 >
                   <T

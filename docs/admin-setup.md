@@ -39,6 +39,30 @@ the first file. It lets senders edit a report for 20 minutes after sending:
 
 Until it runs, sending still works; those reports just can't be edited.
 
+## 1c. Finalize data (official versions)
+
+Run `supabase/migrations/20261203_official_data.sql` the same way, after the
+two files above. It lets admins publish their uploaded data as the official
+rankings for everyone (Menu → Account → Admin → Finalize data):
+
+- `official_versions`: one row per published version (who published it,
+  when, a label like "FY2027 counts + 2027 crashes", summary numbers, its
+  files) with exactly one current. It starts with the "Original FY26 data"
+  row (no files: the apps bundle it), which is never deleted.
+- Everyone can read the current version; admins can read every version.
+  Nobody writes the table directly: `publish_official_version(...)` and
+  `set_official_version(...)` check `is_admin()` on the server. Publishing
+  fails, and changes nothing, unless every file is already uploaded.
+- The private `official-data` bucket (JSON only, 50 MB a file): each
+  version's `dataset.json` and `landing.json`. Everyone can read the current
+  version's folder; admins can add files only to a folder that isn't
+  published yet, and can remove files only from such a folder (a failed
+  finalize). Published versions can't be changed or deleted.
+- Realtime for `official_versions`, so open apps switch within seconds.
+
+Until it runs, everyone keeps the bundled FY26 data and the Admin section
+says "No versions found."
+
 ## 2. Make someone an admin
 
 Roles are set **only by the project owner, in the Supabase dashboard**. The

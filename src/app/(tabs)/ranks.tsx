@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { setAccountPrefs } from "../../services/cloud/prefs";
 import { useTabScrollTop } from "../../services/tabScroll";
 import { rankMove } from "../../analysis/rankMoves";
-import { dataChipText, describeDataset } from "../../services/dataset";
+import { dataChipText, describeDataset, officialInfoOf } from "../../services/dataset";
 import { Pressable, ScrollView, View } from "react-native";
 import {
   rankSegments,
@@ -58,7 +58,7 @@ import {
 import { download, pdfType } from "../../services/download";
 import { rankingsPdf } from "../../services/rankingsPdf";
 import { exportWorkbook } from "../../services/export";
-import { combine, useFlow, useIsAdmin, useWatchLine } from "../../store/useFlow";
+import { combine, isPersonalUpload, useFlow, useIsAdmin, useWatchLine } from "../../store/useFlow";
 import { partialCrashYear } from "../../config/crashCleaning";
 import { roadLabel } from "../../analysis/chatRoads";
 import { displayRoad } from "../../analysis/roads";
@@ -375,7 +375,7 @@ export default function Rankings() {
     if (!result) return;
     const { files, dataEvent } = useFlow.getState();
     const uploads = files.filter(
-      (f) => f.source !== "base" && !f.referenceOnly,
+      isPersonalUpload,
     ).length;
     const scope = allWards ? "All wards" : `Ward ${ward}`;
     const shown = rows;
@@ -393,7 +393,7 @@ export default function Rankings() {
           scope,
           rows: shown,
           ties: ties[kind],
-          dataDate: dataChipText(dataEvent, uploads),
+          dataDate: dataChipText(dataEvent, uploads, officialInfoOf(files)),
           view,
           watchLine,
           partialYear: partialCrashYear(

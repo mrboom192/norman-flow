@@ -577,6 +577,90 @@ describe("editing", () => {
   });
 });
 
+describe("official data", () => {
+  const original = "00000000-0000-4000-8000-00000000f026";
+  const v1 = "22222222-2222-4222-8222-222222222222";
+  const v2 = "33333333-3333-4333-8333-333333333333";
+  const upload = (who, name) =>
+    as(who, "insert into storage.objects (bucket_id, name) values ('official-data', $1)", [name]);
+  const publish = (who, id, files) =>
+    as(who, "select public.publish_official_version($1, $2, $3, $4) as id", [
+      id,
+      "FY2027 counts",
+      { segments: 383 },
+      files,
+    ]);
+  const current = async (who = "guest") =>
+    (await as(who, "select id, label from public.official_versions where is_current")).rows;
+
+  it("starts on the original FY26 data, which everyone can read", async () => {
+    expect(await current("guest")).toEqual([{ id: original, label: "Original FY26 data" }]);
+    expect(await current("user")).toEqual([{ id: original, label: "Original FY26 data" }]);
+  });
+
+  it("a non-admin can't publish, change the current version or write the table, even directly", async () => {
+    await expect(upload("user", `${v1}/dataset.json`)).rejects.toThrow(/row-level security/);
+    await expect(upload("guest", `${v1}/dataset.json`)).rejects.toThrow(/row-level security|permission denied/);
+    await expect(publish("user", v1, [`${v1}/dataset.json`])).rejects.toThrow(/Only City admins can publish/);
+    await expect(publish("guest", v1, [`${v1}/dataset.json`])).rejects.toThrow(/permission denied/);
+    await expect(as("user", "select public.set_official_version($1)", [original])).rejects.toThrow(
+      /Only City admins can change the official version/,
+    );
+    await expect(
+      as("user", "insert into public.official_versions (label, is_current) values ('x', true)"),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      as("admin", "update public.official_versions set is_current = false"),
+    ).rejects.toThrow(/permission denied/);
+    expect(await current()).toEqual([{ id: original, label: "Original FY26 data" }]);
+  });
+
+  it("publishing with a missing file changes nothing", async () => {
+    await upload("admin", `${v1}/dataset.json`);
+    await expect(publish("admin", v1, [`${v1}/dataset.json`, `${v1}/landing.json`])).rejects.toThrow(
+      /A file is missing/,
+    );
+    await expect(publish("admin", v1, [`${v2}/dataset.json`])).rejects.toThrow(/version's folder/);
+    expect(await current()).toEqual([{ id: original, label: "Original FY26 data" }]);
+    expect((await owner("select count(*)::int as n from public.official_versions")).rows[0].n).toBe(1);
+  });
+
+  it("an admin publishes in one step; guests then read only the new version's files", async () => {
+    await upload("admin", `${v1}/landing.json`);
+    await publish("admin", v1, [`${v1}/dataset.json`, `${v1}/landing.json`]);
+    expect(await current("guest")).toEqual([{ id: v1, label: "FY2027 counts" }]);
+    const row = (await owner("select created_by_name, is_original from public.official_versions where id = $1", [v1])).rows[0];
+    expect(row).toEqual({ created_by_name: "admin", is_original: false });
+    // Guests see only the current row; admins see the history.
+    expect((await as("guest", "select count(*)::int as n from public.official_versions")).rows[0].n).toBe(1);
+    expect((await as("admin", "select count(*)::int as n from public.official_versions")).rows[0].n).toBe(2);
+    // Files: the current folder only, for guests.
+    await upload("admin", `${v2}/dataset.json`);
+    const visible = async (who) =>
+      (await as(who, "select name from storage.objects where bucket_id = 'official-data' order by name")).rows.map((r) => r.name);
+    expect(await visible("guest")).toEqual([`${v1}/dataset.json`, `${v1}/landing.json`]);
+    expect(await visible("admin")).toEqual([`${v1}/dataset.json`, `${v1}/landing.json`, `${v2}/dataset.json`]);
+    // A published folder can't get new files or lose any.
+    await expect(upload("admin", `${v1}/extra.json`)).rejects.toThrow(/row-level security/);
+    const removed = await as("admin", "delete from storage.objects where name = $1 returning 1", [`${v1}/dataset.json`]);
+    expect(removed.rows).toHaveLength(0);
+    // An unpublished folder (a failed finalize) can be cleaned up.
+    const cleaned = await as("admin", "delete from storage.objects where name = $1 returning 1", [`${v2}/dataset.json`]);
+    expect(cleaned.rows).toHaveLength(1);
+  });
+
+  it("an admin makes an earlier version official again, and the original always stays", async () => {
+    await as("admin", "select public.set_official_version($1)", [original]);
+    expect(await current()).toEqual([{ id: original, label: "Original FY26 data" }]);
+    await as("admin", "select public.set_official_version($1)", [v1]);
+    expect(await current()).toEqual([{ id: v1, label: "FY2027 counts" }]);
+    await expect(as("admin", "delete from public.official_versions where id = $1", [original])).rejects.toThrow(
+      /permission denied/,
+    );
+    expect((await owner("select count(*)::int as n from public.official_versions where is_current")).rows[0].n).toBe(1);
+  });
+});
+
 db = new PGlite();
 const results = [];
 try {

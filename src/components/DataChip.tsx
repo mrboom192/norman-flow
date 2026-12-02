@@ -3,8 +3,8 @@
 import { CalendarCheck } from "lucide-react-native";
 import { useContext } from "react";
 import { View } from "react-native";
-import { dataChipText, dataUpdatedDate } from "../services/dataset";
-import { useFlow } from "../store/useFlow";
+import { dataChipText, dataUpdatedDate, officialInfoOf } from "../services/dataset";
+import { isPersonalUpload, useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { OnHeader, T } from "./ui";
 
@@ -13,9 +13,10 @@ export function useDataDate() {
   const event = useFlow((s) => s.dataEvent);
   const uploads = useFlow(
     (s) =>
-      s.files.filter((f) => f.source !== "base" && !f.referenceOnly).length,
+      s.files.filter(isPersonalUpload).length,
   );
-  return dataUpdatedDate(event, uploads);
+  const official = useFlow((s) => officialInfoOf(s.files));
+  return dataUpdatedDate(event, uploads, official);
 }
 
 export function DataChip() {
@@ -24,9 +25,10 @@ export function DataChip() {
   const event = useFlow((s) => s.dataEvent);
   const uploads = useFlow(
     (s) =>
-      s.files.filter((f) => f.source !== "base" && !f.referenceOnly).length,
+      s.files.filter(isPersonalUpload).length,
   );
-  const text = dataChipText(event, uploads);
+  const official = useFlow((s) => officialInfoOf(s.files));
+  const text = dataChipText(event, uploads, official);
   // On the header: the app color's pill (as the selected tab), readable at
   // 4.5:1 in every app color; on a light page (desktop): the lavender tint.
   const color = onHeader ? c.onTabPill : c.onTileTint;

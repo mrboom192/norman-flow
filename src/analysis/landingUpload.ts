@@ -139,13 +139,15 @@ export function applyLandingUpload({
   };
 }
 
+// The last file of each kind wins: the official version's files come after
+// the bundled ones.
 function combineBase(files: DatasetFile[]): Inputs {
-  const segments = files.find((f) => f.data.segments.length)?.data.segments ?? [];
+  const last = (has: (f: DatasetFile) => unknown) => [...files].reverse().find(has);
   return {
     ...emptyInputs(),
-    segments,
-    wards: files.find((f) => f.data.wards.length)?.data.wards ?? [],
-    summaries: files.find((f) => f.data.summaries)?.data.summaries,
-    crashPoints: files.find((f) => f.data.crashPoints)?.data.crashPoints,
+    segments: last((f) => f.data.segments.length)?.data.segments ?? [],
+    wards: last((f) => f.data.wards.length)?.data.wards ?? [],
+    summaries: last((f) => f.data.summaries)?.data.summaries,
+    crashPoints: last((f) => f.data.crashPoints)?.data.crashPoints,
   };
 }

@@ -3,7 +3,7 @@ import { Database, Eye, Gauge, ListOrdered } from "lucide-react-native";
 import { useMemo, useRef } from "react";
 import { type ScrollView, View } from "react-native";
 import { homeStats } from "../../analysis/homeStats";
-import { dataChipText } from "../../services/dataset";
+import { dataChipText, officialInfoOf } from "../../services/dataset";
 import { useTabScrollTop } from "../../services/tabScroll";
 import { DatasetBanner } from "../../components/DatasetBanner";
 import { DataStatCard } from "../../components/DataStatCard";
@@ -16,7 +16,7 @@ import { useTourTarget } from "../../components/tourTargets";
 import { Button, HeaderBand, Logo, Row, Screen, T } from "../../components/ui";
 import { formatWatchLine } from "../../config/watchLine";
 import { greetingFor } from "../../services/cloud/accounts";
-import { useFlow, useWatchLine } from "../../store/useFlow";
+import { isPersonalUpload, useFlow, useWatchLine } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
 import { useVision } from "../../theme/vision";
 
@@ -33,8 +33,9 @@ export default function Home() {
   const dataEvent = useFlow((s) => s.dataEvent);
   const uploads = useFlow(
     (s) =>
-      s.files.filter((f) => f.source !== "base" && !f.referenceOnly).length,
+      s.files.filter(isPersonalUpload).length,
   );
+  const official = useFlow((s) => officialInfoOf(s.files));
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useTabScrollTop("/", scroll);
   const mapTarget = useTourTarget("home-map", scroll);
@@ -175,7 +176,7 @@ export default function Home() {
             </T>
             {desktop && (
               <T muted size={13}>
-                {dataChipText(dataEvent, uploads)}
+                {dataChipText(dataEvent, uploads, official)}
               </T>
             )}
           </View>

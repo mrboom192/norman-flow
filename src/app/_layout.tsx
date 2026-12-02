@@ -37,6 +37,8 @@ import { useFlow } from "../store/useFlow";
 import { lightHeader, useTheme } from "../theme";
 import { StatusBarStrip } from "../components/StatusBarStrip";
 import { OfflineBanner } from "../components/OfflineBanner";
+import { OfficialToast } from "../components/OfficialToast";
+import { checkOfficial, watchOfficial } from "../services/officialData";
 import { startNetworkWatch } from "../services/network";
 
 // Stack routes that slide in from the side; the rest open as modals from below.
@@ -119,6 +121,13 @@ export default function Layout() {
   }, [landing]);
   const fontsReady = Boolean(fonts || error);
   const appReady = fontsReady && ready;
+  // The official data everyone shares (Finalize data): checked once the app
+  // is ready, then kept current while it's open. /landing checks its own.
+  useEffect(() => {
+    if (!appReady || landing) return;
+    void checkOfficial();
+    return watchOfficial();
+  }, [appReady, landing]);
   // The loading screen stays up for one full wing flap (or briefly, still,
   // with Reduce motion), then opens the app as soon as the data is ready.
   const [minimumShown, setMinimumShown] = useState(false);
@@ -187,6 +196,7 @@ export default function Layout() {
             <StatusBar style={lightHeaderTheme ? "dark" : "light"} />
             <StatusBarStrip />
             {!landing && <OfflineBanner />}
+            {!landing && <OfficialToast />}
             <Stack
               screenLayout={({ children, route }) => (
                 <ScreenTransition

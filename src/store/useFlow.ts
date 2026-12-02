@@ -60,8 +60,14 @@ import {
   normalizeLayersVisible,
 } from "../analysis/mapLayers";
 export type DatasetFile = {
-  /** Older persisted files without a source are user uploads. */
-  source?: "base" | "uploaded";
+  /**
+   * "base": bundled with the app. "official": the official version an admin
+   * published (Finalize data), shared by everyone and layered on the bundled
+   * files. "uploaded" (or none, for older files): this device's own uploads.
+   */
+  source?: "base" | "official" | "uploaded";
+  /** On official files: the published version they came from. */
+  official?: OfficialInfo;
   baseVersion?: string;
   /** When an uploaded file was imported (ISO date). */
   importedAt?: string;
@@ -86,6 +92,22 @@ export type DatasetFile = {
   countYear?: { year: number; use: "rankings" | "history"; volumes: Record<string, number> };
   visible: boolean;
 };
+/** A published official version, as the app knows it. */
+export type OfficialInfo = {
+  id: string;
+  label: string;
+  /** When it was published (ISO), or the bundled data's date for the original. */
+  publishedAt: string;
+  isOriginal?: boolean;
+};
+
+/** This device's own uploads (not the bundled or official data). */
+export const isPersonalUpload = (f: DatasetFile) =>
+  f.source !== "base" && f.source !== "official" && !f.referenceOnly;
+/** The data everyone shares: the bundled files and the official version. */
+export const isFoundation = (f: DatasetFile) =>
+  f.source === "base" || f.source === "official";
+
 export function visibleGeometry(files: DatasetFile[]) {
   function layer<K extends "segments" | "wards">(key: K): Inputs[K] {
     const overridden = files.some(
@@ -299,6 +321,10 @@ type State = {
   tourPaused: ActiveTour | null;
   /** Menu → Update data → Compare versions: the floating Compare button. Saved. */
   compareMode: boolean;
+  /** The official version this device has (null: the bundled FY26 data, never synced). */
+  officialVersion: OfficialInfo | null;
+  /** "New official data published: …" (shown briefly; not saved). */
+  officialToast: string | null;
   /** The version being viewed (an earlier one); null = the current data. Not saved. */
   compareView: { index: number; label: string } | null;
   /** The real (current) results while an earlier version is shown. Not saved. */
@@ -457,7 +483,7 @@ const hydratedStorage: typeof flowStorage = {
     useFlow.getState()?.hydrated ? flowStorage.setItem(key, value) : undefined,
 };
 /** The ranks before a data change, or null when no road moved. */
-function movesSince(before: Results | null, after: Results) {
+export function movesSince(before: Results | null, after: Results) {
   if (!before) return { rankMovesFrom: null, hideRankMoves: false };
   const snapshot = rankSnapshot(before);
   return {
@@ -506,6 +532,8 @@ export const useFlow = create<State>()(
       tourResume: null,
       tourPaused: null,
       compareMode: false,
+      officialVersion: null,
+      officialToast: null,
       compareView: null,
       compareStash: null,
       online: true,
@@ -587,7 +615,7 @@ export const useFlow = create<State>()(
       restoreOfficial: () => {
         const state = get();
         const files = state.files.filter(
-          (f) => f.source === "base" || f.referenceOnly,
+          (f) => isFoundation(f) || f.referenceOnly,
         );
         // Lane and capacity overrides would change official values; keep only
         // the match distance, which official results don't use.
@@ -657,7 +685,7 @@ export const useFlow = create<State>()(
           id: newVersionId(),
           name: cleanVersionName(name) || "Saved version",
           savedAt: new Date().toISOString(),
-          uploads: state.files.filter((f) => f.source !== "base"),
+          uploads: state.files.filter(isPersonalUpload),
           settings: state.settings,
         };
         set({
@@ -674,7 +702,7 @@ export const useFlow = create<State>()(
         );
         if (!version) throw new Error("That saved version no longer exists.");
         const files = [
-          ...state.files.filter((f) => f.source === "base"),
+          ...state.files.filter(isFoundation),
           ...version.uploads,
         ];
         const results = runPipeline(
@@ -868,6 +896,7 @@ export const useFlow = create<State>()(
           ? s.compareStash.hideRankMoves
           : s.hideRankMoves,
         compareMode: s.compareMode,
+        officialVersion: s.officialVersion,
         showStatusLabels: s.showStatusLabels,
         feedbackLog: s.feedbackLog,
         sentReports: s.sentReports,

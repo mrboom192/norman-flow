@@ -139,7 +139,7 @@ import { fonts, useTheme } from "../theme";
 import { appColors, defaultPrimary, toggleThumb } from "../theme/palette";
 import { formatWatchLine, watchLineLabel } from "../config/watchLine";
 import { WatchLineControl } from "./WatchLineControl";
-import { rankingYearsLabel } from "../services/dataset";
+import { currentDataLabel } from "../services/dataset";
 
 type MenuSheet = "" | "files" | "analysis" | "remove" | "undo" | "capacity";
 
@@ -1224,7 +1224,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
               <Row style={{ justifyContent: "flex-start", gap: 8 }}>
                 <ShieldCheck size={16} strokeWidth={2} color={c.muted} />
                 <T muted size={13} style={{ flex: 1 }}>
-                  {`Current rankings · ${rankingYearsLabel(state.files)}`}
+                  {`Current rankings · ${currentDataLabel(state.files)}`}
                 </T>
               </Row>
               {updateGroups.map((sub) => (

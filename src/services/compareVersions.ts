@@ -7,7 +7,7 @@
 import { runPipeline } from "../analysis/pipeline";
 import { rankSnapshot } from "../analysis/rankMoves";
 import type { Results } from "../analysis/types";
-import { combine, type DatasetFile, useFlow } from "../store/useFlow";
+import { combine, type DatasetFile, isFoundation, useFlow } from "../store/useFlow";
 
 export type DataVersion = { index: number; label: string; files: DatasetFile[] };
 
@@ -21,8 +21,9 @@ export function versionLabel(file: Pick<DatasetFile, "name">) {
 
 /** Original, then one version per upload, in the order they were added. */
 export function dataVersions(files: DatasetFile[]): DataVersion[] {
-  const base = files.filter((f) => f.source === "base");
-  const uploads = files.filter((f) => f.source !== "base");
+  // The official data is part of the "Original" everyone sees.
+  const base = files.filter(isFoundation);
+  const uploads = files.filter((f) => !isFoundation(f));
   return [
     { index: 0, label: "Original (City FY26 data)", files: base },
     ...uploads.map((file, i) => ({

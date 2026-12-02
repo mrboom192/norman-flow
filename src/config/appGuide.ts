@@ -306,9 +306,18 @@ export const appGuide: GuideEntry[] = [
     id: "admin",
     adminOnly: true,
     where: "Settings → Admin and Menu → Inbox (City admins only)",
-    text: "City of Norman admins have two extra tools, and nothing else: their own watch line (Settings → Admin or the top of the Watch list page; it only changes their own view, everyone else sees 0.80) and the Inbox in the Menu, where they read citizen feedback, mark it read or unread, archive it and reply by email. Admins can't delete feedback, edit rankings or data, or change anyone's role; roles are set only by the project owner. Non-admins don't see these.",
+    text: "City of Norman admins have a few extra tools: their own watch line (Settings → Admin or the top of the Watch list page; it only changes their own view, everyone else sees 0.80), the Inbox in the Menu (read citizen feedback, mark it read or unread, archive it and reply by email), the Update data pages, and Finalize data with Official versions at the bottom of the Account page. Admins can't delete feedback, edit rankings by hand, or change anyone's role; roles are set only by the project owner. Non-admins don't see these.",
     keywords:
       /\badmins?\b|\binbox\b|\badministrator\b|\bcity staff (?:tools|settings)\b/i,
+  },
+  {
+    id: "finalize",
+    adminOnly: true,
+    where: "Menu → Account, at the bottom: Admin (City admins only)",
+    text: "Finalize data publishes the data an admin uploaded (Update data → Add new data & re-rank) as the official rankings for everyone: every phone, installed app, the website and the /landing page switch to it the next time they open, or within a few minutes if they're open. It asks three times, shows a summary (years, segments, police-recorded crashes, ranked roads and rank changes per ward) and needs FINALIZE typed. Until then an upload only changes the admin's own view. Official versions lists every published version with who published it and when; “Make this the official version again” switches back (the original FY26 data is always kept). Keep the Excel tool in step by importing the same files there.",
+    keywords:
+      /\bfinali[sz]e\b|\bpublish(?:ed|ing)?\b|\bofficial (?:data|version|rankings)\b|\bmake (?:it|this) official\b|\beveryone(?:'s)? (?:app|data)\b/i,
+    link: { label: "Open Account", path: "/account" },
   },
   {
     id: "account",

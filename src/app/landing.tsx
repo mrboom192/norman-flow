@@ -18,7 +18,7 @@ import {
   Sun,
   Undo2,
 } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -34,6 +34,7 @@ import {
   applyOverrides,
   checkValue,
   citySegments,
+  defaultDataLine,
   type EditField,
   type LandingRow,
   type LandingSegment,
@@ -69,6 +70,12 @@ import { safeTop } from "../components/safeTop";
 import { Button, cardStyle, Input, Logo, OnHeader, T } from "../components/ui";
 import { download } from "../services/download";
 import {
+  fetchOfficialLanding,
+  officialCheckMs,
+  type OfficialLanding,
+  toastText,
+} from "../services/officialData";
+import {
   emptyEdits,
   hasChanges,
   type LandingEdits,
@@ -79,6 +86,28 @@ import { fonts, ThemeOverride, useTheme } from "../theme";
 import { linggo } from "../theme/palette";
 
 const darkKey = "nf-landing-dark";
+/** The last official data this browser saw, so it shows offline too. */
+const officialKey = "nf-landing-official";
+function readOfficialCache(): OfficialLanding | null {
+  try {
+    const raw = typeof window !== "undefined" ? window.localStorage?.getItem(officialKey) : null;
+    const parsed = raw ? (JSON.parse(raw) as OfficialLanding) : null;
+    return parsed?.id && Array.isArray(parsed.segments) && parsed.segments.length ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+const readOfficialCacheId = () => readOfficialCache()?.id ?? null;
+function writeOfficialCache(value: OfficialLanding | null) {
+  try {
+    if (value) window.localStorage?.setItem(officialKey, JSON.stringify(value));
+    else window.localStorage?.removeItem(officialKey);
+  } catch {
+    // Storage full or blocked: it still shows for this visit.
+  }
+}
+const shortDay = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const csvType = { mimeType: "text/csv", UTI: "public.comma-separated-values-text" };
 const dataDate = new Date(`${landingData.dataDate}T12:00:00`).toLocaleDateString(
   "en-US",
@@ -177,10 +206,70 @@ function LandingPage({
     return () => window.removeEventListener("beforeunload", warn);
   }, [edited]);
 
-  const city = useMemo(() => rankAll(citySegments), []);
+  // The official data (Finalize data in the app), when one is published:
+  // a cached copy first, then the current version. It never switches under
+  // the visitor's own changes; it waits until they're reset.
+  const [official, setOfficial] = useState<OfficialLanding | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const officialRef = useRef<OfficialLanding | null>(null);
+  useEffect(() => {
+    officialRef.current = official;
+  });
+  useEffect(() => {
+    let live = true;
+    const cached = setTimeout(() => {
+      const saved = readOfficialCache();
+      if (live && saved && !edited) setOfficial((cur) => cur ?? saved);
+    }, 0);
+    if (edited) return () => clearTimeout(cached);
+    const started = Date.now();
+    const check = async () => {
+      const next = await fetchOfficialLanding();
+      if (!live || next === null) return; // offline or a problem: keep what's shown
+      const cur = officialRef.current;
+      // A toast only when something was already on screen for a while.
+      const announce = !!cur || !!readOfficialCacheId() || Date.now() - started > 10_000;
+      if (next === "original") {
+        if (!cur) return;
+        writeOfficialCache(null);
+        setOfficial(null);
+        setToast(toastText("Original FY26 data"));
+        return;
+      }
+      if (cur?.id === next.id) return;
+      writeOfficialCache(next);
+      setOfficial(next);
+      if (announce) setToast(toastText(next.label));
+    };
+    void check();
+    const timer = setInterval(check, officialCheckMs);
+    const onVisible = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") void check();
+    };
+    if (Platform.OS === "web" && typeof document !== "undefined")
+      document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      live = false;
+      clearTimeout(cached);
+      clearInterval(timer);
+      if (Platform.OS === "web" && typeof document !== "undefined")
+        document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [edited]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const citySegs = official?.segments ?? citySegments;
+  const dataLine = official
+    ? `${official.label} · published ${shortDay(official.publishedAt)} · police-recorded collisions`
+    : defaultDataLine;
+
+  const city = useMemo(() => rankAll(citySegs), [citySegs]);
   const segments = useMemo(
-    () => applyOverrides(citySegments, edits.overrides),
-    [edits.overrides],
+    () => applyOverrides(citySegs, edits.overrides),
+    [citySegs, edits.overrides],
   );
   const lists = useMemo(() => rankAll(segments), [segments]);
   const moves = useMemo(
@@ -188,8 +277,8 @@ function LandingPage({
     [city, lists, edited],
   );
   const cityById = useMemo(
-    () => new Map(citySegments.map((s) => [s.id, s])),
-    [],
+    () => new Map(citySegs.map((s) => [s.id, s])),
+    [citySegs],
   );
 
   const setValue = (id: string, field: EditField, value: number | undefined) => {
@@ -233,7 +322,7 @@ function LandingPage({
       import("xlsx"),
       import("../analysis/landing"),
     ]);
-    const book = listsWorkbook(XLSX, topLists(lists, exportTop), edited, topNote(exportTop));
+    const book = listsWorkbook(XLSX, topLists(lists, exportTop), edited, topNote(exportTop), dataLine);
     const bytes = XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
     await download(
       new Uint8Array(bytes),
@@ -276,7 +365,31 @@ function LandingPage({
           width={width}
           desktop={desktop}
           onLeave={edited ? () => setConfirmLeave(true) : undefined}
+          dataLine={official ? `${official.label} · police-recorded collisions` : undefined}
         />
+        {toast && (
+          <View
+            testID="landing-official-toast"
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            {...noPrint}
+            style={{
+              alignSelf: "center",
+              marginTop: 12,
+              marginHorizontal: 16,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+              borderRadius: 16,
+              borderWidth: 1,
+              borderColor: c.noticeBorder,
+              backgroundColor: c.noticeFill,
+            }}
+          >
+            <T size={14} style={{ color: c.onNotice, fontFamily: fonts.medium }}>
+              {toast}
+            </T>
+          </View>
+        )}
         <View
           style={{
             width: "100%",
@@ -405,6 +518,8 @@ function LandingPage({
               </Pressable>
             )}
             <LandingUploadPanel
+              city={citySegs}
+              official={!!official}
               overrides={edits.overrides}
               addedCrashes={edits.addedCrashes}
               lists={lists}
@@ -436,7 +551,7 @@ function LandingPage({
                 {`Ward ${ward}: Ranked Lists`}
               </T>
               <T size={13} muted>
-                {`${lists[ward].vc.length} ranked segments · City of Norman FY26 traffic counts · police-recorded collisions 2016–2026 · ties share a rank`}
+                {`${lists[ward].vc.length} ranked segments · ${dataLine} · ties share a rank`}
               </T>
               {edited && (
                 <T size={13} style={{ color: c.dangerText, fontFamily: fonts.bold }}>
@@ -481,7 +596,7 @@ function LandingPage({
           </View>
 
           <Cta desktop={desktop} onLeave={edited ? () => setConfirmLeave(true) : undefined} />
-          <Footer />
+          <Footer official={official} />
         </View>
       </ScrollView>
       <ConfirmDialog
@@ -561,6 +676,7 @@ function Hero({
   width,
   desktop,
   onLeave,
+  dataLine,
 }: {
   dark: boolean;
   onToggleDark: () => void;
@@ -568,6 +684,8 @@ function Hero({
   width?: number;
   desktop: boolean;
   onLeave?: () => void;
+  /** The official version's line, replacing the FY26 one. */
+  dataLine?: string;
 }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
@@ -624,7 +742,7 @@ function Hero({
               City of Norman: Ranked Road Segments by Ward
             </T>
             <T size={15} style={{ color: c.onHeaderMuted }}>
-              FY26 traffic counts · police-recorded collisions 2016–2026
+              {dataLine ?? "FY26 traffic counts · police-recorded collisions 2016–2026"}
             </T>
           </View>
           <CtaButton desktop={desktop} testID="landing-cta-top" onLeave={onLeave} />
@@ -1526,14 +1644,16 @@ function Cta({ desktop, onLeave }: { desktop: boolean; onLeave?: () => void }) {
   );
 }
 
-function Footer() {
+function Footer({ official }: { official: OfficialLanding | null }) {
   return (
     <View style={{ alignItems: "center", gap: 4, paddingTop: 4 }}>
       <T size={12} muted style={{ textAlign: "center" }}>
         Data sources: City of Norman FY26 traffic counts · ACOG LOS E capacities · Norman Police crash reports
       </T>
       <T size={12} muted style={{ textAlign: "center" }}>
-        {`Ranked lists only · Built by Team LINGGO · Data as of ${dataDate}`}
+        {official
+          ? `Ranked lists only · Built by Team LINGGO · Official data: ${official.label}, published ${shortDay(official.publishedAt)}`
+          : `Ranked lists only · Built by Team LINGGO · Data as of ${dataDate}`}
       </T>
     </View>
   );

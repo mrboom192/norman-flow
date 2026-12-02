@@ -362,8 +362,10 @@ export const editedNote = "Edited version: not City data";
 /** The note on exports cut to a Top X ("Top 10 in each list. Includes ties."). */
 export const topNote = (n: number | undefined) =>
   n ? `Top ${n} in each list. Includes ties.` : undefined;
-export const listSummary = (lists: WardLists) =>
-  `${lists.vc.length} ranked segments · City of Norman FY26 traffic counts · police-recorded collisions 2016–2026 · ties share a rank`;
+/** The data line under each ward title ("City of Norman FY26 traffic counts …", or the official version). */
+export const defaultDataLine = "City of Norman FY26 traffic counts · police-recorded collisions 2016–2026";
+export const listSummary = (lists: WardLists, dataLine = defaultDataLine) =>
+  `${lists.vc.length} ranked segments · ${dataLine} · ties share a rank`;
 
 /** One ward's sheet, laid out like the City's workbook (three lists stacked). */
 export function wardSheetRows(
@@ -371,11 +373,12 @@ export function wardSheetRows(
   lists: WardLists,
   edited: boolean,
   note?: string,
+  dataLine?: string,
 ) {
   const rows: unknown[][] = [];
   if (edited) rows.push([editedNote]);
   if (note) rows.push([note]);
-  rows.push([`Ward ${ward}: Ranked Lists`], [listSummary(lists)], []);
+  rows.push([`Ward ${ward}: Ranked Lists`], [listSummary(lists, dataLine)], []);
   rows.push(["1. " + listTitles.vc]);
   rows.push(["Rank", "Road", "Segment (from → to)", "V/C", "Daily volume", "LOS E capacity", "Miles"]);
   for (const r of lists.vc)
@@ -418,10 +421,11 @@ export function listsWorkbook(
   lists: AllLists,
   edited: boolean,
   note?: string,
+  dataLine?: string,
 ) {
   const book = XLSX.utils.book_new();
   for (const ward of wardNumbers) {
-    const sheet = XLSX.utils.aoa_to_sheet(wardSheetRows(ward, lists[ward], edited, note));
+    const sheet = XLSX.utils.aoa_to_sheet(wardSheetRows(ward, lists[ward], edited, note, dataLine));
     sheet["!cols"] = [{ wch: 6 }, { wch: 22 }, { wch: 40 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 8 }];
     XLSX.utils.book_append_sheet(book, sheet, `Ward ${ward}`);
   }

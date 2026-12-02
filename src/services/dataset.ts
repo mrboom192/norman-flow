@@ -1,7 +1,7 @@
 // Which rankings are on screen: the bundled official results, an imported
 // results file, an in-app (unofficial) calculation, or a what-if preset.
 import type { Results, Settings } from "../analysis/types";
-import type { DatasetFile } from "../store/useFlow";
+import { type DatasetFile, isPersonalUpload, type OfficialInfo } from "../store/useFlow";
 import yearly from "../../assets/data/derived/yearly-rankings.json";
 
 /** The count years in the bundled data (FY19, FY21, FY23, FY25, FY26). */
@@ -29,6 +29,22 @@ export function rankingYearsLabel(files: DatasetFile[]) {
   return `Rankings use ${fy(years[0])}–${fy(years[years.length - 1])} counts`;
 }
 
+/** The published official version these files carry (none: the bundled FY26 data). */
+export const officialInfoOf = (files: DatasetFile[]) =>
+  files.find((f) => f.source === "official")?.official;
+
+/**
+ * What follows "Current rankings · ": the official version's name and date
+ * ("FY2027 counts + 2027 crashes · Published Dec 3, 2026"), or for the
+ * bundled data the count years ("Rankings use FY19–FY26 counts").
+ */
+export function currentDataLabel(files: DatasetFile[]) {
+  const official = officialInfoOf(files);
+  return official
+    ? `${official.label} · Published ${shortDate(official.publishedAt)}`
+    : rankingYearsLabel(files);
+}
+
 export type DatasetKind = "official" | "imported" | "unofficial" | "none";
 export type Dataset = {
   kind: DatasetKind;
@@ -54,7 +70,7 @@ export function describeDataset(
   const presetTag = preset
     ? `-WhatIf-${preset.name.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "")}`
     : "";
-  const uploads = files.filter((f) => f.source !== "base" && !f.referenceOnly);
+  const uploads = files.filter(isPersonalUpload);
   const raw = uploads.some(
     (f) => f.data.traffic.length || f.data.collisions.length,
   );
@@ -92,7 +108,7 @@ export function describeDataset(
           : {
               kind: "official",
               // The team's current rankings (not official City results).
-              viewing: `Current rankings · ${rankingYearsLabel(files)}`,
+              viewing: `Current rankings · ${currentDataLabel(files)}`,
             };
   const tag =
     base.kind === "official"
@@ -108,8 +124,8 @@ export function describeDataset(
     header: [
       base.kind === "official"
         ? whatIf
-          ? `Dataset: current rankings file (${rankingYearsLabel(files)}).`
-          : `Dataset: current rankings (${rankingYearsLabel(files)}).`
+          ? `Dataset: current rankings file (${currentDataLabel(files)}).`
+          : `Dataset: current rankings (${currentDataLabel(files)}).`
         : base.viewing.replace(/^Viewing /, "Dataset: "),
       whatIf,
     ]
@@ -147,7 +163,9 @@ const shortDate = (iso: string) => {
 export function dataUpdatedDate(
   event: { kind: "updated" | "restored"; at: string } | null,
   uploads: number,
+  official?: OfficialInfo,
 ) {
+  if (official && !uploads) return shortDate(official.publishedAt);
   if (event?.kind === "restored" || (event?.kind === "updated" && uploads))
     return shortDate(event.at);
   return shortDate(baseDataDate);
@@ -156,7 +174,11 @@ export function dataUpdatedDate(
 export function dataChipText(
   event: { kind: "updated" | "restored"; at: string } | null,
   uploads: number,
+  official?: OfficialInfo,
 ) {
+  // The published official version, unless this device has its own uploads.
+  if (official && !uploads)
+    return `${official.label} · Published ${shortDate(official.publishedAt)}`;
   if (event?.kind === "restored") return `Restored · ${shortDate(event.at)}`;
   if (event?.kind === "updated" && uploads)
     return `Updated · ${shortDate(event.at)}`;
