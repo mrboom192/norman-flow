@@ -463,14 +463,14 @@ export function RoadMap({
                 borderRadius: 14,
                 paddingHorizontal: site.count > 1 ? 5 : 0,
                 borderWidth: 1,
-                borderColor: c.white,
+                borderColor: c.markerRing,
                 backgroundColor: c.crashMarker,
                 justifyContent: "center",
                 alignItems: "center",
               }}
             >
               {site.count > 1 && (
-                <T size={11} style={{ color: c.white }}>
+                <T size={11} style={{ color: c.markerText }}>
                   {site.count.toLocaleString()}+
                 </T>
               )}
@@ -544,7 +544,7 @@ export function RoadMap({
           ...badges.map((b) => ({
             ...b,
             road: roads.find((s) => s.id === b.id)?.road ?? "",
-            fill: c.ink,
+            fill: c.markerWard,
             title: `${scopeWard === undefined ? "Citywide" : `Ward ${scopeWard}`} ${badgeKind === "vc" ? "V/C" : badgeKind === "collisions" ? "collision" : "combined"} rank ${b.rank}`,
           })),
         ].map((marker) => (
@@ -575,12 +575,12 @@ export function RoadMap({
                   borderRadius: 15,
                   backgroundColor: marker.fill,
                   borderWidth: 2,
-                  borderColor: c.white,
+                  borderColor: c.markerRing,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <T size={13} style={{ color: c.white }}>
+                <T size={13} style={{ color: c.markerText }}>
                   {marker.rank}
                 </T>
               </View>

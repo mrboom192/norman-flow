@@ -877,7 +877,7 @@ export function RoadMap({
     ...(crashHeat
       ? markers.map((m) => ({ ...m, fill: c.crashMarker, kind: "crash" }))
       : []),
-    ...badges.map((b) => ({ ...b, fill: c.ink, kind: "ward" })),
+    ...badges.map((b) => ({ ...b, fill: c.markerWard, kind: "ward" })),
   ];
   const overLabels = placeOverLabels(
     overCapacity.map((m) => {
@@ -990,7 +990,7 @@ export function RoadMap({
                 cy={cy}
                 r={10 * Math.max(1, ls)}
                 fill={marker.fill}
-                stroke={c.white}
+                stroke={c.markerRing}
                 strokeWidth={2}
               />
               <SvgText
@@ -999,7 +999,7 @@ export function RoadMap({
                 y={cy}
                 dy={3.5 * ls}
                 textAnchor="middle"
-                fill={c.white}
+                fill={c.markerText}
                 fontSize={10 * ls}
                 fontFamily={labelFont}
               >

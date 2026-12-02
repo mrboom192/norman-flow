@@ -907,11 +907,11 @@ export default function SearchScreen() {
   if (desktop) {
     return (
       <View
-        style={{
-          flex: 1,
-          flexDirection: "row",
-          backgroundColor: c.background,
-        }}
+        testID="map-screen"
+        style={[
+          StyleSheet.absoluteFill,
+          { flexDirection: "row", backgroundColor: c.background },
+        ]}
       >
         <DesktopNav />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -1055,7 +1055,12 @@ export default function SearchScreen() {
     );
   }
   return (
-    <View style={{ flex: 1, backgroundColor: c.mapBackground }}>
+    // Fills the screen box absolutely: coming back from Layers, a road page
+    // or another screen never leaves it with a collapsed width.
+    <View
+      testID="map-screen"
+      style={[StyleSheet.absoluteFill, { backgroundColor: c.mapBackground }]}
+    >
       {map}
       {controls}
       {segmentCard ? (

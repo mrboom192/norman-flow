@@ -254,21 +254,84 @@ export async function editFeedback(
   return photoPaths;
 }
 
-const columns =
-  "id, created_at, user_id, name, email, category, subject, message, segment_key, lat, lng, status, photo_paths, edited_at";
+/** Columns every version of the feedback table has (the first migration). */
+const baseColumns =
+  "id, created_at, user_id, name, email, category, subject, message, segment_key, lat, lng, status, photo_paths";
+/**
+ * Columns added by later migrations. Reads ask for them, and leave them out
+ * if the database doesn't have them yet, so an older setup still loads.
+ * (`edited_at`: 20261202_feedback_edits.sql.)
+ */
+export const newerColumns = ["edited_at"] as const;
+
+export const setupIncomplete =
+  "Database setup incomplete: run the latest SQL in supabase/migrations";
+
+/** A load failure, with the database's reason for admins (`detail`). */
+export class FeedbackLoadError extends Error {
+  detail: string;
+  constructor(message: string, detail: string) {
+    super(message);
+    this.detail = detail;
+  }
+}
+
+/** The message and, for a load failure, the database's reason. */
+export const loadErrorParts = (e: unknown) => ({
+  message: e instanceof Error ? e.message : String(e),
+  detail: e instanceof FeedbackLoadError ? e.detail : "",
+});
+
+type DbError = { code?: string; message?: string } | null;
+
+/** True when the database says a column (or the table) doesn't exist. */
+export const isMissingColumn = (error: DbError) =>
+  !!error &&
+  (["42703", "PGRST204", "42P01", "PGRST205"].includes(error.code ?? "") ||
+    /column .* does not exist|could not find the .* column|does not exist/i.test(
+      error.message ?? "",
+    ));
+
+const reasonOf = (error: DbError) =>
+  isMissingColumn(error)
+    ? setupIncomplete
+    : error?.message || "The database didn’t say why.";
+
+/**
+ * Runs a feedback read with every column, then again without the newer
+ * columns if the database doesn't have them. Rows always carry the newer
+ * fields (null when missing).
+ */
+export async function readFeedback<R>(
+  run: (columns: string) => PromiseLike<{ data: R | null; error: DbError }>,
+  failure: string,
+): Promise<R | null> {
+  let { data, error } = await run(`${baseColumns}, ${newerColumns.join(", ")}`);
+  if (error && isMissingColumn(error)) ({ data, error } = await run(baseColumns));
+  if (error) throw new FeedbackLoadError(failure, reasonOf(error));
+  const fill = (row: object) => ({
+    ...Object.fromEntries(newerColumns.map((c) => [c, null])),
+    ...row,
+  });
+  if (Array.isArray(data)) return data.map(fill) as R;
+  return data ? (fill(data as object) as R) : data;
+}
 
 /** The signed-in sender's own reports ("My reports"), newest first. */
 export async function myReports(userId: string) {
   const client = getSupabase();
   if (!client) return [];
-  const { data, error } = await client
-    .from("feedback")
-    .select(columns)
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(50);
-  if (error) throw new Error("Couldn’t load your reports.");
-  return (data ?? []) as Feedback[];
+  const data = await readFeedback(
+    (columns) =>
+      client
+        .from("feedback")
+        .select(columns)
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(50),
+    "Couldn’t load your reports.",
+  );
+  return (data ?? []) as unknown as Feedback[];
 }
 
 /** A report as the edit form needs it. */
@@ -288,25 +351,26 @@ export const draftOf = (f: Feedback): FeedbackDraft => ({
 export async function listFeedback() {
   const client = getSupabase();
   if (!client) return [];
-  const { data, error } = await client
-    .from("feedback")
-    .select(columns)
-    .order("created_at", { ascending: false })
-    .limit(500);
-  if (error) throw new Error("Couldn’t load the inbox.");
-  return (data ?? []) as Feedback[];
+  const data = await readFeedback(
+    (columns) =>
+      client
+        .from("feedback")
+        .select(columns)
+        .order("created_at", { ascending: false })
+        .limit(500),
+    "Couldn’t load the inbox.",
+  );
+  return (data ?? []) as unknown as Feedback[];
 }
 
 export async function getFeedback(id: string) {
   const client = getSupabase();
   if (!client) return null;
-  const { data, error } = await client
-    .from("feedback")
-    .select(columns)
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new Error("Couldn’t load this message.");
-  return data as Feedback | null;
+  const data = await readFeedback(
+    (columns) => client.from("feedback").select(columns).eq("id", id).maybeSingle(),
+    "Couldn’t load this message.",
+  );
+  return data as unknown as Feedback | null;
 }
 
 /** Mark read or unread, or archive: the only change admins can make. */

@@ -34,6 +34,7 @@ import {
   type Feedback,
   type FeedbackStatus,
   getFeedback,
+  loadErrorParts,
   longDate,
   photoUrls,
   replyLink,
@@ -61,6 +62,7 @@ function Message() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [viewer, setViewer] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [detail, setDetail] = useState("");
   const [note, setNote] = useState("");
 
   // Reload when this report changes (the sender edited it): admins always
@@ -87,7 +89,10 @@ function Message() {
         if (live) setPhotos(urls);
       })
       .catch((e: unknown) => {
-        if (live) setError(e instanceof Error ? e.message : String(e));
+        if (!live) return;
+        const parts = loadErrorParts(e);
+        setError(parts.message);
+        setDetail(parts.detail);
       });
     return () => {
       live = false;
@@ -126,6 +131,11 @@ function Message() {
     return (
       <InfoPage title="Message">
         <Paragraph>{error || "This message isn’t in the inbox."}</Paragraph>
+        {!!detail && (
+          <T muted size={12} testID="inbox-error-detail">
+            {detail}
+          </T>
+        )}
       </InfoPage>
     );
 

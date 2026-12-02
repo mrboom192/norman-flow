@@ -30,6 +30,12 @@ export const colors = {
   segmentOneMile: "#4065d3",
   crashHeatColors: ["#FFF2A6", "#FDB44B", "#EF642D", "#C52223", "#780016"],
   crashMarker: "#780016",
+  // Numbered map markers (crash hotspots, ward top-5 badges): their own
+  // colors, never the app color or the text color, so the number reads in
+  // every app color, light and dark. White number and ring on a dark fill.
+  markerWard: "#1F2A44",
+  markerText: "#FFFFFF",
+  markerRing: "#FFFFFF",
   crashBlurPx: 2,
   heatColors: ["#84f255", "#fae55a", "#f7b044", "#D55E00", "#9f0000"],
   heatGlowLayers: [

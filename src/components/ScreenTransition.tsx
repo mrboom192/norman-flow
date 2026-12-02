@@ -1,29 +1,21 @@
-import type { ReactNode } from "react";
-import { Platform } from "react-native";
-import Animated, { Easing, Keyframe } from "react-native-reanimated";
+import { useEffect, useState, type ReactNode } from "react";
+import { Animated, Easing, Platform, StyleSheet } from "react-native";
 
 // Native stacks already animate; on web, screens otherwise appear instantly.
 // Short, gentle moves: a big offset leaves the page color showing at the edge.
-const push = new Keyframe({
-  0: { opacity: 0, transform: [{ translateX: 16 }] },
-  100: {
-    opacity: 1,
-    transform: [{ translateX: 0 }],
-    easing: Easing.out(Easing.cubic),
-  },
-}).duration(220);
-const modal = new Keyframe({
-  0: { opacity: 0, transform: [{ translateY: 14 }] },
-  100: {
-    opacity: 1,
-    transform: [{ translateY: 0 }],
-    easing: Easing.out(Easing.cubic),
-  },
-}).duration(220);
+//
+// Plain RN Animated, not a Reanimated keyframe: a screen the stack hides
+// (display: none, while Layers, a road page or a modal is on top) and shows
+// again would replay a CSS keyframe and could be left mid-animation in iOS
+// Safari. Animated sets inline values once and they stay at their end values.
+// The wrapper fills the screen box absolutely, so a page's size never depends
+// on a flex chain re-measured after it was hidden.
+export const screenTransitionMs = 220;
 
 /**
  * Web-only entrance for stack routes: pushed pages slide in from the right,
- * modal pages rise from below. Reanimated skips it under reduced motion.
+ * modal pages rise from below. Runs once, when the screen first mounts.
+ * Skipped under reduced motion.
  */
 export function ScreenTransition({
   kind,
@@ -32,13 +24,47 @@ export function ScreenTransition({
   kind: "none" | "push" | "modal";
   children: ReactNode;
 }) {
-  if (Platform.OS !== "web" || kind === "none") return children;
+  const web = Platform.OS === "web" && kind !== "none";
+  const [progress] = useState(
+    () => new Animated.Value(web && !prefersReduced() ? 0 : 1),
+  );
+  // After the entrance, no transform or opacity is left on the page: a
+  // transform would also change how fixed-position children are placed.
+  const [done, setDone] = useState(() => !web || prefersReduced());
+  useEffect(() => {
+    if (!web || prefersReduced()) return;
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: screenTransitionMs,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    });
+    animation.start(({ finished }) => finished && setDone(true));
+    return () => animation.stop();
+  }, [progress, web]);
+  if (!web) return children;
+  const offset = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [kind === "modal" ? 14 : 16, 0],
+  });
   return (
     <Animated.View
-      style={{ flex: 1 }}
-      entering={kind === "modal" ? modal : push}
+      testID="screen-transition"
+      style={[
+        StyleSheet.absoluteFill,
+        !done && {
+          opacity: progress,
+          transform: [
+            kind === "modal" ? { translateY: offset } : { translateX: offset },
+          ],
+        },
+      ]}
     >
       {children}
     </Animated.View>
   );
 }
+
+const prefersReduced = () =>
+  typeof window !== "undefined" &&
+  Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);

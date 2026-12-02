@@ -19,6 +19,7 @@ import {
   firstLine,
   type InboxFilter,
   listFeedback,
+  loadErrorParts,
   photoUrls,
   shortDate,
   watchFeedback,
@@ -38,6 +39,7 @@ function Inbox() {
   const c = useTheme();
   const [items, setItems] = useState<Feedback[] | null>(null);
   const [error, setError] = useState("");
+  const [detail, setDetail] = useState("");
   const [filter, setFilter] = useState<InboxFilter>("all");
   const [query, setQuery] = useState("");
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
@@ -46,13 +48,16 @@ function Inbox() {
       .then((rows) => {
         setItems(rows);
         setError("");
+        setDetail("");
         useFlow.setState({
           inboxUnread: rows.filter((r) => r.status === "new").length,
         });
       })
-      .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : String(e)),
-      );
+      .catch((e: unknown) => {
+        const parts = loadErrorParts(e);
+        setError(parts.message);
+        setDetail(parts.detail);
+      });
   }, []);
   // Refresh when the page opens (and after a message is opened).
   useFocusEffect(load);
@@ -115,6 +120,11 @@ function Inbox() {
       {!!error && (
         <T size={14} style={{ color: c.dangerText }}>
           {error}
+        </T>
+      )}
+      {!!detail && (
+        <T muted size={12} testID="inbox-error-detail">
+          {detail}
         </T>
       )}
       {items === null && !error ? (

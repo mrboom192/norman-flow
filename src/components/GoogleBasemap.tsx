@@ -198,6 +198,12 @@ export function GoogleBasemap({
     const resize =
       typeof ResizeObserver === "function"
         ? new ResizeObserver(() => {
+            // A hidden screen (display: none while Layers, a road page or
+            // another screen is on top) measures 0 × 0. Telling Google to
+            // resize to nothing can leave it blank or black when the screen
+            // shows again, so wait for the real size.
+            const box = element.getBoundingClientRect();
+            if (box.width <= 0 || box.height <= 0) return;
             if (!map.current) create();
             else {
               maps?.event?.trigger(map.current, "resize");
