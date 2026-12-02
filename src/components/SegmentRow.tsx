@@ -8,6 +8,7 @@ import { RankKind, SegmentResult } from "../analysis/types";
 import { useFlow } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
 import { capacityStatus, StatusPill, statusLabels, VcChip } from "./decor";
+import { dotted, Explainable } from "./ExplainMetric";
 import { moveSpoken, moveText, type RankMove } from "../analysis/rankMoves";
 import { CompareWithButton, noteRoadOpened } from "./CompareWith";
 import { RankShield } from "./RankShield";
@@ -227,6 +228,8 @@ export function SegmentRow({
               </T>
             </View>
           </View>
+          <WebOnlyText>. Opens road details</WebOnlyText>
+        </Pressable>
           {desktop ? (
             desktopValues.map((metric, i) => (
               <View
@@ -240,7 +243,19 @@ export function SegmentRow({
                 }}
               >
                 {desktopColumns[i] === "V/C ratio" ? (
-                  <VcChip value={s.vc} align="center" />
+                  <Explainable kind="vc" id={s.id}>
+                    <VcChip value={s.vc} align="center" />
+                  </Explainable>
+                ) : desktopColumns[i] === "Collisions" &&
+                  s.collisions != null ? (
+                  <Explainable kind="collisions" id={s.id}>
+                    <T
+                      size={14}
+                      style={{ textAlign: "right", fontFamily: fonts.number }}
+                    >
+                      {metric}
+                    </T>
+                  </Explainable>
                 ) : (
                   <T
                     size={14}
@@ -263,8 +278,21 @@ export function SegmentRow({
               testID="row-value"
               style={{ alignItems: "flex-end", minWidth: 44, gap: 5 }}
             >
+              {/* V/C and crash counts can be tapped for an explanation
+                  (a sibling of the row button, never nested in it). */}
               {kind === "vc" ? (
-                <VcChip value={s.vc} size={15} />
+                <Explainable kind="vc" id={s.id}>
+                  <VcChip value={s.vc} size={15} />
+                </Explainable>
+              ) : kind === "collisions" && s.collisions != null ? (
+                <Explainable kind="collisions" id={s.id}>
+                  <T
+                    size={19}
+                    style={{ fontFamily: fonts.number, lineHeight: 25 }}
+                  >
+                    {value}
+                  </T>
+                </Explainable>
               ) : (
                 <T
                   size={19}
@@ -285,8 +313,6 @@ export function SegmentRow({
               </View>
             </View>
           )}
-          <WebOnlyText>. Opens road details</WebOnlyText>
-        </Pressable>
         {move && (
           // Its own button beside the row (never nested inside it).
           <Pressable
@@ -405,8 +431,16 @@ export function SegmentRow({
                     <T muted size={11}>
                       ratio
                     </T>
-                    <VcChip value={s.vc} size={11} />
+                    <Explainable kind="vc" id={s.id}>
+                      <VcChip value={s.vc} size={11} />
+                    </Explainable>
                   </View>
+                ) : label === "Collision rank" && s.collisions != null ? (
+                  <Explainable kind="collisions" id={s.id}>
+                    <T muted size={11} style={dotted(c.muted)}>
+                      {sub}
+                    </T>
+                  </Explainable>
                 ) : (
                   <T muted size={11}>
                     {sub}

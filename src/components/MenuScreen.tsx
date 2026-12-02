@@ -1440,7 +1440,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                   />
                 ) : (
                   <Button
-                    outline
+                    accent
                     icon={LogIn}
                     label="Sign in"
                     onPress={() => setSigningIn(true)}

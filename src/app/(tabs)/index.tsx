@@ -75,6 +75,7 @@ export default function Home() {
       icon: Gauge,
       value: head.overCapacity,
       label: "Over capacity",
+      explain: "vc" as const,
       onPress: () => router.push("/about/watch"),
     },
     {
@@ -83,6 +84,7 @@ export default function Home() {
       value: head.watchList,
       label: "Watch list",
       spoken: `On the watch list (V/C ${formatWatchLine(watchLine)} or higher)`,
+      explain: "vc" as const,
       onPress: () => router.push("/about/watch"),
     },
   ];
@@ -111,6 +113,7 @@ export default function Home() {
               accessibilityName={t.spoken}
               backgroundColor={c.tileColors.segments ?? c.dataSurface}
               onPress={t.onPress}
+              explain={"explain" in t ? t.explain : undefined}
               compact
             />
           </View>

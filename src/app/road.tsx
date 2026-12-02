@@ -13,6 +13,7 @@ import { displayRoad } from "../analysis/roads";
 import type { RankKind } from "../analysis/types";
 import { rankingYears } from "../analysis/yearly";
 import { StatusPill, VcChip } from "../components/decor";
+import { Explainable } from "../components/ExplainMetric";
 import { InfoPage, InfoSection, NumberList } from "../components/InfoPage";
 import { ReasonBars } from "../components/ReasonBars";
 import { BarChart } from "../components/BarChart";
@@ -211,13 +212,26 @@ export default function RoadPage() {
             {[
               {
                 label: "V/C ratio",
-                main: <VcChip value={s.vc} size={17} />,
+                main: (
+                  <Explainable kind="vc" id={s.id}>
+                    <VcChip value={s.vc} size={17} />
+                  </Explainable>
+                ),
                 sub:
                   s.vc === undefined ? "No count" : "Highest count ÷ capacity",
               },
               {
                 label: "Crashes",
-                main: format(s.collisions),
+                main:
+                  s.collisions === null ? (
+                    format(s.collisions)
+                  ) : (
+                    <Explainable kind="collisions" id={s.id}>
+                      <T size={20} style={{ fontFamily: fonts.number }}>
+                        {format(s.collisions)}
+                      </T>
+                    </Explainable>
+                  ),
                 sub:
                   s.collisions === null
                     ? `${detail.placed.toLocaleString()} placed on this segment`

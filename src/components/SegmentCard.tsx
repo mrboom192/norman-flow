@@ -10,6 +10,7 @@ import { displayRoad } from "../analysis/roads";
 import type { Results, SegmentResult } from "../analysis/types";
 import { fonts, format, useTheme } from "../theme";
 import { OverCapacityTag, VcChip } from "./decor";
+import { Explainable } from "./ExplainMetric";
 import { CompareWithButton, useNoteRoadOpened } from "./CompareWith";
 import { Button, T } from "./ui";
 
@@ -109,16 +110,26 @@ export function SegmentCard({
               No count
             </T>
           ) : (
-            <VcChip value={s.vc} size={14} />
+            <Explainable kind="vc" id={s.id}>
+              <VcChip value={s.vc} size={14} />
+            </Explainable>
           )}
         </View>
         <View style={{ gap: 2 }}>
           <T muted size={11}>
             Crashes
           </T>
-          <T size={16} style={{ fontFamily: fonts.number }}>
-            {format(s.collisions)}
-          </T>
+          {s.collisions == null ? (
+            <T size={16} style={{ fontFamily: fonts.number }}>
+              {format(s.collisions)}
+            </T>
+          ) : (
+            <Explainable kind="collisions" id={s.id}>
+              <T size={16} style={{ fontFamily: fonts.number }}>
+                {format(s.collisions)}
+              </T>
+            </Explainable>
+          )}
         </View>
         {(s.vc ?? 0) >= 1 && (
           <OverCapacityTag style={{ alignSelf: "center" }} />

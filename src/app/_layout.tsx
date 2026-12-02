@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { CoachTour } from "../components/CoachTour";
 import { InstallSheet } from "../components/Install";
 import { WhatChangedSheet } from "../components/WhatChanged";
+import { ExplainSheet } from "../components/ExplainMetric";
 import { CloudPrompts } from "../components/CloudPrompts";
 import { StartupScreen } from "../components/StartupScreen";
 import { SafeTopBand } from "../components/SafeTopBand";
@@ -236,6 +237,7 @@ export default function Layout() {
             <CoachTour />
             <InstallSheet />
             <WhatChangedSheet />
+            <ExplainSheet />
             <CloudPrompts />
           </View>
           {!splashGone && (

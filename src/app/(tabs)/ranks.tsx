@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import {
   ArrowUpDown,
   Check,
@@ -105,6 +105,34 @@ export default function Rankings() {
     [faded, setFaded] = useState(0),
     [notice, setNotice] = useState(""),
     [handledFocus, setHandledFocus] = useState(0);
+  // Deep links (chatbot buttons): /ranks?ward=5&list=collisions opens that
+  // ward and list. The link becomes a rankFocus, so it's handled like the
+  // other "open a list" requests below.
+  const { ward: linkWard, list: linkList } = useLocalSearchParams<{
+    ward?: string;
+    list?: string;
+  }>();
+  useEffect(() => {
+    const w = linkWard,
+      list = linkList;
+    if (!w && !list) return;
+    const target: number | "all" =
+      w === "all" ? "all" : Number(w) >= 1 && Number(w) <= 8 ? Number(w) : "all";
+    const kind = (["combined", "vc", "collisions"] as const).find(
+      (k) => k === list,
+    );
+    const st = useFlow.getState();
+    st.set({
+      ...(target !== "all" && { ward: target }),
+      rankFocus: {
+        id: "",
+        ward: target,
+        kind,
+        key: (st.rankFocus?.key ?? 0) + 1,
+      },
+    });
+    router.setParams({ ward: undefined, list: undefined });
+  }, [linkWard, linkList]);
   // The map's "See its rank" asks to show one segment: pick a list that has it,
   // clear search and sort, and make sure its row is loaded.
   const rankFocus = useFlow((s) => s.rankFocus);

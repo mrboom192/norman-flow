@@ -219,6 +219,11 @@ type State = {
    * layers" button). Not saved.
    */
   layersFocus: MapLayer | undefined;
+  /**
+   * The V/C or collision explanation sheet (a tapped number), for one
+   * segment or in general. `key` changes on every tap. Not saved.
+   */
+  explain: { kind: "vc" | "collisions"; id?: string; key: number } | null;
   /** "Ward 1–8" names printed on the map (Data layers → Ward boundaries). Saved. */
   mapWardNames: boolean;
   /** Ward color shading on the map (boundaries stay). Saved; synced to the account. */
@@ -467,6 +472,7 @@ export const useFlow = create<State>()(
       wardOverrides: {},
       mapScopeWard: 1,
       layersFocus: undefined,
+      explain: null,
       mapWardNames: true,
       mapWardFills: true,
       mapCrashYear: undefined,

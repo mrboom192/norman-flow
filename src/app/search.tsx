@@ -37,6 +37,7 @@ import { useTourTarget } from "../components/tourTargets";
 import { DatasetBanner } from "../components/DatasetBanner";
 import {
   mapLayerInfo,
+  setLayerVisible,
   type MapLayer,
   visibleLayers,
 } from "../analysis/mapLayers";
@@ -83,6 +84,10 @@ export default function SearchScreen() {
       q?: string;
       panel?: string;
       focus?: string;
+      /** Deep links (chatbot): a layer to show, a ward to focus, a road. */
+      layer?: string;
+      ward?: string;
+      road?: string;
     }>();
   const [query, setQuery] = useState(params.q ?? ""),
     [basemapStatus, setBasemapStatus] = useState<BasemapStatus>("unavailable"),
@@ -148,6 +153,28 @@ export default function SearchScreen() {
   // A selected road shows in a small card (SegmentCard), not the big sheet.
   // Leaving the map closes any open sheet.
   useFocusEffect(useCallback(() => () => setSheet(""), [setSheet]));
+  // /search?layer=hotspots&ward=5 (chatbot "See Ward 5 crash hotspots"):
+  // turns that layer on, focuses and zooms to the ward, and selects a road.
+  useEffect(() => {
+    const { layer, ward, road } = params;
+    if (!layer && !ward && !road) return;
+    const st = useFlow.getState();
+    let visible = st.mapLayersVisible;
+    if (layer && layer in mapLayerInfo)
+      visible = setLayerVisible(visible, layer as MapLayer, true);
+    const w = Number(ward);
+    const focus = w >= 1 && w <= 8 ? w : undefined;
+    // A ward focus needs the ward boundaries to show.
+    if (focus) visible = setLayerVisible(visible, "wards", true);
+    st.set({
+      mapLayersVisible: visible,
+      ...(ward && { mapScopeWard: focus }),
+      ...(road && { selected: road }),
+    });
+    router.setParams({ layer: undefined, ward: undefined, road: undefined });
+    // Only when the link's parameters change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.layer, params.ward, params.road]);
   useEffect(() => {
     if (params.panel === "layers") {
       // "?focus=wards" (chatbot buttons) scrolls Data layers to that card.

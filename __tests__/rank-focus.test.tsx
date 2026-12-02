@@ -17,7 +17,10 @@ jest.mock("../src/store/storage", () => ({
     removeItem: async () => {},
   },
 }));
-jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), setParams: jest.fn() },
+  useLocalSearchParams: () => ({}),
+}));
 jest.mock("../src/services/download", () => ({ download: jest.fn() }));
 jest.mock("../src/components/Sheet", () => ({
   Sheet: ({

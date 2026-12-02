@@ -1,8 +1,51 @@
 // A horizontal row of filter chips (Citywide / Ward 1–8, years…). The
 // selected chip uses the accent fill.
-import { Pressable, ScrollView } from "react-native";
+import { useContext } from "react";
+import { Pressable, ScrollView, type ViewStyle } from "react-native";
 import { fonts, useTheme } from "../theme";
-import { T } from "./ui";
+import { useDesktopLayout } from "./desktopLayout";
+import { ScreenInset, T } from "./ui";
+
+/**
+ * A horizontal scroller that runs edge to edge on phones: it reaches past
+ * the page padding to the screen edges, while its first item still lines up
+ * with the page content and the last can scroll fully into view (so chips
+ * never look cut off inside the margin). Desktop keeps it inside the
+ * content column.
+ */
+export function BleedScroll({
+  children,
+  label,
+  gap = 6,
+  style,
+  contentStyle,
+}: {
+  children: React.ReactNode;
+  label?: string;
+  gap?: number;
+  style?: ViewStyle;
+  contentStyle?: ViewStyle;
+}) {
+  const inset = useContext(ScreenInset);
+  const desktop = useDesktopLayout();
+  // Room so a focus ring is never cut off.
+  const edge = desktop ? 4 : inset;
+  return (
+    <ScrollView
+      horizontal
+      testID="bleed-scroll"
+      showsHorizontalScrollIndicator={false}
+      accessibilityLabel={label}
+      style={[{ flexGrow: 0, marginHorizontal: -edge }, style]}
+      contentContainerStyle={[
+        { gap, paddingVertical: 4, paddingHorizontal: edge },
+        contentStyle,
+      ]}
+    >
+      {children}
+    </ScrollView>
+  );
+}
 
 export type ChipOption = {
   key: string;
@@ -25,17 +68,7 @@ export function ChipRow({
 }) {
   const c = useTheme();
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      accessibilityLabel={label}
-      // Room so a focus ring is never cut off.
-      contentContainerStyle={{
-        gap: 6,
-        paddingVertical: 4,
-        paddingHorizontal: 4,
-      }}
-    >
+    <BleedScroll label={label}>
       {options.map((o) => (
         <Pressable
           key={o.key}
@@ -65,6 +98,6 @@ export function ChipRow({
           </T>
         </Pressable>
       ))}
-    </ScrollView>
+    </BleedScroll>
   );
 }

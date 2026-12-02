@@ -1,5 +1,11 @@
 import { TourSpot } from "../../components/TourSpot";
-import { View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { useRef } from "react";
+import { ScrollView, View } from "react-native";
+import {
+  highlightStyle,
+  useScrollHighlight,
+} from "../../components/useScrollHighlight";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { T, FullSection } from "../../components/ui";
 import { cityRulesNote, sources } from "../../config/aboutPages";
@@ -11,14 +17,24 @@ import { fonts, useTheme } from "../../theme";
 /** Every data source behind the map and rankings. Wording: src/config/aboutPages.ts. */
 export default function Sources() {
   const c = useTheme();
+  // "?source=crashes" (chatbot "How I got this") scrolls to that entry and
+  // highlights it.
+  const { source } = useLocalSearchParams<{ source?: string }>();
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const { register, lit } = useScrollHighlight(scroll, source);
   return (
     <InfoPage
       title="Sources"
       intro="Every source behind the map and the rankings, where it came from and how we used it."
+      scrollRef={scroll}
     >
       <TourSpot id="sources-list" style={{ gap: 24 }}>
         {sources.map((s, i) => (
-          <FullSection key={s.id} style={{ gap: 12 }}>
+          <View key={s.id} ref={register(s.id)} collapsable={false}>
+          <FullSection
+            testID={`source-${s.id}`}
+            style={{ gap: 12, ...(lit === s.id && highlightStyle(c)) }}
+          >
             <View
               style={{ flexDirection: "row", gap: 10, alignItems: "center" }}
             >
@@ -80,6 +96,7 @@ export default function Sources() {
               return file ? <OpenFileButton key={name} file={file} /> : null;
             })}
           </FullSection>
+          </View>
         ))}
       </TourSpot>
       <InfoSection title="What we didn’t use">

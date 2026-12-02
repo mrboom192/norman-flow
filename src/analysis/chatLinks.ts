@@ -2,8 +2,9 @@
 // to the Excel tool"). Pure TypeScript: the chat screen turns each into a
 // button in the same style as "View in Rankings" / "View on map".
 import { appGuide, guideMatches } from "../config/appGuide";
+import { answerLinks, type DeepLink } from "./chatDeepLinks";
 
-export type PageLink = { label: string; path: string };
+export type PageLink = DeepLink;
 
 const excelTool =
   /\b(?:excel tool|xlsm|macro(?:-enabled)? workbook|excel workbook)\b|\b(?:take me|go|open|show me)\b[^?]*\bexcel\b/i;
@@ -19,11 +20,17 @@ const placeNames: { name: RegExp; id: string }[] = [
 ];
 
 /**
- * Page buttons for a question and its answer (the same for AI and built-in
- * answers): the places the question asks about, else the places the answer
- * names. At most two.
+ * Buttons for a question and its answer (the same for AI and built-in
+ * answers), at most 3, most useful first: deep links set up for the question
+ * (a ward's list, the hotspot map, the Watch list, a Glossary term, a Data
+ * page), then the app guide's page buttons for "how do I" questions.
  */
 export function pageLinks(question: string, answer = ""): PageLink[] {
+  return answerLinks(question, answer, guidePageLinks(question, answer));
+}
+
+/** The app guide's page buttons: places the question asks about, else the places the answer names. */
+function guidePageLinks(question: string, answer = ""): PageLink[] {
   const links: PageLink[] = [];
   const add = (link: PageLink | undefined) => {
     if (link && !links.some((l) => l.path === link.path)) links.push(link);
@@ -34,5 +41,5 @@ export function pageLinks(question: string, answer = ""): PageLink[] {
   if (!links.length)
     for (const p of placeNames)
       if (p.name.test(answer)) add(appGuide.find((g) => g.id === p.id)?.link);
-  return links.slice(0, 2);
+  return links.slice(0, 3);
 }

@@ -38,6 +38,12 @@ import {
 import { prettifyRoadNames, segmentNames } from "../../analysis/roads";
 import type { RankKind } from "../../analysis/types";
 import { pageLinks, type PageLink } from "../../analysis/chatLinks";
+import {
+  answerSources,
+  linkifyText,
+  type SourceRow,
+} from "../../analysis/chatDeepLinks";
+import { dotted, openExplain } from "../../components/ExplainMetric";
 import { openRoad } from "../../services/roadLinks";
 import { useTabScrollTop } from "../../services/tabScroll";
 import { askChat } from "../../services/aiChat";
@@ -78,6 +84,8 @@ type Message = {
   source?: string;
   /** "How I got this": the data used, and files, fields or pages. */
   sources?: string[];
+  /** "How I got this" rows that open the exact source (Data page, Sources entry, Glossary term). */
+  sourceRows?: SourceRow[];
   /** The answer split into text and named roads (each with buttons). */
   blocks?: AnswerBlock[];
   /** Buttons to app pages ("Open the Excel tool"). */
@@ -254,6 +262,11 @@ export default function Chat() {
           ? ["Built-in answers from the loaded rankings"]
           : (answer.sources ?? [])),
       ],
+      sourceRows: answerSources({
+        question,
+        answer: answer.text,
+        notes: answer.sources,
+      }),
     };
     const all = [...asked, reply];
     setMessages(all);
@@ -649,9 +662,12 @@ function Bubble({ message: m }: { message: Message }) {
           <View style={{ gap: 10 }}>
             {m.blocks.map((b, i) =>
               b.type === "text" ? (
-                <T key={i} size={14} style={{ color: c.ink, lineHeight: 20 }}>
-                  {b.text}
-                </T>
+                <LinkedText
+                  key={i}
+                  text={b.text}
+                  roads={roadsIn(m.blocks!)}
+                  list={m.target?.kind}
+                />
               ) : (
                 <RoadItem key={`${b.id}-${i}`} block={b} target={m.target} />
               ),
@@ -711,7 +727,9 @@ function Bubble({ message: m }: { message: Message }) {
           </View>
         </Row>
       )}
-      {!!m.sources?.length && <HowIGotThis sources={m.sources} />}
+      {!!m.sources?.length && (
+        <HowIGotThis sources={m.sources} rows={m.sourceRows} />
+      )}
     </View>
   );
 }
@@ -781,9 +799,13 @@ function RoadItem({
           </T>
         </Pressable>
         {!!block.detail && (
-          <T size={13} style={{ color: c.ink, lineHeight: 19 }}>
-            {block.detail}
-          </T>
+          <LinkedText
+            text={block.detail}
+            roads={[]}
+            list={target?.kind}
+            road={block.id}
+            size={13}
+          />
         )}
         <View
           style={{
@@ -852,14 +874,25 @@ function RoadAction({
   );
 }
 
-function HowIGotThis({ sources }: { sources: string[] }) {
+function HowIGotThis({
+  sources,
+  rows = [],
+}: {
+  sources: string[];
+  /** Each source as a row that opens the exact place. */
+  rows?: SourceRow[];
+}) {
   const c = useTheme(),
     [open, setOpen] = useState(false);
+  // "Data used: …" always first; then each source as a row that opens it
+  // (or, when none was found, the AI's own notes).
+  const [dataUsed, ...notes] = sources;
   return (
     <View style={{ gap: 4 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         onPress={() => setOpen(!open)}
         style={{ minHeight: 44, justifyContent: "center" }}
       >
@@ -867,13 +900,112 @@ function HowIGotThis({ sources }: { sources: string[] }) {
           {open ? "Hide how I got this" : "How I got this"}
         </T>
       </Pressable>
-      {open &&
-        sources.map((s) => (
-          <T key={s} muted size={12}>
-            • {s}
-          </T>
-        ))}
+      {open && (
+        <View testID="how-i-got-this" style={{ gap: 6 }}>
+          {!!dataUsed && (
+            <T muted size={12}>
+              {dataUsed}
+            </T>
+          )}
+          {rows.map((r) => (
+            <Pressable
+              key={r.path}
+              accessibilityRole="link"
+              onPress={() => router.push(r.path as never)}
+              style={({ pressed }) => ({
+                minHeight: 44,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+                paddingHorizontal: 12,
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: c.divider,
+                backgroundColor: c.surface,
+                opacity: pressed ? 0.7 : 1,
+              })}
+            >
+              <T size={12} style={{ flex: 1, color: c.ink, lineHeight: 17 }}>
+                <T size={12} style={{ fontFamily: fonts.bold }}>
+                  {r.label}
+                </T>
+                {`: ${r.place}`}
+              </T>
+              <ArrowRight size={15} color={c.primaryText} />
+            </Pressable>
+          ))}
+          {/* The AI's own notes only when no row covers the answer. */}
+          {(rows.length ? [] : notes).map((n) => (
+              <T key={n} muted size={12}>
+                • {n}
+              </T>
+            ))}
+        </View>
+      )}
     </View>
+  );
+}
+
+/** The roads an answer names, for linking their names in its text. */
+function roadsIn(blocks: AnswerBlock[]) {
+  return blocks.flatMap((b) =>
+    b.type === "road" ? [{ id: b.id, label: b.label }] : [],
+  );
+}
+
+/**
+ * Answer text with its road names, "Ward N", page names, V/C ratios and crash
+ * counts tappable: names open their page, numbers open their explanation.
+ */
+function LinkedText({
+  text,
+  roads,
+  list,
+  road,
+  size = 14,
+}: {
+  text: string;
+  roads: { id: string; label: string }[];
+  list?: RankKind;
+  /** The road the numbers belong to (a road's own line). */
+  road?: string;
+  size?: number;
+}) {
+  const c = useTheme();
+  const pieces = linkifyText(text, roads, list);
+  return (
+    <T size={size} style={{ color: c.ink, lineHeight: size + 6 }}>
+      {pieces.map((p, i) =>
+        "path" in p ? (
+          <T
+            key={i}
+            size={size}
+            accessibilityRole="link"
+            onPress={() => router.push(p.path as never)}
+            style={{
+              color: c.primaryText,
+              fontFamily: fonts.bold,
+              textDecorationLine: "underline",
+            }}
+          >
+            {p.text}
+          </T>
+        ) : "explain" in p ? (
+          <T
+            key={i}
+            size={size}
+            accessibilityRole="button"
+            accessibilityHint="Opens an explanation"
+            onPress={() => openExplain(p.explain.kind, p.explain.id ?? road)}
+            style={{ fontFamily: fonts.bold, ...dotted(c.muted) }}
+          >
+            {p.text}
+          </T>
+        ) : (
+          p.text
+        ),
+      )}
+    </T>
   );
 }
 

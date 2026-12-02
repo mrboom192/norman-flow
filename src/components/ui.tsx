@@ -390,6 +390,7 @@ export function Button({
   onPress,
   outline = false,
   danger = false,
+  accent = false,
   icon: Icon,
   style,
   disabled = false,
@@ -399,12 +400,19 @@ export function Button({
   outline?: boolean;
   /** Red, for actions that delete or reset data (with outline: red outline and text). */
   danger?: boolean;
+  /**
+   * Sign in: shaped like Sign out (a clear 1.5px border, bold label and
+   * icon) but on the card fill, in the app's main color (`primaryText`).
+   */
+  accent?: boolean;
   icon?: LucideIcon;
   style?: ViewStyle;
   disabled?: boolean;
 }) {
   const c = useTheme();
-  const textColor = outline
+  const textColor = accent
+    ? c.primaryText
+    : outline
     ? danger
       ? c.dangerText
       : c.ink
@@ -428,13 +436,17 @@ export function Button({
           justifyContent: "center",
           flexDirection: "row",
           gap: 8,
-          backgroundColor: outline
+          backgroundColor: accent
+            ? c.surface
+            : outline
             ? "transparent"
             : danger
               ? c.danger
               : c.primary,
-          borderWidth: 1,
-          borderColor: outline
+          borderWidth: accent ? 1.5 : 1,
+          borderColor: accent
+            ? c.primaryText
+            : outline
             ? danger
               ? c.dangerText
               : c.border
@@ -444,7 +456,9 @@ export function Button({
         style,
       ]}
     >
-      {Icon && <Icon size={17} color={textColor} />}
+      {Icon && (
+        <Icon size={17} color={textColor} strokeWidth={accent ? 2.25 : 2} />
+      )}
       <T
         size={14}
         style={{

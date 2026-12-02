@@ -7,6 +7,7 @@ import type { SegmentResult } from "../../analysis/types";
 import { watchListGroups } from "../../analysis/watchList";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
 import { capacityStatus, StatusPill, VcChip } from "../../components/decor";
+import { Explainable } from "../../components/ExplainMetric";
 import { FullSection, T, nativeLabel } from "../../components/ui";
 import { WatchLineControl } from "../../components/WatchLineControl";
 import { watchNote } from "../../config/insightPages";
@@ -132,37 +133,58 @@ function WatchRow({
   const wards = `${s.wards.length === 1 ? "Ward" : "Wards"} ${s.wards.join(", ")}`;
   // Opens the segment's road detail page.
   const open = () => openRoad(s.id);
+  // The row opens the road; the V/C chip beside it (its own button, never
+  // nested) explains the number.
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={nativeLabel(
-        `${road}, ${ends}, ${wards}: V/C ${s.vc!.toFixed(3)}${over ? ", over capacity" : ""}. Opens road details`,
-      )}
-      onPress={open}
-      style={({ pressed }) => ({
+    <View
+      style={{
         minHeight: 56,
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        paddingVertical: 10,
         borderTopWidth: first ? 0 : 1,
         borderColor: c.divider,
-        opacity: pressed ? 0.6 : 1,
-      })}
+      }}
     >
-      <View style={{ flex: 1, gap: 2 }}>
-        <T size={14} style={{ fontFamily: fonts.bold }}>
-          {road}
-        </T>
-        <T muted size={12}>
-          {ends} · {wards}
-        </T>
-        {capacityStatus(s.vc!, watchLine) !== "room" && (
-          <StatusPill vc={s.vc} style={{ marginTop: 3 }} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={nativeLabel(
+          `${road}, ${ends}, ${wards}: V/C ${s.vc!.toFixed(3)}${over ? ", over capacity" : ""}. Opens road details`,
         )}
-      </View>
-      <VcChip value={s.vc} size={15} digits={3} />
-      <ChevronRight size={18} color={c.muted} />
-    </Pressable>
+        onPress={open}
+        style={({ pressed }) => ({
+          flex: 1,
+          minHeight: 56,
+          justifyContent: "center",
+          paddingVertical: 10,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <View style={{ gap: 2 }}>
+          <T size={14} style={{ fontFamily: fonts.bold }}>
+            {road}
+          </T>
+          <T muted size={12}>
+            {ends} · {wards}
+          </T>
+          {capacityStatus(s.vc!, watchLine) !== "room" && (
+            <StatusPill vc={s.vc} style={{ marginTop: 3 }} />
+          )}
+        </View>
+      </Pressable>
+      <Explainable kind="vc" id={s.id}>
+        <VcChip value={s.vc} size={15} digits={3} />
+      </Explainable>
+      <Pressable
+        aria-hidden
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        tabIndex={-1}
+        onPress={open}
+        style={{ height: 44, justifyContent: "center" }}
+      >
+        <ChevronRight size={18} color={c.muted} />
+      </Pressable>
+    </View>
   );
 }

@@ -1486,6 +1486,7 @@ export function GuestNotice() {
               {guestNoticeText}
             </T>
             <Button
+              accent
               icon={LogIn}
               label="Sign in"
               onPress={account.open}
@@ -1595,6 +1596,7 @@ export function AccountPanel() {
         />
       ) : (
         <Button
+          accent
           icon={LogIn}
           label="Sign in"
           onPress={account.open}

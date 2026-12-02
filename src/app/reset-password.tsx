@@ -5,7 +5,7 @@
 // everywhere so it signs in again with the new password. An expired or used
 // link says so, with "Send a new link".
 import { router } from "expo-router";
-import { CircleCheck } from "lucide-react-native";
+import { CircleCheck, LogIn } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import {
@@ -146,7 +146,12 @@ export default function ResetPassword() {
               {resetText.done}
             </T>
           </View>
-          <Button label="Sign in" onPress={() => setSigningIn(true)} />
+          <Button
+            accent
+            icon={LogIn}
+            label="Sign in"
+            onPress={() => setSigningIn(true)}
+          />
         </FullSection>
       )}
 

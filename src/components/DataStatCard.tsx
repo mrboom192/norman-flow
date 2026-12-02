@@ -2,6 +2,8 @@ import type { LucideIcon } from "lucide-react-native";
 import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { colors, fonts } from "../theme";
+import type { MetricKind } from "../analysis/explainMetric";
+import { Explainable } from "./ExplainMetric";
 import { useCountUp } from "./motion";
 import { nativeLabel, T } from "./ui";
 
@@ -14,7 +16,13 @@ export function DataStatCard({
   onPress,
   compact = false,
   accessibilityName,
+  explain,
 }: {
+  /**
+   * A V/C or crash explanation (ⓘ in the corner): its own button beside the
+   * card's, never nested in it.
+   */
+  explain?: MetricKind;
   /** Smaller, for a row of three (Home). */
   compact?: boolean;
   /** Spoken name on phones, when it says more than the label. */
@@ -28,7 +36,7 @@ export function DataStatCard({
   onPress?: () => void;
 }) {
   const counted = useCountUp(value);
-  return (
+  const card = (
     <Pressable
       disabled={!onPress}
       onPress={onPress}
@@ -82,5 +90,24 @@ export function DataStatCard({
         ) : null}
       </View>
     </Pressable>
+  );
+  if (!explain) return card;
+  return (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      {card}
+      <Explainable
+        kind={explain}
+        style={{
+          position: "absolute",
+          right: 4,
+          bottom: 4,
+          width: 36,
+          height: 36,
+          justifyContent: "center",
+        }}
+      >
+        {null}
+      </Explainable>
+    </View>
   );
 }

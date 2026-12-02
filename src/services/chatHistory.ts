@@ -41,7 +41,7 @@ export function newChatId() {
 export function storableMessage(m: StoredMessage): StoredMessage {
   // Answers keep their road list, page links and "How I got this" sources,
   // which are part of the answer; nothing about the person is added.
-  const { role, text, blocks, links, target, source, sources } = m;
+  const { role, text, blocks, links, target, source, sources, sourceRows } = m;
   return Object.fromEntries(
     Object.entries({
       role,
@@ -51,6 +51,7 @@ export function storableMessage(m: StoredMessage): StoredMessage {
       target,
       source,
       sources,
+      sourceRows,
     }).filter(([, v]) => v !== undefined),
   ) as StoredMessage;
 }

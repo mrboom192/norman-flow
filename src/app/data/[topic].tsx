@@ -4,6 +4,10 @@ import { useMemo, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { computeStats } from "../../analysis/dataStats";
+import {
+  highlightStyle,
+  useScrollHighlight,
+} from "../../components/useScrollHighlight";
 import { Button, IconButton, Row, Screen, T } from "../../components/ui";
 import { useTourTarget } from "../../components/tourTargets";
 import { dataPages } from "../../config/dataPages";
@@ -19,11 +23,14 @@ export function generateStaticParams() {
 /** A "Data in this analysis" detail page; wording lives in src/config/dataPages.ts. */
 export default function DataPage() {
   const c = useTheme(),
-    { topic } = useLocalSearchParams<{ topic: string }>(),
+    { topic, stat } = useLocalSearchParams<{ topic: string; stat?: string }>(),
     files = useFlow((s) => s.files),
     results = useFlow((s) => s.results);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const sourceTarget = useTourTarget("data-source", scroll);
+  // "?stat=…" (chatbot "How I got this") scrolls to that number and
+  // highlights it.
+  const { register, lit } = useScrollHighlight(scroll, stat);
   const page = dataPages.find((p) => p.id === topic);
   const stats = useMemo(
     () => computeStats(combine(files), results),
@@ -90,13 +97,24 @@ export default function DataPage() {
             }}
           >
             {page.keyNumbers.map((k, i) => (
-              <Row
+              <View
                 key={k.label}
+                ref={register(k.stat)}
+                collapsable={false}
+                testID={`stat-${k.stat}`}
+              >
+              <Row
                 style={{
                   minHeight: 46,
                   gap: 12,
                   borderTopWidth: i ? 1 : 0,
                   borderColor: c.divider,
+                  ...(lit === k.stat && {
+                    ...highlightStyle(c),
+                    marginHorizontal: -10,
+                    paddingHorizontal: 8,
+                    borderRadius: 12,
+                  }),
                 }}
               >
                 <T muted size={13} style={{ flex: 1 }}>
@@ -106,6 +124,7 @@ export default function DataPage() {
                   {stats[k.stat] ?? "N/A"}
                 </T>
               </Row>
+              </View>
             ))}
           </View>
           <T muted size={11}>

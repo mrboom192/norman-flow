@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, UserX, ShieldCheck } from "lucide-react-native";
+import { KeyRound, LogIn, LogOut, UserX, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import {
@@ -116,6 +116,8 @@ export default function AccountPage() {
           <InfoSection title="You’re using Norman Flow as a guest" icon={null}>
             {available ? (
               <Button
+                accent
+                icon={LogIn}
                 label="Sign in or create an account"
                 onPress={account.open}
               />

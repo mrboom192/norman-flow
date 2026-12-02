@@ -1,12 +1,13 @@
 import { router } from "expo-router";
 import { ArrowUpRight, Sparkles } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { collisionHeavySegments } from "../analysis/explain";
 import { displayRoad } from "../analysis/roads";
 import { faqs, faqTopics, type FaqTopic } from "../config/faq";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
+import { BleedScroll } from "./ChipRow";
 import { Row, T } from "./ui";
 
 /**
@@ -67,11 +68,7 @@ export function QuestionList({ onAsk }: { onAsk: (question: string) => void }) {
       <T heading size={17} style={{ marginTop: 8 }}>
         Common questions
       </T>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 6 }}
-      >
+      <BleedScroll label="Question topics">
         {faqTopics.map((t) => {
           const active = t === topic;
           return (
@@ -103,7 +100,7 @@ export function QuestionList({ onAsk }: { onAsk: (question: string) => void }) {
             </Pressable>
           );
         })}
-      </ScrollView>
+      </BleedScroll>
       <View>
         {faqs
           .filter((f) => f.topic === topic)

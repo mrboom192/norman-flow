@@ -2,6 +2,11 @@ import { TourSpot } from "../../components/TourSpot";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import { BleedScroll } from "../../components/ChipRow";
+import {
+  highlightStyle,
+  useScrollHighlight,
+} from "../../components/useScrollHighlight";
 import { Collapsible, SectionChevron } from "../../components/Collapsible";
 import { InfoPage } from "../../components/InfoPage";
 import { FullSection, Input, T } from "../../components/ui";
@@ -25,7 +30,9 @@ import { fonts, useTheme } from "../../theme";
 export default function Glossary() {
   const c = useTheme();
   // Menu search passes what was typed there (?q=), so the match shows here.
-  const { q } = useLocalSearchParams<{ q?: string }>();
+  // A chatbot link (?term=V/C ratio) opens that term, scrolls to it and
+  // highlights it.
+  const { q, term } = useLocalSearchParams<{ q?: string; term?: string }>();
   const [query, setQuery] = useState(typeof q === "string" ? q : "");
   const [category, setCategory] = useState<GlossaryCategory>();
   const results = searchGlossary(query, category);
@@ -35,6 +42,8 @@ export default function Glossary() {
 
   // A–Z jump bar, inline under the filters (it scrolls with the page).
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const linked = typeof term === "string" ? term : undefined;
+  const { register, lit } = useScrollHighlight(scroll, linked);
   const letterViews = useRef(
     new Map<string, React.ComponentRef<typeof View> | null>(),
   );
@@ -65,12 +74,7 @@ export default function Glossary() {
             returnKeyType="search"
           />
         </TourSpot>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 6 }}
-          accessibilityLabel="Glossary categories"
-        >
+        <BleedScroll label="Glossary categories">
           {([undefined, ...glossaryCategories] as const).map((name) => {
             const active = category === name;
             return (
@@ -103,7 +107,7 @@ export default function Glossary() {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </BleedScroll>
         {results.length > 0 && (
           <T muted size={12}>
             {results.length} term{results.length === 1 ? "" : "s"}, A to Z
@@ -143,12 +147,19 @@ export default function Glossary() {
               {group.letter}
             </T>
             {group.entries.map((entry) => (
-              <TermCard
+              <View
                 key={entry.term}
-                entry={entry}
-                // While searching, matches open so the match is visible.
-                forceOpen={searching}
-              />
+                ref={register(entry.term)}
+                collapsable={false}
+              >
+                <TermCard
+                  entry={entry}
+                  // While searching, matches open so the match is visible;
+                  // a linked term opens too.
+                  forceOpen={searching || entry.term === linked}
+                  highlighted={lit === entry.term}
+                />
+              </View>
             ))}
           </View>
         ))
@@ -169,11 +180,10 @@ function JumpBar({
 }) {
   const c = useTheme();
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      accessibilityLabel="Jump to a letter"
-      contentContainerStyle={{ gap: 2, alignItems: "center" }}
+    <BleedScroll
+      label="Jump to a letter"
+      gap={2}
+      contentStyle={{ alignItems: "center" }}
       style={{ height: barHeight }}
     >
       {letters.map((letter) => (
@@ -198,23 +208,34 @@ function JumpBar({
           </T>
         </Pressable>
       ))}
-    </ScrollView>
+    </BleedScroll>
   );
 }
 
 function TermCard({
   entry,
   forceOpen,
+  highlighted = false,
 }: {
   entry: GlossaryEntry;
   forceOpen: boolean;
+  highlighted?: boolean;
 }) {
+  const c = useTheme();
   const watchLine = useWatchLine();
   const [opened, setOpened] = useState(false);
   const open = forceOpen || opened;
   return (
     // A full-width row with a straight divider below (not a separate box).
-    <FullSection style={{ paddingVertical: 0, gap: 0, borderTopWidth: 0 }}>
+    <FullSection
+      testID={`term-${entry.term}`}
+      style={{
+        paddingVertical: 0,
+        gap: 0,
+        borderTopWidth: 0,
+        ...(highlighted && highlightStyle(c)),
+      }}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={entry.term}
