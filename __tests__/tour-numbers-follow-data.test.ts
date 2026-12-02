@@ -1,5 +1,5 @@
-// Every number in tour text and the Glossary comes from the loaded data and
-// the watch line in use: change the data, and the text changes with it.
+// Tour text has no counts, so it never goes out of date; every number in the
+// Glossary comes from the loaded data: change the data, and it changes too.
 import { beforeAll, expect, it, jest } from "@jest/globals";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,20 +34,16 @@ beforeAll(async () => {
   results = runPipeline(inputs);
 });
 
-const bigPicture = (r: Results, line = 0.8) =>
-  stepText(
-    tourSteps.presentation.find((s) => s.title === "The big picture")!.body,
-    buildTourContext(inputs, r, line),
-  );
+const ranked = (r: Results) => r.segments.filter((s) => s.vc != null).length;
 
-it("uses the loaded data's numbers", () => {
-  expect(bigPicture(results)).toBe(
-    "Home sums up the rankings: 119 ranked roads, 1 over capacity and 5 on the watch list.",
-  );
-});
-
-it("changes when the data changes", () => {
-  // A second road over capacity (its count goes up), as after an upload.
+it("keeps counts out of tour text, so it reads the same whatever data is loaded", () => {
+  // Tour text never shows counts (ranked roads, over capacity, watch list,
+  // segments, crashes): the numbers live on the screens themselves.
+  const text = (r: Results, line: number) =>
+    Object.values(tourSteps)
+      .flat()
+      .map((s) => stepText(s.body, buildTourContext(inputs, r, line)))
+      .join("\n");
   const target = results.segments.find((s) => s.road === "CLASSEN BLVD" && s.vc && s.vc < 1)!;
   const changed: Results = {
     ...results,
@@ -55,8 +51,27 @@ it("changes when the data changes", () => {
       s.id === target.id ? { ...s, vc: 1.2, maxVolume: (s.capacity ?? 1) * 1.2 } : s,
     ),
   };
-  expect(bigPicture(changed)).toMatch(/119 ranked roads, 2 over capacity/);
-  // The Glossary's over-capacity definition follows too.
+  expect(text(changed, 0.7)).toBe(text(results, 0.8));
+  expect(
+    tourSteps.presentation.find((s) => s.title === "The big picture")!.body,
+  ).toBe(
+    "Home gives you the most important numbers at a glance: how many roads are ranked, how many are over capacity, and how many are on the watch list.",
+  );
+  // The only digits left are fixed parts of the app: 24 lists, the top 10
+  // and 20 filters, #1, and the City's original FY26 data.
+  const digits = text(results, 0.8).match(/[#A-Z]*\d+(?:[.,]\d+)*/g) ?? [];
+  expect([...new Set(digits)].sort()).toEqual(["#1", "10", "20", "24", "FY26"].sort());
+  expect(ranked(results)).toBeGreaterThan(0);
+});
+
+it("follows the data in the Glossary", () => {
+  const target = results.segments.find((s) => s.road === "CLASSEN BLVD" && s.vc && s.vc < 1)!;
+  const changed: Results = {
+    ...results,
+    segments: results.segments.map((s) =>
+      s.id === target.id ? { ...s, vc: 1.2, maxVolume: (s.capacity ?? 1) * 1.2 } : s,
+    ),
+  };
   const over = glossary.find((g) => g.term === "Over capacity")!.definition;
   expect(fillGlossary(over, glossaryNumbers(results))).toContain(
     "Only Lindsey St · Berry Rd → Jenkins Ave (1.06) is over capacity.",
@@ -64,12 +79,6 @@ it("changes when the data changes", () => {
   expect(fillGlossary(over, glossaryNumbers(changed))).toContain(
     "2 segments are over capacity",
   );
-});
-
-it("follows the watch line in use", () => {
-  expect(bigPicture(results, 0.7)).toMatch(/1 over capacity and (\d+) on the watch list/);
-  const at70 = Number(bigPicture(results, 0.7).match(/(\d+) on the watch list/)![1]);
-  expect(at70).toBeGreaterThan(5);
 });
 
 it("leaves no typed-in totals in tour or Glossary text", () => {

@@ -106,7 +106,7 @@ it.each([
   expect(
     filterSegments(unique, results, { ...emptyFilters, watch: "watch" }, line),
   ).toHaveLength(total);
-  // Tours say the number in use.
+  // The tour context follows the line in use (tour text itself has no numbers).
   expect(buildTourContext(combine(base), results, line)).toMatchObject({
     watchList: total,
     watchLineLabel: line.toFixed(2),

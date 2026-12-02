@@ -230,5 +230,6 @@ it("shows no old numbers after different data is loaded (tours, Glossary, FAQ)",
   expect(answerQuestion("Why is the last crash year partial?", results, { inputs }).text).toContain(
     "so 2027 only covers part of the year",
   );
-  expect(tourText).toContain("120 ranked roads");
+  // Tour text has no counts at all.
+  expect(tourText).not.toMatch(/\d+ ranked roads/);
 });

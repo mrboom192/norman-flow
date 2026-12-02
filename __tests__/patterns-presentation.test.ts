@@ -97,7 +97,7 @@ it("says police-recorded on every chart and never severity, causes or fixes", ()
   );
 });
 
-it("fills the presentation tour from the loaded data, in presentation order", () => {
+it("keeps counts out of the presentation tour, in presentation order", () => {
   const ctx = buildTourContext(inputs, results);
   const steps = tourSteps.presentation;
   const body = (title: string) => {
@@ -105,8 +105,8 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     expect([title, Boolean(step)]).toEqual([title, true]);
     return stepText(step!.body, ctx);
   };
-  expect(body("The big picture")).toContain(
-    "119 ranked roads, 1 over capacity and 5 on the watch list",
+  expect(body("The big picture")).toBe(
+    "Home gives you the most important numbers at a glance: how many roads are ranked, how many are over capacity, and how many are on the watch list.",
   );
   expect(ctx.storyRoadId).toBe(
     results.segments.find((s) => s.road === "LINDSEY ST" && s.from === "BERRY RD")!.id,
@@ -114,8 +114,8 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
   const detailedRanks = tourSteps.detailed.find(
     (s) => s.title === "The road’s ranks",
   )!;
-  expect(stepText(detailedRanks.body, ctx)).toContain(
-    "Across all wards, 12th Ave NE/SE · Alameda St → Robinson St is #1",
+  expect(stepText(detailedRanks.body, ctx)).toBe(
+    "Its rank on each list, in each ward it touches and across all wards.",
   );
   // Only numbers the app counts: no typed-in totals in the step text.
   expect(

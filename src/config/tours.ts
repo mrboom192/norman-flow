@@ -1,7 +1,6 @@
 import type { Href } from "expo-router";
-import { watchLineLabel } from "./watchLine";
 import type { MapLayer } from "../analysis/mapLayers";
-import { joinList, type TourContext } from "../analysis/tourContext";
+import type { TourContext } from "../analysis/tourContext";
 import type { TourTargetId } from "../components/tourTargets";
 
 export type TourMode = "short" | "detailed" | "presentation" | "admin";
@@ -65,14 +64,9 @@ export type TourStep = {
 export type TourAccess = { signedIn: boolean; admin: boolean };
 export const guestAccess: TourAccess = { signedIn: false, admin: false };
 
-const n = (x: number) => x.toLocaleString("en-US");
 /** A road page for the citywide #1 combined segment. */
 const topRoad = (ctx: TourContext) =>
   ctx.topCombinedId ? { id: ctx.topCombinedId } : undefined;
-const topText = (ctx: TourContext) =>
-  ctx.topCombined.length
-    ? `Across all wards, ${joinList(ctx.topCombined)} ${ctx.topCombined.length === 1 ? "is" : "share"} #1.`
-    : "";
 
 
 // The Glossary step that replaces the one-term-at-a-time steps.
@@ -83,7 +77,7 @@ const glossaryStep: TourStep = {
   body: "Not sure what V/C, LOS E, collisions or the combined score mean? The Glossary explains every term in plain words.",
 };
 
-const watchLineToolText = `Admins can set their own watch line to see which roads are getting close to full. It only changes their own view; everyone else still sees ${watchLineLabel}.`;
+const watchLineToolText = `Admins can set their own watch line to see which roads are getting close to full. It only changes their own view; everyone else still sees the default.`;
 const finalizeToolText =
   "Admins finalize checked data so everyone sees the same rankings. Admins can also switch everyone back to an earlier version or the original rankings, with the same warnings.";
 
@@ -103,8 +97,7 @@ function presentationSteps(): TourStep[] {
       route: "/",
       target: "home-data",
       title: "The big picture",
-      body: (ctx) =>
-        `Home sums up the rankings: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list.`,
+      body: "Home gives you the most important numbers at a glance: how many roads are ranked, how many are over capacity, and how many are on the watch list.",
     },
     {
       route: "/",
@@ -231,8 +224,7 @@ function detailedSteps(): TourStep[] {
     {
       route: "/",
       title: "Welcome to Norman Flow",
-      body: (ctx) =>
-        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (**V/C**) and police-recorded crashes. This tour covers every screen.`,
+      body: "Norman Flow ranks Norman’s road segments ward by ward for traffic load (**V/C**) and police-recorded crashes. This tour covers every screen.",
     },
     {
       route: "/",
@@ -260,8 +252,7 @@ function detailedSteps(): TourStep[] {
       route: "/",
       target: "home-data",
       title: "Ranked roads, over capacity, watch list",
-      body: (ctx) =>
-        `${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the **Watch list** (V/C ${ctx.watchLineLabel} and up). Tap a card for its list.`,
+      body: "How many roads are ranked, how many are over capacity and how many are on the **Watch list**. Tap a card for its list.",
     },
     {
       route: "/",
@@ -347,8 +338,7 @@ function detailedSteps(): TourStep[] {
       params: topRoad,
       target: "road-ranks",
       title: "The road’s ranks",
-      body: (ctx) =>
-        `Its rank on each list, in each ward it touches and across all wards. ${topText(ctx)}`,
+      body: "Its rank on each list, in each ward it touches and across all wards.",
     },
     {
       route: "/road",
@@ -464,8 +454,7 @@ function detailedSteps(): TourStep[] {
       route: "/about/watch",
       target: "watch-over",
       title: "The watch list",
-      body: (ctx) =>
-        `Roads at V/C ${ctx.watchLineLabel} and up: ${ctx.watchList} right now. From **Menu → Findings**.`,
+      body: "Roads at or above the watch line, getting close to full. From **Menu → Findings**.",
     },
     {
       route: "/about/findings",
@@ -496,10 +485,7 @@ function detailedSteps(): TourStep[] {
       route: "/about/crashes",
       target: "crashes-cleaning",
       title: "Crash data",
-      body: (ctx) =>
-        ctx.cleaning
-          ? `${n(ctx.cleaning.placed)} of ${n(ctx.cleaning.raw)} police crash reports were placed on a road segment. See them by segment, ward and year.`
-          : "Police-recorded crashes by segment, ward and year.",
+      body: "How police crash reports were placed on road segments, and the crashes by segment, ward and year.",
     },
     {
       route: "/about/patterns",
@@ -523,8 +509,7 @@ function detailedSteps(): TourStep[] {
       route: "/about/recommendations",
       target: "recommendations-list",
       title: "Our ideas: improving the data",
-      body: (ctx) =>
-        `Our ideas: ${ctx.recommendations.map((r) => r.title).join("; ")}.`,
+      body: "Our ideas for better data: review the top of each ward list first, re-count where it matters, track a yearly watch line and improve data at the source.",
     },
     {
       route: "/feedback",
@@ -650,14 +635,14 @@ function adminSteps(): TourStep[] {
       route: "/section/settings",
       target: "settings-admin",
       title: "Your watch line",
-      body: "In **Settings → Admin**, set your own watch line. It only changes your view; everyone else sees 0.80.",
+      body: "In **Settings → Admin**, set your own watch line. It only changes your view; everyone else sees the default.",
       needs: "admin",
     },
     {
       route: "/about/watch",
       target: "watch-line-admin",
       title: "On the Watch list",
-      body: "The same box is at the top of the **Watch list**. Reset to 0.80 puts it back.",
+      body: "The same box is at the top of the **Watch list**. Reset puts the default back.",
       needs: "admin",
     },
   ];
