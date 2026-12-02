@@ -31,6 +31,7 @@ import {
   Trash2,
   Undo2,
   Upload,
+  Wrench,
   Download,
   TriangleAlert,
   Lightbulb,
@@ -292,6 +293,18 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
             </T>
           </View>
         ),
+    },
+    {
+      key: "fixFormat",
+      section: "Update data",
+      sub: "Update",
+      order: 2.5,
+      title: "Fix file format",
+      subtitle: "Rearrange a count or crash file",
+      keywords: "format layout columns rearrange reorder header csv convert sheet wrong columns typo clean",
+      icon: Wrench,
+      page: true,
+      onPress: () => router.push("/fix-format"),
     },
     {
       key: "files",

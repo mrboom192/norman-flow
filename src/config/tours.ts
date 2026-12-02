@@ -204,7 +204,7 @@ function presentationSteps(): TourStep[] {
       route: "/section/update",
       target: "menu-update",
       title: "Add new data",
-      body: "In Menu → Update data, the City can upload new counts or crashes and re-rank.",
+      body: "In Menu → Update data, the City can upload new counts or crashes and re-rank. **Fix file format** rearranges a file’s columns without changing its data.",
       needs: "admin",
     },
     {
@@ -668,7 +668,7 @@ function adminSteps(): TourStep[] {
       route: "/section/update",
       target: "menu-update",
       title: "Update data",
-      body: "**Menu → Update data**: add new data and re-rank, save versions, or look at what changed.",
+      body: "**Menu → Update data**: add new data and re-rank, fix a file’s format, save versions, or look at what changed.",
       needs: "admin",
     },
     {

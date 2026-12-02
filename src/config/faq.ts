@@ -183,6 +183,14 @@ export const faqs: Faq[] = [
       "Menu → Update data → Start over → Restore original rankings. It asks first and offers to save your current rankings as a version, then removes imported files and goes back to the FY26 rankings that came with the app (or the current official version). Saved versions are kept, and Undo last analysis run can bring the previous run back.",
   },
   {
+    question: "What if my file’s columns are in a different order or named differently?",
+    topic: "Using the app",
+    keywords:
+      /\b(?:fix (?:the |a |my )?(?:file )?format|file format|layout|re-?arrange|re-?order|column order|different columns?|wrong columns?|columns? (?:are )?(?:named|called|in a different)|header (?:on|in) row|renamed? (?:the )?(?:columns?|headers?)|clean(?:er|ing)? (?:the )?(?:file|data)|typos? in (?:the|my) file)\b/i,
+    answer:
+      "Use Fix file format (Menu → Update data for City admins, and on the /landing page). Choose the count or crash file (.xlsx, .xls or .csv, any name); it shows “Your column → Accepted column” with 3 sample values from each, and you can change any match or mark it “Not in my file”. It writes the accepted layout (sheet name, header on row 1, column names and order), keeps any extra columns at the end, and checks every value against the original before you can download it: “Checked: X rows × Y columns, 0 values changed.” This only rearranges your columns. Your data stays exactly the same. Check for possible typos is optional and only suggests fixes; approved ones go into a separate _cleaned file with a change log. Nothing is uploaded.",
+  },
+  {
     question: "How do I add a file?",
     adminOnly: true,
     topic: "Using the app",

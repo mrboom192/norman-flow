@@ -6,7 +6,7 @@
 // re-ranks with the same rankSegments. Preview first, then Apply. Files are
 // read only in this browser and never sent anywhere.
 import { FileUp, Upload, X } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import {
   type AllLists,
@@ -21,7 +21,7 @@ import {
 } from "../analysis/landing";
 import { applyLandingUpload, type LandingUpload } from "../analysis/landingUpload";
 import type { CrashPoint } from "../analysis/types";
-import { parseFile, pickFiles, UploadRejected } from "../services/files";
+import { parseFile, type Picked, pickFiles, UploadRejected } from "../services/files";
 import { loadLandingBase } from "../services/landingBase";
 import { fetchOfficialFiles } from "../services/officialData";
 import type { RawChoice } from "../services/rawImport";
@@ -69,6 +69,7 @@ type Pending =
 export function LandingUploadPanel({
   city = citySegments,
   official = false,
+  incoming = null,
   overrides,
   addedCrashes,
   lists,
@@ -83,6 +84,8 @@ export function LandingUploadPanel({
   city?: LandingSegment[];
   /** An official version is shown: uploads go on top of its files. */
   official?: boolean;
+  /** A file handed over (from Fix file format): read as if it was chosen. */
+  incoming?: { file: Picked; key: number } | null;
 }) {
   const c = useTheme();
   const [busy, setBusy] = useState(false);
@@ -130,6 +133,12 @@ export function LandingUploadPanel({
     }
     const file = files[0];
     if (!file) return;
+    await accept(file);
+  };
+
+  /** Reads one file (chosen here or handed over from Fix file format). */
+  const accept = async (file: Picked) => {
+    setError(null);
     setBusy(true);
     try {
       if (isTemplate(file.name, file.bytes)) {
@@ -163,6 +172,17 @@ export function LandingUploadPanel({
       setBusy(false);
     }
   };
+
+  // A fixed file from Fix file format: read it once per hand-over.
+  const lastIncoming = useRef(0);
+  useEffect(() => {
+    if (!incoming || incoming.key === lastIncoming.current) return;
+    lastIncoming.current = incoming.key;
+    const t = setTimeout(() => void accept(incoming.file), 0);
+    return () => clearTimeout(t);
+    // `accept` reads the latest state when it runs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming]);
 
   const apply = () => {
     if (!pending || !result || needsYear) return;

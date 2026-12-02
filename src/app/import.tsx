@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View, ActivityIndicator, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import {
@@ -27,6 +27,7 @@ import { useRestoreOriginal } from "../components/ResetActions";
 import { runPipeline } from "../analysis/pipeline";
 import { fonts, useTheme } from "../theme";
 import { crashYears, parseFile, pickFiles, Picked } from "../services/files";
+import { takePendingImport } from "../services/pendingImport";
 import { MappingError, Aliases } from "../analysis/parse/columns";
 import { paintStartup } from "../services/startup";
 import { combine, DatasetFile, flowStorage, isFoundation, useFlow } from "../store/useFlow";
@@ -123,6 +124,20 @@ function ImportPage() {
       setBusy(false);
     }
   }
+  // A file fixed by "Fix file format" ("Use this file to re-rank"): read it
+  // as if it had been chosen here.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const file = takePendingImport();
+      if (!file) return;
+      setPicked([file]);
+      setBusy(true);
+      void parse([file], aliases).finally(() => setBusy(false));
+    }, 0);
+    return () => clearTimeout(t);
+    // Once, on opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   async function choose() {
     if (busy) return;
     setError("");

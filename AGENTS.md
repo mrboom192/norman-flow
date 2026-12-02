@@ -1501,3 +1501,42 @@ Adds to "Finalize data". No rankings logic changed.
     - another device and /landing switch back;
     - FY2027 is made official again through the same steps, then FY26;
     - no controls for users or guests.
+
+### Fix file format (December 2, 2026)
+
+No data or ranking changes. Menu → Update data → Fix file format (`/fix-format`, admins only) and a "Fix file format" button on /landing (opens a sheet).
+
+- **What it does (`src/services/formatFix.ts`, pure):** it takes a correct count or crash file whose layout differs and writes it in the accepted layout.
+  - **Accepted layouts (`layouts`):**
+    - counts: the City's FY26 export columns `LOCAL_ID … NEW COUNT`, sheet `FY<yy>` when the year is known, else `Sheet1`;
+    - crashes: the crash export columns `Year … CauseCode`, sheet `Base_Data`.
+  - **Reading (`readBook`):** CSV with `raw: true` (cells stay text), xlsx/xls with `cellDates: false, cellNF: true`. Header = first of the first 10 rows with 3+ text cells. Rows above it are titles (read only for the year). Every row after it up to the last non-empty one is kept, blanks included.
+  - **Kind:** the importer's `detectSheet` first, else the better column match.
+  - **Matching (`matchColumns`):** by name (exact 1, abbreviations like `street_nm` 0.9, a small typo 0.7), then by values for unclear headers (lat/lon ranges, "vpd" counts, accident numbers, dates, From/At, directions, Loc IDs; 80% of samples). Each source column is used once.
+  - **Writing (`buildFormatted`):** copies cell objects as they are (type, value, number format), keeps row order and count, leaves a missing optional column empty, and puts extra columns at the end under their own names. Output is `<name>_formatted.xlsx`.
+  - **Check (`checkFormatted`):** reads the new file back and compares every copied cell (type + exact value), the header, the row count and that there are no extra rows. `checkLine` gives "Checked: X rows × Y columns, 0 values changed."
+- **Screen (`src/components/FixFormatTool.tsx`):**
+  - Help text `formatHelp`, then "Choose a file" (.xlsx, .xls or .csv; `checkUpload`).
+  - The file name and kind, with "This is traffic counts / police crash reports" to switch.
+  - "Your column → Accepted column" rows with 3 samples, and a picker sheet listing each column with samples plus "Not in my file".
+  - Missing required columns are shown in red ("Values are never made up").
+  - The check, with the first 10 changed cells listed.
+  - **Download fixed file** and **Use this file to re-rank** are off while a required column is missing or any value changed. Re-rank hands the file to `/import` through `src/services/pendingImport.ts`, read once on opening. On /landing it goes into `LandingUploadPanel` through the `incoming` prop.
+- **Typo check (`src/services/formatClean.ts`; optional, suggestions only):** `suggestFixes` flags:
+  - street words not on the City's street list with one clear close match ("Linsey St" → "Lindsey St"). The list comes from study roads, From/To and crash report streets (`cityStreets` in `src/app/fix-format.tsx`, `landingStreets` on /landing);
+  - stray spaces;
+  - inconsistent capitalization (the most common spelling wins);
+  - impossible values: negative counts, coordinates outside Norman, dates outside the file's range, and a Year that disagrees with the crash date;
+  - duplicate rows;
+  - blanks in required columns.
+
+  Each group can be approved (or "Approve all N"), skipped, or approved row by row. `applyFixes` writes a separate `<name>_cleaned.xlsx` with only the approved fixes and a "Change log" sheet (row, column, original value, new value, reason), plus a change-log CSV download. Row removals happen only when approved and are logged. The `_formatted` file and the original are never changed. Everything runs on the device.
+- **Wording:** the Update data tour steps, the app guide (Update data), a FAQ ("What if my file’s columns are in a different order or named differently?") and the chatbot context.
+- **Tests (`__tests__/fix-format.test.tsx`):** FY27-style counts (the FY26 rows) and 2027 crashes (Excel tool `Raw_Collisions` rows with new numbers) in six layouts each: shuffled columns, renamed headers (`street_nm`, `lat_dd`…), header on row 3, an extra column, CSV, and another sheet name. Each comes out in the accepted layout with 0 values changed and re-ranks exactly like the same data in the accepted layout. Also covered:
+  - leading zeros ("0035"), blanks and row order;
+  - a tampered cell is caught and named;
+  - a missing required column stays empty and is listed;
+  - the original bytes are untouched;
+  - the typo check (suggest, approve, `_cleaned` + log, removal only when approved, the fixed file unchanged);
+  - the screen (mapping, samples, check, download, hand-off, "Not in my file" turning download off).
+- Checked in the browser at phone size with a CSV that has a title row, a stray space, a misspelled street, content-only lat/long and an extra column: mapping, "0 values changed", typo suggestions, the cleaned file and the hand-off to Review your update.

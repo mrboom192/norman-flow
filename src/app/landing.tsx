@@ -60,7 +60,11 @@ import {
 import type { RankKind } from "../analysis/types";
 import { displayRoad } from "../analysis/roads";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { FixFormatTool } from "../components/FixFormatTool";
 import { LandingUploadPanel } from "../components/LandingUpload";
+import type { Picked } from "../services/files";
+import { loadLandingBase } from "../services/landingBase";
+import { combine } from "../store/useFlow";
 import { LandingQr } from "../components/QrCode";
 import { Sheet } from "../components/Sheet";
 import { capacityStatus, StatusPill } from "../components/decor";
@@ -162,6 +166,17 @@ export default function Landing() {
 
 type ListView = RankKind | "all";
 
+/** The City's street list for Fix file format's typo check (loaded when asked). */
+async function landingStreets() {
+  const inputs = combine(await loadLandingBase());
+  const names = new Set<string>();
+  for (const seg of inputs.segments)
+    for (const x of [seg.road, seg.from, seg.to]) if (x) names.add(x);
+  for (const p of inputs.crashPoints ?? [])
+    for (const x of [p.street, p.crossStreet]) if (x) names.add(x);
+  return [...names];
+}
+
 function LandingPage({
   dark,
   onToggleDark,
@@ -172,6 +187,9 @@ function LandingPage({
   const c = useTheme();
   const desktop = useDesktopLayout();
   const insets = useSafeAreaInsets();
+  // Fix file format: a fixed file handed to the upload panel.
+  const [fixOpen, setFixOpen] = useState(false);
+  const [handed, setHanded] = useState<{ file: Picked; key: number } | null>(null);
   const [ward, setWard] = useState(1);
   const [view, setView] = useState<ListView>("vc");
   const [sort, setSort] = useState<{ key: SortKey; ascending: boolean }>({
@@ -517,7 +535,13 @@ function LandingPage({
                 </T>
               </Pressable>
             )}
+            <Button
+              outline
+              label="Fix file format"
+              onPress={() => setFixOpen(true)}
+            />
             <LandingUploadPanel
+              incoming={handed}
               city={citySegs}
               official={!!official}
               overrides={edits.overrides}
@@ -529,6 +553,15 @@ function LandingPage({
               }}
             />
             {message && !editing && <MessageLine message={message} />}
+            <Sheet title="Fix file format" visible={fixOpen} onClose={() => setFixOpen(false)}>
+              <FixFormatTool
+                streets={landingStreets}
+                onUse={(file) => {
+                  setFixOpen(false);
+                  setHanded({ file, key: Date.now() });
+                }}
+              />
+            </Sheet>
           </View>
 
           {editing && (
