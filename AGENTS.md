@@ -1469,3 +1469,35 @@ Supersedes the Inbox's use of `feedback.status` in "City admins, citizen feedbac
     - a regular account gets no rows and can't insert, and a guest gets permission denied;
     - the migration re-runs.
   - `admin-inbox-state.test.tsx` covers the same per admin in the app (separate fake states for A, B and C), Select and Select all, bulk Delete with Undo, Restore from Deleted, delete-before-date with the read-only option and confirm, Empty Deleted, and non-admins.
+
+### Reverting official versions with full warnings (December 2, 2026)
+
+Adds to "Finalize data". No rankings logic changed.
+
+- **SQL:** `supabase/migrations/20261205_official_switches.sql`. It is safe to run again (`docs/admin-setup.md` §1e).
+  - `public.official_switches` records `switched_at`, `switched_by(_name)`, `from_version_id` / `from_label`, `to_version_id` / `to_label` and `is_revert_to_original`.
+  - RLS: admins select; no direct writes for anyone.
+  - `set_official_version()` now refuses the version that's already official and records the switch in the same transaction as the change, so either both happen or nothing changes.
+  - Nothing is deleted: every version stays in `official_versions`.
+- **UI (`src/components/OfficialAdmin.tsx`, Account → Official versions):**
+  - "Revert everyone to the original FY26 rankings" at the top (red outline; off while the original is current or a tour runs), and "Make this the official version again" on each earlier version. The original row has no button of its own.
+  - Both run the same four steps (`revertSteps`):
+    1. Who is official now (label, date, who published) and what you switch to.
+    2. The Finalize-style summary from current to target, made by `planSwitch` (downloads the target, ranks both, `officialSummary`). Continue waits for it.
+    3. Every phone, installed app, website and /landing switch within a few minutes.
+    4. Type `REVERT` exactly (no trimming).
+  - Cancel is listed first on every step and gets focus on the web (`ConfirmDialog` focuses `data-dialog-default="cancel"`, testID `dialog-cancel`).
+  - The latest switches show as `switchLine`: "Reverted to Original FY26 data by <name> on <date>" / "Made official again: <label> by …".
+- **Toast:** `checkOfficial` shows `switchToastText` ("Rankings updated to: Original FY26 data") when the new current version is the original or older than the device's. `makeOfficial` (online only; "Nothing was changed: …" on failure) switches this device with the same toast.
+- **Wording:** the Finalize data tour step ("…Admins can also switch everyone back to an earlier version or the original rankings, with the same warnings."), the app guide, a FAQ ("Can admins switch everyone back to the original rankings?"), the admins FAQ and the chatbot context.
+- **Tests:**
+  - `supabase-rls.test.ts` (real SQL):
+    - revert to the original records who did it, and nothing is deleted;
+    - FY2027 is made official again, then FY26 again;
+    - the current version is refused;
+    - users and guests can't switch or read the log, and nobody inserts into it.
+  - `official-data.test.tsx`:
+    - the four-step UI with Cancel on each step, REVERT typed exactly, the summary, the toast and the recorded line;
+    - another device and /landing switch back;
+    - FY2027 is made official again through the same steps, then FY26;
+    - no controls for users or guests.

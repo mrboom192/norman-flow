@@ -63,6 +63,8 @@ export type OfficialRow = {
 
 export const toastText = (label: string) =>
   `New official data published: ${label}. Rankings updated.`;
+/** After an admin switches everyone to an earlier version or the original. */
+export const switchToastText = (label: string) => `Rankings updated to: ${label}`;
 
 const infoOf = (row: Pick<OfficialRow, "id" | "label" | "created_at" | "is_original">): OfficialInfo => ({
   id: row.id,
@@ -174,7 +176,10 @@ export function differsFromOfficial(files: DatasetFile[]) {
 export function applyOfficial(
   info: OfficialInfo,
   officialFiles: DatasetFile[],
-  { keepPersonal = true, toast = false }: { keepPersonal?: boolean; toast?: boolean } = {},
+  {
+    keepPersonal = true,
+    toast = false,
+  }: { keepPersonal?: boolean; toast?: boolean | string } = {},
 ) {
   const st = useFlow.getState();
   const files = [
@@ -195,7 +200,8 @@ export function applyOfficial(
       : {}),
     // Compare versions and loaded saved versions start over on new data.
     activeVersionId: keepPersonal ? st.activeVersionId : null,
-    officialToast: toast ? toastText(info.label) : st.officialToast,
+    officialToast:
+      typeof toast === "string" ? toast : toast ? toastText(info.label) : st.officialToast,
   });
 }
 
@@ -245,7 +251,13 @@ export function checkOfficial({ toast = true }: { toast?: boolean } = {}) {
         return false;
       }
       const files = await downloadDataset(row);
-      applyOfficial(infoOf(row), files, { toast });
+      // An older version (or the original) made official again: a switch.
+      const switched =
+        row.is_original ||
+        (!!known && Date.parse(row.created_at) < Date.parse(known.publishedAt));
+      applyOfficial(infoOf(row), files, {
+        toast: toast && (switched ? switchToastText(row.label) : true),
+      });
       return true;
     } catch (e) {
       console.warn("Official data not updated:", message(e));
@@ -328,9 +340,86 @@ export async function listOfficialVersions(): Promise<OfficialRow[]> {
 export async function makeOfficial(id: string) {
   const supabase = getSupabase();
   if (!supabase) throw new Error("Sign-in isn’t set up.");
+  if (!useFlow.getState().online)
+    throw new Error("You’re offline, so nothing was changed.");
+  // One database call: switches and records who did it, or changes nothing.
   const { error } = await supabase.rpc("set_official_version", { p_id: id });
-  if (error) throw new Error(message(error));
-  await checkOfficial({ toast: false });
+  if (error) throw new Error(`Nothing was changed: ${message(error)}`);
+  // This device switches too, with the same toast everyone gets.
+  await checkOfficial({ toast: true });
+}
+
+/** A switch recorded by the database (who made which version official, when). */
+export type OfficialSwitch = {
+  switched_at: string;
+  switched_by_name: string | null;
+  from_label: string | null;
+  to_version_id: string;
+  to_label: string;
+  is_revert_to_original: boolean;
+};
+
+/** Every switch, newest first (admins; empty before the switches SQL is run). */
+export async function listOfficialSwitches(): Promise<OfficialSwitch[]> {
+  const supabase = getSupabase();
+  if (!supabase) return [];
+  try {
+    const { data, error } = await supabase
+      .from("official_switches")
+      .select("switched_at, switched_by_name, from_label, to_version_id, to_label, is_revert_to_original")
+      .order("switched_at", { ascending: false })
+      .limit(50);
+    return error ? [] : ((data ?? []) as OfficialSwitch[]);
+  } catch {
+    return [];
+  }
+}
+
+/** "Reverted to Original FY26 data by chloe on Dec 3, 2026". */
+export function switchLine(s: OfficialSwitch) {
+  const when = new Date(s.switched_at).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return `${s.is_revert_to_original ? "Reverted to" : "Made official again:"} ${s.to_label} by ${s.switched_by_name ?? "an admin"} on ${when}`;
+}
+
+export type SwitchPlan = {
+  from: { label: string; publishedAt: string; by: string | null };
+  to: OfficialRow;
+  /** What changes for everyone: current official → the version switched to. */
+  summary: OfficialSummary;
+};
+
+/**
+ * What switching everyone to `target` would change: its data is downloaded
+ * and ranked first (throws if that fails, so nothing changes), then compared
+ * with the current official data, like Finalize's summary.
+ */
+export async function planSwitch(
+  target: OfficialRow,
+  current: OfficialRow | null,
+): Promise<SwitchPlan> {
+  const st = useFlow.getState();
+  const base = st.files.filter((f) => f.source === "base" || f.referenceOnly);
+  const targetFiles = (await downloadDataset(target)).map((f) =>
+    asOfficial(f, infoOf(target)),
+  );
+  const nowInputs = combine(st.files.filter((f) => isFoundation(f) || f.referenceOnly));
+  const nowResults = runPipeline(nowInputs, defaultSettings, "");
+  const toFiles = [...base, ...targetFiles];
+  const toInputs = combine(toFiles);
+  const toResults = runPipeline(toInputs, defaultSettings, "");
+  return {
+    from: {
+      label: current?.label ?? originalLabel,
+      publishedAt: current?.created_at ?? "",
+      by: current?.created_by_name ?? null,
+    },
+    to: target,
+    summary: officialSummary(toInputs, toResults, nowResults, rankingCountYears(toFiles)),
+  };
 }
 
 /**

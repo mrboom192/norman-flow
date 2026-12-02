@@ -91,12 +91,20 @@ export const faqs: Faq[] = [
       "City admins only. Every admin sees every message; read, archive, star, notes and delete are just for you. Open Menu → Inbox, then a report, and use Pass it along: Email opens your own email app with the report filled in (you pick who gets it), Share opens the phone’s share sheet (Copy as text on a computer), Download PDF makes one page per report with its photos, and Export CSV makes a spreadsheet. In the Inbox list, tap Select to do this for several reports; Export CSV with nothing selected takes every report in the filter. The sender’s name and email are left out unless you tick “Include sender’s contact info”, and photo links expire in 7 days.",
   },
   {
+    question: "Can admins switch everyone back to the original rankings?",
+    topic: "Using the app",
+    keywords:
+      /\b(?:revert|roll ?back|switch (?:everyone )?back|undo (?:the )?(?:finali[sz]e|publish)|go back to (?:the )?(?:original|fy26|earlier|previous)|earlier version|previous version|official versions?)\b/i,
+    answer:
+      "Yes, City admins can, at the bottom of the Account page under Official versions: “Revert everyone to the original FY26 rankings”, or “Make this the official version again” on an earlier version. It warns as much as Finalize data: who is official now and what you’re switching to, a summary of what changes for everyone, a note that every phone, installed app, the website and /landing switch within a few minutes, then you type REVERT. Nothing is deleted, so the newer version can be made official again later. Everyone sees “Rankings updated to: …”.",
+  },
+  {
     question: "What can City admins do?",
     topic: "Using the app",
     keywords:
       /\badmins?\b|\badministrators?\b|\badmin (?:account|tools?)\b|\bcity staff (?:accounts?|tools?)\b/i,
     answer:
-      "City of Norman admins sign in with an admin account and get a few extra tools: Update data (add new traffic counts or crash files and re-rank, saved versions, Restore original rankings, the Excel tool and Colab), the Inbox (every admin sees every message; read, archive, star, a private note and delete are just for you; select messages to change them together, and pass reports along by email, share, PDF or CSV), their own watch line (Settings → Admin; only changes their own view, everyone else sees 0.80) and Finalize data on the Account page (publish their data as the official rankings for everyone, after three confirmations). Admins can’t edit rankings by hand or delete feedback. Everyone else doesn’t see these tools.",
+      "City of Norman admins sign in with an admin account and get a few extra tools: Update data (add new traffic counts or crash files and re-rank, saved versions, Restore original rankings, the Excel tool and Colab), the Inbox (every admin sees every message; read, archive, star, a private note and delete are just for you; select messages to change them together, and pass reports along by email, share, PDF or CSV), their own watch line (Settings → Admin; only changes their own view, everyone else sees 0.80) and Finalize data on the Account page (publish their data as the official rankings for everyone, after three confirmations, or switch everyone back to an earlier version or the original FY26 rankings with the same warnings and REVERT typed). Admins can’t edit rankings by hand or delete feedback. Everyone else doesn’t see these tools.",
   },
   {
     question: "How do I send feedback to the City?",

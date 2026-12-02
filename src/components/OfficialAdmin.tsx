@@ -4,17 +4,22 @@
 // published version, with "Make this the official version again").
 // The database refuses both for anyone else (supabase/migrations/
 // 20261203_official_data.sql); see src/services/officialData.ts.
-import { CloudUpload, History } from "lucide-react-native";
+import { CloudUpload, History, RotateCcw } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import {
   differsFromOfficial,
   finalizeData,
   type FinalizePlan,
+  listOfficialSwitches,
   listOfficialVersions,
   makeOfficial,
   type OfficialRow,
+  type OfficialSwitch,
   planFinalize,
+  planSwitch,
+  type SwitchPlan,
+  switchLine,
 } from "../services/officialData";
 import { isPersonalUpload, useFlow, useIsAdmin } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
@@ -44,11 +49,19 @@ export const finalizeHint = "Upload new data in Update data first.";
 export const finalizeWord = "FINALIZE";
 export const excelInStepNote =
   "Keep the Excel tool in step: import the same files there and click Update Rankings, so its lists match.";
-export const restoreVersion = {
-  title: "Make this the official version again?",
-  body: "Everyone will switch to this version the next time they open the app, or within a few minutes.",
-  confirm: "Make official",
+/** Reverting (to the original FY26 data or an earlier version): four steps. */
+export const revertSteps = {
+  one: "This changes the rankings for everyone.",
+  two: "What changes for everyone",
+  three: "Everyone switches within a few minutes.",
+  threeBody:
+    "Every phone, installed app, the website and the /landing page will switch within a few minutes. Anyone using the newer rankings will see different results.",
+  four: "Type REVERT to confirm.",
+  fourBody:
+    "Nothing is deleted: the version you’re leaving stays in Official versions, so it can be made official again later, with the same warnings.",
 };
+export const revertWord = "REVERT";
+export const revertToOriginalLabel = "Revert everyone to the original FY26 rankings";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const when = (iso: string) =>
@@ -84,23 +97,33 @@ function AdminTools() {
     null,
   );
   const [versions, setVersions] = useState<OfficialRow[] | null>(null);
-  const [restoring, setRestoring] = useState<OfficialRow | null>(null);
+  const [switches, setSwitches] = useState<OfficialSwitch[]>([]);
+  // Reverting: the version switched to, the step (1–4), its summary, the typed word.
+  const [sw, setSw] = useState<{ to: OfficialRow; step: 1 | 2 | 3 | 4 } | null>(null);
+  const [swPlan, setSwPlan] = useState<SwitchPlan | null>(null);
+  const [swError, setSwError] = useState("");
+  const [swTyped, setSwTyped] = useState("");
   const finalizeTarget = useTourTarget("finalize-data");
   const touring = useFlow((st) => !!st.tour);
 
-  const refresh = () =>
-    listOfficialVersions()
+  const refresh = () => {
+    void listOfficialVersions()
       .then(setVersions)
       .catch(() => setVersions([]));
+    void listOfficialSwitches().then(setSwitches);
+  };
   useEffect(() => {
     let live = true;
     listOfficialVersions()
       .then((v) => live && setVersions(v))
       .catch(() => live && setVersions([]));
+    void listOfficialSwitches().then((x) => live && setSwitches(x));
     return () => {
       live = false;
     };
   }, [currentId]);
+  const currentRow = versions?.find((v) => v.is_current) ?? null;
+  const originalRow = versions?.find((v) => v.is_original) ?? null;
 
   const cancel = () => {
     setStep(0);
@@ -136,14 +159,31 @@ function AdminTools() {
       setPlan(null);
     }
   };
-  const restore = async (row: OfficialRow) => {
-    setRestoring(null);
+  // Reverting: four warnings, then the switch in one database call.
+  const startSwitch = (to: OfficialRow) => {
+    setSw({ to, step: 1 });
+    setSwPlan(null);
+    setSwError("");
+    setSwTyped("");
+    planSwitch(to, currentRow)
+      .then(setSwPlan)
+      .catch((e: unknown) => setSwError(`Couldn’t prepare the summary: ${(e as Error).message}`));
+  };
+  const cancelSwitch = () => {
+    setSw(null);
+    setSwPlan(null);
+    setSwTyped("");
+  };
+  const doSwitch = async () => {
+    if (!sw || swTyped !== revertWord) return;
+    const to = sw.to;
+    cancelSwitch();
     setBusy(true);
     setNote(null);
     try {
-      await makeOfficial(row.id);
-      setNote({ text: `“${row.label}” is the official version again.` });
-      void refresh();
+      await makeOfficial(to.id);
+      setNote({ text: `Everyone is switching to “${to.label}”.` });
+      refresh();
     } catch (e) {
       setNote({ text: (e as Error).message, error: true });
     } finally {
@@ -200,6 +240,30 @@ function AdminTools() {
               Official versions
             </T>
           </View>
+          {originalRow && (
+            <Button
+              outline
+              danger
+              icon={RotateCcw}
+              label={revertToOriginalLabel}
+              disabled={busy || touring || originalRow.is_current}
+              onPress={() => startSwitch(originalRow)}
+            />
+          )}
+          {originalRow?.is_current && (
+            <T muted size={13}>
+              Everyone is on the original FY26 rankings now.
+            </T>
+          )}
+          {switches.length > 0 && (
+            <View style={{ gap: 2 }} testID="official-switches">
+              {switches.slice(0, 5).map((x) => (
+                <T key={x.switched_at} muted size={12}>
+                  {switchLine(x)}
+                </T>
+              ))}
+            </View>
+          )}
           {versions === null ? (
             <T muted size={13}>
               Loading…
@@ -230,12 +294,12 @@ function AdminTools() {
                     ? "Bundled with the app. Always kept."
                     : `Published by ${v.created_by_name ?? "an admin"} on ${when(v.created_at)}`}
                 </T>
-                {!v.is_current && (
+                {!v.is_current && !v.is_original && (
                   <Button
                     outline
                     label="Make this the official version again"
-                    disabled={busy}
-                    onPress={() => setRestoring(v)}
+                    disabled={busy || touring}
+                    onPress={() => startSwitch(v)}
                   />
                 )}
               </View>
@@ -309,24 +373,88 @@ function AdminTools() {
           </T>
         )}
       </ConfirmDialog>
-      <ConfirmDialog
-        visible={!!restoring}
-        title={restoreVersion.title}
-        body={restoring ? `“${restoring.label}”. ${restoreVersion.body}` : ""}
-        onDismiss={() => setRestoring(null)}
-        actions={[
-          {
-            label: "Cancel",
-            tone: "cancel",
-            onPress: () => setRestoring(null),
-          },
-          {
-            label: restoreVersion.confirm,
-            tone: "destructive",
-            onPress: () => restoring && void restore(restoring),
-          },
-        ]}
-      />
+      {sw && (
+        <>
+          <ConfirmDialog
+            visible={sw.step === 1}
+            title={revertSteps.one}
+            body={`Official now: ${currentRow?.label ?? "Original FY26 data"}${currentRow && !currentRow.is_original ? ` (published ${when(currentRow.created_at)} by ${currentRow.created_by_name ?? "an admin"})` : ""}.\nSwitching everyone to: ${sw.to.label}${sw.to.is_original ? " (bundled with the app)" : ` (published ${when(sw.to.created_at)} by ${sw.to.created_by_name ?? "an admin"})`}.`}
+            onDismiss={cancelSwitch}
+            actions={[
+              { label: "Cancel", tone: "cancel", onPress: cancelSwitch },
+              { label: "Continue", onPress: () => setSw({ ...sw, step: 2 }) },
+            ]}
+          />
+          <ConfirmDialog
+            visible={sw.step === 2}
+            title={revertSteps.two}
+            body={`${currentRow?.label ?? "Original FY26 data"} → ${sw.to.label}`}
+            onDismiss={cancelSwitch}
+            actions={[
+              { label: "Cancel", tone: "cancel", onPress: cancelSwitch },
+              {
+                label: "Continue",
+                disabled: !swPlan,
+                onPress: () => setSw({ ...sw, step: 3 }),
+              },
+            ]}
+          >
+            {swPlan ? (
+              <View testID="switch-summary" style={{ gap: 4 }}>
+                <T size={13}>{`Years included: ${swPlan.summary.years}`}</T>
+                <T size={13}>
+                  {`${n(swPlan.summary.segments)} segments · ${n(swPlan.summary.crashes)} police-recorded crashes · ${n(swPlan.summary.rankedRoads)} ranked roads · ${n(swPlan.summary.overCapacity)} over capacity`}
+                </T>
+                <T size={13}>
+                  {"Ranks that change, by ward: " +
+                    Object.entries(swPlan.summary.rankChanges)
+                      .map(([w, k]) => `Ward ${w}: ${k}`)
+                      .join(" · ")}
+                </T>
+              </View>
+            ) : (
+              <T muted={!swError} size={13} style={swError ? { color: c.dangerText } : undefined}>
+                {swError || "Preparing the summary…"}
+              </T>
+            )}
+          </ConfirmDialog>
+          <ConfirmDialog
+            visible={sw.step === 3}
+            title={revertSteps.three}
+            body={revertSteps.threeBody}
+            onDismiss={cancelSwitch}
+            actions={[
+              { label: "Cancel", tone: "cancel", onPress: cancelSwitch },
+              { label: "Continue", onPress: () => setSw({ ...sw, step: 4 }) },
+            ]}
+          />
+          <ConfirmDialog
+            visible={sw.step === 4}
+            title={revertSteps.four}
+            body={revertSteps.fourBody}
+            onDismiss={cancelSwitch}
+            actions={[
+              { label: "Cancel", tone: "cancel", onPress: cancelSwitch },
+              {
+                label: sw.to.is_original ? "Revert everyone" : "Make official for everyone",
+                tone: "destructive",
+                disabled: swTyped !== revertWord,
+                onPress: () => void doSwitch(),
+              },
+            ]}
+          >
+            <Input
+              placeholder={`Type ${revertWord}`}
+              value={swTyped}
+              onChangeText={setSwTyped}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              accessibilityLabel={`Type ${revertWord} to confirm`}
+              testID="revert-word"
+            />
+          </ConfirmDialog>
+        </>
+      )}
     </>
   );
 }

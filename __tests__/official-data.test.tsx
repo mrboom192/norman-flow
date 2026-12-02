@@ -51,9 +51,19 @@ let mockStorage = new Map<string, string>();
 let mockFailUpload: string | null = null;
 let mockRealtime: (() => void) | null = null;
 const mockRpcCalls: string[] = [];
+// The switch log (official_switches): admins only.
+let mockSwitches: Record<string, unknown>[] = [];
 const err = (message: string) => ({ error: { message } });
 const mockClient = {
-  from: () => {
+  from: (table?: string) => {
+    if (table === "official_switches") {
+      const log = {
+        select: () => log,
+        order: () => log,
+        limit: async () => ({ data: mockRole === "admin" ? [...mockSwitches].reverse() : [], error: null }),
+      };
+      return log;
+    }
     const visible = () => mockRows.filter((r) => r.is_current || mockRole === "admin");
     let only: Row[] | null = null;
     const chain = {
@@ -113,8 +123,19 @@ const mockClient = {
     }
     if (name === "set_official_version") {
       if (mockRole !== "admin") return err("Only City admins can change the official version.");
-      if (!mockRows.some((r) => r.id === args.p_id)) return err("That version doesn’t exist.");
+      const to = mockRows.find((r) => r.id === args.p_id);
+      if (!to) return err("That version doesn’t exist.");
+      const from = mockRows.find((r) => r.is_current);
+      if (from?.id === to.id) return err("That version is already the official one.");
       mockRows = mockRows.map((r) => ({ ...r, is_current: r.id === args.p_id }));
+      mockSwitches.push({
+        switched_at: new Date(Date.now() + mockSwitches.length).toISOString(),
+        switched_by_name: "admin_user",
+        from_label: from?.label ?? null,
+        to_version_id: to.id,
+        to_label: to.label,
+        is_revert_to_original: to.is_original,
+      });
       return { error: null };
     }
     return err("unknown function");
@@ -138,7 +159,7 @@ jest.mock("../src/services/cloud/client", () => ({
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const official = require("../src/services/officialData") as typeof import("../src/services/officialData");
-const { OfficialAdminSection, finalizeSteps, finalizeHint } =
+const { OfficialAdminSection, finalizeSteps, finalizeHint, revertSteps, revertToOriginalLabel } =
   require("../src/components/OfficialAdmin") as typeof import("../src/components/OfficialAdmin");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -204,6 +225,7 @@ beforeEach(() => {
   mockFailUpload = null;
   mockRealtime = null;
   mockRpcCalls.length = 0;
+  mockSwitches = [];
 });
 
 it("a non-admin can't finalize: no controls, and the server refuses a direct call", async () => {
@@ -286,6 +308,7 @@ it("makes an earlier version official again, back to the original FY26 data", as
   await official.finalizeData(plan);
   await official.makeOfficial(originalId);
   expect(mockRows.find((r) => r.is_current)?.id).toBe(originalId);
+  expect(useFlow.getState().officialToast).toBe("Rankings updated to: Original FY26 data");
   expect(useFlow.getState().files.some((f) => f.source === "official")).toBe(false);
   expect(ranksOf(useFlow.getState().results!)).toEqual(bundledRanks);
   // And forward again.
@@ -370,4 +393,106 @@ it("stays off when the upload is the same as the official data", async () => {
   await render(<OfficialAdminSection />);
   expect(screen.getByTestId("finalize-hint")).toHaveTextContent(finalizeHint);
   expect(screen.getAllByRole("button", { name: "Finalize data" })[0].props.accessibilityState?.disabled).toBe(true);
+});
+
+it("reverting everyone to the original FY26 rankings takes four steps with Cancel first and REVERT typed exactly; nothing is deleted", async () => {
+  freshDevice(upload.map((f) => ({ ...f, source: "uploaded" as const })), admin);
+  const bundledRanks = ranksOf(runPipeline(combine(base), useFlow.getState().settings, ""));
+  const plan = official.planFinalize(useFlow.getState().files)!;
+  await official.finalizeData(plan);
+  const fy27Ranks = ranksOf(useFlow.getState().results!);
+  await render(<OfficialAdminSection />);
+  await act(async () => new Promise((r) => setTimeout(r, 20)));
+  const press = (label: string) => act(async () => fireEvent.press(screen.getAllByText(label).at(-1)!));
+  const revert = () => act(async () => fireEvent.press(screen.getByText(revertToOriginalLabel)));
+
+  // Step 1 shows both versions; Cancel stops it.
+  await revert();
+  expect(screen.getByText(revertSteps.one)).toBeTruthy();
+  expect(screen.getByText(/Official now: FY2027 counts \(published .* by admin_user\)\./)).toBeTruthy();
+  expect(screen.getByText(/Switching everyone to: Original FY26 data \(bundled with the app\)\./)).toBeTruthy();
+  await press("Cancel");
+  expect(screen.queryByText(revertSteps.one)).toBeNull();
+  // Step 2: the summary, current → reverted; Cancel stops it.
+  await revert();
+  await press("Continue");
+  await act(async () => new Promise((r) => setTimeout(r, 20)));
+  expect(screen.getByText(revertSteps.two)).toBeTruthy();
+  expect(screen.getByTestId("switch-summary")).toHaveTextContent(/Years included: FY19–FY26/);
+  expect(screen.getByTestId("switch-summary")).toHaveTextContent(/383 segments/);
+  expect(screen.getByTestId("switch-summary")).toHaveTextContent(/Ranks that change, by ward: Ward 1/);
+  await press("Cancel");
+  // Steps 3 and 4.
+  await revert();
+  await press("Continue");
+  await act(async () => new Promise((r) => setTimeout(r, 20)));
+  await press("Continue");
+  expect(screen.getByText(revertSteps.threeBody)).toBeTruthy();
+  await press("Continue");
+  expect(screen.getByText(revertSteps.four)).toBeTruthy();
+  const go = () => screen.getAllByRole("button", { name: "Revert everyone" }).at(-1)!;
+  // Cancel is listed first (the default), and the button waits for REVERT exactly.
+  expect(screen.getAllByTestId("dialog-cancel").length).toBeGreaterThan(0);
+  for (const typed of ["", "revert", "REVERT ", "REVERTED"]) {
+    await act(async () => fireEvent.changeText(screen.getByTestId("revert-word"), typed));
+    expect(go().props.accessibilityState?.disabled).toBe(true);
+  }
+  expect(mockRpcCalls.filter((c) => c === "set_official_version")).toEqual([]);
+  await act(async () => fireEvent.changeText(screen.getByTestId("revert-word"), "REVERT"));
+  expect(go().props.accessibilityState?.disabled).toBe(false);
+  await act(async () => {
+    fireEvent.press(go());
+    await new Promise((r) => setTimeout(r, 50));
+  });
+  // Everyone's on the original again; this device too, with the toast.
+  expect(mockRows.find((r) => r.is_current)?.id).toBe(originalId);
+  expect(ranksOf(useFlow.getState().results!)).toEqual(bundledRanks);
+  expect(useFlow.getState().officialToast).toBe("Rankings updated to: Original FY26 data");
+  // Recorded, and nothing deleted: FY2027 is still listed.
+  expect(screen.getByTestId("official-switches")).toHaveTextContent(/Reverted to Original FY26 data by admin_user on /);
+  expect(mockRows.map((r) => r.label).sort()).toEqual(["FY2027 counts", "Original FY26 data"]);
+
+  // Another phone that was on FY2027 switches back, and /landing too.
+  mockRole = "guest";
+  freshDevice();
+  useFlow.setState({ officialVersion: { id: plan.id, label: plan.label, publishedAt: plan.publishedAt } });
+  expect(await official.checkOfficial()).toBe(true);
+  expect(useFlow.getState().officialToast).toBe("Rankings updated to: Original FY26 data");
+  expect(ranksOf(useFlow.getState().results!)).toEqual(bundledRanks);
+  expect(await official.fetchOfficialLanding()).toBe("original");
+
+  // FY2027 can be made official again (same four steps), then back to FY26.
+  mockRole = "admin";
+  freshDevice([], admin);
+  useFlow.setState({ officialVersion: { id: originalId, label: "Original FY26 data", publishedAt: original.created_at, isOriginal: true } });
+  const view = await render(<OfficialAdminSection />);
+  await act(async () => new Promise((r) => setTimeout(r, 20)));
+  await act(async () => fireEvent.press(screen.getAllByText("Make this the official version again").at(-1)!));
+  await press("Continue");
+  await act(async () => new Promise((r) => setTimeout(r, 20)));
+  await press("Continue");
+  await press("Continue");
+  await act(async () => fireEvent.changeText(screen.getAllByTestId("revert-word").at(-1)!, "REVERT"));
+  await act(async () => {
+    fireEvent.press(screen.getAllByRole("button", { name: "Make official for everyone" }).at(-1)!);
+    await new Promise((r) => setTimeout(r, 50));
+  });
+  expect(mockRows.find((r) => r.is_current)?.id).toBe(plan.id);
+  expect(ranksOf(useFlow.getState().results!)).toEqual(fy27Ranks);
+  await official.makeOfficial(originalId);
+  expect(mockRows.find((r) => r.is_current)?.id).toBe(originalId);
+  await view.unmount();
+});
+
+it("a regular account and a guest see no revert controls and can't switch", async () => {
+  for (const user of [{ ...admin, role: "user" as const }, null]) {
+    mockRole = user ? "user" : "guest";
+    freshDevice([], user as never);
+    const view = await render(<OfficialAdminSection />);
+    expect(screen.queryByText(revertToOriginalLabel)).toBeNull();
+    expect(screen.queryByText("Make this the official version again")).toBeNull();
+    await view.unmount();
+    await expect(official.makeOfficial(originalId)).rejects.toThrow(/Nothing was changed/);
+  }
+  expect(await official.listOfficialSwitches()).toEqual([]);
 });

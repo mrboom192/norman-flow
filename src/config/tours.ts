@@ -81,7 +81,7 @@ const glossaryStep: TourStep = {
 
 const watchLineToolText = `Admins can set their own watch line to see which roads are getting close to full. It only changes their own view; everyone else still sees ${watchLineLabel}.`;
 const finalizeToolText =
-  "When new yearly data is checked, an admin can finalize it so everyone sees the same official rankings.";
+  "Admins finalize checked data so everyone sees the same rankings. Admins can also switch everyone back to an earlier version or the original rankings, with the same warnings.";
 
 /** The presentation tour's road and ward, so the story connects. */
 const storyRoad = (ctx: TourContext) =>

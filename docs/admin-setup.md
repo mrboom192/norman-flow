@@ -74,6 +74,16 @@ another admin's inbox, and the shared messages are never deleted. Until it's
 run, the Inbox shows "Database setup incomplete: run
 supabase/migrations/20261204_admin_inbox_state.sql".
 
+## 1e. Reverting official versions (run this one too)
+
+Run `supabase/migrations/20261205_official_switches.sql` the same way, after
+`20261203_official_data.sql`. It's safe to run more than once. It records
+every switch between official versions (reverting to the original FY26 data,
+or making an earlier version official again): who did it and when, shown in
+Account → Official versions. The switch and the record happen in one step,
+or nothing changes. Until it's run, switching still works but nothing is
+recorded.
+
 ## 2. Make someone an admin
 
 Roles are set **only by the project owner, in the Supabase dashboard**. The

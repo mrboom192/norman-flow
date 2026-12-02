@@ -52,7 +52,15 @@ export function ConfirmDialog({
           '[role="button"], button, a[href], input, [tabindex]:not([tabindex="-1"])',
         ) ?? [],
       ).filter((el) => !el.hasAttribute("disabled"));
-    const first = setTimeout(() => focusables()[0]?.focus(), 0);
+    // Cancel (the safe choice) gets focus first, so Enter never confirms.
+    const first = setTimeout(
+      () =>
+        (
+          root?.querySelector<HTMLElement>('[data-dialog-default="cancel"]') ??
+          focusables()[0]
+        )?.focus(),
+      0,
+    );
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -142,6 +150,9 @@ export function ConfirmDialog({
                   accessibilityState={{ disabled: !!a.disabled }}
                   disabled={a.disabled}
                   onPress={a.onPress}
+                  testID={cancel ? "dialog-cancel" : undefined}
+                  // @ts-expect-error react-native-web: data-* attribute
+                  dataSet={cancel ? { dialogDefault: "cancel" } : undefined}
                   style={({ pressed }) => ({
                     minHeight: 44,
                     paddingHorizontal: 16,

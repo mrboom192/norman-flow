@@ -778,6 +778,61 @@ describe("admin inbox state (each admin's own inbox)", () => {
   });
 });
 
+describe("official switches (revert)", () => {
+  const original = "00000000-0000-4000-8000-00000000f026";
+  const v1 = "22222222-2222-4222-8222-222222222222";
+  const current = async () =>
+    (await owner("select id from public.official_versions where is_current")).rows.map((r) => r.id);
+  const log = async () =>
+    (
+      await owner(
+        "select switched_by_name, from_label, to_label, is_revert_to_original from public.official_switches order by id",
+      )
+    ).rows;
+
+  it("reverting to the original records who did it and when; nothing is deleted; the newer version can come back", async () => {
+    await owner("delete from public.official_switches");
+    // FY2027 (v1) is official; revert everyone to the original FY26 data.
+    if ((await current())[0] !== v1) await as("admin", "select public.set_official_version($1)", [v1]);
+    await owner("delete from public.official_switches");
+    const versions = (await owner("select count(*)::int as n from public.official_versions")).rows[0].n;
+    await as("admin", "select public.set_official_version($1)", [original]);
+    expect(await current()).toEqual([original]);
+    expect(await log()).toEqual([
+      { switched_by_name: "admin", from_label: "FY2027 counts", to_label: "Original FY26 data", is_revert_to_original: true },
+    ]);
+    const when = (await owner("select switched_at from public.official_switches")).rows[0].switched_at;
+    if (!when) throw new Error("no time recorded");
+    // Nothing deleted: FY2027 is still listed and can be made official again.
+    expect((await owner("select count(*)::int as n from public.official_versions")).rows[0].n).toBe(versions);
+    await as("admin", "select public.set_official_version($1)", [v1]);
+    expect(await current()).toEqual([v1]);
+    expect((await log()).map((r) => r.to_label)).toEqual(["Original FY26 data", "FY2027 counts"]);
+    // Back to FY26 for the presentation.
+    await as("admin", "select public.set_official_version($1)", [original]);
+    expect(await current()).toEqual([original]);
+  });
+
+  it("switching to the version that's already official changes nothing", async () => {
+    const before = (await log()).length;
+    await expect(as("admin", "select public.set_official_version($1)", [original])).rejects.toThrow(/already the official/);
+    expect(await current()).toEqual([original]);
+    expect((await log()).length).toBe(before);
+  });
+
+  it("a regular account and a guest can't switch versions or read who switched", async () => {
+    await expect(as("user", "select public.set_official_version($1)", [v1])).rejects.toThrow(/Only City admins/);
+    await expect(as("guest", "select public.set_official_version($1)", [v1])).rejects.toThrow(/permission denied/);
+    expect(await current()).toEqual([original]);
+    expect((await as("user", "select * from public.official_switches")).rows).toHaveLength(0);
+    await expect(as("guest", "select * from public.official_switches")).rejects.toThrow(/permission denied/);
+    await expect(
+      as("admin", "insert into public.official_switches (to_version_id, to_label) values ($1, 'x')", [v1]),
+    ).rejects.toThrow(/permission denied/);
+    expect((await as("admin", "select count(*)::int as n from public.official_switches")).rows[0].n).toBe((await log()).length);
+  });
+});
+
 db = new PGlite();
 const results = [];
 try {
