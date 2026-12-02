@@ -302,9 +302,12 @@ export function scrollIntoSpace(
       spacer.style.height = `${parseFloat(spacer.style.height) + Math.ceil(short)}px`;
     }
   }
-  if (Math.abs(scroller.scrollTop - plan.scrollTop) > 0.5)
+  // True only when the page really moved (a fixed bar near the top, or a
+  // page already as far as it goes, can't be scrolled: show it as it is).
+  const before = scroller.scrollTop;
+  if (Math.abs(before - plan.scrollTop) > 0.5)
     scroller.scrollTop = plan.scrollTop;
-  return true;
+  return Math.abs(scroller.scrollTop - before) > 0.5;
 }
 
 /**
@@ -336,7 +339,7 @@ export function whenSettled(el: HTMLElement, onStable: (r: DOMRect) => void) {
     same = key === last ? same + 1 : 0;
     last = key;
     checks++;
-    if ((checks >= 4 && same >= 2) || Date.now() - started > 1200)
+    if ((checks >= 3 && same >= 2) || Date.now() - started > 1200)
       return finish();
     cancelAnimationFrame(frame);
     clearTimeout(timer);

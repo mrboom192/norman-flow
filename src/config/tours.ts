@@ -16,7 +16,7 @@ export const tourNames: Record<TourMode, string> = {
 
 /** The Presentation tour in one line: the start screen and the tour picker. */
 export const presentationTourDescription =
-  "Follow our presentation: Home, the map, Rankings, a road’s page, the chatbot, search, downloads, updating the data, accounts and feedback, and the City’s admin tools.";
+  "Follow our presentation: Home, the map, Rankings, search, updating the data, accounts and feedback, the City’s admin tools and the chatbot.";
 
 /** Shown before the detailed tour starts (Start tour / Cancel). */
 export const detailedTourIntro =
@@ -88,17 +88,14 @@ const finalizeToolText =
   "Admins finalize checked data so everyone sees the same rankings. Admins can also switch everyone back to an earlier version or the original rankings, with the same warnings.";
 
 /** The presentation tour's road and ward, so the story connects. */
-const storyRoad = (ctx: TourContext) =>
-  ctx.storyRoadId ? { id: ctx.storyRoadId } : undefined;
 const storyWard = 7;
 
 /**
- * The presentation tour, in the team's presentation order: Home, the full
- * map, a road on the map, Rankings, that road's page, how a score is
- * calculated, the Chatbot, search, Downloads, Update data, Settings, account,
- * feedback, the City's inbox, and back to the Chatbot. It follows one road
- * (Lindsey St, Berry Rd → Jenkins Ave) and one ward (Ward 7) throughout.
- * Guests see every step.
+ * The presentation tour, in the team's presentation order (14 steps for
+ * admins, 12 for everyone else): Home's summary and map card, the full map,
+ * a road on the map, Rankings, Search, Update data (admins), account,
+ * feedback, the City's admin tools, and the Chatbot last (Done). It follows
+ * one road (Lindsey St, Berry Rd → Jenkins Ave) and Ward 7 in the background.
  */
 function presentationSteps(): TourStep[] {
   return [
@@ -131,72 +128,23 @@ function presentationSteps(): TourStep[] {
     },
     {
       route: "/ranks",
-      target: "ranks-metrics",
-      title: "Rankings",
-      setup: () => ({ ward: storyWard, rankCitywide: false }),
-      body: "Pick a list: V/C ratio, Collisions or Combined.",
-    },
-    {
-      route: "/ranks",
+      // The list picker and the ward picker together, so the card sits
+      // beside what it describes. Ward 7 stays selected for the story.
       target: "ranks-wards",
-      title: "Ward 7",
-      setup: () => ({ ward: storyWard, rankCitywide: false }),
-      body: "Three lists for each of the eight wards: all 24 are here. Every row shows its status and V/C.",
+      title: "Rankings",
+      // The road is cleared here, off the map, so Search opens the map
+      // with nothing to redraw.
+      setup: () => ({ ward: storyWard, rankCitywide: false, selected: null }),
+      body: "All 24 lists are here: V/C ratio, Collisions and Combined for each of the eight wards. Every row shows its status and V/C.",
     },
     {
-      route: "/road",
-      params: storyRoad,
-      target: "road-now",
-      title: "A road’s page",
-      body: "Lindsey St’s page starts with its highest traffic count, its capacity and the V/C they give.",
-    },
-    {
-      route: "/road",
-      params: storyRoad,
-      target: "road-segment",
-      title: "Lanes",
-      body: "The segment’s lanes and road type set its capacity.",
-    },
-    {
-      route: "/road",
-      params: storyRoad,
-      target: "road-crashes",
-      title: "Crashes by year",
-      body: "Police-recorded crashes on this segment, year by year.",
-    },
-    {
-      route: "/road",
-      params: storyRoad,
-      target: "road-reasons",
-      title: "Police-recorded reasons",
-      body: "The reasons police wrote on the crash reports, as recorded.",
-    },
-    {
-      route: "/road",
-      params: storyRoad,
-      target: "road-actions",
-      title: "Share and Compare",
-      body: "Share sends a link to this road. Compare puts it side by side with another road.",
-    },
-    {
-      route: "/chat",
-      target: "chat-questions",
-      title: "The Chatbot",
-      body: "Ask about the data, or how to find something in the app. Try a suggested question.",
-    },
-    {
+      // Same page as "Tap a segment": the map stays mounted and the selected
+      // road is cleared without re-creating it, so the card shows at once.
       route: "/search",
       target: "map-search",
       title: "Search",
       setup: () => ({ selected: null }),
       body: "Find any street or ward. Typos are fine: “linsey” still finds Lindsey St.",
-    },
-    {
-      route: "/about/downloads",
-      target: "downloads-tools",
-      title: "Downloads",
-      body: "From Menu → Data: the rankings file, the map files, the Excel tool and the Google Colab notebook, ready to download.",
-      needs: "admin",
     },
     {
       route: "/section/update",
@@ -236,13 +184,6 @@ function presentationSteps(): TourStep[] {
       body: "Every admin sees every report, with its location and photos. Read, archive, star, notes and delete are just for each admin.",
     },
     {
-      route: "/tour-admin",
-      params: () => ({ view: "report" }),
-      target: "demo-report",
-      title: "Open a report",
-      body: "Each report shows what was sent, where it is on the map, and any photos. Admins can email, share or export a report to pass it along.",
-    },
-    {
       route: "/section/settings",
       target: "watch-line-settings",
       title: "Watch line",
@@ -271,6 +212,13 @@ function presentationSteps(): TourStep[] {
       title: "Finalize data",
       body: finalizeToolText,
       needs: "notAdmin",
+    },
+    // Last: the Chatbot (its button says Done).
+    {
+      route: "/chat",
+      target: "chat-questions",
+      title: "The Chatbot",
+      body: "Ask about the data, or how to find something in the app. Try a suggested question.",
     },
   ];
 }

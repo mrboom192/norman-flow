@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Easing, Platform, StyleSheet } from "react-native";
+import { useFlow } from "../store/useFlow";
 
 // Native stacks already animate; on web, screens otherwise appear instantly.
 // Short, gentle moves: a big offset leaves the page color showing at the edge.
@@ -15,8 +16,10 @@ export const screenTransitionMs = 220;
 /**
  * Web-only entrance for stack routes: pushed pages slide in from the right,
  * modal pages rise from below. Runs once, when the screen first mounts.
- * Skipped under reduced motion.
+ * Skipped under reduced motion, and while a tour runs (the tour card waits
+ * for a page to stop moving, so an entrance would only delay it).
  */
+const still = () => prefersReduced() || !!useFlow.getState().tour;
 export function ScreenTransition({
   kind,
   children,
@@ -26,13 +29,13 @@ export function ScreenTransition({
 }) {
   const web = Platform.OS === "web" && kind !== "none";
   const [progress] = useState(
-    () => new Animated.Value(web && !prefersReduced() ? 0 : 1),
+    () => new Animated.Value(web && !still() ? 0 : 1),
   );
   // After the entrance, no transform or opacity is left on the page: a
   // transform would also change how fixed-position children are placed.
-  const [done, setDone] = useState(() => !web || prefersReduced());
+  const [done, setDone] = useState(() => !web || still());
   useEffect(() => {
-    if (!web || prefersReduced()) return;
+    if (!web || still()) return;
     const animation = Animated.timing(progress, {
       toValue: 1,
       duration: screenTransitionMs,

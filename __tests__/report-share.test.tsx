@@ -256,10 +256,11 @@ it("shows the buttons and the contact checkbox (off) only to admins", async () =
   expect(new TextDecoder().decode(mockDownloads[0].bytes)).toContain("Pat Example,pat@example.test");
 });
 
-it("keeps the tour's sample buttons disabled and mentions sharing in the report step", () => {
+it("keeps the tour's sample buttons disabled", () => {
+  // The presentation tour no longer opens a report (shortened December 2,
+  // 2026); the sample report screen keeps its disabled buttons.
   const steps = tourStepsFor("presentation", { signedIn: false, admin: false });
-  const step = steps.find((s) => s.title === "Open a report")!;
-  expect(step.body).toContain("Admins can email, share or export a report to pass it along.");
+  expect(steps.some((s) => s.title === "Open a report")).toBe(false);
   const demo = readFileSync(join(__dirname, "../src/app/tour-admin.tsx"), "utf8");
   const sample = demo.slice(demo.indexOf("function SampleShare"), demo.indexOf("function InboxDemo"));
   for (const label of ["Email", "Share", "Download PDF", "Export CSV"])

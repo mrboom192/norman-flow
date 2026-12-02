@@ -289,52 +289,55 @@ function TourCallout({
             if (cancelled) return;
             if (!first.width || !first.height) return retry();
             const e = readEdges();
-            scrollIntoSpace(
+            const scrolled = scrollIntoSpace(
               el,
               cardHeightRef.current || 240,
               freeSpace(e.top, e.bottom),
             );
-            cleanups.push(
-              whenSettled(el, () => {
-                if (cancelled) return;
-                const measure = () => {
-                  // The card's real height too (layout events can lag).
-                  const box = cardRef.current as unknown as HTMLElement | null;
-                  const ch = box?.getBoundingClientRect?.().height;
-                  if (ch && Math.abs(ch - cardHeightRef.current) > 2) {
-                    // The card grew or shrank (large text, a longer step):
-                    // place the item again for its real height.
-                    cardHeightRef.current = Math.round(ch);
-                    setCardHeight(Math.round(ch));
-                    const e = readEdges();
-                    scrollIntoSpace(
-                      el,
-                      cardHeightRef.current,
-                      freeSpace(e.top, e.bottom),
-                    );
-                  }
-                  const r = el.getBoundingClientRect();
-                  if (!r.width || !r.height) return;
+            const place = () => {
+              if (cancelled) return;
+              const measure = () => {
+                // The card's real height too (layout events can lag).
+                const box = cardRef.current as unknown as HTMLElement | null;
+                const ch = box?.getBoundingClientRect?.().height;
+                if (ch && Math.abs(ch - cardHeightRef.current) > 2) {
+                  // The card grew or shrank (large text, a longer step):
+                  // place the item again for its real height.
+                  cardHeightRef.current = Math.round(ch);
+                  setCardHeight(Math.round(ch));
                   const e = readEdges();
-                  // A page's entrance animation can still shift the content
-                  // after the scroll: shortly after placing, put an item
-                  // that drifted under the top edge back in the free space.
-                  // (Later, the user may be scrolling to look around.)
-                  const space = freeSpace(e.top, e.bottom);
-                  if (
-                    Date.now() - placedAt < 1500 &&
-                    r.top < space.top + ring - 2
-                  ) {
-                    scrollIntoSpace(el, cardHeightRef.current, space);
-                    return;
-                  }
-                  show(r.left, r.top, r.width, r.height, view);
-                };
-                const placedAt = Date.now();
-                measure();
-                cleanups.push(watchTarget(el, measure));
-              }),
-            );
+                  scrollIntoSpace(
+                    el,
+                    cardHeightRef.current,
+                    freeSpace(e.top, e.bottom),
+                  );
+                }
+                const r = el.getBoundingClientRect();
+                if (!r.width || !r.height) return;
+                const e = readEdges();
+                // A page's entrance animation can still shift the content
+                // after the scroll: shortly after placing, put an item
+                // that drifted under the top edge back in the free space.
+                // (Later, the user may be scrolling to look around.)
+                const space = freeSpace(e.top, e.bottom);
+                if (
+                  Date.now() - placedAt < 1500 &&
+                  r.top < space.top + ring - 2 &&
+                  // Only when it could scroll: a fixed bar (the map's
+                  // search bar) shows right away instead of waiting 1.5s.
+                  scrollIntoSpace(el, cardHeightRef.current, space)
+                )
+                  return;
+                show(r.left, r.top, r.width, r.height, view);
+              };
+              const placedAt = Date.now();
+              measure();
+              cleanups.push(watchTarget(el, measure));
+            };
+            // Nothing scrolled (a fixed bar, an item already in place):
+            // place it now; otherwise once the scroll has settled.
+            if (scrolled) cleanups.push(whenSettled(el, place));
+            else place();
           }),
         );
         return;
@@ -381,7 +384,7 @@ function TourCallout({
       );
     };
     // The card lays itself out (invisibly) first, so its height is known.
-    later(find, 120);
+    later(find, 50);
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);

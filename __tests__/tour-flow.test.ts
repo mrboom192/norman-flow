@@ -131,32 +131,24 @@ it("follows the team's presentation order, with the right highlights", () => {
     ["/", "home-map", "Every segment, by ward"],
     ["/search", "map-layers", "The full map"],
     ["/search", "map-card", "Tap a segment"],
-    ["/ranks", "ranks-metrics", "Rankings"],
-    ["/ranks", "ranks-wards", "Ward 7"],
-    ["/road", "road-now", "A road’s page"],
-    ["/road", "road-segment", "Lanes"],
-    ["/road", "road-crashes", "Crashes by year"],
-    ["/road", "road-reasons", "Police-recorded reasons"],
-    ["/road", "road-actions", "Share and Compare"],
-    ["/chat", "chat-questions", "The Chatbot"],
+    ["/ranks", "ranks-wards", "Rankings"],
     ["/search", "map-search", "Search"],
-    ["/about/downloads", "downloads-tools", "Downloads"],
     ["/section/update", "menu-update", "Add new data"],
     ["/section/update", "update-restore", "Restore original rankings"],
     ["/menu", "menu-account", "Account"],
     ["/menu", "menu-feedback", "Send feedback to the City"],
     ["/tour-admin", "demo-inbox-list", "The City’s inbox"],
-    ["/tour-admin", "demo-report", "Open a report"],
     ["/section/settings", "watch-line-settings", "Watch line"],
     ["/tour-admin", "demo-watch-line", "Watch line"],
     ["/account", "finalize-data", "Finalize data"],
     ["/tour-admin", "demo-finalize", "Finalize data"],
+    ["/chat", "chat-questions", "The Chatbot"],
   ]);
   expect(tourNames.presentation).toBe("Presentation tour");
   expect(tourModesFor({ signedIn: false, admin: false })[0]).toBe("presentation");
 });
 
-it("shows the chatbot once in the presentation tour and ends on the admin tools", () => {
+it("shows the chatbot once in the presentation tour, last", () => {
   for (const access of [
     { signedIn: false, admin: false },
     { signedIn: true, admin: false },
@@ -164,12 +156,25 @@ it("shows the chatbot once in the presentation tour and ends on the admin tools"
   ]) {
     const steps = tourStepsFor("presentation", access);
     expect(steps.filter((s) => /chat/i.test(`${s.route} ${s.target} ${s.title}`))).toHaveLength(1);
-    expect(steps.at(-1)!.title).toBe("Finalize data");
-    for (const gone of ["How a score is calculated", "App color, font and text size", "Dark mode and colorblind colors", "Ask the chatbot"])
+    expect(steps.at(-1)!.title).toBe("The Chatbot");
+    expect(steps.at(-1)!.body).toBe(
+      "Ask about the data, or how to find something in the app. Try a suggested question.",
+    );
+    for (const gone of ["How a score is calculated", "App color, font and text size", "Dark mode and colorblind colors", "Ask the chatbot", "Ward 7", "A road’s page", "Lanes", "Crashes by year", "Police-recorded reasons", "Share and Compare", "Downloads", "Open a report"])
       expect(steps.map((s) => s.title)).not.toContain(gone);
   }
-  expect(tourStepsFor("presentation", { signedIn: false, admin: false })).toHaveLength(19);
-  expect(tourStepsFor("presentation", { signedIn: true, admin: true })).toHaveLength(22);
+  expect(tourStepsFor("presentation", { signedIn: false, admin: false })).toHaveLength(12);
+  expect(tourStepsFor("presentation", { signedIn: true, admin: false })).toHaveLength(12);
+  expect(tourStepsFor("presentation", { signedIn: true, admin: true })).toHaveLength(14);
+  // Rankings merges the old Rankings and Ward 7 steps; it doesn't name the ward.
+  const rankings = tourSteps.presentation.find((s) => s.title === "Rankings")!;
+  expect(rankings.body).toBe(
+    "All 24 lists are here: V/C ratio, Collisions and Combined for each of the eight wards. Every row shows its status and V/C.",
+  );
+  // Search follows Tap a segment on the same page, so the map stays mounted.
+  const order = tourSteps.presentation.map((s) => s.title);
+  expect(order.indexOf("Search")).toBe(order.indexOf("Tap a segment") + 2);
+  expect(tourSteps.presentation[order.indexOf("Search")].route).toBe("/search");
 });
 
 it("follows one road and one ward through the presentation tour", () => {
@@ -180,7 +185,7 @@ it("follows one road and one ward through the presentation tour", () => {
   expect(steps.find((s) => s.title === "Tap a segment")!.setup?.(ctx)).toEqual({
     selected: "LINDSEY ST | 03",
   });
-  for (const title of ["Rankings", "Ward 7"])
+  for (const title of ["Rankings"])
     expect(steps.find((s) => s.title === title)!.setup?.(ctx)).toMatchObject({ ward: 7 });
   // Search highlights the search bar; nothing is typed into it.
   expect(steps.find((s) => s.title === "Search")!.searchDemo).toBeUndefined();
@@ -193,18 +198,16 @@ it("follows one road and one ward through the presentation tour", () => {
   );
   expect(guest.filter((s) => s.route === "/tour-admin").map((s) => s.target)).toEqual([
     "demo-inbox-list",
-    "demo-report",
     "demo-watch-line",
     "demo-finalize",
   ]);
   expect(admin.filter((s) => s.route === "/tour-admin").map((s) => s.target)).toEqual([
     "demo-inbox-list",
-    "demo-report",
   ]);
   expect(admin.map((s) => s.target)).toEqual(
     expect.arrayContaining(["watch-line-settings", "finalize-data"]),
   );
-  expect(guest).toHaveLength(steps.length - 5);
+  expect(guest).toHaveLength(steps.length - 4);
   expect(admin).toHaveLength(steps.length - 2);
   // The real inbox (real people's names and emails) is never opened.
   expect(steps.some((s) => s.route.startsWith("/inbox"))).toBe(false);

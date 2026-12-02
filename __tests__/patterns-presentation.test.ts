@@ -117,7 +117,6 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
   expect(stepText(detailedRanks.body, ctx)).toContain(
     "Across all wards, 12th Ave NE/SE · Alameda St → Robinson St is #1",
   );
-  expect(body("Police-recorded reasons")).toMatch(/police/i);
   // Only numbers the app counts: no typed-in totals in the step text.
   expect(
     steps
