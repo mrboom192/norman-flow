@@ -131,8 +131,8 @@ it("follows the team's presentation order, with the right highlights", () => {
     ["/", "home-map", "Every segment, by ward"],
     ["/search", "map-layers", "The full map"],
     ["/search", "map-card", "Tap a segment"],
-    ["/ranks", "ranks-wards", "Rankings"],
     ["/search", "map-search", "Search"],
+    ["/ranks", "ranks-wards", "Rankings"],
     ["/section/update", "menu-update", "Add new data"],
     ["/section/update", "update-restore", "Restore original rankings"],
     ["/menu", "menu-account", "Account"],
@@ -173,7 +173,7 @@ it("shows the chatbot once in the presentation tour, last", () => {
   );
   // Search follows Tap a segment on the same page, so the map stays mounted.
   const order = tourSteps.presentation.map((s) => s.title);
-  expect(order.indexOf("Search")).toBe(order.indexOf("Tap a segment") + 2);
+  expect(order.indexOf("Search")).toBe(order.indexOf("Tap a segment") + 1);
   expect(tourSteps.presentation[order.indexOf("Search")].route).toBe("/search");
 });
 

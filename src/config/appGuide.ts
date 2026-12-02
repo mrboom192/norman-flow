@@ -283,7 +283,7 @@ export const appGuide: GuideEntry[] = [
   {
     id: "tours",
     where: "Tours (the ? button, the Tours tile in Menu, or Menu → Help → Tours)",
-    text: "Three tours: Short, Detailed (every screen and setting) and Presentation (the team's presentation in 14 steps for City admins, 12 for everyone else: Home, the map, a road on the map, Rankings, Search, updating the data, account, feedback, the City's admin tools and the Chatbot last). Opening the app starts on the Presentation tour screen: Start tour or Go home. Each step shows “Step N of M” (tap it to jump), with Back, Next and Finish tour. If you stop early, Menu → Help → Resume tour picks up where you left off.",
+    text: "Three tours: Short, Detailed (every screen and setting) and Presentation (the team's presentation in 14 steps for City admins, 12 for everyone else: Home, the map, a road on the map, Search, Rankings, updating the data, account, feedback, the City's admin tools and the Chatbot last). Opening the app starts on the Presentation tour screen: Start tour or Go home. Each step shows “Step N of M” (tap it to jump), with Back, Next and Finish tour. If you stop early, Menu → Help → Resume tour picks up where you left off.",
     keywords: /\btours?\b|\btutorial\b|\bwalkthrough\b|\bguide me\b|\bshow me around\b/i,
     link: { label: "Open Tours", path: "/welcome" },
   },

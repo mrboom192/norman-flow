@@ -16,7 +16,7 @@ export const tourNames: Record<TourMode, string> = {
 
 /** The Presentation tour in one line: the start screen and the tour picker. */
 export const presentationTourDescription =
-  "Follow our presentation: Home, the map, Rankings, search, updating the data, accounts and feedback, the City’s admin tools and the chatbot.";
+  "Follow our presentation: Home, the map, search, Rankings, updating the data, accounts and feedback, the City’s admin tools and the chatbot.";
 
 /** Shown before the detailed tour starts (Start tour / Cancel). */
 export const detailedTourIntro =
@@ -93,7 +93,7 @@ const storyWard = 7;
 /**
  * The presentation tour, in the team's presentation order (14 steps for
  * admins, 12 for everyone else): Home's summary and map card, the full map,
- * a road on the map, Rankings, Search, Update data (admins), account,
+ * a road on the map, Search, Rankings, Update data (admins), account,
  * feedback, the City's admin tools, and the Chatbot last (Done). It follows
  * one road (Lindsey St, Berry Rd → Jenkins Ave) and Ward 7 in the background.
  */
@@ -127,24 +127,22 @@ function presentationSteps(): TourStep[] {
       body: "Tap any segment to see its numbers. Here’s Lindsey St, from Berry Rd to Jenkins Ave.",
     },
     {
-      route: "/ranks",
-      // The list picker and the ward picker together, so the card sits
-      // beside what it describes. Ward 7 stays selected for the story.
-      target: "ranks-wards",
-      title: "Rankings",
-      // The road is cleared here, off the map, so Search opens the map
-      // with nothing to redraw.
-      setup: () => ({ ward: storyWard, rankCitywide: false, selected: null }),
-      body: "All 24 lists are here: V/C ratio, Collisions and Combined for each of the eight wards. Every row shows its status and V/C.",
-    },
-    {
-      // Same page as "Tap a segment": the map stays mounted and the selected
-      // road is cleared without re-creating it, so the card shows at once.
+      // Right after "Tap a segment", on the same page: the map stays mounted
+      // and the selected road is cleared without re-creating it.
       route: "/search",
       target: "map-search",
       title: "Search",
       setup: () => ({ selected: null }),
       body: "Find any street or ward. Typos are fine: “linsey” still finds Lindsey St.",
+    },
+    {
+      route: "/ranks",
+      // The list picker and the ward picker together, so the card sits
+      // beside what it describes. Ward 7 stays selected for the story.
+      target: "ranks-wards",
+      title: "Rankings",
+      setup: () => ({ ward: storyWard, rankCitywide: false }),
+      body: "All 24 lists are here: V/C ratio, Collisions and Combined for each of the eight wards. Every row shows its status and V/C.",
     },
     {
       route: "/section/update",

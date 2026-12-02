@@ -312,7 +312,7 @@ export function scrollIntoSpace(
 
 /**
  * Calls `onStable(rect)` once `el` has stopped moving (the same box on two
- * checks in a row, after at least four): after a page's slide-in, a map's
+ * checks in a row, after at least three): after a page's slide-in, a map's
  * first layout or a scroll. Checks run on animation frames, with a timer as
  * well (frames pause in background tabs), and it gives up waiting after
  * 1.2s. Returns a cancel.
