@@ -30,6 +30,11 @@ export type TourContext = {
   /** "Lindsey St · Berry Rd → Jenkins Ave, V/C 1.06" for each over-capacity segment. */
   overCapacity: string[];
   overCapacityId?: string;
+  /**
+   * The road the presentation tour follows on every screen: Lindsey St, Berry
+   * Rd → Jenkins Ave (Wards 4 and 7), else the first over-capacity road.
+   */
+  storyRoadId?: string;
   /** Ranked segments at the watch line or higher, over capacity included. */
   watchList: number;
   /** The watch line in use, "0.80" (the user's setting). */
@@ -87,6 +92,11 @@ export function buildTourContext(
     wards: new Set(unique.flatMap((s) => s.wards)).size,
     overCapacity: over.map((s) => `${roadLabel(s)}, V/C ${s.vc!.toFixed(2)}`),
     overCapacityId: over[0]?.id,
+    storyRoadId:
+      unique.find(
+        (s) =>
+          s.road === "LINDSEY ST" && s.from === "BERRY RD" && s.to === "JENKINS AVE",
+      )?.id ?? over[0]?.id,
     watchList: stats.watchList,
     watchLineLabel: formatWatchLine(line),
     topCombined: top.map(roadLabel),

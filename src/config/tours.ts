@@ -28,6 +28,19 @@ export type TourStep = {
   target?: TourTargetId;
   title: string;
   body: Text;
+  /**
+   * App state the step needs, set when the step shows: a road selected on
+   * the map (its card opens), or a ward picked on Rankings.
+   */
+  setup?: (ctx: TourContext) => {
+    selected?: string | null;
+    ward?: number;
+    rankCitywide?: boolean;
+    /** A new value resets the map's view (the whole city, no filters). */
+    mapReset?: number;
+  };
+  /** The map's search opens with this typed in (shows "Did you mean…?"). */
+  searchDemo?: string;
   /** Layers to show or hide on the map during this step (not saved). */
   mapView?: { layers: Partial<Record<MapLayer, boolean>> };
   /**
@@ -45,12 +58,6 @@ const n = (x: number) => x.toLocaleString("en-US");
 /** A road page for the citywide #1 combined segment. */
 const topRoad = (ctx: TourContext) =>
   ctx.topCombinedId ? { id: ctx.topCombinedId } : undefined;
-const overText = (ctx: TourContext) =>
-  ctx.overCapacity.length === 1
-    ? `${ctx.overCapacity[0]} is the only road over capacity.`
-    : ctx.overCapacity.length
-      ? `${ctx.overCapacity.length} roads are over capacity: ${joinList(ctx.overCapacity)}.`
-      : "No road is over capacity right now.";
 const topText = (ctx: TourContext) =>
   ctx.topCombined.length
     ? `Across all wards, ${joinList(ctx.topCombined)} ${ctx.topCombined.length === 1 ? "is" : "share"} #1.`
@@ -65,251 +72,163 @@ const glossaryStep: TourStep = {
   body: "Not sure what V/C, LOS E, collisions or the combined score mean? The Glossary explains every term in plain words.",
 };
 
+/** The presentation tour's road and ward, so the story connects. */
+const storyRoad = (ctx: TourContext) =>
+  ctx.storyRoadId ? { id: ctx.storyRoadId } : undefined;
+const storyWard = 7;
+
 /**
- * The presentation tour, one screen at a time in the order a person uses the
- * app: Home, Rankings, a road's page, the map, the Menu's pages (in Menu
- * order), the Chatbot, then account and Settings. Numbers come from the
- * loaded data (TourContext), so they stay in sync.
+ * The presentation tour, in the team's presentation order: Home, the full
+ * map, a road on the map, Rankings, that road's page, how a score is
+ * calculated, the Chatbot, search, Downloads, Update data, Settings, account,
+ * feedback, the City's inbox, and back to the Chatbot. It follows one road
+ * (Lindsey St, Berry Rd → Jenkins Ave) and one ward (Ward 7) throughout.
+ * Guests see every step.
  */
 function presentationSteps(): TourStep[] {
   return [
     {
       route: "/",
-      title: "Welcome to Norman Flow",
+      target: "home-data",
+      title: "The big picture",
       body: (ctx) =>
-        `Norman Flow ranks Norman’s ${n(ctx.segments)} road segments ward by ward for traffic load (V/C) and crashes. Here’s a quick walk through it.`,
-    },
-    {
-      route: "/",
-      target: "home-account",
-      title: "Sign in, or use it as a guest",
-      body: "Use the account button at the top right to sign in or create an account. Everything works as a guest too.",
-    },
-    {
-      route: "/",
-      title: "Install it as an app",
-      body: "Add Norman Flow to your home screen or desktop from the Install banner or Menu → Help → Install app. It opens full screen.",
-    },
-    {
-      route: "/",
-      title: "Offline",
-      body: "Without internet, rankings and road pages keep working with the data already loaded. Signing in and map streets wait until you’re back online.",
+        `Home sums up the rankings: ${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list.`,
     },
     {
       route: "/",
       target: "home-map",
-      title: "The map card",
-      body: "Now on Home. The map card shows Norman’s roads and wards; tap it for the full map.",
+      title: "Every segment, by ward",
+      body: "The map card shows every road segment in Norman’s eight wards.",
     },
     {
-      route: "/",
-      target: "home-data",
-      title: "Ranked roads, over capacity, watch list",
-      body: (ctx) =>
-        `${n(ctx.ranked)} ranked roads, ${ctx.overCapacity.length} over capacity and ${ctx.watchList} on the watch list. Tap a card for its list.`,
+      route: "/search",
+      target: "map-layers",
+      title: "The full map",
+      setup: () => ({ selected: null, mapReset: Date.now() }),
+      body: "Layers turns the heat layers and the ward colors on or off.",
     },
     {
-      route: "/",
-      target: "home-wards",
-      title: "Rankings by ward",
-      body: "Tap a ward to open its Combined ranking.",
-    },
-    {
-      route: "/",
-      target: "home-for-you",
-      title: "For you",
-      body: "Roads and wards you pin, and the last road pages you open, show here.",
-    },
-    {
-      route: "/",
-      target: "home-more",
-      title: "Data in this analysis",
-      body: "More about this data explains what went into the rankings: segments, wards, traffic counts, collisions and road types.",
-    },
-    {
-      route: "/ranks",
-      target: "ranks-wards",
-      title: "Pick a ward",
-      body: "Now on Rankings. Pick one of the eight wards; All wards is last, for reference.",
+      route: "/search",
+      target: "map-card",
+      title: "Tap a segment",
+      setup: (ctx) => ({ selected: ctx.storyRoadId ?? null }),
+      body: "Tap any segment to see its numbers. Here’s Lindsey St, from Berry Rd to Jenkins Ave.",
     },
     {
       route: "/ranks",
       target: "ranks-metrics",
-      title: "Pick a ranking",
-      body: "Switch between V/C ratio, Collisions and Combined.",
+      title: "Rankings",
+      setup: () => ({ ward: storyWard, rankCitywide: false }),
+      body: "Pick a list: V/C ratio, Collisions or Combined.",
     },
     {
       route: "/ranks",
-      target: "ranks-sort",
-      title: "Sort",
-      body: "Change the order of the list. Sorting never changes a road’s rank.",
-    },
-    {
-      route: "/ranks",
-      target: "ranks-first",
-      title: "Rows and ties",
-      body: "Tap a row for the road’s page. Roads with the same score share a rank.",
-    },
-    {
-      route: "/ranks",
-      target: "ranks-sort",
-      title: "Status labels",
-      body: "Over capacity, Watch list and Room to spare labels sit on each row; turn them off in Sort.",
-    },
-    {
-      route: "/ranks",
-      target: "ranks-pdf",
-      title: "Save as PDF",
-      body: "Save the list you’re looking at as a PDF to print or share.",
+      target: "ranks-wards",
+      title: "Ward 7",
+      setup: () => ({ ward: storyWard, rankCitywide: false }),
+      body: "Three lists for each of the eight wards: all 24 are here. Every row shows its status and V/C.",
     },
     {
       route: "/road",
-      params: topRoad,
-      target: "road-counts",
+      params: storyRoad,
+      target: "road-now",
       title: "A road’s page",
-      body: "Open any road to see everything about it: counts, capacity, V/C, crashes and ranks, year by year.",
+      body: "Lindsey St’s page starts with its highest traffic count, its capacity and the V/C they give.",
     },
     {
       route: "/road",
-      params: topRoad,
-      target: "road-share",
-      title: "Share a road",
-      body: "Share sends a link that opens straight to this road. Anyone can open it.",
+      params: storyRoad,
+      target: "road-segment",
+      title: "Lanes",
+      body: "The segment’s lanes and road type set its capacity.",
     },
     {
       route: "/road",
-      params: topRoad,
-      target: "road-pin",
-      title: "Pin to Home",
-      body: "Pin this road to For you on Home, to come back to it quickly.",
+      params: storyRoad,
+      target: "road-crashes",
+      title: "Crashes by year",
+      body: "Police-recorded crashes on this segment, year by year.",
     },
     {
       route: "/road",
-      params: topRoad,
-      target: "road-compare-button",
-      title: "Compare two roads",
-      body: "Put this road side by side with another to see why one ranks higher.",
+      params: storyRoad,
+      target: "road-reasons",
+      title: "Police-recorded reasons",
+      body: "The reasons police wrote on the crash reports, as recorded.",
     },
     {
       route: "/road",
-      params: topRoad,
-      target: "road-report",
-      title: "Report something about this road",
-      body: "Send the City a message about this road, with photos if you like. It isn’t for emergencies.",
-    },
-    {
-      route: "/search",
-      target: "map-modes",
-      title: "Basemap",
-      body: "Now on the map. Switch between the street map and satellite view.",
-      mapView: { layers: { combined: true } },
-    },
-    {
-      route: "/search",
-      target: "map-tools",
-      title: "Data layers",
-      body: "Choose what the map shows: rankings, crash hotspots, data gaps, road segments and wards.",
-    },
-    {
-      route: "/search",
-      target: "map-tools",
-      title: "Ward focus",
-      body: "In Data layers, pick a ward to zoom to it and see its top 5 roads.",
-    },
-    {
-      route: "/search",
-      target: "map-tools",
-      title: "Filters",
-      body: "Narrow the map to the roads you care about: by ward, top 10 or 20, watch list, lane type and more.",
-    },
-    {
-      route: "/search",
-      target: "map-summary",
-      title: "Tap a segment",
-      body: "Tap a road to see its numbers, or tap inside a ward for its summary.",
-    },
-    {
-      route: "/about/watch",
-      target: "watch-over",
-      title: "The watch list",
-      body: (ctx) =>
-        `From the Menu, the Watch list: roads at V/C ${ctx.watchLineLabel} and up, ${ctx.watchList} right now. ${overText(ctx)}`,
-    },
-    {
-      route: "/about/findings",
-      target: "findings-list",
-      title: "Key findings",
-      body: "The top road in each ward first, then the over-capacity road and the watch list.",
-    },
-    {
-      route: "/about/yearly",
-      target: "yearly-top",
-      title: "Year by year",
-      body: "See the top roads in each count year to compare years. It doesn’t change the main rankings.",
+      params: storyRoad,
+      target: "road-actions",
+      title: "Share and Compare",
+      body: "Share sends a link to this road. Compare puts it side by side with another road.",
     },
     {
       route: "/about/score",
       target: "score-example",
       title: "How a score is calculated",
-      body: "Follow the five steps from counts and crashes to a score, with a real example.",
-    },
-    {
-      route: "/about/crashes",
-      target: "crashes-cleaning",
-      title: "Crash data, when and where, and reasons",
-      body: "Police-recorded crashes by segment, ward and year. When and where crashes happen and Crash reasons sit next to it in Menu → Crashes.",
-    },
-    {
-      route: "/about/recommendations",
-      target: "recommendations-list",
-      title: "What’s strong, what’s missing, and notes on the data",
-      body: (ctx) =>
-        `Notes on the data: ${ctx.recommendations.map((r) => r.title).join("; ")}.`,
-    },
-    glossaryStep,
-    {
-      route: "/about/sources",
-      target: "sources-list",
-      title: "Sources and Timeline",
-      body: "Every data source and how we used it. The Timeline in Menu → About shows how the project went.",
-    },
-    {
-      route: "/about/excel",
-      target: "excel-tool",
-      title: "Excel tool and Colab",
-      body: "Rerun the rankings with the Excel tool (on a computer) or Google Colab, both in Menu → Update data.",
+      body: "From Menu → How it works: each number in a score, explained in plain words with a real example.",
     },
     {
       route: "/chat",
-      target: "chat-input",
-      title: "Ask a question",
-      body: "Now the Chatbot. Ask about a road, a ward or how the rankings work; roads in an answer open in Rankings or on the map.",
+      target: "chat-questions",
+      title: "The Chatbot",
+      body: "Start from a suggested question. Answers come from the app’s data and link straight to roads and pages.",
     },
     {
-      route: "/chat",
-      target: "chat-history",
-      title: "Your chats",
-      body: "Chats keeps your past conversations, saved to your account.",
-      needs: "account",
+      route: "/search",
+      target: "map-did-you-mean",
+      title: "Search",
+      setup: () => ({ selected: null }),
+      searchDemo: "linsey",
+      body: "Typos are fine: “linsey” still finds Lindsey St under “Did you mean…?”.",
     },
     {
-      route: "/account",
-      target: "account-page",
-      title: "Your account",
-      body: "Change your name, username, email or password. Sign out and Delete account both ask first.",
-      needs: "account",
+      route: "/about/downloads",
+      target: "downloads-tools",
+      title: "Downloads",
+      body: "From Menu → Data: the Excel tool, the Google Colab notebook, the walkthrough video and the data files.",
+    },
+    {
+      route: "/section/update",
+      target: "menu-update",
+      title: "Add new data",
+      body: "In Menu → Update data, the City can upload new counts or crashes and re-rank.",
+    },
+    {
+      route: "/section/update",
+      target: "update-restore",
+      title: "Restore original rankings",
+      body: "Go back to the original rankings at any time.",
     },
     {
       route: "/section/settings",
       target: "menu-appearance",
       title: "Settings",
-      body: "Change the app color, font and text size, or turn on Dark mode, Bold text or colorblind-friendly colors.",
+      body: "Change the app color, the font (including Easy-read) and text size, or turn on Dark mode and colorblind-friendly colors.",
+    },
+    {
+      route: "/menu",
+      target: "menu-account",
+      title: "Account",
+      body: "Use Norman Flow as a guest, or sign in to keep saved versions on every device.",
+    },
+    {
+      route: "/menu",
+      target: "menu-feedback",
+      title: "Send feedback to the City",
+      body: "Anyone can send the City a message, with a location or a pin and photos.",
+    },
+    {
+      route: "/menu",
+      title: "The City’s inbox",
+      body: "The City gets an admin account with an Inbox, where staff read and sort these reports.",
     },
     {
       route: "/",
-      target: "home-help",
-      title: "That’s the tour",
-      body: "Take any tour again with the ? button at the top of the screen.",
+      target: "tab-chat",
+      title: "Ask the chatbot",
+      body: "Still have questions about the data or the app? Ask the chatbot.",
     },
   ];
 }
@@ -814,9 +733,10 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
 
 /** The tours someone can pick: the Admin tour only for City admins. */
 export const tourModesFor = (access: TourAccess): TourMode[] =>
+  // The Presentation tour comes first in the tour picker.
   access.admin
-    ? ["short", "detailed", "presentation", "admin"]
-    : ["short", "detailed", "presentation"];
+    ? ["presentation", "short", "detailed", "admin"]
+    : ["presentation", "short", "detailed"];
 
 /**
  * A tour's steps for this person: guests skip the steps that need an account,

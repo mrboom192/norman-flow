@@ -51,6 +51,7 @@ import { dismissKeyboard, keepInputFocus } from "../../services/keyboard";
 import { describeDataset } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
 import { QuestionList, useDataQuestions } from "../../components/ChatQuestions";
+import { TourSpot } from "../../components/TourSpot";
 import { Sheet } from "../../components/Sheet";
 import { ChatsSheet } from "../../components/ChatHistory";
 import {
@@ -416,6 +417,7 @@ export default function Chat() {
                   paddingBottom: 12,
                 }}
               >
+                <TourSpot id="chat-questions">
                 <Pressable
                   accessibilityRole="button"
                   accessibilityHint="Opens suggested and common questions"
@@ -436,6 +438,7 @@ export default function Chat() {
                     Questions
                   </T>
                 </Pressable>
+                </TourSpot>
                 <Pressable
                   {...historyTarget}
                   accessibilityRole="button"

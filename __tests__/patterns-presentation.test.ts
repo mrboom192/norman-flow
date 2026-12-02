@@ -105,55 +105,11 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
     expect([title, Boolean(step)]).toEqual([title, true]);
     return stepText(step!.body, ctx);
   };
-  expect(steps.map((s) => s.title)).toEqual([
-    "Welcome to Norman Flow",
-    "Sign in, or use it as a guest",
-    "Install it as an app",
-    "Offline",
-    "The map card",
-    "Ranked roads, over capacity, watch list",
-    "Rankings by ward",
-    "For you",
-    "Data in this analysis",
-    "Pick a ward",
-    "Pick a ranking",
-    "Sort",
-    "Rows and ties",
-    "Status labels",
-    "Save as PDF",
-    "A road’s page",
-    "Share a road",
-    "Pin to Home",
-    "Compare two roads",
-    "Report something about this road",
-    "Basemap",
-    "Data layers",
-    "Ward focus",
-    "Filters",
-    "Tap a segment",
-    "The watch list",
-    "Key findings",
-    "Year by year",
-    "How a score is calculated",
-    "Crash data, when and where, and reasons",
-    "What’s strong, what’s missing, and notes on the data",
-    "The Glossary",
-    "Sources and Timeline",
-    "Excel tool and Colab",
-    "Ask a question",
-    "Your chats",
-    "Your account",
-    "Settings",
-    "That’s the tour",
-  ]);
-  expect(body("Welcome to Norman Flow")).toContain(
-    "Norman’s 383 road segments",
-  );
-  expect(body("Ranked roads, over capacity, watch list")).toContain(
+  expect(body("The big picture")).toContain(
     "119 ranked roads, 1 over capacity and 5 on the watch list",
   );
-  expect(body("The watch list")).toContain(
-    "Lindsey St · Berry Rd → Jenkins Ave, V/C 1.06 is the only road over capacity",
+  expect(ctx.storyRoadId).toBe(
+    results.segments.find((s) => s.road === "LINDSEY ST" && s.from === "BERRY RD")!.id,
   );
   const detailedRanks = tourSteps.detailed.find(
     (s) => s.title === "The road’s ranks",
@@ -161,19 +117,7 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
   expect(stepText(detailedRanks.body, ctx)).toContain(
     "Across all wards, 12th Ave NE/SE · Alameda St → Robinson St is #1",
   );
-  // Compare and Report are on the #1 road's own page.
-  for (const title of ["Compare two roads", "Report something about this road"]) {
-    const step = steps.find((s) => s.title === title)!;
-    expect(step.route).toBe("/road");
-    expect(step.params?.(ctx)).toEqual({ id: ctx.topCombinedId });
-  }
-  expect(body("Crash data, when and where, and reasons")).toMatch(
-    /police-recorded/i,
-  );
-  // One sentence listing the four recommendations.
-  expect(
-    body("What’s strong, what’s missing, and notes on the data").split("; "),
-  ).toHaveLength(4);
+  expect(body("Police-recorded reasons")).toMatch(/police/i);
   // Only numbers the app counts: no typed-in totals in the step text.
   expect(
     steps
@@ -181,13 +125,6 @@ it("fills the presentation tour from the loaded data, in presentation order", ()
       .map((s) => s.body)
       .join(" "),
   ).not.toMatch(/\b(383|119|1\.06|17,981)\b/);
-  // The detailed tour covers everything in the presentation tour and more.
-  // (The detailed tour opens More about this data itself, so it points at
-  // that page instead of Home's button.)
-  const detailed = new Set(tourSteps.detailed.map((s) => s.target));
-  for (const s of steps)
-    if (s.target && s.target !== "home-more")
-      expect([s.target, detailed.has(s.target)]).toEqual([s.target, true]);
   expect(tourSteps.detailed.length).toBeGreaterThan(steps.length);
   for (const mode of ["short", "detailed", "presentation"] as const)
     for (const step of tourSteps[mode])

@@ -114,6 +114,13 @@ export default function Welcome() {
             {(
               [
                 {
+                  mode: "presentation",
+                  label: "Presentation tour",
+                  description:
+                    "Follows our presentation with one road and one ward: Home, the map, Rankings, a road’s page, scores, the chatbot, search, downloads, updating the data, settings and feedback.",
+                  icon: Presentation,
+                },
+                {
                   mode: "short",
                   label: "Short tour",
                   description:
@@ -126,13 +133,6 @@ export default function Welcome() {
                   description:
                     "Every screen and control: Home, the map, rankings, road pages, crashes, the chatbot, resources, uploads, settings and your account.",
                   icon: Map,
-                },
-                {
-                  mode: "presentation",
-                  label: "Presentation tour",
-                  description:
-                    "Follows our presentation: Home, the rankings, a road’s page, the map, findings, crashes, notes on the data, the Glossary and tools.",
-                  icon: Presentation,
                 },
                 // City admins only: their Inbox and their own watch line.
                 ...(access.admin

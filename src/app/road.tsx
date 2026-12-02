@@ -162,6 +162,7 @@ export default function RoadPage() {
         </View>
       )}
 
+      <TourSpot id="road-actions">
       <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
         <Button
           icon={MapPin}
@@ -178,6 +179,7 @@ export default function RoadPage() {
           <CompareWithButton id={s.id} />
         </TourSpot>
       </View>
+      </TourSpot>
       <TourSpot id="road-pin" style={{ alignSelf: "flex-start" }}>
         <PinButton pin={{ type: "road", id: s.id }} />
       </TourSpot>
@@ -347,6 +349,7 @@ export default function RoadPage() {
         </TourSpot>
       )}
 
+      <TourSpot id="road-segment">
       <InfoSection title="Segment" icon={null}>
         <NumberList
           rows={[
@@ -375,6 +378,7 @@ export default function RoadPage() {
           ]}
         />
       </InfoSection>
+      </TourSpot>
 
       <TourSpot id="road-counts">
         <InfoSection
@@ -442,6 +446,7 @@ export default function RoadPage() {
         </InfoSection>
       </TourSpot>
 
+      <TourSpot id="road-reasons">
       <InfoSection title="Top police-recorded crash reasons">
         <T muted size={12} style={{ lineHeight: 18 }}>
           {reasonsNote}
@@ -476,6 +481,7 @@ export default function RoadPage() {
           }
         />
       </InfoSection>
+      </TourSpot>
       {!detail.ranked && s.preparedStatus && (
         <T muted size={12}>
           Results file status:{" "}

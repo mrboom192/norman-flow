@@ -14,6 +14,7 @@ import type { SegmentResult } from "../analysis/types";
 import storage from "../store/storage";
 import { fonts, useTheme } from "../theme";
 import { didYouMean, fuzzyScore, plainMatch, tokens } from "../services/fuzzy";
+import { useTourTarget } from "./tourTargets";
 import { Input, T } from "./ui";
 
 const historyKey = "map-search-history";
@@ -24,7 +25,10 @@ export function RoadSearch({
   segments,
   otherStreets = [],
   onChoose,
+  demoQuery,
 }: {
+  /** Opens the search with this typed in (a tour step). */
+  demoQuery?: string;
   value: string;
   segments: SegmentResult[];
   /** Norman street names that aren't study roads (from the crash reports). */
@@ -36,6 +40,17 @@ export function RoadSearch({
   const { height } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const didYouMeanTarget = useTourTarget("map-did-you-mean");
+  // A tour step can open the search with a word typed in (a misspelling, to
+  // show "Did you mean…?").
+  const [lastDemo, setLastDemo] = useState<string | undefined>(undefined);
+  if (demoQuery !== lastDemo) {
+    setLastDemo(demoQuery);
+    if (demoQuery) {
+      setDraft(demoQuery);
+      setOpen(true);
+    } else if (lastDemo) setOpen(false);
+  }
   const [browse, setBrowse] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const host = useRef<React.ComponentRef<typeof View>>(null);
@@ -185,6 +200,7 @@ export function RoadSearch({
     >
       {suggestions.length > 0 && (
         <View
+          {...didYouMeanTarget}
           accessibilityLabel="Did you mean"
           style={{ gap: 8, paddingBottom: 8 }}
         >

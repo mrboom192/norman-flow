@@ -1,4 +1,4 @@
-import { createContext, type RefObject, useCallback } from "react";
+import { createContext, type RefObject, useCallback, useRef } from "react";
 import type { LayoutChangeEvent, ScrollView, View } from "react-native";
 
 type TargetView = React.ComponentRef<typeof View>;
@@ -77,7 +77,16 @@ export type TourTargetId =
   | "inbox-message"
   | "watch-line-admin"
   | "settings-admin"
-  | "road-compare-button";
+  | "road-compare-button"
+  | "road-actions"
+  | "road-segment"
+  | "road-reasons"
+  | "map-layers"
+  | "map-card"
+  | "chat-questions"
+  | "update-restore"
+  | "tab-chat"
+  | "map-did-you-mean";
 
 type Target = {
   view: TargetView | null;
@@ -85,35 +94,49 @@ type Target = {
   y: number;
   scroll?: ScrollRef;
 };
-const targets = new Map<TourTargetId, Target>();
+// Each id can be registered by more than one mounted view (the desktop
+// sidebar is drawn on the tabs and on the map page). Each hook keeps its own
+// entry; the newest one still mounted is the one highlighted, so a copy
+// unmounting never clears the one still on screen.
+const targets = new Map<TourTargetId, Target[]>();
+const latest = (id: TourTargetId) => {
+  const list = targets.get(id);
+  return list?.[list.length - 1];
+};
 
 export function useTourTarget(id: TourTargetId, scroll?: ScrollRef) {
+  const entry = useRef<Target | null>(null);
   const ref = useCallback(
     (view: TargetView | null) => {
-      targets.set(id, { y: 0, ...targets.get(id), view, scroll });
+      const list = targets.get(id) ?? [];
+      if (view) {
+        const next: Target = { y: entry.current?.y ?? 0, view, scroll };
+        const rest = list.filter((t) => t !== entry.current);
+        entry.current = next;
+        targets.set(id, [...rest, next]);
+      } else {
+        targets.set(
+          id,
+          list.filter((t) => t !== entry.current),
+        );
+        entry.current = null;
+      }
     },
     [id, scroll],
   );
-  const onLayout = useCallback(
-    (e: LayoutChangeEvent) => {
-      targets.set(id, {
-        view: null,
-        ...targets.get(id),
-        y: e.nativeEvent.layout.y,
-      });
-    },
-    [id],
-  );
+  const onLayout = useCallback((e: LayoutChangeEvent) => {
+    if (entry.current) entry.current.y = e.nativeEvent.layout.y;
+  }, []);
   return { ref, onLayout, collapsable: false as const };
 }
 
 export function getTourTarget(id: TourTargetId) {
-  return targets.get(id);
+  return latest(id);
 }
 
 /** Scrolls a registered view's screen so the view sits near the top. */
 export function scrollToTarget(id: TourTargetId) {
-  const target = targets.get(id);
+  const target = latest(id);
   const scroll = target?.scroll?.current;
   if (!target || !scroll) return;
   const to = (y: number) =>

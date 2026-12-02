@@ -34,6 +34,7 @@ import { DesktopNav } from "../components/DesktopNav";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { getTourStep } from "../config/tours";
 import { useTourTarget } from "../components/tourTargets";
+import { TourSpot } from "../components/TourSpot";
 import { DatasetBanner } from "../components/DatasetBanner";
 import {
   mapLayerInfo,
@@ -361,7 +362,9 @@ export default function SearchScreen() {
         ...float,
       }}
     >
-      <StackButton icon={Layers} label="Data layers" onPress={openLayers} />
+      <TourSpot id="map-layers">
+        <StackButton icon={Layers} label="Data layers" onPress={openLayers} />
+      </TourSpot>
       <StackButton
         icon={SlidersHorizontal}
         label="Map filters"
@@ -441,6 +444,7 @@ export default function SearchScreen() {
           />
         )}
         <RoadSearch
+          demoQuery={tourStep?.searchDemo}
           value={query}
           segments={searchable}
           otherStreets={otherStreets}
@@ -883,12 +887,14 @@ export default function SearchScreen() {
   // A tapped road: highlighted on the map with a small card.
   const segmentCard =
     selected && !(sheetOpen && sheet === "roads") ? (
-      <SegmentCard
-        segment={selected}
-        results={state.results}
-        onClose={() => state.set({ selected: null })}
-        onDetails={() => navigateAfterClose(() => openRoad(selected.id))}
-      />
+      <TourSpot id="map-card">
+        <SegmentCard
+          segment={selected}
+          results={state.results}
+          onClose={() => state.set({ selected: null })}
+          onDetails={() => navigateAfterClose(() => openRoad(selected.id))}
+        />
+      </TourSpot>
     ) : null;
   const overlay = (
     <Sheet

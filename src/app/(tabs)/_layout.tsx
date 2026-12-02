@@ -16,6 +16,7 @@ import { T } from "../../components/ui";
 import { useFlow } from "../../store/useFlow";
 import { useChats } from "../../services/chatHistory";
 import { scrollTabToTop } from "../../services/tabScroll";
+import { useTourTarget } from "../../components/tourTargets";
 const items = [
   { name: "index", href: "/", label: "Home", icon: Home },
   { name: "ranks", href: "/ranks", label: "Ranks", icon: ChartNoAxesColumn },
@@ -23,6 +24,8 @@ const items = [
   { name: "menu", href: "/menu", label: "Menu", icon: Menu },
 ];
 export default function TabLayout() {
+  // The Chatbot tab, for the tour's last step.
+  const chatTabTarget = useTourTarget("tab-chat");
   const desktop = useDesktopLayout();
   const c = useTheme(),
     insets = useSafeAreaInsets(),
@@ -104,6 +107,7 @@ export default function TabLayout() {
                         : navigateToTab(state.routes[i].key)
                     }
                     style={{ flex: 1, alignItems: "center", gap: 4 }}
+                    {...(href === "/chat" ? chatTabTarget : {})}
                   >
                     <View
                       style={{

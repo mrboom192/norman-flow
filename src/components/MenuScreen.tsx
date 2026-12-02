@@ -202,6 +202,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
   const tilesTarget = useTourTarget("menu-tiles", scroll);
   const listTarget = useTourTarget("menu-list", scroll);
   const updateTarget = useTourTarget("menu-update", scroll);
+  const restoreTarget = useTourTarget("update-restore", scroll);
   const user = useFlow((s) => s.cloudUser);
   const [signingIn, setSigningIn] = useState(false);
   // Sign out asks first (src/components/AccountConfirm.tsx).
@@ -1167,7 +1168,9 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                     ? updateTarget
                     : sub === "Saved versions"
                       ? savedTarget
-                      : {})}
+                      : sub === "Start over"
+                        ? restoreTarget
+                        : {})}
                 >
                   <GroupHeading>{sub}</GroupHeading>
                   <MenuList desktop={desktop}>

@@ -5,7 +5,7 @@ import {
   usePathname,
 } from "expo-router";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -65,6 +65,15 @@ export function CoachTour() {
     !!current &&
     pathname === current.route &&
     Object.entries(params ?? {}).every(([k, v]) => search[k] === v);
+  // The state a step needs (a road selected on the map, Ward 7 on
+  // Rankings), set once when the step starts, before its page opens.
+  const setupFor = useRef<string | null>(null);
+  const stepKey = tour && current ? `${tour.mode}:${tour.step}` : null;
+  useEffect(() => {
+    if (!stepKey || !current?.setup || setupFor.current === stepKey) return;
+    setupFor.current = stepKey;
+    useFlow.getState().set(current.setup(ctx));
+  }, [stepKey, current, ctx]);
   useEffect(() => {
     // Go to the step's page first; the card shows once it's there and its
     // highlight has loaded. Let Welcome finish dismissing first.

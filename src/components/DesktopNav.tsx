@@ -1,3 +1,4 @@
+import { useTourTarget } from "./tourTargets";
 import { Link, router, usePathname } from "expo-router";
 import {
   ChartNoAxesColumn,
@@ -33,6 +34,8 @@ export const railWidth = 76;
  * Phones keep the bottom tab bar.
  */
 export function DesktopNav() {
+  // The Chatbot item, for the tour's last step.
+  const chatTarget = useTourTarget("tab-chat");
   const c = useTheme();
   const pathname = usePathname();
   // Collapsed to an icon rail (saved on the device); same on every screen.
@@ -122,6 +125,7 @@ export function DesktopNav() {
               return (
                 <Link key={href} href={href} asChild>
                   <Pressable
+                    {...(href === "/chat" ? chatTarget : {})}
                     // The current page: scroll it back to the top.
                     onPress={() => {
                       if (active) scrollTabToTop(href);

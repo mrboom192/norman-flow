@@ -6,9 +6,11 @@
 import { describe, expect, it } from "@jest/globals";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import type { TourContext } from "../src/analysis/tourContext";
 import {
   type TourMode,
   tourModesFor,
+  tourNames,
   tourSteps,
   tourStepsFor,
 } from "../src/config/tours";
@@ -59,7 +61,10 @@ function registeredOn(route: string, target: string) {
   const pattern = new RegExp(
     `useTourTarget\\(\\s*"${target}"|TourSpot id="${target}"|"${target}"`,
   );
-  return [...fileTree(file)]
+  // Tab screens also have the tab bar (the tabs layout) around them.
+  const files = fileTree(file);
+  if (file.includes("(tabs)")) fileTree(join(app, "(tabs)/_layout.tsx"), 4, files);
+  return [...files]
     .filter((f) => !f.endsWith("tourTargets.ts") && !f.includes("config/tours"))
     .some((f) => pattern.test(readFileSync(f, "utf8")));
 }
@@ -78,6 +83,9 @@ describe.each(modes)("the %s tour", (mode) => {
   });
 
   it("keeps each screen's steps together (no jumping back)", () => {
+    // The presentation tour follows the team's presentation order instead
+    // (it returns to the map for search, and to Home at the end).
+    if (mode === "presentation") return;
     const left = new Set<string>();
     const back: string[] = [];
     steps.forEach((s, i) => {
@@ -100,8 +108,8 @@ describe.each(modes)("the %s tour", (mode) => {
   });
 });
 
-it("puts one Glossary step in the presentation and detailed tours", () => {
-  for (const mode of ["presentation", "detailed"] as const) {
+it("puts one Glossary step in the detailed tour", () => {
+  for (const mode of ["detailed"] as const) {
     const glossary = tourSteps[mode].filter((s) => s.title === "The Glossary");
     expect(glossary).toHaveLength(1);
     expect(glossary[0]).toMatchObject({
@@ -112,35 +120,52 @@ it("puts one Glossary step in the presentation and detailed tours", () => {
   }
 });
 
-it("follows the presentation order, one screen at a time", () => {
-  const screens = tourSteps.presentation
-    .map((s) => s.route)
-    .filter((r, i, all) => r !== all[i - 1]);
-  expect(screens).toEqual([
-    "/",
-    "/ranks",
-    "/road",
-    "/search",
-    "/about/watch",
-    "/about/findings",
-    "/about/yearly",
-    "/about/score",
-    "/about/crashes",
-    "/about/recommendations",
-    "/about/glossary",
-    "/about/sources",
-    "/about/excel",
-    "/chat",
-    "/account",
-    "/section/settings",
-    "/",
+it("follows the team's presentation order, with the right highlights", () => {
+  expect(
+    tourSteps.presentation.map((s) => [s.route, s.target ?? "(none)", s.title]),
+  ).toEqual([
+    ["/", "home-data", "The big picture"],
+    ["/", "home-map", "Every segment, by ward"],
+    ["/search", "map-layers", "The full map"],
+    ["/search", "map-card", "Tap a segment"],
+    ["/ranks", "ranks-metrics", "Rankings"],
+    ["/ranks", "ranks-wards", "Ward 7"],
+    ["/road", "road-now", "A road’s page"],
+    ["/road", "road-segment", "Lanes"],
+    ["/road", "road-crashes", "Crashes by year"],
+    ["/road", "road-reasons", "Police-recorded reasons"],
+    ["/road", "road-actions", "Share and Compare"],
+    ["/about/score", "score-example", "How a score is calculated"],
+    ["/chat", "chat-questions", "The Chatbot"],
+    ["/search", "map-did-you-mean", "Search"],
+    ["/about/downloads", "downloads-tools", "Downloads"],
+    ["/section/update", "menu-update", "Add new data"],
+    ["/section/update", "update-restore", "Restore original rankings"],
+    ["/section/settings", "menu-appearance", "Settings"],
+    ["/menu", "menu-account", "Account"],
+    ["/menu", "menu-feedback", "Send feedback to the City"],
+    ["/menu", "(none)", "The City’s inbox"],
+    ["/", "tab-chat", "Ask the chatbot"],
   ]);
-  expect(tourSteps.presentation.slice(0, 4).map((s) => s.title)).toEqual([
-    "Welcome to Norman Flow",
-    "Sign in, or use it as a guest",
-    "Install it as an app",
-    "Offline",
-  ]);
+  expect(tourNames.presentation).toBe("Presentation tour");
+  expect(tourModesFor({ signedIn: false, admin: false })[0]).toBe("presentation");
+});
+
+it("follows one road and one ward through the presentation tour", () => {
+  const ctx = { storyRoadId: "LINDSEY ST | 03" } as TourContext;
+  const steps = tourSteps.presentation;
+  for (const s of steps.filter((x) => x.route === "/road"))
+    expect(s.params?.(ctx)).toEqual({ id: "LINDSEY ST | 03" });
+  expect(steps.find((s) => s.title === "Tap a segment")!.setup?.(ctx)).toEqual({
+    selected: "LINDSEY ST | 03",
+  });
+  for (const title of ["Rankings", "Ward 7"])
+    expect(steps.find((s) => s.title === title)!.setup?.(ctx)).toMatchObject({ ward: 7 });
+  expect(steps.find((s) => s.title === "Search")!.searchDemo).toBe("linsey");
+  // Guests see every step (feedback works for guests too); no admin inbox.
+  const guest = tourStepsFor("presentation", { signedIn: false, admin: false });
+  expect(guest).toHaveLength(steps.length);
+  expect(steps.some((s) => s.route.startsWith("/inbox"))).toBe(false);
 });
 
 it("skips account steps for guests and admin steps for non-admins", () => {
@@ -153,10 +178,10 @@ it("skips account steps for guests and admin steps for non-admins", () => {
       false,
     );
   }
-  expect(
-    tourStepsFor("presentation", guest).map((s) => s.title),
-  ).not.toContain("Your chats");
-  expect(tourStepsFor("presentation", user).map((s) => s.title)).toContain(
+  expect(tourStepsFor("detailed", guest).map((s) => s.title)).not.toContain(
+    "Your chats",
+  );
+  expect(tourStepsFor("detailed", user).map((s) => s.title)).toContain(
     "Your chats",
   );
   expect(tourModesFor(user)).not.toContain("admin");
@@ -166,7 +191,7 @@ it("skips account steps for guests and admin steps for non-admins", () => {
 });
 
 it("says where it's going when it changes screens", () => {
-  const moves = ["presentation", "detailed", "short"] as const;
+  const moves = ["detailed", "short"] as const;
   for (const mode of moves) {
     const steps = tourSteps[mode];
     const firstOn = (route: string) => steps.find((s) => s.route === route);
