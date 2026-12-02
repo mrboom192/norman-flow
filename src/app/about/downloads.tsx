@@ -62,8 +62,10 @@ function DownloadsPage() {
         </Item>
       </InfoSection>
 
-      <TourSpot id="downloads-tools">
-        <InfoSection title="Our results and tools">
+      <InfoSection title="Our results and tools">
+        {/* The tour points at the first file (the whole list is too tall
+            to show beside the tour card). */}
+        <TourSpot id="downloads-tools">
           {rankings ? (
             <Item
               name="Rankings (norman_flow_rankings.csv)"
@@ -76,26 +78,26 @@ function DownloadsPage() {
               The rankings file isn’t included in this build.
             </Paragraph>
           )}
-          <Item
-            name="Final_Segments.kmz"
-            about="All 383 segments and the 8 council wards, for Google Earth or Google My Maps."
-          >
-            <OpenFileButton file={finalSegmentsKmz} />
-          </Item>
-          <Item
-            name="yearly_rankings.csv"
-            about="Each count year (FY19 to FY26) ranked on its own, with that year’s count and crashes. Shown on Year by year."
-          >
-            <OpenFileButton file={yearlyRankingsCsv} />
-          </Item>
-          <Item
-            name="Norman Flow Excel tool"
-            about="The team’s macro-enabled workbook: another way to rerun the rankings when new counts or crash reports arrive. The app’s Add new data takes the City’s files directly."
-          >
-            <ExcelToolSection />
-          </Item>
-        </InfoSection>
-      </TourSpot>
+        </TourSpot>
+        <Item
+          name="Final_Segments.kmz"
+          about="All 383 segments and the 8 council wards, for Google Earth or Google My Maps."
+        >
+          <OpenFileButton file={finalSegmentsKmz} />
+        </Item>
+        <Item
+          name="yearly_rankings.csv"
+          about="Each count year (FY19 to FY26) ranked on its own, with that year’s count and crashes. Shown on Year by year."
+        >
+          <OpenFileButton file={yearlyRankingsCsv} />
+        </Item>
+        <Item
+          name="Norman Flow Excel tool"
+          about="The team’s macro-enabled workbook: another way to rerun the rankings when new counts or crash reports arrive. The app’s Add new data takes the City’s files directly."
+        >
+          <ExcelToolSection />
+        </Item>
+      </InfoSection>
 
       <InfoSection title={colab.title}>
         <ColabSection />

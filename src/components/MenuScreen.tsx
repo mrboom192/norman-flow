@@ -146,7 +146,12 @@ type MenuSheet = "" | "files" | "analysis" | "remove" | "undo" | "capacity";
 
 /** One Menu item; `render` replaces the standard row (buttons, swatches). */
 /** Menu items only City admins see (with the whole Update data group). */
-export const adminOnlyEntries = new Set(["timeline", "downloads", "excel", "colab"]);
+export const adminOnlyEntries = new Set([
+  "timeline",
+  "downloads",
+  "excel",
+  "colab",
+]);
 
 type MenuEntry = Searchable & {
   key: string;
@@ -288,8 +293,8 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
               onPress={() => router.push("/import")}
             />
             <T muted size={12}>
-              Choose a new year of traffic counts or crash data (any file
-              name). You’ll see a preview before anything is saved.
+              Choose a new year of traffic counts or crash data (any file name).
+              You’ll see a preview before anything is saved.
             </T>
           </View>
         ),
@@ -298,10 +303,11 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       key: "fixFormat",
       section: "Update data",
       sub: "Update",
-      order: 2.5,
+      order: 1.5,
       title: "Fix file format",
       subtitle: "Rearrange a count or crash file",
-      keywords: "format layout columns rearrange reorder header csv convert sheet wrong columns typo clean",
+      keywords:
+        "format layout columns rearrange reorder header csv convert sheet wrong columns typo clean",
       icon: Wrench,
       page: true,
       onPress: () => router.push("/fix-format"),
@@ -404,7 +410,8 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       order: 9,
       title: "Compare versions",
       subtitle: "A Compare button on every screen",
-      keywords: "before after compare versions uploads original added 2027 side by side",
+      keywords:
+        "before after compare versions uploads original added 2027 side by side",
       icon: GitCompare,
       trailing: (
         <Toggle
@@ -1277,24 +1284,33 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                 <View
                   key={sub}
                   style={{ gap: 8 }}
-                  {...(sub === "Update"
-                    ? updateTarget
-                    : sub === "Saved versions"
-                      ? savedTarget
-                      : {})}
+                  {...(sub === "Saved versions" ? savedTarget : {})}
                 >
                   <GroupHeading>{sub}</GroupHeading>
                   <MenuList desktop={desktop}>
-                    {groupItems("Update data", sub).map((e, i) =>
-                      // The tour points at the Restore row itself.
-                      e.key === "restore" ? (
-                        <View key={e.key} {...restoreTarget}>
-                          {renderEntry(e, false, i === 0)}
-                        </View>
-                      ) : (
-                        renderEntry(e, false, i === 0)
-                      ),
-                    )}
+                    {(() => {
+                      const items = groupItems("Update data", sub);
+                      const row = (e: MenuEntry, i: number) =>
+                        // The tour points at the Restore row itself.
+                        e.key === "restore" ? (
+                          <View key={e.key} {...restoreTarget}>
+                            {renderEntry(e, false, i === 0)}
+                          </View>
+                        ) : (
+                          renderEntry(e, false, i === 0)
+                        );
+                      if (sub !== "Update") return items.map(row);
+                      // The tour points at Add new data and Fix file format
+                      // only (the whole group is too tall to show beside the card).
+                      return (
+                        <>
+                          <View {...updateTarget}>
+                            {items.slice(0, 2).map(row)}
+                          </View>
+                          {items.slice(2).map((e, i) => row(e, i + 2))}
+                        </>
+                      );
+                    })()}
                   </MenuList>
                 </View>
               ))}
@@ -1766,7 +1782,8 @@ function DemoResetButton() {
         Demo reset
       </T>
       <T muted size={13}>
-        Clears uploads, Compare versions, tour progress, pins and settings on this device only.
+        Clears uploads, Compare versions, tour progress, pins and settings on
+        this device only.
       </T>
       <Button
         label="Demo reset"

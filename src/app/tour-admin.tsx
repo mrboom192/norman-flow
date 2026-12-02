@@ -125,9 +125,27 @@ function SampleShare({ compact = false }: { compact?: boolean }) {
       <ContactCheckbox checked={false} onChange={() => {}} hideNote={compact} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Button outline icon={Mail} label="Email" disabled onPress={() => {}} />
-        <Button outline icon={Share2} label="Share" disabled onPress={() => {}} />
-        <Button outline icon={FileDown} label="Download PDF" disabled onPress={() => {}} />
-        <Button outline icon={Sheet} label="Export CSV" disabled onPress={() => {}} />
+        <Button
+          outline
+          icon={Share2}
+          label="Share"
+          disabled
+          onPress={() => {}}
+        />
+        <Button
+          outline
+          icon={FileDown}
+          label="Download PDF"
+          disabled
+          onPress={() => {}}
+        />
+        <Button
+          outline
+          icon={Sheet}
+          label="Export CSV"
+          disabled
+          onPress={() => {}}
+        />
       </View>
     </View>
   );
@@ -137,71 +155,82 @@ function InboxDemo() {
   const c = useTheme();
   return (
     <InfoSection title="Messages" icon={Mail}>
-      <TourSpot id="demo-inbox-list" style={{ gap: 0 }}>
+      <View style={{ gap: 0 }}>
         <View style={{ gap: 10, paddingBottom: 12 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <T size={15} style={{ flex: 1, fontFamily: fonts.bold }}>
               Pass reports along
             </T>
-            <Button outline icon={CheckSquare} label="Select" disabled onPress={() => {}} />
+            <Button
+              outline
+              icon={CheckSquare}
+              label="Select"
+              disabled
+              onPress={() => {}}
+            />
           </View>
           <SampleShare />
         </View>
-        {sampleReports.map((r, i) => (
-          <View
-            key={r.id}
-            testID={`demo-report-row-${r.id}`}
-            style={{
-              flexDirection: "row",
-              gap: 12,
-              paddingVertical: 12,
-              borderTopWidth: i ? 1 : 0,
-              borderColor: c.divider,
-            }}
-          >
-            {/* Select mode: a checkbox on each message (the first one ticked). */}
+        {/* The tour points at the messages (not the share buttons above). */}
+        <TourSpot id="demo-inbox-list" style={{ gap: 0 }}>
+          {sampleReports.map((r, i) => (
             <View
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: i === 0, disabled: true }}
-              accessibilityLabel={`Select: ${r.subject}`}
+              key={r.id}
+              testID={`demo-report-row-${r.id}`}
               style={{
-                width: 24,
-                height: 24,
-                borderRadius: 6,
-                borderWidth: 2,
-                marginTop: 2,
-                borderColor: i === 0 ? c.primary : c.muted,
-                backgroundColor: i === 0 ? c.primary : c.surface,
-                alignItems: "center",
-                justifyContent: "center",
-                opacity: 0.6,
+                flexDirection: "row",
+                gap: 12,
+                paddingVertical: 12,
+                borderTopWidth: i ? 1 : 0,
+                borderColor: c.divider,
               }}
             >
-              {i === 0 && <Check size={16} color={c.onPrimary} strokeWidth={3} />}
-            </View>
-            <View style={{ flex: 1, gap: 3 }}>
+              {/* Select mode: a checkbox on each message (the first one ticked). */}
               <View
-                style={{ flexDirection: "row", gap: 8, alignItems: "center" }}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: i === 0, disabled: true }}
+                accessibilityLabel={`Select: ${r.subject}`}
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 6,
+                  borderWidth: 2,
+                  marginTop: 2,
+                  borderColor: i === 0 ? c.primary : c.muted,
+                  backgroundColor: i === 0 ? c.primary : c.surface,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: 0.6,
+                }}
               >
-                <SampleTag />
-                <T muted size={12}>
-                  {`${r.category} · ${r.when.replace("Sample · ", "")}`}
+                {i === 0 && (
+                  <Check size={16} color={c.onPrimary} strokeWidth={3} />
+                )}
+              </View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <View
+                  style={{ flexDirection: "row", gap: 8, alignItems: "center" }}
+                >
+                  <SampleTag />
+                  <T muted size={12}>
+                    {`${r.category} · ${r.when.replace("Sample · ", "")}`}
+                  </T>
+                </View>
+                <T
+                  size={15}
+                  style={{ fontFamily: r.unread ? fonts.bold : fonts.body }}
+                >
+                  {r.subject}
+                </T>
+                <T muted size={13} numberOfLines={1}>
+                  {r.message}
                 </T>
               </View>
-              <T
-                size={15}
-                style={{ fontFamily: r.unread ? fonts.bold : fonts.body }}
-              >
-                {r.subject}
-              </T>
-              <T muted size={13} numberOfLines={1}>
-                {r.message}
-              </T>
+              {r.photos > 0 && <PhotoBox size={56} />}
             </View>
-            {r.photos > 0 && <PhotoBox size={56} />}
-          </View>
-        ))}
-      </TourSpot>
+          ))}
+        </TourSpot>
+      </View>
     </InfoSection>
   );
 }

@@ -138,14 +138,11 @@ it("follows the team's presentation order, with the right highlights", () => {
     ["/road", "road-crashes", "Crashes by year"],
     ["/road", "road-reasons", "Police-recorded reasons"],
     ["/road", "road-actions", "Share and Compare"],
-    ["/about/score", "score-example", "How a score is calculated"],
     ["/chat", "chat-questions", "The Chatbot"],
     ["/search", "map-search", "Search"],
     ["/about/downloads", "downloads-tools", "Downloads"],
     ["/section/update", "menu-update", "Add new data"],
     ["/section/update", "update-restore", "Restore original rankings"],
-    ["/section/settings", "menu-appearance", "App color, font and text size"],
-    ["/section/settings", "settings-display", "Dark mode and colorblind colors"],
     ["/menu", "menu-account", "Account"],
     ["/menu", "menu-feedback", "Send feedback to the City"],
     ["/tour-admin", "demo-inbox-list", "The City’s inbox"],
@@ -154,10 +151,25 @@ it("follows the team's presentation order, with the right highlights", () => {
     ["/tour-admin", "demo-watch-line", "Watch line"],
     ["/account", "finalize-data", "Finalize data"],
     ["/tour-admin", "demo-finalize", "Finalize data"],
-    ["/", "tab-chat", "Ask the chatbot"],
   ]);
   expect(tourNames.presentation).toBe("Presentation tour");
   expect(tourModesFor({ signedIn: false, admin: false })[0]).toBe("presentation");
+});
+
+it("shows the chatbot once in the presentation tour and ends on the admin tools", () => {
+  for (const access of [
+    { signedIn: false, admin: false },
+    { signedIn: true, admin: false },
+    { signedIn: true, admin: true },
+  ]) {
+    const steps = tourStepsFor("presentation", access);
+    expect(steps.filter((s) => /chat/i.test(`${s.route} ${s.target} ${s.title}`))).toHaveLength(1);
+    expect(steps.at(-1)!.title).toBe("Finalize data");
+    for (const gone of ["How a score is calculated", "App color, font and text size", "Dark mode and colorblind colors", "Ask the chatbot"])
+      expect(steps.map((s) => s.title)).not.toContain(gone);
+  }
+  expect(tourStepsFor("presentation", { signedIn: false, admin: false })).toHaveLength(19);
+  expect(tourStepsFor("presentation", { signedIn: true, admin: true })).toHaveLength(22);
 });
 
 it("follows one road and one ward through the presentation tour", () => {

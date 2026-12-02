@@ -1540,3 +1540,15 @@ No data or ranking changes. Menu → Update data → Fix file format (`/fix-form
   - the typo check (suggest, approve, `_cleaned` + log, removal only when approved, the fixed file unchanged);
   - the screen (mapping, samples, check, download, hand-off, "Not in my file" turning download off).
 - Checked in the browser at phone size with a CSV that has a title row, a stray space, a misspelled street, content-only lat/long and an extra column: mapping, "0 values changed", typo suggestions, the cleaned file and the hand-off to Review your update.
+
+### Presentation tour trimmed; tour card below the iPhone status bar (December 2, 2026)
+
+Supersedes the presentation tour list and "above when there's room" in "Tour placement rebuilt".
+
+- **Presentation tour:** "How a score is calculated", "App color, font and text size", "Dark mode and colorblind colors" and the closing "Ask the chatbot" step are gone (the short and detailed tours keep theirs). The Chatbot appears once ("The Chatbot"), and the tour ends on the City admin tools (The City’s inbox, Open a report, Watch line, Finalize data) with Done. 19 steps for guests and regular accounts, 22 for admins; the step counter and the step list follow.
+- **Top edge:** iPhone Safari in a tab reports no top inset but draws its status bar and blur over the page, so `screenEdges` keeps `iphoneStatusBar` (62px) clear there (`iphoneSafariTop`: iPhone user agent, not standalone, portrait). The installed app and other devices use the measured inset. The card's top is never above the top edge + 8px (`safeGap`).
+- **Card side (`cardPlacement`, `targetTop`):** the item is scrolled to the middle of the free space, moved up only as far as needed for the card to fit under it. An item in the upper half gets the card below (arrow up), one in the lower half above (arrow down), else whichever side fits. An item near the top of a page that can't scroll stays put with the card below it.
+- **Check after every placement (`placementProblems`, `replaceCard`):** if the card overlaps the whole item (its outline, not the cut highlight) or starts above the top edge + 8px, it's re-placed on the other side, using the 16px margins if needed; if it still can't fit, development builds log `Tour step "<target>": …` once (`warnPlacement` in `CoachTour`). Only an item taller than the screen minus the card (at Extra large text) still shows its top part with the highlight cut above the card.
+- **Tab bar:** `screenEdges` checks every `aria-label="Main sections"` element and uses the visible one (it used to read a hidden copy, so on Home the card could run over the tab bar).
+- **Smaller highlights so each fits beside the card:** Home's "The big picture" is the three number cards (not the ward chips and buttons), road pages' crash and reasons steps are the chart and the reason bars, the Update data step is the Add new data and Fix file format rows (Fix file format now sorts right after Add new data), Downloads is the first file, and the sample Inbox is the message rows.
+- Tests: `__tests__/tour-placement.test.ts`, `tour-flow.test.ts`.

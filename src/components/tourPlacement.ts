@@ -1,8 +1,10 @@
 // Where a tour step's highlighted item and its card go. The free space runs
 // from below the status bar / notch (and the status strip) to above the tab
 // bar and the home indicator, with 16px at each end. The item is scrolled to
-// the middle of it, and the card sits right next to the item (above when
-// there's room, otherwise below) with a 12px gap and an arrow pointing at it.
+// the middle of it, and the card sits right next to the item (below an item
+// in the upper half, above one in the lower half, else wherever it fits) with
+// a 12px gap and an arrow pointing at it. The card never goes above the top
+// edge + 8px and never covers its item (checked after every placement).
 // An item too tall to fit with the card shows its top part, card below.
 // When a page can't scroll far enough, a temporary spacer is added at its
 // bottom, removed when the tour ends or pauses.
@@ -23,43 +25,124 @@ export function freeSpace(topEdge: number, bottomEdge: number): FreeSpace {
 }
 
 /** The item and its card fit together in the space. */
-export const fitsWithCard = (itemHeight: number, cardHeight: number, space: FreeSpace) =>
-  itemHeight + 2 * ring + cardGap + cardHeight <= space.bottom - space.top;
+export const fitsWithCard = (
+  itemHeight: number,
+  cardHeight: number,
+  space: FreeSpace,
+) => itemHeight + 2 * ring + cardGap + cardHeight <= space.bottom - space.top;
 
 /**
  * Where the item's top edge should go: the middle of the free space, moved
- * just enough that the card fits above it; a tall item's top goes just below
- * the top edge (its title shows, the card goes below).
+ * up just enough that the card fits below it (the card goes under an item in
+ * the upper half, with its arrow pointing up); a tall item's top goes just
+ * below the top edge (its title shows, the card goes below).
  */
-export function targetTop(itemHeight: number, cardHeight: number, space: FreeSpace) {
+export function targetTop(
+  itemHeight: number,
+  cardHeight: number,
+  space: FreeSpace,
+) {
   if (!fitsWithCard(itemHeight, cardHeight, space)) return space.top + ring;
   const centered = space.top + (space.bottom - space.top - itemHeight) / 2;
-  const above = centered - ring - cardGap - cardHeight >= space.top;
-  return above ? centered : space.top + cardHeight + cardGap + ring;
+  const highest = space.bottom - cardHeight - cardGap - ring - itemHeight;
+  return Math.min(centered, highest);
 }
+
+/** The card's top is never closer than this to the status bar / notch. */
+export const safeGap = 8;
 
 /**
  * Where the card goes for an item at this position (after scrolling, or a
  * fixed item like the tab bar): above when there's room, else below, else
  * (a tall item) at the bottom of the free space under its visible top part.
+ * The card's top is never above the top edge + 8px (`safeGap`).
  */
 export function cardPlacement(
   item: { top: number; bottom: number },
   cardHeight: number,
   space: FreeSpace,
 ): { side: "above" | "below"; top: number } {
+  const minTop = space.top - edgePad + safeGap;
   const aboveTop = item.top - ring - cardGap - cardHeight;
-  // 1px of slack for rounding (the item is placed for exactly this fit).
-  if (aboveTop >= space.top - 1) return { side: "above", top: Math.max(aboveTop, space.top - 1) };
   const belowTop = item.bottom + ring + cardGap;
-  if (belowTop + cardHeight <= space.bottom + 1) return { side: "below", top: belowTop };
+  // 1px of slack for rounding (the item is placed for exactly this fit).
+  const fitsAbove = aboveTop >= space.top - 1;
+  const fitsBelow = belowTop + cardHeight <= space.bottom + 1;
+  const above = { side: "above" as const, top: Math.max(aboveTop, minTop) };
+  const below = { side: "below" as const, top: Math.max(belowTop, minTop) };
+  // An item in the upper half gets the card below it; in the lower half, above.
+  const upper = (item.top + item.bottom) / 2 <= (space.top + space.bottom) / 2;
+  if (upper ? fitsBelow : fitsAbove) return upper ? below : above;
+  if (upper ? fitsAbove : fitsBelow) return upper ? above : below;
   // Low on the screen with no room under it (the tab bar): above, as high as needed.
-  if (item.top > space.bottom) return { side: "above", top: Math.max(space.top - edgePad, aboveTop) };
+  if (item.top > space.bottom)
+    return { side: "above", top: Math.max(minTop, aboveTop) };
+  // Tight fits, using the 16px margins (an item that can't scroll, large text).
+  if (aboveTop >= minTop) return { side: "above", top: aboveTop };
+  if (belowTop >= minTop && belowTop + cardHeight <= space.bottom + edgePad)
+    return { side: "below", top: belowTop };
   return { side: "below", top: Math.max(space.top, space.bottom - cardHeight) };
 }
 
+export type Box = { top: number; bottom: number; left: number; right: number };
+
+/** The card and the highlight overlap (1px of slack). */
+export const overlaps = (a: Box, b: Box) =>
+  a.top < b.bottom - 1 &&
+  b.top < a.bottom - 1 &&
+  a.left < b.right - 1 &&
+  b.left < a.right - 1;
+
+/**
+ * The check run after every placement: the card must sit fully below the
+ * status bar (top edge + 8px) and must not cover the highlighted item.
+ * Returns the problems found (empty when the placement is good).
+ */
+export function placementProblems(
+  card: Box,
+  highlight: Box | null,
+  topEdge: number,
+) {
+  const problems: string[] = [];
+  if (card.top < topEdge + safeGap - 0.5)
+    problems.push("card under the status bar");
+  if (highlight && overlaps(card, highlight))
+    problems.push("card covers its target");
+  return problems;
+}
+
+/**
+ * Re-places a card that failed the check: the other side of the item, then
+ * pushed below the status bar. Returns the new top and side, or null when
+ * nothing works (the caller logs a warning in development builds).
+ */
+export function replaceCard(
+  item: Box,
+  cardHeight: number,
+  space: FreeSpace,
+  card: Box,
+): { side: "above" | "below"; top: number } | null {
+  const minTop = space.top - edgePad + safeGap;
+  const options: { side: "above" | "below"; top: number }[] = [
+    { side: "below", top: Math.max(minTop, item.bottom + ring + cardGap) },
+    { side: "above", top: item.top - ring - cardGap - cardHeight },
+  ];
+  for (const o of options) {
+    const box = { ...card, top: o.top, bottom: o.top + cardHeight };
+    if (box.bottom > space.bottom + edgePad) continue;
+    const hl = { ...item, top: item.top - ring, bottom: item.bottom + ring };
+    if (placementProblems(box, hl, minTop - safeGap).length === 0) return o;
+  }
+  return null;
+}
+
 /** Where the card's arrow sits along its edge (px from the card's left). */
-export const arrowLeft = (itemLeft: number, itemRight: number, cardLeft: number, cardWidth: number) =>
+export const arrowLeft = (
+  itemLeft: number,
+  itemRight: number,
+  cardLeft: number,
+  cardWidth: number,
+) =>
   Math.min(Math.max((itemLeft + itemRight) / 2 - cardLeft, 24), cardWidth - 24);
 
 /**
@@ -91,7 +174,8 @@ export function scrollPlan(
 
 // ---- Web --------------------------------------------------------------------
 
-const isWeb = () => typeof document !== "undefined" && typeof window !== "undefined";
+const isWeb = () =>
+  typeof document !== "undefined" && typeof window !== "undefined";
 
 /** A CSS length in px, read through a hidden probe (env() and var() included). */
 function cssPx(value: string) {
@@ -113,15 +197,41 @@ export function screenEdges(height: number) {
   const top = Math.max(
     cssPx("var(--nf-safe-top, env(safe-area-inset-top, 0px))"),
     visibleBottom(document.getElementById("nf-status")),
+    iphoneSafariTop(),
   );
   let bottom = height - cssPx("env(safe-area-inset-bottom, 0px)");
-  const bar = document.querySelector<HTMLElement>('[aria-label="Main sections"]');
-  const r = bar?.getBoundingClientRect();
-  // The phone tab bar (a bottom bar across the screen, not the desktop sidebar).
-  if (r && r.height && r.width > window.innerWidth * 0.5 && r.top > height * 0.5)
-    bottom = Math.min(bottom, r.top);
+  // The phone tab bar (a bottom bar across the screen, not the desktop
+  // sidebar). Hidden copies (other tabs' layouts) measure 0 and are skipped.
+  for (const bar of document.querySelectorAll<HTMLElement>(
+    '[aria-label="Main sections"]',
+  )) {
+    const r = bar.getBoundingClientRect();
+    if (r.height && r.width > window.innerWidth * 0.5 && r.top > height * 0.5)
+      bottom = Math.min(bottom, r.top);
+  }
   return { top, bottom };
 }
+/**
+ * iPhone Safari in a tab (not the home-screen app) reports no top inset, yet
+ * draws its status bar and its blur over the top of the page: keep the
+ * tallest iPhone status bar (Dynamic Island) clear there.
+ */
+export const iphoneStatusBar = 62;
+export function iphoneSafariTop() {
+  if (!isWeb()) return 0;
+  const ua = navigator.userAgent;
+  // iPhones only: iPad Safari puts its toolbar above the page.
+  if (!/iPhone|iPod/.test(ua)) return 0;
+  const standalone =
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    window.matchMedia?.("(display-mode: standalone)").matches;
+  if (standalone) return 0;
+  // Landscape phones hide the status bar.
+  return window.innerWidth > window.innerHeight && window.innerHeight < 500
+    ? 0
+    : iphoneStatusBar;
+}
+
 function visibleBottom(el: HTMLElement | null) {
   if (!el || getComputedStyle(el).display === "none") return 0;
   return el.getBoundingClientRect().bottom;
@@ -150,15 +260,29 @@ export function clearTourSpacers() {
  * at the end of its scroll container when the page is too short to scroll
  * that far. Returns false when nothing scrolls it (a fixed item).
  */
-export function scrollIntoSpace(el: HTMLElement, cardHeight: number, space: FreeSpace) {
+export function scrollIntoSpace(
+  el: HTMLElement,
+  cardHeight: number,
+  space: FreeSpace,
+) {
   const scroller = scrollParent(el);
   if (!scroller) return false;
   const page = scroller === document.scrollingElement;
   const box = el.getBoundingClientRect();
   const max = scroller.scrollHeight - scroller.clientHeight;
-  const plan = scrollPlan(box.top, box.height, cardHeight, space, scroller.scrollTop, max);
+  const plan = scrollPlan(
+    box.top,
+    box.height,
+    cardHeight,
+    space,
+    scroller.scrollTop,
+    max,
+  );
   if (plan.extra > 0) {
-    const holder = (page ? document.body : (scroller.firstElementChild as HTMLElement | null)) ?? scroller;
+    const holder =
+      (page
+        ? document.body
+        : (scroller.firstElementChild as HTMLElement | null)) ?? scroller;
     let spacer = spacers.get(scroller);
     if (!spacer || !spacer.isConnected) {
       spacer = document.createElement("div");
@@ -172,12 +296,14 @@ export function scrollIntoSpace(el: HTMLElement, cardHeight: number, space: Free
     // Content stretched to fill the screen takes up part of the spacer:
     // grow it until the page really scrolls that far.
     for (let i = 0; i < 3; i++) {
-      const short = plan.scrollTop - (scroller.scrollHeight - scroller.clientHeight);
+      const short =
+        plan.scrollTop - (scroller.scrollHeight - scroller.clientHeight);
       if (short <= 0.5) break;
       spacer.style.height = `${parseFloat(spacer.style.height) + Math.ceil(short)}px`;
     }
   }
-  if (Math.abs(scroller.scrollTop - plan.scrollTop) > 0.5) scroller.scrollTop = plan.scrollTop;
+  if (Math.abs(scroller.scrollTop - plan.scrollTop) > 0.5)
+    scroller.scrollTop = plan.scrollTop;
   return true;
 }
 
@@ -210,7 +336,8 @@ export function whenSettled(el: HTMLElement, onStable: (r: DOMRect) => void) {
     same = key === last ? same + 1 : 0;
     last = key;
     checks++;
-    if ((checks >= 4 && same >= 2) || Date.now() - started > 1200) return finish();
+    if ((checks >= 4 && same >= 2) || Date.now() - started > 1200)
+      return finish();
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     frame = requestAnimationFrame(tick);
@@ -247,7 +374,8 @@ export function watchTarget(el: HTMLElement, measure: () => void) {
     timer = setTimeout(run, 50);
   };
   document.addEventListener("scroll", soon, true);
-  const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(soon) : null;
+  const resize =
+    typeof ResizeObserver !== "undefined" ? new ResizeObserver(soon) : null;
   resize?.observe(el);
   let live = true;
   void document.fonts?.ready.then(() => live && soon());

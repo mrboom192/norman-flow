@@ -2,7 +2,12 @@ import { TourSpot } from "../components/TourSpot";
 import { PinButton } from "../components/PinButton";
 import { noteRoadPage } from "../services/homePins";
 import { router, useLocalSearchParams } from "expo-router";
-import { Clock, MapPin, MessageSquareWarning, Share2 } from "lucide-react-native";
+import {
+  Clock,
+  MapPin,
+  MessageSquareWarning,
+  Share2,
+} from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Platform, Share, View } from "react-native";
 import { countReasons, reasonsNote } from "../analysis/crashReasons";
@@ -55,7 +60,10 @@ export default function RoadPage() {
   const results = useFlow((s) => s.results);
   const points = useMemo(() => combine(files).crashPoints ?? [], [files]);
   // The last day of the loaded crash records (a partial last year).
-  const dataEnd = useMemo(() => partialCrashYear(points.map((p) => p.date)), [points]);
+  const dataEnd = useMemo(
+    () => partialCrashYear(points.map((p) => p.date)),
+    [points],
+  );
   const watchLine = useWatchLine();
   const detail = useMemo(
     () =>
@@ -167,23 +175,23 @@ export default function RoadPage() {
       )}
 
       <TourSpot id="road-actions">
-      <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
-        <Button
-          icon={MapPin}
-          label="Show on map"
-          onPress={() => {
-            useFlow.getState().set({ selected: s.id });
-            router.push("/search");
-          }}
-        />
-        <TourSpot id="road-share">
-          <Button outline icon={Share2} label="Share" onPress={share} />
-        </TourSpot>
-        <GoogleMapsButton geometry={s.geometry} />
-        <TourSpot id="road-compare-button">
-          <CompareWithButton id={s.id} />
-        </TourSpot>
-      </View>
+        <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+          <Button
+            icon={MapPin}
+            label="Show on map"
+            onPress={() => {
+              useFlow.getState().set({ selected: s.id });
+              router.push("/search");
+            }}
+          />
+          <TourSpot id="road-share">
+            <Button outline icon={Share2} label="Share" onPress={share} />
+          </TourSpot>
+          <GoogleMapsButton geometry={s.geometry} />
+          <TourSpot id="road-compare-button">
+            <CompareWithButton id={s.id} />
+          </TourSpot>
+        </View>
       </TourSpot>
       <TourSpot id="road-pin" style={{ alignSelf: "flex-start" }}>
         <PinButton pin={{ type: "road", id: s.id }} />
@@ -355,34 +363,36 @@ export default function RoadPage() {
       )}
 
       <TourSpot id="road-segment">
-      <InfoSection title="Segment" icon={null}>
-        <NumberList
-          rows={[
-            { label: "Length", value: `${s.lengthMi.toFixed(2)} mi` },
-            {
-              label: s.wards.length === 1 ? "Ward" : "Wards",
-              value: s.wards.length ? s.wards.join(", ") : "N/A",
-            },
-            {
-              label: "Lane type",
-              value: s.facility ?? (s.lanes ? `${s.lanes} lanes` : "N/A"),
-            },
-            {
-              label: "LOS E capacity",
-              value: s.capacity ? `${format(s.capacity)} vehicles/day` : "N/A",
-            },
-            {
-              label: "Lanes team-checked",
-              value: /team/i.test(s.laneSource ?? "")
-                ? `Yes (${s.laneSource})`
-                : s.laneSource
-                  ? `No (${s.laneSource})`
-                  : "No",
-            },
-            { label: "Segment", value: `${s.index} of ${s.of} on ${road}` },
-          ]}
-        />
-      </InfoSection>
+        <InfoSection title="Segment" icon={null}>
+          <NumberList
+            rows={[
+              { label: "Length", value: `${s.lengthMi.toFixed(2)} mi` },
+              {
+                label: s.wards.length === 1 ? "Ward" : "Wards",
+                value: s.wards.length ? s.wards.join(", ") : "N/A",
+              },
+              {
+                label: "Lane type",
+                value: s.facility ?? (s.lanes ? `${s.lanes} lanes` : "N/A"),
+              },
+              {
+                label: "LOS E capacity",
+                value: s.capacity
+                  ? `${format(s.capacity)} vehicles/day`
+                  : "N/A",
+              },
+              {
+                label: "Lanes team-checked",
+                value: /team/i.test(s.laneSource ?? "")
+                  ? `Yes (${s.laneSource})`
+                  : s.laneSource
+                    ? `No (${s.laneSource})`
+                    : "No",
+              },
+              { label: "Segment", value: `${s.index} of ${s.of} on ${road}` },
+            ]}
+          />
+        </InfoSection>
       </TourSpot>
 
       <TourSpot id="road-counts">
@@ -423,15 +433,15 @@ export default function RoadPage() {
         </InfoSection>
       </TourSpot>
 
-      <TourSpot id="road-crashes">
-        <InfoSection
-          title="Crashes by year"
-          note={`Crashes placed on this segment by calendar year (${detail.placed.toLocaleString()} in all${
-            s.collisions !== null && s.collisions !== detail.placed
-              ? `; the ${format(s.collisions)} in the rankings also include intersection crashes credited from cross streets`
-              : ""
-          }).`}
-        >
+      <InfoSection
+        title="Crashes by year"
+        note={`Crashes placed on this segment by calendar year (${detail.placed.toLocaleString()} in all${
+          s.collisions !== null && s.collisions !== detail.placed
+            ? `; the ${format(s.collisions)} in the rankings also include intersection crashes credited from cross streets`
+            : ""
+        }).`}
+      >
+        <TourSpot id="road-crashes">
           <BarChart
             accessibilityLabel="Crashes by year"
             valueName="Crashes"
@@ -448,17 +458,24 @@ export default function RoadPage() {
                 : undefined
             }
           />
-        </InfoSection>
-      </TourSpot>
+        </TourSpot>
+      </InfoSection>
 
-      <TourSpot id="road-reasons">
       <InfoSection title="Top police-recorded crash reasons">
-        <T muted size={12} style={{ lineHeight: 18 }}>
-          {reasonsNote}
-        </T>
-        {reasons && reasons.total > 0 ? (
-          <>
+        <TourSpot id="road-reasons" style={{ gap: 8 }}>
+          <T muted size={12} style={{ lineHeight: 18 }}>
+            {reasonsNote}
+          </T>
+          {reasons && reasons.total > 0 ? (
             <ReasonBars rows={reasons.rows.slice(0, 5)} />
+          ) : (
+            <T muted size={13}>
+              No crashes are placed on this segment.
+            </T>
+          )}
+        </TourSpot>
+        {reasons && reasons.total > 0 && (
+          <>
             <T muted size={12}>
               Of the {reasons.total.toLocaleString()} crashes placed on this
               segment. Labels exactly as recorded.
@@ -469,10 +486,6 @@ export default function RoadPage() {
               onPress={() => router.push("/about/reasons")}
             />
           </>
-        ) : (
-          <T muted size={13}>
-            No crashes are placed on this segment.
-          </T>
         )}
         <Button
           outline
@@ -486,7 +499,6 @@ export default function RoadPage() {
           }
         />
       </InfoSection>
-      </TourSpot>
       {!detail.ranked && s.preparedStatus && (
         <T muted size={12}>
           Results file status:{" "}

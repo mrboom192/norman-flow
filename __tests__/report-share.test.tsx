@@ -263,7 +263,7 @@ it("keeps the tour's sample buttons disabled and mentions sharing in the report 
   const demo = readFileSync(join(__dirname, "../src/app/tour-admin.tsx"), "utf8");
   const sample = demo.slice(demo.indexOf("function SampleShare"), demo.indexOf("function InboxDemo"));
   for (const label of ["Email", "Share", "Download PDF", "Export CSV"])
-    expect(sample).toMatch(new RegExp(`label="${label}" disabled`));
+    expect(sample).toMatch(new RegExp(`label="${label}"\\s+disabled`));
   expect(demo).toMatch(/<SampleShare \/>[\s\S]*<SampleShare compact \/>/);
 });
 

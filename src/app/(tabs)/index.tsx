@@ -31,10 +31,7 @@ export default function Home() {
   const results = useFlow((s) => s.results);
   // The small "FY26 data" line under the desktop title.
   const dataEvent = useFlow((s) => s.dataEvent);
-  const uploads = useFlow(
-    (s) =>
-      s.files.filter(isPersonalUpload).length,
-  );
+  const uploads = useFlow((s) => s.files.filter(isPersonalUpload).length);
   const official = useFlow((s) => officialInfoOf(s.files));
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useTabScrollTop("/", scroll);
@@ -94,33 +91,36 @@ export default function Home() {
   // never break across lines.
   const stack = useVision().scale > 1 && !desktop;
   const keyCards = (
-    <View {...dataTarget} style={{ gap: 14 }}>
-      {/* The headline numbers: ranked roads, over capacity, watch list. */}
-      <Row
-        style={{
-          alignItems: "stretch",
-          gap: 10,
-          flexDirection: stack ? "column" : "row",
-        }}
-      >
-        {headline.map((t) => (
-          <View
-            key={t.key}
-            style={{ flex: stack ? undefined : 1, minWidth: 0 }}
-          >
-            <DataStatCard
-              icon={t.icon}
-              value={results ? String(t.value) : "N/A"}
-              label={t.label}
-              accessibilityName={t.spoken}
-              backgroundColor={c.tileColors.segments ?? c.dataSurface}
-              onPress={t.onPress}
-              explain={"explain" in t ? t.explain : undefined}
-              compact
-            />
-          </View>
-        ))}
-      </Row>
+    <View style={{ gap: 14 }}>
+      {/* The headline numbers: ranked roads, over capacity, watch list.
+          (The tour points at these three cards only.) */}
+      <View {...dataTarget}>
+        <Row
+          style={{
+            alignItems: "stretch",
+            gap: 10,
+            flexDirection: stack ? "column" : "row",
+          }}
+        >
+          {headline.map((t) => (
+            <View
+              key={t.key}
+              style={{ flex: stack ? undefined : 1, minWidth: 0 }}
+            >
+              <DataStatCard
+                icon={t.icon}
+                value={results ? String(t.value) : "N/A"}
+                label={t.label}
+                accessibilityName={t.spoken}
+                backgroundColor={c.tileColors.segments ?? c.dataSurface}
+                onPress={t.onPress}
+                explain={"explain" in t ? t.explain : undefined}
+                compact
+              />
+            </View>
+          ))}
+        </Row>
+      </View>
       {/* Ward 1–8 shortcuts to each ward's Combined ranking. */}
       <View {...wardsTarget} style={{ paddingTop: 6 }}>
         <WardShortcuts />

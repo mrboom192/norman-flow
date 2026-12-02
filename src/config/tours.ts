@@ -175,12 +175,6 @@ function presentationSteps(): TourStep[] {
       body: "Share sends a link to this road. Compare puts it side by side with another road.",
     },
     {
-      route: "/about/score",
-      target: "score-example",
-      title: "How a score is calculated",
-      body: "From Menu → How it works: each number in a score, explained in plain words with a real example.",
-    },
-    {
       route: "/chat",
       target: "chat-questions",
       title: "The Chatbot",
@@ -197,7 +191,7 @@ function presentationSteps(): TourStep[] {
       route: "/about/downloads",
       target: "downloads-tools",
       title: "Downloads",
-      body: "From Menu → Data: the Excel tool, the Google Colab notebook, the walkthrough video and the data files.",
+      body: "From Menu → Data: the rankings file, the map files, the Excel tool and the Google Colab notebook, ready to download.",
       needs: "admin",
     },
     {
@@ -213,18 +207,6 @@ function presentationSteps(): TourStep[] {
       title: "Restore original rankings",
       body: "Go back to the original rankings at any time.",
       needs: "admin",
-    },
-    {
-      route: "/section/settings",
-      target: "menu-appearance",
-      title: "App color, font and text size",
-      body: "In Settings, change the app color, the font (including Easy-read) and the text size.",
-    },
-    {
-      route: "/section/settings",
-      target: "settings-display",
-      title: "Dark mode and colorblind colors",
-      body: "Turn on Dark mode, bold text or colorblind-friendly colors.",
     },
     {
       route: "/menu",
@@ -285,12 +267,6 @@ function presentationSteps(): TourStep[] {
       title: "Finalize data",
       body: finalizeToolText,
       needs: "notAdmin",
-    },
-    {
-      route: "/",
-      target: "tab-chat",
-      title: "Ask the chatbot",
-      body: "Still have questions about the data or the app? Ask the chatbot.",
     },
   ];
 }

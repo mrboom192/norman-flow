@@ -41,6 +41,8 @@ import {
   cardPlacement,
   clearTourSpacers,
   freeSpace,
+  placementProblems,
+  replaceCard,
   ring,
   screenEdges,
   scrollIntoSpace,
@@ -49,6 +51,14 @@ import {
   whenSettled,
 } from "./tourPlacement";
 import { Button, Card, Row, T } from "./ui";
+
+/** Development builds: a step whose card still can't fit is logged once. */
+const warned = new Set<string>();
+function warnPlacement(target: string, problems: string[]) {
+  if (!__DEV__ || warned.has(target)) return;
+  warned.add(target);
+  console.warn(`Tour step "${target}": ${problems.join(", ")}.`);
+}
 
 /** About 2 s of looking for a highlight before showing the step without one. */
 const findTries = 20;
@@ -297,7 +307,11 @@ function TourCallout({
                     cardHeightRef.current = Math.round(ch);
                     setCardHeight(Math.round(ch));
                     const e = readEdges();
-                    scrollIntoSpace(el, cardHeightRef.current, freeSpace(e.top, e.bottom));
+                    scrollIntoSpace(
+                      el,
+                      cardHeightRef.current,
+                      freeSpace(e.top, e.bottom),
+                    );
                   }
                   const r = el.getBoundingClientRect();
                   if (!r.width || !r.height) return;
@@ -307,7 +321,10 @@ function TourCallout({
                   // that drifted under the top edge back in the free space.
                   // (Later, the user may be scrolling to look around.)
                   const space = freeSpace(e.top, e.bottom);
-                  if (Date.now() - placedAt < 1500 && r.top < space.top + ring - 2) {
+                  if (
+                    Date.now() - placedAt < 1500 &&
+                    r.top < space.top + ring - 2
+                  ) {
                     scrollIntoSpace(el, cardHeightRef.current, space);
                     return;
                   }
@@ -413,11 +430,70 @@ function TourCallout({
       );
       // The card right next to the item: above it when there's room,
       // otherwise below, with its arrow pointing at the item.
-      const place = cardPlacement(
-        { top: bounds.y, bottom: bounds.y + bounds.height },
-        cardHeight,
-        space,
-      );
+      const item = { top: bounds.y, bottom: bounds.y + bounds.height };
+      const holeFor = (place: { side: "above" | "below"; top: number }) => {
+        // Never under the status bar, never behind the card: a tall
+        // highlight is cut at those edges (its top part shows).
+        const clipped =
+          place.side === "above"
+            ? {
+                top: Math.max(
+                  top,
+                  edges.top + 4,
+                  place.top + cardHeight + cardGap + 3,
+                ),
+                bottom,
+              }
+            : {
+                top: Math.max(top, edges.top + 4),
+                bottom: Math.min(bottom, place.top - cardGap - 3),
+              };
+        return clipped.bottom - clipped.top >= 24
+          ? {
+              ...clipped,
+              left,
+              right,
+              radius: Math.min(radius, (clipped.bottom - clipped.top) / 2),
+            }
+          : { top, bottom, left, right, radius };
+      };
+      let place = cardPlacement(item, cardHeight, space);
+      hole = holeFor(place);
+      // The check after every placement: the card below the status bar and
+      // off its target (the outline included). If it fails, re-place it.
+      const cardBox = (t: number) => ({
+        top: t,
+        bottom: t + cardHeight,
+        left: calloutLeft,
+        right: calloutLeft + calloutWidth,
+      });
+      // The whole item with its outline (not the cut highlight), kept to
+      // the part on screen.
+      const outlined = {
+        top: Math.max(top - 3, edges.top),
+        bottom: Math.min(bottom + 3, height),
+        left: left - 3,
+        right: right + 3,
+      };
+      let problems = cardHeight
+        ? placementProblems(cardBox(place.top), outlined, edges.top)
+        : [];
+      if (problems.length) {
+        const again = replaceCard(
+          { ...item, left, right },
+          cardHeight,
+          space,
+          cardBox(place.top),
+        );
+        if (again) {
+          place = again;
+          hole = holeFor(place);
+          problems = placementProblems(cardBox(place.top), outlined, edges.top);
+        }
+        // Still can't fit (an item too tall for the screen with its card):
+        // its top part shows, the highlight cut above the card.
+        if (problems.length) warnPlacement(current.target ?? "", problems);
+      }
       calloutTop = place.top;
       arrow = {
         side: place.side,
@@ -428,30 +504,6 @@ function TourCallout({
           calloutWidth,
         ),
       };
-      // Never under the status bar, never behind the card: a tall
-      // highlight is cut at those edges (its top part shows).
-      const clipped =
-        place.side === "above"
-          ? {
-              top: Math.max(
-                top,
-                edges.top + 4,
-                calloutTop + cardHeight + cardGap + 3,
-              ),
-              bottom,
-            }
-          : {
-              top: Math.max(top, edges.top + 4),
-              bottom: Math.min(bottom, calloutTop - cardGap - 3),
-            };
-      if (clipped.bottom - clipped.top >= 24)
-        hole = {
-          ...clipped,
-          left,
-          right,
-          radius: Math.min(radius, (clipped.bottom - clipped.top) / 2),
-        };
-      else hole = { top, bottom, left, right, radius };
     }
   }
   const overlay = (
