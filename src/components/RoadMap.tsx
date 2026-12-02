@@ -91,7 +91,14 @@ function MapSurface({
   resetKey,
   retryKey = 0,
   ready = true,
+  homeOffset = 0,
 }: {
+  /**
+   * Moves the map's middle down by this fraction of its height: the map area
+   * reaches below the screen by twice that (the presentation tour, so all of
+   * Norman shows below the tour card). Nothing is blank at the top.
+   */
+  homeOffset?: number;
   /** The first view has been worked out; until then the map stays hidden. */
   ready?: boolean;
   /** A new value remounts the basemap (Retry after it couldn't load). */
@@ -128,6 +135,7 @@ function MapSurface({
   const [measured, setMeasured] = useState(false);
   const [lastFocus, setLastFocus] = useState(focus);
   const [lastReset, setLastReset] = useState(resetKey);
+  const [lastMeasured, setLastMeasured] = useState(measured);
   {
     let target = center;
     let moved = false;
@@ -137,7 +145,11 @@ function MapSurface({
       target = { x: 0, y: 0 };
       moved = true;
     }
-    if (focus !== lastFocus) {
+    // The first view, worked out before the map had its real size (built
+    // while hidden): placed again once it's measured.
+    const remeasured = measured !== lastMeasured;
+    if (remeasured) setLastMeasured(measured);
+    if (focus !== lastFocus || (remeasured && measured && focus?.instant)) {
       setLastFocus(focus);
       // Place the focused road in the upper part of the map, above the details sheet.
       if (focus) {
@@ -197,6 +209,20 @@ function MapSurface({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  // A map built while hidden (preloaded a step ahead by the tour, or behind
+  // another screen) measures 0 × 0, and its resize observer doesn't always
+  // report when it's shown: keep checking until it has a real size.
+  useEffect(() => {
+    if (measured) return;
+    const timer = setInterval(() => {
+      const box = surface.current?.getBoundingClientRect();
+      if (box?.width && box.height) {
+        setSize({ width: box.width, height: box.height });
+        setMeasured(true);
+      }
+    }, 50);
+    return () => clearInterval(timer);
+  }, [measured]);
   const drag = useRef<{
     id: number;
     x: number;
@@ -463,15 +489,23 @@ function MapSurface({
     const timer = setTimeout(() => setWaited(true), 1200);
     return () => clearTimeout(timer);
   }, [measured, ready]);
+  // During a tour the roads and wards (bundled with the app) show right away
+  // behind the card; the street tiles fill in when they arrive.
+  const touring = useFlow((s) => Boolean(s.tour));
   const visible =
-    measured && ready && (!hasBasemap || basemapStatus !== "loading" || waited);
+    measured &&
+    ready &&
+    (touring || !hasBasemap || basemapStatus !== "loading" || waited);
   return (
     <div
       data-testid="map-fade"
       data-zoom={shownZoom}
       style={{
         position: "absolute",
-        inset: 0,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: homeOffset > 0 ? `${-200 * homeOffset}%` : 0,
         overscrollBehavior: "none",
         opacity: visible ? 1 : 0,
         transition: reducedMotion() ? undefined : "opacity 160ms ease-out",
@@ -681,6 +715,7 @@ export function RoadMap({
   onSelectWard,
   selectedWard,
   basemapRetry = 0,
+  homeOffset = 0,
 }: MapProps) {
   const state = useFlow(
     useShallow((s) => ({
@@ -777,6 +812,7 @@ export function RoadMap({
   // just the road and ward layers, which always draw. Rankings and the rest
   // of the app don't depend on it.
   const online = useFlow((s) => s.online);
+  const touringMap = useFlow((s) => Boolean(s.tour));
   const [retry, setRetry] = useState(0);
   const mapFailed =
     Boolean(googleMapsWebKey) &&
@@ -1086,6 +1122,7 @@ export function RoadMap({
       <MapSurface
         ready={fitted}
         resetKey={state.mapReset}
+        homeOffset={homeOffset}
         retryKey={retry + basemapRetry}
         zoom={zoom}
         preview={preview}
@@ -1235,7 +1272,11 @@ export function RoadMap({
         ))}
       </MapSurface>
       {/* The Home preview shows its own message (its map ignores taps). */}
-      {mapFailed && !preview && <MapLoadError onRetry={retryBasemap} />}
+      {/* During a tour the roads and wards show on their own (no message
+          over the map the audience is looking at). */}
+      {mapFailed && !preview && !touringMap && (
+        <MapLoadError onRetry={retryBasemap} />
+      )}
       {!preview &&
         !mapFailed &&
         basemap !== "roadmap" &&

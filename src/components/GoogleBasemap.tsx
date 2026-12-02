@@ -79,6 +79,17 @@ function loadMaps(key: string) {
   return api;
 }
 
+/**
+ * Starts loading Google's map script ahead of time (the tour does this a
+ * step before the full map), so the street tiles arrive sooner. Does nothing
+ * without a map key, offline, or off the web; a failure is tried again later.
+ */
+export function preloadBasemap() {
+  if (typeof window === "undefined" || !googleMapsWebKey) return;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  loadMaps(googleMapsWebKey).catch(() => {});
+}
+
 /** How long the map may be on screen without loading before it says so. */
 export const basemapTimeoutMs = 12_000;
 

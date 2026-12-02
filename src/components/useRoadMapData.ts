@@ -43,6 +43,11 @@ export type MapProps = {
   selectedWard?: number;
   /** Changes to retry a basemap that couldn't load (the Home preview's Retry). */
   basemapRetry?: number;
+  /**
+   * Moves the map's middle down by this fraction of its height (the
+   * presentation tour, so all of Norman sits below the tour card). 0: centered.
+   */
+  homeOffset?: number;
 };
 
 export const previewLayers: readonly MapLayer[] = ["segments", "wards"];

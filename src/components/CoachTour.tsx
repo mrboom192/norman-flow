@@ -35,6 +35,7 @@ import {
 import { fonts, useTheme } from "../theme";
 import Svg, { Path } from "react-native-svg";
 import { getTourTarget } from "./tourTargets";
+import { preloadBasemap } from "./GoogleBasemap";
 import {
   arrowLeft,
   cardGap,
@@ -77,6 +78,9 @@ type TourView = NonNullable<
   NonNullable<ReturnType<typeof getTourTarget>>["view"]
 >;
 
+/** The dim over the map during map steps: the map stays clearly visible. */
+export const mapShade = "rgba(24,12,20,0.28)";
+
 export function CoachTour() {
   const tour = useFlow((s) => s.tour);
   const files = useFlow((s) => s.files);
@@ -115,6 +119,8 @@ export function CoachTour() {
   const setupFor = useRef<string | null>(null);
   const stepKey = tour && current ? `${tour.mode}:${tour.step}` : null;
   useEffect(() => {
+    // A tour that ended and starts again runs each step's setup again.
+    if (!stepKey) setupFor.current = null;
     if (!stepKey || !current?.setup || setupFor.current === stepKey) return;
     setupFor.current = stepKey;
     useFlow.getState().set(current.setup(ctx));
@@ -127,6 +133,21 @@ export function CoachTour() {
         params ? ({ pathname: current.route, params } as Href) : current.route,
       );
   }, [current, pathname, params, onPage]);
+
+  // One step before the full map (the Home map card in the presentation
+  // tour), the map screen is built in the background and Google's map script
+  // starts loading, so the next step shows a drawn map right away.
+  const next = tour ? tourStepsFor(tour.mode, access)[tour.step + 1] : undefined;
+  const preloadMap =
+    !!current && current.route !== "/search" && next?.route === "/search";
+  useEffect(() => {
+    if (!preloadMap) return;
+    if (Platform.OS === "web") preloadBasemap();
+    // Only a head start: if preloading isn't possible, the map opens as usual.
+    try {
+      router.prefetch?.("/search");
+    } catch {}
+  }, [preloadMap]);
 
   // If the page never opens (a route that doesn't load, a panel in the
   // way), show the card anyway after 2 s, so a tour never hangs.
@@ -395,7 +416,10 @@ function TourCallout({
 
   const last = step === steps.length - 1;
   const go = (step: number) => useFlow.getState().set({ tour: { mode, step } });
-  const shade = "rgba(24,12,20,0.68)";
+  // A light dim over the map, so the audience still sees all of Norman
+  // behind the card; elsewhere the usual darker dim.
+  const shade =
+    current.route === "/search" ? mapShade : "rgba(24,12,20,0.68)";
   const calloutWidth = Math.min(width - 32, 380);
   const space = freeSpace(edges.top, edges.bottom);
   // Until the highlight is placed: the card laid out out of sight (to measure it).

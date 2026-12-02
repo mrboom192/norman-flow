@@ -42,13 +42,23 @@ export type TourStep = {
     rankCitywide?: boolean;
     /** A new value resets the map's view (the whole city, no filters). */
     mapReset?: number;
+    /** The map's ward focus (undefined: all of Norman, no ward zoomed). */
+    mapScopeWard?: number;
+    mapCrashYear?: number;
   };
   /** The map's search opens with this typed in (shows "Did you mean…?"). */
   searchDemo?: string;
   /** The map opens this panel for the step (Data layers or Filters). */
   mapPanel?: "layers" | "filters";
   /** Layers to show or hide on the map during this step (not saved). */
-  mapView?: { layers: Partial<Record<MapLayer, boolean>> };
+  mapView?: {
+    layers: Partial<Record<MapLayer, boolean>>;
+    /**
+     * On phones, the map's middle sits this fraction of the screen lower, so
+     * all of Norman shows below the tour card.
+     */
+    lowerCity?: number;
+  };
   /**
    * Shown only to signed-in people ("account": chats saved to the account,
    * the account page) or only to City admins ("admin").
@@ -81,6 +91,19 @@ const watchLineToolText = `Admins can set their own watch line to see which road
 const finalizeToolText =
   "Admins finalize checked data so everyone sees the same rankings. Admins can also switch everyone back to an earlier version or the original rankings, with the same warnings.";
 
+/**
+ * What the map shows during the presentation tour's map steps: every road
+ * segment and the ward colors, so the audience sees all of Norman. One
+ * layers object for all three steps, so the layers don't redraw between them.
+ */
+const presentationLayers = { segments: true, wards: true };
+const presentationMap: TourStep["mapView"] = { layers: presentationLayers };
+/** The full-map step: the same layers, with all of Norman below the card. */
+const presentationCity: TourStep["mapView"] = {
+  layers: presentationLayers,
+  lowerCity: 0.18,
+};
+
 /** The presentation tour's road and ward, so the story connects. */
 const storyWard = 7;
 
@@ -103,19 +126,35 @@ function presentationSteps(): TourStep[] {
       route: "/",
       target: "home-map",
       title: "Every segment, by ward",
+      // The full map is built in the background during this step, already
+      // showing all of Norman (no ward focus, no road selected).
+      setup: () => ({
+        selected: null,
+        mapScopeWard: undefined,
+        mapCrashYear: undefined,
+      }),
       body: "The map card shows every road segment in Norman’s eight wards.",
     },
     {
       route: "/search",
       target: "map-layers",
       title: "The full map",
-      setup: () => ({ selected: null, mapReset: Date.now() }),
+      // All of Norman: no ward focus (the saved ward would zoom into it and
+      // fade the rest), no crash year, the whole city in view.
+      setup: () => ({
+        selected: null,
+        mapReset: Date.now(),
+        mapScopeWard: undefined,
+        mapCrashYear: undefined,
+      }),
+      mapView: presentationCity,
       body: "Layers turns the heat layers and the ward colors on or off.",
     },
     {
       route: "/search",
       target: "map-card",
       title: "Tap a segment",
+      mapView: presentationMap,
       setup: (ctx) => ({ selected: ctx.storyRoadId ?? null }),
       body: "Tap any segment to see its numbers. Here’s Lindsey St, from Berry Rd to Jenkins Ave.",
     },
@@ -125,6 +164,7 @@ function presentationSteps(): TourStep[] {
       route: "/search",
       target: "map-search",
       title: "Search",
+      mapView: presentationMap,
       setup: () => ({ selected: null }),
       body: "Find any street or ward. Typos are fine: “linsey” still finds Lindsey St.",
     },

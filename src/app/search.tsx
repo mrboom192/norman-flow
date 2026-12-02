@@ -327,6 +327,7 @@ export default function SearchScreen() {
         basemap={basemap}
         layers={layers}
         scopeWard={scopeWard}
+        homeOffset={desktop ? 0 : (mapView?.lowerCity ?? 0)}
         crashYear={crashYear}
         crashYears={filters.crashYears}
         crashSegmentIds={crashSegmentIds}
