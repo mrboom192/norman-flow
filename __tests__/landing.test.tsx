@@ -1,85 +1,196 @@
-// The /landing page shows the 24 ward lists from "Norman Ward Rankings (24
-// Lists).xlsx" as they are, and they agree with the app's own rankings: same
-// segments, ranks (ties included), V/C, crash counts and combined scores in
-// every ward and list. It stands apart from the app and links into it.
-import { beforeAll, expect, it, jest } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+// /landing: the 24 ranked lists (8 wards × V/C, collisions, combined) match
+// "Norman Ward Rankings (24 Lists).xlsx" exactly at the start (every ward and
+// segment row, every rank and value), re-rank with the app's own rules after
+// an edit, and can be reverted. Edits stay on /landing.
+import { expect, it, jest } from "@jest/globals";
 import { readFileSync } from "node:fs";
-import { SafeAreaProvider } from "react-native-safe-area-context";
 import { join } from "node:path";
-import { runPipeline } from "../src/analysis/pipeline";
+import * as XLSX from "xlsx";
 import {
-  crashLayer,
-  rankingsName,
-  segmentLayer,
-  wardLayer,
-} from "../src/analysis/prepared";
-import type { RankKind, Results } from "../src/analysis/types";
-import Landing from "../src/app/landing";
-import { landingWards } from "../src/config/landing";
-import { parseFile } from "../src/services/files";
-import { combine } from "../src/store/useFlow";
+  applyOverrides,
+  checkValue,
+  citySegments,
+  listKinds,
+  listsCsv,
+  listsWorkbook,
+  rankAll,
+  rankField,
+  rankMoves,
+  readTemplate,
+  segmentText,
+  templateCsv,
+  wardNumbers,
+  wardSheetRows,
+} from "../src/analysis/landing";
+import { displayRoad } from "../src/analysis/roads";
 
-const mockReplace = jest.fn();
-jest.mock("expo-router", () => ({
-  router: { replace: (...a: unknown[]) => mockReplace(...a), push: jest.fn() },
-}));
-jest.mock("lucide-react-native", () => new Proxy({}, { get: () => () => null }));
-jest.mock("../src/services/bundledFiles", () => ({
-  wardRankingsXlsx: { name: "x.xlsx", label: "x.xlsx", module: 1, mimeType: "x" },
-}));
-jest.mock("../src/components/OpenFileButton", () => ({
-  OpenFileButton: () => null,
-}));
 jest.mock("../src/store/storage", () => ({
   __esModule: true,
   default: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} },
 }));
 
-let results: Results;
-beforeAll(async () => {
-  const base = await Promise.all(
-    [rankingsName, segmentLayer, wardLayer, crashLayer].map(async (name) => ({
-      ...(await parseFile({
-        name,
-        bytes: new Uint8Array(readFileSync(join(__dirname, "../assets/data/base", name))),
-      })),
-      source: "base" as const,
-    })),
-  );
-  results = runPipeline(combine(base));
-});
-
-it("has 8 wards with three lists each: 24 lists", () => {
-  expect(landingWards.map((w) => w.ward)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-  for (const w of landingWards)
-    for (const k of ["vc", "collisions", "combined"] as const)
-      expect(w[k].length).toBeGreaterThan(0);
-});
-
-it("matches the app's rankings in every ward and list", () => {
-  const value = {
-    vc: (r: { vc?: number }) => r.vc?.toFixed(12),
-    collisions: (r: { collisions?: number }) => String(r.collisions),
-    combined: (r: { score?: number; combinedScore?: number }) =>
-      String(r.score ?? r.combinedScore),
-  };
-  const appRank = {
-    vc: "vcRank",
-    collisions: "collisionRank",
-    combined: "combinedRank",
-  } as const;
-  for (const w of landingWards)
-    for (const k of ["vc", "collisions", "combined"] as RankKind[]) {
-      const app = results.wards[w.ward][k]
-        .map((s) => `${s[appRank[k]]} ${value[k](s as never)}`)
-        .sort();
-      const sheet = w[k].map((r) => `${r.rank} ${value[k](r as never)}`).sort();
-      expect([w.ward, k, sheet]).toEqual([w.ward, k, app]);
+const book = XLSX.read(
+  readFileSync(join(__dirname, "fixtures/Norman Ward Rankings (24 Lists).xlsx")),
+);
+/** The workbook's rows: ward → list → "rank|road|segment|values". */
+function workbookLists() {
+  const out: Record<number, Record<string, string[]>> = {};
+  for (const ward of wardNumbers) {
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[`Ward ${ward}`], {
+      header: 1,
+      defval: "",
+      raw: true,
+    });
+    const lists: Record<string, string[]> = {};
+    let kind = "";
+    for (const r of rows) {
+      const first = String(r[0]);
+      if (/^1\. Traffic/.test(first)) kind = "vc";
+      else if (/^2\. Collisions/.test(first)) kind = "collisions";
+      else if (/^3\. Combined/.test(first)) kind = "combined";
+      else if (kind && typeof r[0] === "number")
+        (lists[kind] ??= []).push(
+          kind === "vc"
+            ? `${r[0]}|${r[1]}|${r[2]}|${Number(r[3]).toFixed(12)}|${r[4]}|${r[5]}|${r[6]}`
+            : kind === "collisions"
+              ? `${r[0]}|${r[1]}|${r[2]}|${r[3]}|${r[4]}`
+              : `${r[0]}|${r[1]}|${r[2]}|${r[3]}|${r[4]}|${r[5]}`,
+        );
     }
+    out[ward] = lists;
+  }
+  return out;
+}
+
+const city = rankAll(citySegments);
+
+it("starts with exactly the workbook's 24 lists: every row, rank and value", () => {
+  const sheet = workbookLists();
+  let rows = 0;
+  for (const ward of wardNumbers)
+    for (const kind of listKinds) {
+      const app = city[ward][kind].map((r) => {
+        const base = `${r[rankField[kind]]}|${displayRoad(r.road)}|${segmentText(r)}`;
+        return kind === "vc"
+          ? `${base}|${r.vc!.toFixed(12)}|${r.maxVolume}|${r.capacity}|${r.miles}`
+          : kind === "collisions"
+            ? `${base}|${r.collisions}|${r.miles}`
+            : `${base}|${r.vcRank}|${r.collisionRank}|${r.combinedScore}`;
+      });
+      expect([ward, kind, [...app].sort()]).toEqual([ward, kind, [...sheet[ward][kind]].sort()]);
+      rows += app.length;
+    }
+  // 161 ward-segment rows in each of the three list types.
+  expect(rows).toBe(161 * 3);
 });
 
-it("shows a ward's list, switches lists and opens the app", async () => {
+it("puts boundary segments in each ward they touch, with shared ranks that skip", () => {
+  const lindsey = citySegments.find((s) => s.road === "LINDSEY ST" && s.from === "BERRY RD")!;
+  expect(lindsey.wards).toEqual([4, 7]);
+  expect(city[7].vc[0].id).toBe(lindsey.id);
+  expect(city[4].vc.some((r) => r.id === lindsey.id)).toBe(true);
+  // Ward 1 combined: 1, 1, 3, 3, …
+  expect(city[1].combined.slice(0, 4).map((r) => r.combinedRank)).toEqual([1, 1, 3, 3]);
+});
+
+it("re-ranks every list after an edit and reports how ranks moved", () => {
+  const chautauqua = city[7].vc.find((r) => r.road === "CHAUTAUQUA AVE")!;
+  const edited = applyOverrides(citySegments, { [chautauqua.id]: { volume: 40000 } });
+  const now = rankAll(edited);
+  const row = now[7].vc.find((r) => r.id === chautauqua.id)!;
+  expect(row.vc).toBeCloseTo(40000 / 34200, 10);
+  expect(row.vcRank).toBe(1);
+  const moves = rankMoves(city, now);
+  expect(moves[`7|vc|${chautauqua.id}`]).toBe(4);
+  expect(moves[`7|vc|${now[7].vc[1].id}`]).toBe(-1);
+  // Combined follows: V/C rank + collision rank.
+  for (const r of now[7].combined) expect(r.combinedScore).toBe(r.vcRank! + r.collisionRank!);
+  // Reverting (no overrides) gives the City's lists back.
+  expect(rankAll(applyOverrides(citySegments, {}))).toEqual(city);
+});
+
+it("ranks a segment once it gets its first traffic count", () => {
+  const uncounted = citySegments.find((s) => s.volume === undefined && s.capacity && s.wards.includes(5))!;
+  const now = rankAll(applyOverrides(citySegments, { [uncounted.id]: { volume: 9000 } }));
+  expect(now[5].vc.some((r) => r.id === uncounted.id)).toBe(true);
+  expect(rankMoves(city, now)[`5|vc|${uncounted.id}`]).toBe("new");
+  // No crash count yet: not in the collisions or combined lists.
+  expect(now[5].collisions.some((r) => r.id === uncounted.id)).toBe(false);
+});
+
+it("checks typed values", () => {
+  expect(checkValue("volume", "18,075")).toEqual({ value: 18075 });
+  expect(checkValue("volume", "")).toEqual({ error: "Daily volume can’t be blank." });
+  expect(checkValue("collisions", "-3")).toEqual({ error: "Collisions can’t be negative." });
+  expect(checkValue("capacity", "abc")).toEqual({ error: "LOS E capacity must be a number." });
+  expect(checkValue("capacity", "500")).toEqual({ error: "LOS E capacity must be at least 1,000." });
+  expect(checkValue("volume", "999999")).toEqual({ error: "Daily volume can’t be more than 300,000." });
+  expect(checkValue("collisions", "2.5")).toEqual({ error: "Collisions must be a whole number." });
+});
+
+it("reads the CSV template, ignoring blanks and explaining bad rows", () => {
+  const template = templateCsv(citySegments);
+  expect(template.split("\r\n")[0]).toBe("Ward,Road,From,To,Daily volume,Capacity,Collisions");
+  // The untouched template changes nothing.
+  expect(readTemplate(template, citySegments).count).toBe(0);
+  const csv = [
+    "Ward,Road,From,To,Daily volume,Capacity,Collisions",
+    "7,Lindsey St,Berry Rd,Jenkins Ave,20000,,500",
+    "7,Nowhere Rd,A St,B St,1,,",
+    "1,Lindsey St,Berry Rd,Jenkins Ave,1,,",
+    "7,Classen Blvd,SH-9,12th Ave NE/SE,,,-4",
+  ].join("\n");
+  const { changes, errors, count } = readTemplate(csv, citySegments);
+  expect(count).toBe(1);
+  expect(Object.values(changes)).toEqual([{ volume: 20000, collisions: 500 }]);
+  expect(errors).toEqual([
+    "Row 3: no segment Nowhere Rd (A St → B St).",
+    "Row 4: Lindsey St isn’t in Ward 1.",
+    "Row 5: Collisions can’t be negative.",
+  ]);
+  expect(readTemplate("Ward,Road\n1,x", citySegments).errors[0]).toMatch(/^Missing columns: From, To/);
+});
+
+it("downloads one sheet per ward in the workbook's layout, marked when edited", () => {
+  const wb = listsWorkbook(XLSX, city, false);
+  expect(wb.SheetNames).toEqual(wardNumbers.map((w) => `Ward ${w}`));
+  const rows = wardSheetRows(7, city[7], false);
+  expect(rows[0]).toEqual(["Ward 7: Ranked Lists"]);
+  expect(rows[3]).toEqual(["1. Traffic volume: V/C ratio (highest first)"]);
+  expect(wardSheetRows(7, city[7], true)[0][0]).toMatch(/^Edited version/);
+  expect(listsCsv(city, true)).toMatch(/^"?Edited version/);
+  expect(listsCsv(city, false).split("\r\n").filter(Boolean)).toHaveLength(1 + 161 * 3);
+});
+
+// ---- The page ---------------------------------------------------------------
+/* eslint-disable import/first */
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import Landing from "../src/app/landing";
+/* eslint-enable import/first */
+
+const mockReplace = jest.fn();
+const mockDownload = jest.fn();
+jest.mock("expo-router", () => ({
+  router: { replace: (...a: unknown[]) => mockReplace(...a), push: jest.fn() },
+}));
+jest.mock("lucide-react-native", () => new Proxy({}, { get: () => () => null }));
+jest.mock("../src/services/download", () => ({
+  download: (...a: unknown[]) => mockDownload(...a),
+}));
+
+const store = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => store.set(k, v),
+    removeItem: (k: string) => store.delete(k),
+  },
+});
+(globalThis as { window?: unknown }).window ??= globalThis;
+
+async function open() {
   await render(
     <SafeAreaProvider
       initialMetrics={{
@@ -90,12 +201,105 @@ it("shows a ward's list, switches lists and opens the app", async () => {
       <Landing />
     </SafeAreaProvider>,
   );
-  expect(screen.getByTestId("landing-list-title")).toHaveTextContent("Ward 1 · Combined");
-  await act(async () => fireEvent.press(screen.getByLabelText("Ward 7")));
-  await act(async () => fireEvent.press(screen.getByText("V/C ratio")));
-  expect(screen.getByTestId("landing-list-title")).toHaveTextContent("Ward 7 · V/C ratio");
-  expect(screen.getByText("1.06")).toBeTruthy();
-  expect(screen.getByText("Berry Rd → Jenkins Ave")).toBeTruthy();
-  await act(async () => fireEvent.press(screen.getByText("Open the Norman Flow app")));
+  await act(async () => new Promise((r) => setTimeout(r, 10)));
+}
+const press = (el: Parameters<typeof fireEvent.press>[0]) =>
+  act(async () => {
+    fireEvent.press(el);
+  });
+const lindseyId = citySegments.find((s) => s.road === "LINDSEY ST" && s.from === "BERRY RD")!.id;
+const chautauquaId = city[7].vc.find((r) => r.road === "CHAUTAUQUA AVE")!.id;
+
+it("shows a ward's lists, all three stacked, sortable by column, with no citywide list", async () => {
+  store.clear();
+  await open();
+  await press(screen.getByLabelText("Ward 7"));
+  expect(screen.getByTestId("landing-ward-title")).toHaveTextContent("Ward 7: Ranked Lists");
+  expect(screen.getByTestId("landing-list-vc")).toBeTruthy();
+  expect(screen.queryByTestId("landing-list-collisions")).toBeNull();
+  expect(screen.getByText("1.057")).toBeTruthy();
+  await press(screen.getByLabelText("All 3 lists"));
+  for (const k of ["vc", "collisions", "combined"])
+    expect(screen.getByTestId(`landing-list-${k}`)).toBeTruthy();
+  await press(screen.getByLabelText("Collisions"));
+  // First tap: most first; second tap: fewest first.
+  await press(screen.getByTestId("sort-collisions-collisions"));
+  await press(screen.getByTestId("sort-collisions-collisions"));
+  const rows = screen.getAllByTestId(/^row-collisions-/);
+  expect(rows[0].props.testID).toBe(`row-collisions-${chautauquaId}`);
+  expect(screen.queryByText(/citywide/i)).toBeNull();
+  expect(screen.queryByText(/recommend/i)).toBeNull();
+});
+
+it("edits a value, re-ranks with arrows, then reverts by cell, Undo and Reset", async () => {
+  store.clear();
+  await open();
+  await press(screen.getByLabelText("Ward 7"));
+  await press(screen.getByText("Try your own numbers"));
+  const input = screen.getByTestId(`edit-volume-${chautauquaId}`);
+  await act(async () => fireEvent.changeText(input, "40000"));
+  await act(async () => fireEvent(input, "blur"));
+  expect(
+    screen.getByText("You’re viewing your own edits, not the City’s data. Reset to City data anytime."),
+  ).toBeTruthy();
+  expect(screen.getByTestId(`move-vc-${chautauquaId}`)).toHaveTextContent("↑4");
+  expect(screen.getByTestId(`move-vc-${lindseyId}`)).toHaveTextContent("↓1");
+  expect(screen.getByTestId(`changed-volume-${chautauquaId}`)).toBeTruthy();
+  // Saved in this browser only.
+  expect(JSON.parse(store.get("nf-landing-edits-v1")!).overrides[chautauquaId]).toEqual({ volume: 40000 });
+  // The cell's own reset.
+  await press(screen.getByTestId(`reset-volume-${chautauquaId}`));
+  expect(screen.queryByTestId("landing-edits-banner")).toBeNull();
+  // Undo brings the edit back; Undo again removes it.
+  await press(screen.getByText("Undo"));
+  expect(screen.getByTestId("landing-edits-banner")).toBeTruthy();
+  // Reset to City data asks first.
+  await press(screen.getAllByText("Reset to City data")[0]);
+  await press(screen.getByText("Reset"));
+  expect(screen.queryByTestId("landing-edits-banner")).toBeNull();
+});
+
+it("rejects bad input with a clear message", async () => {
+  store.clear();
+  await open();
+  await press(screen.getByLabelText("Ward 7"));
+  await press(screen.getByText("Try your own numbers"));
+  const input = screen.getByTestId(`edit-volume-${chautauquaId}`);
+  await act(async () => fireEvent.changeText(input, "-5"));
+  await act(async () => fireEvent(input, "blur"));
+  expect(screen.getByTestId("landing-message")).toHaveTextContent(
+    "Chautauqua Ave (SH-9 → Imhoff Rd): Daily volume can’t be negative.",
+  );
+  expect(screen.queryByTestId("landing-edits-banner")).toBeNull();
+});
+
+it("saves a named version and loads it back", async () => {
+  store.clear();
+  await open();
+  await press(screen.getByLabelText("Ward 7"));
+  await press(screen.getByLabelText("Collisions"));
+  await press(screen.getByText("Try your own numbers"));
+  await act(async () =>
+    fireEvent.changeText(screen.getByTestId(`edit-collisions-${chautauquaId}`), "900"),
+  );
+  await act(async () => fireEvent(screen.getByTestId(`edit-collisions-${chautauquaId}`), "blur"));
+  await act(async () => fireEvent.changeText(screen.getByLabelText("Version name"), "More crashes"));
+  await press(screen.getByText("Save this version"));
+  await press(screen.getAllByText("Reset to City data")[0]);
+  await press(screen.getByText("Reset"));
+  expect(screen.queryByTestId("landing-edits-banner")).toBeNull();
+  expect(screen.getByText("More crashes")).toBeTruthy();
+  await press(screen.getByText("Load"));
+  expect(screen.getByTestId("landing-edits-banner")).toBeTruthy();
+});
+
+it("downloads the lists, marked when edited, and links into the app", async () => {
+  store.clear();
+  await open();
+  await press(screen.getByText("CSV"));
+  expect(mockDownload.mock.calls.at(-1)![1]).toBe("Norman Ward Rankings (24 Lists).csv");
+  await press(screen.getByTestId("landing-cta-top"));
   expect(mockReplace).toHaveBeenCalledWith("/");
+  expect(screen.getAllByText("Explore in the Norman Flow app →")).toHaveLength(2);
+  expect(screen.getByText(/Built by Team LINGGO/)).toBeTruthy();
 });

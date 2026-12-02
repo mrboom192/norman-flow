@@ -10,7 +10,7 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Animated, Platform, View } from "react-native";
 import { fullFlapMs } from "../components/flapTiming";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CoachTour } from "../components/CoachTour";
 import { InstallSheet } from "../components/Install";
 import { WhatChangedSheet } from "../components/WhatChanged";
@@ -97,7 +97,13 @@ export default function Layout() {
     () => syncWebChrome(c.statusBar, dark, installedTop, c.background),
     [c.statusBar, dark, installedTop, c.background],
   );
+  // The landing page (/landing) stands on its own: it shows its own bundled
+  // ward lists, so the app's data loads only once someone opens the app.
+  const landing = pathname === "/landing";
+  const dataStarted = useRef(false);
   useEffect(() => {
+    if (landing || dataStarted.current) return;
+    dataStarted.current = true;
     initializeData(setProgress)
       .then((warnings) => {
         if (warnings.length) setIssues(warnings);
@@ -106,7 +112,7 @@ export default function Layout() {
       .catch((failure) =>
         setIssues([`Could not finish preparing the data: ${String(failure)}`]),
       );
-  }, []);
+  }, [landing]);
   const fontsReady = Boolean(fonts || error);
   const appReady = fontsReady && ready;
   // The loading screen stays up for one full wing flap (or briefly, still,
@@ -153,9 +159,6 @@ export default function Layout() {
       />
     </SafeAreaView>
   );
-  // The landing page (/landing) stands on its own: it shows the bundled
-  // ward lists, so it doesn't wait for the loading screen.
-  const landing = pathname === "/landing";
   if (!appReady && !(landing && fontsReady))
     return (
       <SafeAreaProvider>
@@ -170,7 +173,8 @@ export default function Layout() {
             style={{
               flex: 1,
               width: "100%",
-              maxWidth: Platform.OS === "web" && !desktop ? 480 : undefined,
+              maxWidth:
+                Platform.OS === "web" && !desktop && !landing ? 480 : undefined,
               alignSelf: "center",
             }}
           >
@@ -178,7 +182,7 @@ export default function Layout() {
                 headers (Yellow, White, Pink), light icons otherwise. */}
             <StatusBar style={lightHeaderTheme ? "dark" : "light"} />
             <StatusBarStrip />
-            <OfflineBanner />
+            {!landing && <OfflineBanner />}
             <Stack
               screenLayout={({ children, route }) => (
                 <ScreenTransition
@@ -242,11 +246,16 @@ export default function Layout() {
                 />
               ))}
             </Stack>
-            <CoachTour />
-            <InstallSheet />
-            <WhatChangedSheet />
-            <ExplainSheet />
-            <CloudPrompts />
+            {/* None of the app's tours, sheets or sign-in prompts on /landing. */}
+            {!landing && (
+              <>
+                <CoachTour />
+                <InstallSheet />
+                <WhatChangedSheet />
+                <ExplainSheet />
+                <CloudPrompts />
+              </>
+            )}
           </View>
           {!splashGone && !landing && (
             <Animated.View

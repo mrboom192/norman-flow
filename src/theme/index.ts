@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { useFlow } from "../store/useFlow";
 import { colorFamily, isLightColor } from "./families";
 import {
@@ -395,10 +395,24 @@ export function buildTheme(
     swatchEdge: theme.muted,
   };
 }
+/**
+ * A page that sets its own look without changing the app's settings (the
+ * /landing page: Navy, its own light/dark switch). Unset fields follow the app.
+ */
+export const ThemeOverride = createContext<{
+  primary?: string;
+  dark?: boolean;
+  colorblind?: boolean;
+} | null>(null);
+
 export function useTheme() {
-  const dark = useFlow((s) => s.dark),
-    primary = useFlow((s) => s.primary),
-    colorblind = useFlow((s) => s.colorblindMode);
+  const override = useContext(ThemeOverride);
+  const storeDark = useFlow((s) => s.dark),
+    storePrimary = useFlow((s) => s.primary),
+    storeColorblind = useFlow((s) => s.colorblindMode);
+  const dark = override?.dark ?? storeDark,
+    primary = override?.primary ?? storePrimary,
+    colorblind = override?.colorblind ?? storeColorblind;
   return useMemo(
     () => buildTheme(primary, colorblind, dark),
     [primary, colorblind, dark],
