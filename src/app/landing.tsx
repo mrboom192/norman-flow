@@ -12,6 +12,7 @@ import {
   Moon,
   Pencil,
   Printer,
+  QrCode as QrIcon,
   RotateCcw,
   Sun,
   Undo2,
@@ -23,6 +24,7 @@ import {
   ScrollView,
   TextInput,
   useColorScheme,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -57,6 +59,8 @@ import type { RankKind } from "../analysis/types";
 import { displayRoad } from "../analysis/roads";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { LandingUploadPanel } from "../components/LandingUpload";
+import { LandingQr } from "../components/QrCode";
+import { Sheet } from "../components/Sheet";
 import { capacityStatus, StatusPill } from "../components/decor";
 import { useDesktopLayout } from "../components/desktopLayout";
 import { RankShield } from "../components/RankShield";
@@ -562,6 +566,16 @@ function Hero({
 }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
+  const [qrOpen, setQrOpen] = useState(false);
+  const headerButton = {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+    backgroundColor: "rgba(255,255,255,0.14)",
+  };
   return (
     <OnHeader.Provider value>
       <View
@@ -580,19 +594,22 @@ function Hero({
             </T>
             <Pressable
               {...noPrint}
+              testID="landing-qr"
+              accessibilityRole="button"
+              accessibilityLabel="Show QR code for this page"
+              onPress={() => setQrOpen(true)}
+              style={headerButton}
+            >
+              <QrIcon size={20} color={c.onHeader} />
+            </Pressable>
+            <Pressable
+              {...noPrint}
               testID="landing-dark"
               accessibilityRole="switch"
               accessibilityState={{ checked: dark }}
               accessibilityLabel="Dark mode"
               onPress={onToggleDark}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: "rgba(255,255,255,0.14)",
-              }}
+              style={headerButton}
             >
               {dark ? <Sun size={20} color={c.onHeader} /> : <Moon size={20} color={c.onHeader} />}
             </Pressable>
@@ -608,6 +625,16 @@ function Hero({
           <CtaButton desktop={desktop} testID="landing-cta-top" onLeave={onLeave} />
         </View>
       </View>
+      <Sheet title="Share this page" visible={qrOpen} onClose={() => setQrOpen(false)}>
+        <View testID="landing-qr-sheet" style={{ alignItems: "center", paddingBottom: 8 }}>
+          <LandingQr
+            size={Math.min(340, screenWidth - 96)}
+            titleSize={19}
+            linkSize={16}
+            onOpen={() => setQrOpen(false)}
+          />
+        </View>
+      </Sheet>
     </OnHeader.Provider>
   );
 }

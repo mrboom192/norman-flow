@@ -100,7 +100,8 @@ export default function Layout() {
   );
   // The landing page (/landing) stands on its own: it shows its own bundled
   // ward lists, so the app's data loads only once someone opens the app.
-  const landing = pathname === "/landing";
+  // /qr (the presentation QR code) stands on its own the same way.
+  const landing = pathname === "/landing" || pathname === "/qr";
   const dataStarted = useRef(false);
   useEffect(() => {
     if (landing || dataStarted.current) return;
@@ -192,6 +193,7 @@ export default function Layout() {
                     // it (InfoPage), so the header itself never fades.
                     route.name === "(tabs)" ||
                     route.name === "landing" ||
+                    route.name === "qr" ||
                     route.name.startsWith("about/")
                       ? "none"
                       : pushRoutes.has(route.name)
@@ -201,7 +203,8 @@ export default function Layout() {
                 >
                   {desktop &&
                   route.name !== "(tabs)" &&
-                  route.name !== "landing" ? (
+                  route.name !== "landing" &&
+                  route.name !== "qr" ? (
                     <DesktopPage>{children}</DesktopPage>
                   ) : (
                     children
@@ -215,6 +218,7 @@ export default function Layout() {
             >
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="landing" />
+              <Stack.Screen name="qr" />
               <Stack.Screen name="search" />
               <Stack.Screen name="layers" />
               <Stack.Screen name="road" options={{ presentation: "modal" }} />
@@ -247,7 +251,7 @@ export default function Layout() {
                 />
               ))}
             </Stack>
-            {/* None of the app's tours, sheets or sign-in prompts on /landing. */}
+            {/* None of the app's tours, sheets or sign-in prompts on /landing or /qr. */}
             {!landing && (
               <>
                 <CoachTour />
