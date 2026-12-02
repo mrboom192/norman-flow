@@ -80,6 +80,8 @@ import { Sheet } from "./Sheet";
 import { useSignOutConfirm } from "./AccountConfirm";
 import { fontChoices, textSizes } from "../theme/vision";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { demoReset } from "../services/demoReset";
+import { dialogs } from "../config/dialogs";
 import { download } from "../services/download";
 import { useTabScrollTop } from "../services/tabScroll";
 import {
@@ -1691,6 +1693,57 @@ function AdminGroup() {
         City of Norman admin settings.
       </T>
       <WatchLineControl />
+      <DemoResetButton />
+    </View>
+  );
+}
+
+/** Demo reset: clears this device back to a fresh start, after a confirm. */
+function DemoResetButton() {
+  const c = useTheme();
+  const [asking, setAsking] = useState(false);
+  const [done, setDone] = useState(false);
+  return (
+    <View testID="demo-reset" style={{ gap: 8, paddingTop: 8 }}>
+      <T size={15} style={{ fontFamily: fonts.bold }}>
+        Demo reset
+      </T>
+      <T muted size={13}>
+        Clears uploads, Compare versions, tour progress, pins and settings on this device only.
+      </T>
+      <Button
+        label="Demo reset"
+        icon={RotateCcw}
+        outline
+        danger
+        onPress={() => {
+          setDone(false);
+          setAsking(true);
+        }}
+      />
+      {done && (
+        <T size={13} testID="demo-reset-done" style={{ color: c.successText }}>
+          {dialogs.demoReset.done}
+        </T>
+      )}
+      <ConfirmDialog
+        visible={asking}
+        title={dialogs.demoReset.title}
+        body={dialogs.demoReset.body}
+        onDismiss={() => setAsking(false)}
+        actions={[
+          { label: "Cancel", tone: "cancel", onPress: () => setAsking(false) },
+          {
+            label: dialogs.demoReset.confirm,
+            tone: "destructive",
+            onPress: () => {
+              setAsking(false);
+              demoReset();
+              setDone(true);
+            },
+          },
+        ]}
+      />
     </View>
   );
 }

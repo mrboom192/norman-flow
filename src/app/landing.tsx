@@ -6,6 +6,7 @@
 // only while the page is open: nothing is saved or sent anywhere.
 // Ranking uses the app's own rules (src/analysis/landing.ts → rankSegments).
 import { router } from "expo-router";
+import Head from "expo-router/head";
 import {
   Download,
   FileSpreadsheet,
@@ -121,6 +122,10 @@ export default function Landing() {
     <ThemeOverride.Provider
       value={{ primary: linggo.navy, dark: isDark, colorblind: false }}
     >
+      {/* Its own tab title (otherwise the last page's, e.g. /qr's, stays). */}
+      <Head>
+        <title>City of Norman: Ranked Road Segments by Ward · Norman Flow</title>
+      </Head>
       <LandingPage dark={isDark} onToggleDark={toggleDark} />
     </ThemeOverride.Provider>
   );

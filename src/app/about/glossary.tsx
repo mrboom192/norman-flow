@@ -13,6 +13,7 @@ import { FullSection, Input, T } from "../../components/ui";
 import {
   glossaryByLetter,
   fillGlossary,
+  glossaryTitle,
   glossaryCategories,
   type GlossaryCategory,
   type GlossaryEntry,
@@ -258,7 +259,7 @@ function TermCard({
         })}
       >
         <T size={15} style={{ flex: 1, fontFamily: fonts.bold }}>
-          {entry.term}
+          {glossaryTitle(entry.term)}
         </T>
         <SectionChevron open={open} />
       </Pressable>

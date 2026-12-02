@@ -29,6 +29,8 @@ import {
 } from "../services/webApp";
 // Loaded early so the browser's install event is caught during startup.
 import "../services/installPrompt";
+import "../services/devHooks";
+
 import { ScreenTransition } from "../components/ScreenTransition";
 import { useReducedMotion } from "../components/motion";
 import { useFlow } from "../store/useFlow";
@@ -284,3 +286,6 @@ export default function Layout() {
     </SafeAreaProvider>
   );
 }
+
+// A page that crashes shows a plain error screen instead of a blank page.
+export { PageError as ErrorBoundary } from "../components/PageError";

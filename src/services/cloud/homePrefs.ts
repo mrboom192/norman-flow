@@ -85,7 +85,10 @@ export async function syncHomePrefsFor(userId: string | null) {
   } catch (e) {
     applying = false;
     // Kept on the device; the next sign-in tries again.
-    console.warn("Home preferences not synced:", e);
+    console.warn(
+      "Home preferences not synced:",
+      (e as { message?: string })?.message ?? String(e),
+    );
   }
 }
 

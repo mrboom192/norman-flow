@@ -448,6 +448,8 @@ export function Button({
       style={({ pressed }) => [
         {
           minHeight: 46,
+          // Never wider than its row: a long label ("Compare with …") wraps.
+          maxWidth: "100%",
           borderRadius: 999,
           paddingHorizontal: 16,
           // Room for a label that wraps at large text sizes.

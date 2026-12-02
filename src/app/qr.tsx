@@ -29,7 +29,10 @@ function QrScreen() {
   // At least 60% of the screen height, never wider than the screen.
   const size = Math.round(Math.min(height * 0.62, width - 48));
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+    <SafeAreaView
+      edges={["left", "right", "bottom"]}
+      style={{ flex: 1, backgroundColor: c.background }}
+    >
       <View
         testID="qr-page"
         style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}

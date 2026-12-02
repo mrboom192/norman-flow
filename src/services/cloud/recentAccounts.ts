@@ -21,7 +21,7 @@ export type RecentAccount = {
 /** At most 5 accounts per device. */
 export const maxRecentAccounts = 5;
 
-/** "xia@gmail.com" → "x•••@gmail.com" */
+/** "pat@example.com" → "p•••@example.com" */
 export function maskEmail(email: string) {
   const [name, domain] = email.trim().split("@");
   if (!name || !domain) return "";

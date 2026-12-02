@@ -21,6 +21,12 @@ export const dialogs = {
     confirm: "Restore without saving",
     alreadyOriginal: "You’re already on the original FY26 rankings.",
   },
+  demoReset: {
+    title: "Reset this device for a demo?",
+    body: "This clears uploaded files, Compare versions, tour progress, Home pins and recently viewed roads, and appearance, map and list settings on this device only. The FY26 rankings come back. Your account, saved versions and anything saved to your account are not changed.",
+    confirm: "Reset this device",
+    done: "This device is reset.",
+  },
   resetAliases: {
     title: "Reset column aliases?",
     body: "Doing this will reset all custom column aliases to their default names.",

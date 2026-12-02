@@ -399,3 +399,25 @@ export function fillGlossary(text: string, numbers: GlossaryNumbers | undefined)
         : value;
   });
 }
+
+const smallWords = new Set(["a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "per", "the", "to", "vs"]);
+/**
+ * A term as its Glossary heading, in Title Case ("V/C ratio" → "V/C Ratio",
+ * "Map style" → "Map Style"). Words in parentheses (units like "vpd") and
+ * words that already have capitals or digits stay as they are. Display only:
+ * search, links and the chatbot use `term`.
+ */
+export function glossaryTitle(term: string) {
+  let inParens = 0;
+  return term
+    .split(/(\s+|\/|-)/)
+    .map((word, i) => {
+      if (word.includes("(")) inParens++;
+      const keep = inParens > 0 || /[A-Z0-9_#&]/.test(word) || !/^[a-z]/.test(word);
+      if (word.includes(")")) inParens--;
+      if (keep) return word;
+      if (i > 0 && smallWords.has(word)) return word;
+      return word[0].toUpperCase() + word.slice(1);
+    })
+    .join("");
+}
