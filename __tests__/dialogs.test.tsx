@@ -102,7 +102,7 @@ it("Restore offers to save first; Cancel changes nothing; Restore without saving
   await fireEvent.press(screen.getByText("Restore original rankings"));
   expect(dialogs.restoreOriginal).toMatchObject({
     title: "Save your current rankings first?",
-    body: "Restoring goes back to the FY26 rankings that came with the app. Imported files will be removed. Saved versions are kept.",
+    body: "Restoring goes back to the official FY26 rankings. Imported files will be removed. Saved versions are kept.",
     save: "Save and restore",
     confirm: "Restore without saving",
   });
@@ -189,7 +189,7 @@ it("says you're already on the original rankings when nothing changed", async ()
   await render(<RestoreHarness />);
   await fireEvent.press(screen.getByText("Restore original rankings"));
   expect(
-    screen.getByText("You’re already on the original FY26 rankings."),
+    screen.getByText("You’re already on the official FY26 rankings."),
   ).toBeTruthy();
   expect(screen.queryByText(dialogs.restoreOriginal.title)).toBeNull();
   await fireEvent.press(screen.getByText("OK"));

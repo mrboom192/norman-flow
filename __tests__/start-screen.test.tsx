@@ -63,30 +63,58 @@ it("Go home goes to Home with no tour", async () => {
   expect(router.dismissTo).toHaveBeenCalledWith("/");
 });
 
-it("shows once per app open, only at the home address", () => {
+it("shows once per app open, on app pages, never for direct links", () => {
   expect(takeStartScreen("/")).toBe(true);
-  // Switching tabs, going back or returning from the background.
+  // Switching tabs inside the app.
+  expect(takeStartScreen("/ranks")).toBe(false);
   expect(takeStartScreen("/")).toBe(false);
-  resetLaunchForTests(); // a reload or reopening the app
+  resetLaunchForTests(); // a new tab, a reload or reopening the app
   expect(takeStartScreen("/")).toBe(true);
-  for (const path of [
-    "/landing",
-    "/qr",
-    "/road",
-    "/ranks",
-    "/reset-password",
-    "/search",
-    "/about/glossary",
-    "/menu",
-  ]) {
+  // Reloading any app page shows it too.
+  for (const path of ["/ranks", "/search", "/about/glossary", "/menu", "/section/settings"]) {
+    resetLaunchForTests();
+    expect([path, opensToStart(path), takeStartScreen(path)]).toEqual([path, true, true]);
+  }
+  // Direct links open where they point, and later navigation doesn't show it.
+  for (const path of ["/landing", "/qr", "/road", "/compare", "/reset-password"]) {
     resetLaunchForTests();
     expect([path, opensToStart(path), takeStartScreen(path)]).toEqual([path, false, false]);
+    expect(takeStartScreen("/")).toBe(false);
   }
+});
+
+it("shows again after Back/Forward from another site (back-forward cache)", () => {
+  const { watchReopen } = require("../src/services/launch");
+  expect(takeStartScreen("/ranks")).toBe(true);
+  expect(takeStartScreen("/ranks")).toBe(false);
+  const onOpen = jest.fn();
+  // The test runner has no browser events: catch the "pageshow" listener.
+  let pageshow: ((e: { persisted: boolean }) => void) | undefined;
+  const w = window as unknown as Record<string, unknown>;
+  const saved = [w.addEventListener, w.removeEventListener, w.location];
+  w.addEventListener = (type: string, fn: typeof pageshow) => {
+    if (type === "pageshow") pageshow = fn;
+  };
+  w.removeEventListener = () => {};
+  w.location = { pathname: "/ranks" };
+  const stop = watchReopen(onOpen);
+  // A normal page show (not from the cache) does nothing.
+  pageshow!({ persisted: false });
+  expect(onOpen).not.toHaveBeenCalled();
+  pageshow!({ persisted: true });
+  expect(onOpen).toHaveBeenCalledTimes(1);
+  expect(takeStartScreen()).toBe(true);
+  expect(takeStartScreen()).toBe(false);
+  stop();
+  [w.addEventListener, w.removeEventListener, w.location] = saved;
 });
 
 it("the tabs open it on every app open, the install banner waits, and no stale description remains", () => {
   const tabs = readFileSync("src/app/(tabs)/_layout.tsx", "utf8");
-  expect(tabs).toMatch(/takeStartScreen\(\)\) router\.push\("\/start"\)/);
+  const gate = readFileSync("src/components/StartScreenGate.tsx", "utf8");
+  expect(gate).toMatch(/takeStartScreen\(\)\) router\.push\("\/start"\)/);
+  expect(gate).toMatch(/watchReopen\(/);
+  expect(readFileSync("src/app/_layout.tsx", "utf8")).toMatch(/<StartScreenGate \/>/);
   expect(tabs).not.toMatch(/router\.push\("\/welcome"\)/);
   expect(readFileSync("src/components/Install.tsx", "utf8")).toMatch(/pathname === "\/start"/);
   expect(readFileSync("public/manifest.webmanifest", "utf8")).toMatch(/"start_url": "\/"/);

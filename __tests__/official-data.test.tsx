@@ -160,7 +160,7 @@ jest.mock("../src/services/cloud/client", () => ({
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const official = require("../src/services/officialData") as typeof import("../src/services/officialData");
-const { OfficialAdminSection, finalizeSteps, finalizeHint, revertSteps, revertToOriginalLabel } =
+const { OfficialAdminSection, finalizeSteps, finalizeHint, revertSteps, switchWord, versionName } =
   require("../src/components/OfficialAdmin") as typeof import("../src/components/OfficialAdmin");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -396,7 +396,7 @@ it("stays off when the upload is the same as the official data", async () => {
   expect(screen.getAllByRole("button", { name: "Finalize data" })[0].props.accessibilityState?.disabled).toBe(true);
 });
 
-it("reverting everyone to the original FY26 rankings takes four steps with Cancel first and REVERT typed exactly; nothing is deleted", async () => {
+it("the year selector reverts everyone to FY26 in four steps with Cancel first and REVERT typed exactly; nothing is deleted", async () => {
   freshDevice(upload.map((f) => ({ ...f, source: "uploaded" as const })), admin);
   const bundledRanks = ranksOf(runPipeline(combine(base), useFlow.getState().settings, ""));
   const plan = official.planFinalize(useFlow.getState().files)!;
@@ -405,13 +405,20 @@ it("reverting everyone to the original FY26 rankings takes four steps with Cance
   await render(<OfficialAdminSection />);
   await act(async () => new Promise((r) => setTimeout(r, 20)));
   const press = (label: string) => act(async () => fireEvent.press(screen.getAllByText(label).at(-1)!));
-  const revert = () => act(async () => fireEvent.press(screen.getByText(revertToOriginalLabel)));
+  // The year selector: pick FY26 (original), then Make FY26 (original) official for everyone.
+  expect(screen.getByTestId("official-year")).toHaveTextContent(/FY27\s+·\s+Current/);
+  await act(async () => fireEvent.press(screen.getByTestId("official-year")));
+  expect(screen.getByTestId(`official-year-${plan.id}`)).toHaveTextContent(/FY27/);
+  await act(async () => fireEvent.press(screen.getByTestId(`official-year-${originalId}`)));
+  expect(screen.getByTestId("official-year")).toHaveTextContent(/FY26 \(original\)$/);
+  const revert = () =>
+    act(async () => fireEvent.press(screen.getByRole("button", { name: "Make FY26 (original) official for everyone" })));
 
   // Step 1 shows both versions; Cancel stops it.
   await revert();
   expect(screen.getByText(revertSteps.one)).toBeTruthy();
-  expect(screen.getByText(/Official now: FY2027 counts \(published .* by admin_user\)\./)).toBeTruthy();
-  expect(screen.getByText(/Switching everyone to: Original FY26 data \(bundled with the app\)\./)).toBeTruthy();
+  expect(screen.getByText(/Official now: FY27, FY2027 counts \(published .* by admin_user\)\./)).toBeTruthy();
+  expect(screen.getByText(/Switching everyone to: FY26 \(original\), Original FY26 data \(bundled with the app\)\./)).toBeTruthy();
   await press("Cancel");
   expect(screen.queryByText(revertSteps.one)).toBeNull();
   // Step 2: the summary, current → reverted; Cancel stops it.
@@ -430,7 +437,7 @@ it("reverting everyone to the original FY26 rankings takes four steps with Cance
   await press("Continue");
   expect(screen.getByText(revertSteps.threeBody)).toBeTruthy();
   await press("Continue");
-  expect(screen.getByText(revertSteps.four)).toBeTruthy();
+  expect(screen.getByText(revertSteps.four("REVERT"))).toBeTruthy();
   const go = () => screen.getAllByRole("button", { name: "Revert everyone" }).at(-1)!;
   // Cancel is listed first (the default), and the button waits for REVERT exactly.
   expect(screen.getAllByTestId("dialog-cancel").length).toBeGreaterThan(0);
@@ -468,12 +475,18 @@ it("reverting everyone to the original FY26 rankings takes four steps with Cance
   useFlow.setState({ officialVersion: { id: originalId, label: "Original FY26 data", publishedAt: original.created_at, isOriginal: true } });
   const view = await render(<OfficialAdminSection />);
   await act(async () => new Promise((r) => setTimeout(r, 20)));
-  await act(async () => fireEvent.press(screen.getAllByText("Make this the official version again").at(-1)!));
+  // Going forward to the newer FY27 is confirmed with CONFIRM.
+  await act(async () => fireEvent.press(screen.getByTestId("official-year")));
+  await act(async () => fireEvent.press(screen.getByTestId(`official-year-${plan.id}`)));
+  await act(async () => fireEvent.press(screen.getByRole("button", { name: "Make FY27 official for everyone" })));
   await press("Continue");
   await act(async () => new Promise((r) => setTimeout(r, 20)));
   await press("Continue");
   await press("Continue");
+  expect(screen.getByText(revertSteps.four("CONFIRM"))).toBeTruthy();
   await act(async () => fireEvent.changeText(screen.getAllByTestId("revert-word").at(-1)!, "REVERT"));
+  expect(screen.getAllByRole("button", { name: "Make official for everyone" }).at(-1)!.props.accessibilityState?.disabled).toBe(true);
+  await act(async () => fireEvent.changeText(screen.getAllByTestId("revert-word").at(-1)!, "CONFIRM"));
   await act(async () => {
     fireEvent.press(screen.getAllByRole("button", { name: "Make official for everyone" }).at(-1)!);
     await new Promise((r) => setTimeout(r, 50));
@@ -485,15 +498,49 @@ it("reverting everyone to the original FY26 rankings takes four steps with Cance
   await view.unmount();
 });
 
-it("a regular account and a guest see no revert controls and can't switch", async () => {
+it("a regular account and a guest see no year selector and can't switch", async () => {
   for (const user of [{ ...admin, role: "user" as const }, null]) {
     mockRole = user ? "user" : "guest";
     freshDevice([], user as never);
     const view = await render(<OfficialAdminSection />);
-    expect(screen.queryByText(revertToOriginalLabel)).toBeNull();
-    expect(screen.queryByText("Make this the official version again")).toBeNull();
+    expect(screen.queryByTestId("official-year")).toBeNull();
+    expect(screen.queryByText(/official for everyone/)).toBeNull();
     await view.unmount();
     await expect(official.makeOfficial(originalId)).rejects.toThrow(/Nothing was changed/);
   }
   expect(await official.listOfficialSwitches()).toEqual([]);
+});
+
+it("names versions by year and picks REVERT going back, CONFIRM going forward", () => {
+  const orig = { label: "Original FY26 data", is_original: true, created_at: "2026-11-24T00:00:00Z" };
+  const fy27 = { label: "FY2027 counts + 2027 crashes", is_original: false, created_at: "2027-08-01T00:00:00Z" };
+  const fy28 = { label: "FY2028 counts", is_original: false, created_at: "2028-08-01T00:00:00Z" };
+  expect([orig, fy27, fy28].map(versionName)).toEqual(["FY26 (original)", "FY27", "FY28"]);
+  expect(switchWord(orig, fy27)).toBe("REVERT");
+  expect(switchWord(fy27, fy28)).toBe("REVERT");
+  expect(switchWord(fy28, fy27)).toBe("CONFIRM");
+  expect(switchWord(fy27, orig)).toBe("CONFIRM");
+});
+
+it("after FY27 is finalized, Restore goes back to FY27 (not FY26) and is named for it", async () => {
+  const { restoreLabel } = require("../src/services/dataset") as typeof import("../src/services/dataset");
+  freshDevice([], admin);
+  expect(restoreLabel(useFlow.getState().files)).toBe("Restore official rankings (FY26)");
+  freshDevice(upload.map((f) => ({ ...f, source: "uploaded" as const })), admin);
+  const plan = official.planFinalize(useFlow.getState().files)!;
+  await official.finalizeData(plan);
+  const fy27Ranks = ranksOf(useFlow.getState().results!);
+  expect(restoreLabel(useFlow.getState().files)).toBe("Restore official rankings (FY27)");
+  // A personal upload on top, then Restore: back to FY27.
+  const extra = upload.map((f) => ({ ...f, source: "uploaded" as const, name: `extra-${f.name}` }));
+  useFlow.setState({ files: [...useFlow.getState().files, ...extra] });
+  useFlow.getState().restoreOfficial();
+  expect(useFlow.getState().files.some((f) => f.source === "uploaded")).toBe(false);
+  expect(useFlow.getState().officialVersion?.id).toBe(plan.id);
+  expect(ranksOf(useFlow.getState().results!)).toEqual(fy27Ranks);
+  // On FY27 with nothing else: Restore says you're already there.
+  const { differsFromOriginal } = require("../src/store/useFlow") as typeof import("../src/store/useFlow");
+  expect(differsFromOriginal(useFlow.getState())).toBe(false);
+  const { restoreText } = require("../src/config/dialogs") as typeof import("../src/config/dialogs");
+  expect(restoreText("FY27").alreadyOriginal).toBe("You’re already on the official FY27 rankings.");
 });

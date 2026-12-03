@@ -89,7 +89,7 @@ const glossaryStep: TourStep = {
 
 const watchLineToolText = `Admins can set their own watch line to see which roads are getting close to full. It only changes their own view; everyone else still sees the default.`;
 const finalizeToolText =
-  "Admins finalize checked data so everyone sees the same rankings. Admins can also switch everyone back to an earlier version or the original rankings, with the same warnings.";
+  "Admins finalize checked data so it becomes the new official base for everyone. Official versions has a year picker to switch everyone to any finalized year, with the same warnings.";
 
 /**
  * What the map shows during the presentation tour's map steps: every road
@@ -187,8 +187,8 @@ function presentationSteps(): TourStep[] {
     {
       route: "/section/update",
       target: "update-restore",
-      title: "Restore original rankings",
-      body: "Go back to the original rankings at any time.",
+      title: "Restore official rankings",
+      body: "Go back to the latest official rankings at any time.",
       needs: "admin",
     },
     {
@@ -625,8 +625,8 @@ function adminSteps(): TourStep[] {
     {
       route: "/section/update",
       target: "update-restore",
-      title: "Restore original rankings",
-      body: "**Restore original rankings** goes back to the City’s FY26 data at any time; it asks first.",
+      title: "Restore official rankings",
+      body: "**Restore official rankings** goes back to the latest official data at any time; it asks first.",
       needs: "admin",
     },
     {

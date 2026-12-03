@@ -58,9 +58,9 @@ it("keeps counts out of tour text, so it reads the same whatever data is loaded"
     "Home gives you the most important numbers at a glance: how many roads are ranked, how many are over capacity, and how many are on the watch list.",
   );
   // The only digits left are fixed parts of the app: 24 lists, the top 10
-  // and 20 filters, #1, and the City's original FY26 data.
+  // and 20 filters, and #1.
   const digits = text(results, 0.8).match(/[#A-Z]*\d+(?:[.,]\d+)*/g) ?? [];
-  expect([...new Set(digits)].sort()).toEqual(["#1", "10", "20", "24", "FY26"].sort());
+  expect([...new Set(digits)].sort()).toEqual(["#1", "10", "20", "24"].sort());
   expect(ranked(results)).toBeGreaterThan(0);
 });
 

@@ -1,5 +1,6 @@
 import { DesktopPage } from "../components/DesktopPage";
 import { Stack, usePathname } from "expo-router";
+import { StartScreenGate } from "../components/StartScreenGate";
 import { useFonts } from "expo-font";
 import { Nunito_800ExtraBold } from "@expo-google-fonts/nunito/800ExtraBold";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
@@ -277,6 +278,8 @@ export default function Layout() {
             {/* None of the app's tours, sheets or sign-in prompts on /landing or /qr. */}
             {!landing && (
               <>
+                {/* The start screen on every app open (src/services/launch.ts). */}
+                <StartScreenGate />
                 <CoachTour />
                 <TourResumePill />
                 <CompareVersionsButton />

@@ -96,7 +96,7 @@ export const faqs: Faq[] = [
     keywords:
       /\b(?:revert|roll ?back|switch (?:everyone )?back|undo (?:the )?(?:finali[sz]e|publish)|go back to (?:the )?(?:original|fy26|earlier|previous)|earlier version|previous version|official versions?)\b/i,
     answer:
-      "Yes, City admins can, at the bottom of the Account page under Official versions: “Revert everyone to the original FY26 rankings”, or “Make this the official version again” on an earlier version. It warns as much as Finalize data: who is official now and what you’re switching to, a summary of what changes for everyone, a note that every phone, installed app, the website and /landing switch within a few minutes, then you type REVERT. Nothing is deleted, so the newer version can be made official again later. Everyone sees “Rankings updated to: …”.",
+      "Yes, City admins can, at the bottom of the Account page under Official versions: pick a year in the Official year selector (FY26 original, FY27, FY28…) and tap Make … official for everyone. It warns as much as Finalize data: who is official now and what you’re switching to, a summary of what changes for everyone, a note that every phone, installed app, the website and /landing switch within a few minutes, then you type REVERT (going back to an older year) or CONFIRM (going forward to a newer one). The year picked becomes the official base, so Restore official rankings goes back to it. Nothing is deleted, so any year can be made official again later. Everyone sees “Rankings updated to: …”.",
   },
   {
     question: "What can City admins do?",
@@ -104,7 +104,7 @@ export const faqs: Faq[] = [
     keywords:
       /\badmins?\b|\badministrators?\b|\badmin (?:account|tools?)\b|\bcity staff (?:accounts?|tools?)\b/i,
     answer:
-      "City of Norman admins sign in with an admin account and get a few extra tools: Update data (add new traffic counts or crash files and re-rank, saved versions, Restore original rankings, the Excel tool and Colab), the Inbox (every admin sees every message; read, archive, star, a private note and delete are just for you; select messages to change them together, and pass reports along by email, share, PDF or CSV), their own watch line (Settings → Admin; only changes their own view, everyone else sees 0.80) and Finalize data on the Account page (publish their data as the official rankings for everyone, after three confirmations, or switch everyone back to an earlier version or the original FY26 rankings with the same warnings and REVERT typed). Admins can’t edit rankings by hand or delete feedback. Everyone else doesn’t see these tools.",
+      "City of Norman admins sign in with an admin account and get a few extra tools: Update data (add new traffic counts or crash files and re-rank, saved versions, Restore official rankings, the Excel tool and Colab), the Inbox (every admin sees every message; read, archive, star, a private note and delete are just for you; select messages to change them together, and pass reports along by email, share, PDF or CSV), their own watch line (Settings → Admin; only changes their own view, everyone else sees 0.80) and Finalize data on the Account page (publish their data as the official rankings for everyone, after three confirmations, or pick any finalized year in Official versions to make it the official base for everyone, with the same warnings and REVERT or CONFIRM typed). Admins can’t edit rankings by hand or delete feedback. Everyone else doesn’t see these tools.",
   },
   {
     question: "How do I send feedback to the City?",
@@ -180,7 +180,7 @@ export const faqs: Faq[] = [
     keywords:
       /\brestore\b|\boriginal (?:rankings|data)\b|\bstart over\b|\bgo back to (?:the )?(?:original|fy26|base)\b|\bundo\b/i,
     answer:
-      "Menu → Update data → Start over → Restore original rankings. It asks first and offers to save your current rankings as a version, then removes imported files and goes back to the FY26 rankings that came with the app (or the current official version). Saved versions are kept, and Undo last analysis run can bring the previous run back.",
+      "Menu → Update data → Start over → Restore official rankings (it names the year, e.g. FY27). It asks first and offers to save your current rankings as a version, then removes imported files and goes back to the latest official version: the last year an admin finalized, or the FY26 rankings that came with the app before any. Saved versions are kept, and Undo last analysis run can bring the previous run back.",
   },
   {
     question: "What if my file’s columns are in a different order or named differently?",
@@ -224,7 +224,7 @@ export const faqs: Faq[] = [
     keywords:
       /\b(?:excel tool|xlsm|macro|workbook|google colab|colab|notebook|update (?:the )?(?:data|rankings)|upload|add (?:a |new )?(?:file|data)|import|re-?rank|restore(?: the)? original|\brestore\b|start over|sav(?:e|ed|ing) (?:a |my )?versions?|versions?|timeline|lessons learned|raw (?:data )?files?|diagnostics|lane checks?)\b/i,
     answer:
-      "Updating the data is done by City of Norman staff with an admin account, so those tools aren’t shown here. Staff add new traffic counts and crash files in Menu → Update data, which re-ranks every ward; the Norman Flow Excel tool and the team’s Google Colab notebook are other ways they can rerun the rankings, and Restore original rankings and saved versions live there too. The rankings you see use Traffic counts {countYears} · Crashes {crashYears}. Menu → Data → Sources explains where every number comes from.",
+      "Updating the data is done by City of Norman staff with an admin account, so those tools aren’t shown here. Staff add new traffic counts and crash files in Menu → Update data, which re-ranks every ward; the Norman Flow Excel tool and the team’s Google Colab notebook are other ways they can rerun the rankings, and Restore official rankings and saved versions live there too. The rankings you see use Traffic counts {countYears} · Crashes {crashYears}. Menu → Data → Sources explains where every number comes from.",
   },
   {
     question: "Can I use the Excel tool on a phone?",

@@ -164,7 +164,7 @@ it("words Add new data around the City's own files; the Excel tool is optional",
   expect(page).toMatch(/"Choose files"/);
   expect(page).toMatch(/A few taps, no manual cleanup/);
   expect(page).not.toMatch(/works too/);
-  expect(page).toMatch(/Restore original rankings/);
+  expect(page).toMatch(/label=\{restoreTitle\}/);
   // Nowhere says the Excel tool must come first.
   for (const f of ["src/config/faq.ts", "src/config/appGuide.ts", "src/config/tours.ts", "src/config/glossary.ts", "src/config/excelTool.ts", "src/app/about/downloads.tsx", "src/services/files.ts", "src/components/MenuScreen.tsx", "src/components/OfficialNote.tsx", "src/analysis/chatContext.ts"]) {
     const text = read(f);

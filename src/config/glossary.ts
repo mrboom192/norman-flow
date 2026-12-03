@@ -286,10 +286,10 @@ export const glossary: GlossaryEntry[] = [
     definition: "This app, for reading the results anywhere.",
   },
   {
-    term: "Saved versions / Restore original rankings",
+    term: "Saved versions / Restore official rankings",
     category: "Tools & files",
     definition:
-      "Save your own versions, or go back to the FY26 rankings that came with the app.",
+      "Save your own versions, or go back to the latest official rankings (the last year an admin finalized, or the FY26 rankings that came with the app).",
   },
   {
     term: "Heat map / hotspot",

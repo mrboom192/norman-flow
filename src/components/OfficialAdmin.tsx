@@ -1,12 +1,13 @@
 // Menu → Account, at the bottom, for City admins only: Finalize data
 // (publish this device's uploaded data as the official rankings for
-// everyone, after three confirmations) and Official versions (every
-// published version, with "Make this the official version again").
+// everyone, after three confirmations) and Official versions (a year
+// selector of every finalized version: FY26 original, FY27, FY28…; picking
+// one and confirming makes it the official base for everyone).
 // The database refuses both for anyone else (supabase/migrations/
 // 20261203_official_data.sql); see src/services/officialData.ts.
-import { CloudUpload, History, RotateCcw } from "lucide-react-native";
+import { Check, ChevronDown, CloudUpload, History } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import {
   differsFromOfficial,
   finalizeData,
@@ -21,12 +22,14 @@ import {
   type SwitchPlan,
   switchLine,
 } from "../services/officialData";
+import { versionYear } from "../services/dataset";
 import { isPersonalUpload, useFlow, useIsAdmin } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { Sheet } from "./Sheet";
 import { InfoSection } from "./InfoPage";
 import { useTourTarget } from "./tourTargets";
-import { Button, Input, T } from "./ui";
+import { Button, Input, nativeLabel, T } from "./ui";
 
 export const finalizeSteps = [
   {
@@ -56,12 +59,32 @@ export const revertSteps = {
   three: "Everyone switches within a few minutes.",
   threeBody:
     "Every phone, installed app, the website and the /landing page will switch within a few minutes. Anyone using the newer rankings will see different results.",
-  four: "Type REVERT to confirm.",
+  four: (word: string) => `Type ${word} to confirm.`,
   fourBody:
     "Nothing is deleted: the version you’re leaving stays in Official versions, so it can be made official again later, with the same warnings.",
 };
 export const revertWord = "REVERT";
-export const revertToOriginalLabel = "Revert everyone to the original FY26 rankings";
+/** Going to a newer version than the official one is confirmed with CONFIRM. */
+export const confirmWord = "CONFIRM";
+export const yearSelectorLabel = "Official year";
+
+/** "FY27" or "FY26 (original)": a version's name in the year selector. */
+export function versionName(v: Pick<OfficialRow, "label" | "is_original">) {
+  return v.is_original ? `${versionYear(v.label, true)} (original)` : versionYear(v.label);
+}
+
+/**
+ * REVERT when going back (to the original or a version published before the
+ * current one), CONFIRM when going forward to a newer one.
+ */
+export function switchWord(
+  to: Pick<OfficialRow, "created_at" | "is_original">,
+  current: Pick<OfficialRow, "created_at" | "is_original"> | null,
+) {
+  if (to.is_original) return revertWord;
+  if (!current || current.is_original) return confirmWord;
+  return to.created_at < current.created_at ? revertWord : confirmWord;
+}
 
 const n = (x: number) => x.toLocaleString("en-US");
 const when = (iso: string) =>
@@ -103,6 +126,9 @@ function AdminTools() {
   const [swPlan, setSwPlan] = useState<SwitchPlan | null>(null);
   const [swError, setSwError] = useState("");
   const [swTyped, setSwTyped] = useState("");
+  // The year selector: the version picked (not yet official) and its sheet.
+  const [pickId, setPickId] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   const finalizeTarget = useTourTarget("finalize-data");
   const touring = useFlow((st) => !!st.tour);
 
@@ -123,7 +149,14 @@ function AdminTools() {
     };
   }, [currentId]);
   const currentRow = versions?.find((v) => v.is_current) ?? null;
-  const originalRow = versions?.find((v) => v.is_original) ?? null;
+  // Newest first, the original last.
+  const choices = [...(versions ?? [])].sort((a, b) =>
+    a.is_original !== b.is_original
+      ? Number(a.is_original) - Number(b.is_original)
+      : b.created_at.localeCompare(a.created_at),
+  );
+  const picked =
+    choices.find((v) => v.id === pickId) ?? currentRow ?? null;
 
   const cancel = () => {
     setStep(0);
@@ -175,14 +208,15 @@ function AdminTools() {
     setSwTyped("");
   };
   const doSwitch = async () => {
-    if (!sw || swTyped !== revertWord) return;
+    if (!sw || swTyped !== switchWord(sw.to, currentRow)) return;
     const to = sw.to;
     cancelSwitch();
     setBusy(true);
     setNote(null);
     try {
       await makeOfficial(to.id);
-      setNote({ text: `Everyone is switching to “${to.label}”.` });
+      setNote({ text: `Everyone is switching to ${versionName(to)}: “${to.label}”.` });
+      setPickId(null);
       refresh();
     } catch (e) {
       setNote({ text: (e as Error).message, error: true });
@@ -240,20 +274,53 @@ function AdminTools() {
               Official versions
             </T>
           </View>
-          {originalRow && (
-            <Button
-              outline
-              danger
-              icon={RotateCcw}
-              label={revertToOriginalLabel}
-              disabled={busy || touring || originalRow.is_current}
-              onPress={() => startSwitch(originalRow)}
-            />
-          )}
-          {originalRow?.is_current && (
-            <T muted size={13}>
-              Everyone is on the original FY26 rankings now.
-            </T>
+          <T muted size={13}>
+            Pick a finalized year to make it the official base for everyone.
+            Restore official rankings goes back to it. Nothing is deleted.
+          </T>
+          {versions && versions.length > 0 && (
+            <>
+              <Pressable
+                testID="official-year"
+                accessibilityRole="button"
+                accessibilityLabel={nativeLabel(
+                  `${yearSelectorLabel}: ${picked ? versionName(picked) : ""}`,
+                )}
+                accessibilityHint="Opens the finalized years"
+                disabled={busy || touring}
+                onPress={() => setPicking(true)}
+                style={({ pressed }) => ({
+                  minHeight: 48,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 10,
+                  paddingHorizontal: 14,
+                  borderWidth: 1,
+                  borderColor: c.border,
+                  borderRadius: 24,
+                  backgroundColor: c.surface,
+                  opacity: pressed || busy || touring ? 0.7 : 1,
+                })}
+              >
+                <T size={13} muted>
+                  {yearSelectorLabel}
+                </T>
+                <T size={15} style={{ flex: 1, fontFamily: fonts.bold }}>
+                  {picked ? versionName(picked) : ""}
+                  {picked?.is_current ? "  ·  Current" : ""}
+                </T>
+                <ChevronDown size={18} color={c.ink} />
+              </Pressable>
+              <Button
+                label={
+                  picked && !picked.is_current
+                    ? `Make ${versionName(picked)} official for everyone`
+                    : "Pick another year to switch"
+                }
+                disabled={busy || touring || !picked || picked.is_current}
+                onPress={() => picked && startSwitch(picked)}
+              />
+            </>
           )}
           {switches.length > 0 && (
             <View style={{ gap: 2 }} testID="official-switches">
@@ -286,7 +353,7 @@ function AdminTools() {
                 }}
               >
                 <T size={14} style={{ fontFamily: fonts.bold }}>
-                  {v.label}
+                  {`${versionName(v)} · ${v.label}`}
                   {v.is_current ? "  ·  Current" : ""}
                 </T>
                 <T muted size={12}>
@@ -294,19 +361,58 @@ function AdminTools() {
                     ? "Bundled with the app. Always kept."
                     : `Published by ${v.created_by_name ?? "an admin"} on ${when(v.created_at)}`}
                 </T>
-                {!v.is_current && !v.is_original && (
-                  <Button
-                    outline
-                    label="Make this the official version again"
-                    disabled={busy || touring}
-                    onPress={() => startSwitch(v)}
-                  />
-                )}
               </View>
             ))
           )}
         </View>
       </InfoSection>
+      <Sheet
+        title={yearSelectorLabel}
+        visible={picking}
+        onClose={() => setPicking(false)}
+      >
+        <View accessibilityRole="radiogroup" style={{ gap: 4 }}>
+          {choices.map((v) => {
+            const on = v.id === picked?.id;
+            return (
+              <Pressable
+                key={v.id}
+                testID={`official-year-${v.id}`}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                aria-checked={on}
+                onPress={() => {
+                  setPickId(v.id);
+                  setPicking(false);
+                }}
+                style={({ pressed }) => ({
+                  minHeight: 56,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  paddingHorizontal: 12,
+                  borderRadius: 14,
+                  backgroundColor: on ? c.primaryTint : "transparent",
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T size={15} style={{ fontFamily: fonts.bold }}>
+                    {versionName(v)}
+                    {v.is_current ? "  ·  Current" : ""}
+                  </T>
+                  <T muted size={12}>
+                    {v.is_original
+                      ? "Bundled with the app"
+                      : `${v.label} · Published ${when(v.created_at)}`}
+                  </T>
+                </View>
+                {on && <Check size={20} color={c.ink} />}
+              </Pressable>
+            );
+          })}
+        </View>
+      </Sheet>
 
       {[1, 2].map((i) => (
         <ConfirmDialog
@@ -378,7 +484,7 @@ function AdminTools() {
           <ConfirmDialog
             visible={sw.step === 1}
             title={revertSteps.one}
-            body={`Official now: ${currentRow?.label ?? "Original FY26 data"}${currentRow && !currentRow.is_original ? ` (published ${when(currentRow.created_at)} by ${currentRow.created_by_name ?? "an admin"})` : ""}.\nSwitching everyone to: ${sw.to.label}${sw.to.is_original ? " (bundled with the app)" : ` (published ${when(sw.to.created_at)} by ${sw.to.created_by_name ?? "an admin"})`}.`}
+            body={`Official now: ${currentRow ? `${versionName(currentRow)}, ${currentRow.label}` : "FY26 (original)"}${currentRow && !currentRow.is_original ? ` (published ${when(currentRow.created_at)} by ${currentRow.created_by_name ?? "an admin"})` : ""}.\nSwitching everyone to: ${versionName(sw.to)}, ${sw.to.label}${sw.to.is_original ? " (bundled with the app)" : ` (published ${when(sw.to.created_at)} by ${sw.to.created_by_name ?? "an admin"})`}.`}
             onDismiss={cancelSwitch}
             actions={[
               { label: "Cancel", tone: "cancel", onPress: cancelSwitch },
@@ -430,26 +536,29 @@ function AdminTools() {
           />
           <ConfirmDialog
             visible={sw.step === 4}
-            title={revertSteps.four}
+            title={revertSteps.four(switchWord(sw.to, currentRow))}
             body={revertSteps.fourBody}
             onDismiss={cancelSwitch}
             actions={[
               { label: "Cancel", tone: "cancel", onPress: cancelSwitch },
               {
-                label: sw.to.is_original ? "Revert everyone" : "Make official for everyone",
+                label:
+                  switchWord(sw.to, currentRow) === revertWord
+                    ? "Revert everyone"
+                    : "Make official for everyone",
                 tone: "destructive",
-                disabled: swTyped !== revertWord,
+                disabled: swTyped !== switchWord(sw.to, currentRow),
                 onPress: () => void doSwitch(),
               },
             ]}
           >
             <Input
-              placeholder={`Type ${revertWord}`}
+              placeholder={`Type ${switchWord(sw.to, currentRow)}`}
               value={swTyped}
               onChangeText={setSwTyped}
               autoCapitalize="characters"
               autoCorrect={false}
-              accessibilityLabel={`Type ${revertWord} to confirm`}
+              accessibilityLabel={`Type ${switchWord(sw.to, currentRow)} to confirm`}
               testID="revert-word"
             />
           </ConfirmDialog>

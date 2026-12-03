@@ -23,7 +23,7 @@ import {
 import { useTourTarget } from "../components/tourTargets";
 import { importNote, OfficialNote } from "../components/OfficialNote";
 import { addDataAlso, addDataSteps, addDataText } from "../config/addData";
-import { useRestoreOriginal } from "../components/ResetActions";
+import { useRestoreLabel, useRestoreOriginal } from "../components/ResetActions";
 import { runPipeline } from "../analysis/pipeline";
 import { fonts, useTheme } from "../theme";
 import { crashYears, parseFile, pickFiles, Picked } from "../services/files";
@@ -55,6 +55,7 @@ function ImportPage() {
   const c = useTheme(),
     state = useFlow();
   const restore = useRestoreOriginal(() => router.back());
+  const restoreTitle = useRestoreLabel();
   const [picked, setPicked] = useState<Picked[]>([]),
     [parsed, setParsed] = useState<DatasetFile[]>([]),
     [busy, setBusy] = useState(false),
@@ -555,7 +556,7 @@ function ImportPage() {
               outline
               danger
               icon={RotateCcw}
-              label="Restore original rankings"
+              label={restoreTitle}
               disabled={busy}
               // Asks Restore / Cancel first.
               onPress={restore.ask}

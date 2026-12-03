@@ -182,9 +182,8 @@ export function differsFromOriginal(state: {
   files: DatasetFile[];
   settings: Settings;
 }) {
-  const imported = state.files.some(
-    (f) => f.source !== "base" && !f.referenceOnly,
-  );
+  // The official version everyone shares is the base, not an import.
+  const imported = state.files.some(isPersonalUpload);
   // Key order and empty values don't count as changes.
   const sorted = (value: unknown): unknown =>
     Array.isArray(value)

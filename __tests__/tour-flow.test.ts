@@ -134,7 +134,7 @@ it("follows the team's presentation order, with the right highlights", () => {
     ["/search", "map-search", "Search"],
     ["/ranks", "ranks-wards", "Rankings"],
     ["/section/update", "menu-update", "Add new data"],
-    ["/section/update", "update-restore", "Restore original rankings"],
+    ["/section/update", "update-restore", "Restore official rankings"],
     ["/menu", "menu-account", "Account"],
     ["/menu", "menu-feedback", "Send feedback to the City"],
     ["/tour-admin", "demo-inbox-list", "The City’s inbox"],
@@ -194,7 +194,7 @@ it("follows one road and one ward through the presentation tour", () => {
   const guest = tourStepsFor("presentation", { signedIn: false, admin: false });
   const admin = tourStepsFor("presentation", { signedIn: true, admin: true });
   expect(guest.map((s) => s.title)).not.toEqual(
-    expect.arrayContaining(["Downloads", "Add new data", "Restore original rankings"]),
+    expect.arrayContaining(["Downloads", "Add new data", "Restore official rankings"]),
   );
   expect(guest.filter((s) => s.route === "/tour-admin").map((s) => s.target)).toEqual([
     "demo-inbox-list",

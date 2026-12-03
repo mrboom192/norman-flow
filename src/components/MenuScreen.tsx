@@ -77,7 +77,7 @@ import {
   visionIsDefault,
   VisionPreview,
 } from "./VisionOptions";
-import { ResetAliasesButton, useRestoreOriginal } from "./ResetActions";
+import { ResetAliasesButton, useRestoreLabel, useRestoreOriginal } from "./ResetActions";
 import { Sheet } from "./Sheet";
 import { useSignOutConfirm } from "./AccountConfirm";
 import { fontChoices, textSizes } from "../theme/vision";
@@ -265,6 +265,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
     (f) => (f.source ?? "uploaded") === "uploaded",
   ).length;
   const overrideCount = Object.keys(state.settings.laneOverrides).length;
+  const restoreTitle = useRestoreLabel();
   const restore = useRestoreOriginal((savedName) =>
     setStatus(
       savedName
@@ -345,10 +346,10 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       section: "Update data",
       sub: "Start over",
       order: 1,
-      title: "Restore original rankings",
-      subtitle: "Back to the FY26 rankings",
+      title: restoreTitle,
+      subtitle: "Back to the latest official data",
       keywords:
-        "reset map official base data our 2026 results clear uploads start over",
+        "restore original rankings reset map official base data our 2026 results clear uploads start over",
       icon: ShieldCheck,
       // A reset: red icon and title. Asks Restore / Cancel first.
       danger: true,

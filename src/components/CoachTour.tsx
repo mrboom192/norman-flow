@@ -225,6 +225,8 @@ function TourCallout({
     return () => observer.disconnect();
   }, []);
   const c = useTheme();
+  // Back and Pause: white (the card) with a thin border that shows on it.
+  const secondary = { backgroundColor: c.surface, borderColor: c.muted };
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [bounds, setBounds] = useState<Bounds | null>();
@@ -609,27 +611,31 @@ function TourCallout({
                   gap: 6,
                   paddingHorizontal: 12,
                   borderRadius: 999,
-                  backgroundColor: c.tileTint,
-                  opacity: pressed ? 0.7 : 1,
+                  // Dark app color with white text (the light accent with
+                  // dark text in dark mode): easy to read, like Next.
+                  backgroundColor: c.solidButton,
+                  opacity: pressed ? 0.8 : 1,
                 })}
+                testID="tour-step-pill"
               >
                 <T
                   size={13}
-                  style={{ fontFamily: fonts.bold, color: c.onTileTint }}
+                  style={{ fontFamily: fonts.bold, color: c.onSolidButton }}
                 >
                   Step {step + 1} of {steps.length}
                 </T>
                 {listOpen ? (
-                  <ChevronUp size={16} color={c.onTileTint} />
+                  <ChevronUp size={16} color={c.onSolidButton} />
                 ) : (
-                  <ChevronDown size={16} color={c.onTileTint} />
+                  <ChevronDown size={16} color={c.onSolidButton} />
                 )}
               </Pressable>
+              {/* The least prominent: plain text. */}
               <Button
                 outline
                 label="Finish tour"
                 onPress={() => onEnd(last)}
-                style={{ minHeight: 44 }}
+                style={{ minHeight: 44, borderWidth: 0, backgroundColor: "transparent" }}
               />
             </Row>
             <T muted size={12}>
@@ -718,12 +724,20 @@ function TourCallout({
             )}
             <Row style={{ justifyContent: "flex-end", flexWrap: "wrap" }}>
               {/* Pause hides the tour; the Resume pill brings it back. */}
-              <Button outline label="Pause" onPress={onPause} />
+              {/* Pause and Back: white with a thin border (secondary). */}
+              <Button outline label="Pause" onPress={onPause} style={secondary} />
               <View style={{ flex: 1 }} />
               {step > 0 && (
-                <Button outline label="Back" onPress={() => go(step - 1)} />
+                <Button
+                  outline
+                  label="Back"
+                  onPress={() => go(step - 1)}
+                  style={secondary}
+                />
               )}
+              {/* Next / Done: the main button, solid with white bold text. */}
               <Button
+                solid
                 label={last ? "Done" : "Next"}
                 onPress={last ? () => onEnd(true) : () => go(step + 1)}
               />

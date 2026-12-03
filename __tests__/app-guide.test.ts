@@ -27,7 +27,7 @@ it("names every Menu item, map layer, ranking type and sort option", () => {
     expect(guide).toContain(label);
   for (const k of kinds) expect(guide).toContain(k.label);
   for (const label of Object.values(sorts)) expect(guide).toContain(label);
-  for (const words of ["Ward names", "Ward colors", "Opacity", "Border thickness", "Ward focus", "Apply to", "Show status labels", "Save as PDF", "At a glance", "Compare", "Chats", "Restore original rankings", "Tours"])
+  for (const words of ["Ward names", "Ward colors", "Opacity", "Border thickness", "Ward focus", "Apply to", "Show status labels", "Save as PDF", "At a glance", "Compare", "Chats", "Restore official rankings", "Tours"])
     expect(guide).toContain(words);
   expect(guide).not.toMatch(/Presenting/);
 });

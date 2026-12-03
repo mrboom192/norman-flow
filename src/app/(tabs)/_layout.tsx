@@ -1,11 +1,10 @@
 import { DesktopPage } from "../../components/DesktopPage";
-import { Tabs, router, useFocusEffect } from "expo-router";
+import { Tabs, useFocusEffect } from "expo-router";
 import { View, Pressable } from "react-native";
 import { Home, ChartNoAxesColumn, Menu } from "lucide-react-native";
 import { PegasusGlyph } from "../../components/Pegasus";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCallback, useEffect } from "react";
-import { takeStartScreen } from "../../services/launch";
+import { useCallback } from "react";
 import { tabBarBehind } from "../../services/webApp";
 import { fonts, useTheme } from "../../theme";
 import { DesktopNav } from "../../components/DesktopNav";
@@ -14,7 +13,6 @@ import { InboxWatcher } from "../../components/InboxWatcher";
 import { tabBarHeight } from "../../components/tabBar";
 import { useDesktopLayout } from "../../components/desktopLayout";
 import { T } from "../../components/ui";
-import { useFlow } from "../../store/useFlow";
 import { useChats } from "../../services/chatHistory";
 import { scrollTabToTop } from "../../services/tabScroll";
 import { useTourTarget } from "../../components/tourTargets";
@@ -30,7 +28,6 @@ export default function TabLayout() {
   const desktop = useDesktopLayout();
   const c = useTheme(),
     insets = useSafeAreaInsets(),
-    hydrated = useFlow((s) => s.hydrated),
     // The chat box has focus on a phone: hide the tab bar for the keyboard.
     typing = useChats((s) => s.typing);
   // Phones: the tab bar's color behind the app while a tab is showing, so
@@ -42,12 +39,6 @@ export default function TabLayout() {
       [showTabBar, c.header],
     ),
   );
-  useEffect(() => {
-    // Every app open at its home address starts on the Presentation tour
-    // screen (once per open). Direct links (/landing, /qr, shared roads and
-    // wards, reset password, any other page) open where they point.
-    if (hydrated && takeStartScreen()) router.push("/start");
-  }, [hydrated]);
   return (
     // Nothing is pinned at the top: each screen's header band carries the
     // navy behind the status bar and scrolls away (see AGENTS.md).

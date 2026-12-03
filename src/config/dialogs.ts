@@ -1,4 +1,18 @@
 // Wording for confirmation dialogs, kept in one place so the team can edit it.
+/**
+ * Restore's wording for the official base it goes back to ("FY27" once an
+ * admin finalizes FY27; the bundled FY26 data until then).
+ */
+export function restoreText(year: string) {
+  return {
+    title: "Save your current rankings first?",
+    body: `Restoring goes back to the official ${year} rankings. Imported files will be removed. Saved versions are kept.`,
+    save: "Save and restore",
+    confirm: "Restore without saving",
+    alreadyOriginal: `You’re already on the official ${year} rankings.`,
+  };
+}
+
 export const dialogs = {
   // Sign out takes 2 steps: this question, then Sign out.
   signOut: {
@@ -14,13 +28,7 @@ export const dialogs = {
       "Are you sure you want to delete your account? This cannot be undone.",
     confirm: "Delete account",
   },
-  restoreOriginal: {
-    title: "Save your current rankings first?",
-    body: "Restoring goes back to the FY26 rankings that came with the app. Imported files will be removed. Saved versions are kept.",
-    save: "Save and restore",
-    confirm: "Restore without saving",
-    alreadyOriginal: "You’re already on the original FY26 rankings.",
-  },
+  restoreOriginal: restoreText("FY26"),
   demoReset: {
     title: "Reset this device for a demo?",
     body: "This clears uploaded files, Compare versions, tour progress, Home pins and recently viewed roads, and appearance, map and list settings on this device only. The FY26 rankings come back. Your account, saved versions and anything saved to your account are not changed.",

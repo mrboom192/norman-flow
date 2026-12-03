@@ -181,7 +181,7 @@ it("Update data has Update, Saved versions and Start over, and no account button
     "Save current rankings",
     "Open a saved file",
     "No saved versions yet",
-    "Restore original rankings",
+    "Restore official rankings (FY26)",
   ])
     expect(screen.getAllByText(item).length).toBeGreaterThan(0);
   for (const gone of ["Change password", "Sign out", "Delete account"])

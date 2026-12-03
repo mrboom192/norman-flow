@@ -1,7 +1,7 @@
 // Which rankings are on screen: the bundled official results, an imported
 // results file, an in-app (unofficial) calculation, or a what-if preset.
 import type { Results, Settings } from "../analysis/types";
-import { type DatasetFile, isPersonalUpload, type OfficialInfo } from "../store/useFlow";
+import { type DatasetFile, isFoundation, isPersonalUpload, type OfficialInfo } from "../store/useFlow";
 import { bundledCountYears, dataYearsText } from "../analysis/dataYears";
 
 /** The count years in the bundled data (FY19, FY21, FY23, FY25, FY26). */
@@ -43,6 +43,37 @@ export function rankingYearsLabel(files: DatasetFile[]) {
 /** The published official version these files carry (none: the bundled FY26 data). */
 export const officialInfoOf = (files: DatasetFile[]) =>
   files.find((f) => f.source === "official")?.official;
+
+/** The count years named in a version label ("FY2027 counts + 2027 crashes" → [2027]). */
+export function labelCountYears(label: string) {
+  return [...label.matchAll(/FY ?(\d{4}|\d{2})\b/g)].map((m) =>
+    m[1].length === 2 ? 2000 + Number(m[1]) : Number(m[1]),
+  );
+}
+
+/** "FY27": the newest count year in a version (the original bundled data: FY26). */
+export function versionYear(label: string, isOriginal = false) {
+  const years = isOriginal ? [] : labelCountYears(label);
+  const newest = Math.max(...(years.length ? years : baseCountYears));
+  return `FY${String(newest).slice(-2)}`;
+}
+
+/**
+ * "FY27": the official base everyone shares now (the published version, or
+ * the bundled FY26 data). What Restore goes back to.
+ */
+export function officialYear(files: DatasetFile[]) {
+  const info = officialInfoOf(files);
+  const years = [
+    ...rankingCountYears(files.filter(isFoundation)),
+    ...(info && !info.isOriginal ? labelCountYears(info.label) : []),
+  ];
+  return `FY${String(Math.max(...years)).slice(-2)}`;
+}
+
+/** "Restore official rankings (FY27)": the button that goes back to the official base. */
+export const restoreLabel = (files: DatasetFile[]) =>
+  `Restore official rankings (${officialYear(files)})`;
 
 /**
  * What follows "Current rankings · ": the official version's name and date

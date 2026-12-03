@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ViewStyle } from "react-native";
-import { dialogs } from "../config/dialogs";
+import { dialogs, restoreText } from "../config/dialogs";
+import { officialYear, restoreLabel } from "../services/dataset";
 import { saveToCloud } from "../services/cloud/session";
 import { cleanVersionName } from "../services/savedVersions";
 import { differsFromOriginal, useFlow } from "../store/useFlow";
@@ -17,9 +18,15 @@ export function beforeRestoreName(now = new Date()) {
   return `Before restore – ${day}`;
 }
 
+/** "Restore official rankings (FY27)": the label for the current official base. */
+export function useRestoreLabel() {
+  return restoreLabel(useFlow((s) => s.files));
+}
+
 /**
- * Restore original rankings: drops imported files and overrides and reruns on
- * the bundled FY26 files (saved versions are kept). When the rankings on
+ * Restore official rankings: drops imported files and overrides and reruns on
+ * the official base everyone shares (the latest finalized version, or the
+ * bundled FY26 files before any; saved versions are kept). When the rankings on
  * screen differ from the original, it first offers Save and restore (name,
  * save to Saved versions, or the account when signed in, then restore),
  * a red Restore without saving, or Cancel. When nothing has changed it only
@@ -29,6 +36,7 @@ export function beforeRestoreName(now = new Date()) {
  */
 export function useRestoreOriginal(onDone?: (savedName?: string) => void) {
   const restoreOfficial = useFlow((s) => s.restoreOfficial);
+  const year = officialYear(useFlow((s) => s.files));
   const [step, setStep] = useState<"" | "choose" | "name" | "already">("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,7 +68,7 @@ export function useRestoreOriginal(onDone?: (savedName?: string) => void) {
       setBusy(false);
     }
   };
-  const text = dialogs.restoreOriginal;
+  const text = year === "FY26" ? dialogs.restoreOriginal : restoreText(year);
   const dialog = (
     <>
       <ConfirmDialog
@@ -100,8 +108,8 @@ export function useRestoreOriginal(onDone?: (savedName?: string) => void) {
       >
         <T muted size={13}>
           {useFlow.getState().cloudUser
-            ? "Saved to your account, then the original FY26 rankings come back."
-            : "Saved in Saved versions on this device, then the original FY26 rankings come back."}
+            ? `Saved to your account, then the official ${year} rankings come back.`
+            : `Saved in Saved versions on this device, then the official ${year} rankings come back.`}
         </T>
         <Input
           autoFocus

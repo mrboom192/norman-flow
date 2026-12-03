@@ -112,7 +112,7 @@ it("is not in the Menu, search, tours or chatbot, and tells search engines not t
   };
   walk(join(root, "src"));
   walk(join(root, "proxy/src"));
-  const allowed = ["src/app/qr.tsx", "src/app/_layout.tsx", "src/config/qr.ts"];
+  const allowed = ["src/app/qr.tsx", "src/app/_layout.tsx", "src/config/qr.ts", "src/services/launch.ts"];
   for (const f of files) {
     if (allowed.some((a) => f.endsWith(a))) continue;
     const text = readFileSync(f, "utf8");

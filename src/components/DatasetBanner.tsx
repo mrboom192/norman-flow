@@ -47,7 +47,7 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
         <Line
           icon={Bookmark}
           text={`Viewing: ${loaded.name}`}
-          action="Show original"
+          action="Show official"
           onAction={restore.ask}
           tone="plain"
         />
