@@ -92,7 +92,7 @@ export const menuGroups: readonly MenuGroup[] = [
     summary: "App color • Font • Text size",
   },
   { id: "help", title: "Help", summary: "Tours • Chatbot tips" },
-  { id: "about", title: "About", summary: "Team • Version" },
+  { id: "about", title: "About", summary: "Team • Version • Landing page" },
   {
     id: "account",
     title: "Account",

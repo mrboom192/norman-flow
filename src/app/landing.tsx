@@ -5,8 +5,9 @@
 // (see the root layout), its own light/dark switch. Edits and uploads last
 // only while the page is open: nothing is saved or sent anywhere.
 // Ranking uses the app's own rules (src/analysis/landing.ts → rankSegments).
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { dataYearsText } from "../analysis/dataYears";
+import { requestStartScreen } from "../services/launch";
 import Head from "expo-router/head";
 import {
   Download,
@@ -120,6 +121,36 @@ const dataDate = new Date(`${landingData.dataDate}T12:00:00`).toLocaleDateString
 );
 export const editsBanner =
   "Your changes aren’t saved. They only last while this page is open and are gone if you refresh or leave. Export to keep a copy.";
+/**
+ * "Explore in the Norman Flow app": the start screen (Start tour / Go home),
+ * as the app's main link opens, once per app open. A push, not a replace,
+ * so the browser's Back button returns here.
+ */
+export function openApp() {
+  requestStartScreen();
+  router.push("/");
+}
+
+// This page's ward and Top X for the rest of the session (sessionStorage:
+// cleared when the tab or app closes; nothing about the lists is stored).
+const rememberKey = "nf-landing-view";
+function remembered(): { ward?: number; top?: number } {
+  try {
+    const v = JSON.parse(globalThis.sessionStorage?.getItem(rememberKey) ?? "{}");
+    return {
+      ward: Number.isInteger(v.ward) && v.ward >= 1 && v.ward <= 8 ? v.ward : undefined,
+      top: Number.isInteger(v.top) && v.top > 0 ? v.top : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+function remember(view: { ward: number; top?: number }) {
+  try {
+    globalThis.sessionStorage?.setItem(rememberKey, JSON.stringify(view));
+  } catch {}
+}
+
 export const leaveWarning = "Leave? Your changes will be lost. Export first?";
 /** Show top: the presets (undefined = All). */
 const topPresets = [3, 5, 10, 20];
@@ -148,6 +179,15 @@ export default function Landing() {
     return () => clearTimeout(timer);
   }, [system]);
   const isDark = dark ?? false;
+  // The page stays mounted under the app after Explore (so Back returns to
+  // it as it was); its tab title only applies while it's on screen.
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   const toggleDark = () => {
     window.localStorage?.setItem(darkKey, isDark ? "0" : "1");
     setDark(!isDark);
@@ -157,9 +197,11 @@ export default function Landing() {
       value={{ primary: linggo.navy, dark: isDark, colorblind: false, landing: true }}
     >
       {/* Its own tab title (otherwise the last page's, e.g. /qr's, stays). */}
-      <Head>
-        <title>City of Norman: Ranked Road Segments by Ward · Norman Flow</title>
-      </Head>
+      {focused && (
+        <Head>
+          <title>City of Norman: Ranked Road Segments by Ward · Norman Flow</title>
+        </Head>
+      )}
       <LandingPage dark={isDark} onToggleDark={toggleDark} />
     </ThemeOverride.Provider>
   );
@@ -197,7 +239,9 @@ function LandingPage({
   // Fix file format: a fixed file handed to the upload panel.
   const [fixOpen, setFixOpen] = useState(false);
   const [handed, setHanded] = useState<{ file: Picked; key: number } | null>(null);
-  const [ward, setWard] = useState(1);
+  // The ward and Top X come back when someone returns from the app (browser
+  // Back or Menu → Landing page), for as long as this tab or app is open.
+  const [ward, setWard] = useState(() => remembered().ward ?? 1);
   const [view, setView] = useState<ListView>("vc");
   const [sort, setSort] = useState<{ key: SortKey; ascending: boolean }>({
     key: "rank",
@@ -212,7 +256,8 @@ function LandingPage({
   const [printing, setPrinting] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   // Show top X (undefined = All), for every ward, list, print and export.
-  const [top, setTop] = useState<number | undefined>(undefined);
+  const [top, setTop] = useState<number | undefined>(() => remembered().top);
+  useEffect(() => remember({ ward, top }), [ward, top]);
   const [customTop, setCustomTop] = useState("");
   const [exportAll, setExportAll] = useState(false);
   // In memory only: a refresh or leaving brings back the City's data.
@@ -679,7 +724,7 @@ function LandingPage({
             tone: "destructive",
             onPress: () => {
               setConfirmLeave(false);
-              router.replace("/");
+              openApp();
             },
           },
         ]}
@@ -832,7 +877,7 @@ function CtaButton({
         onPress={(e) => {
           (e as unknown as { preventDefault?: () => void }).preventDefault?.();
           if (onLeave) onLeave();
-          else router.replace("/");
+          else openApp();
         }}
         style={({ pressed }) => ({
           minHeight: 52,

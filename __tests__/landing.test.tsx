@@ -170,10 +170,12 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import Landing from "../src/app/landing";
 /* eslint-enable import/first */
 
+// The app opens with a push, so the browser's Back returns to /landing.
 const mockReplace = jest.fn();
 const mockDownload = jest.fn();
 jest.mock("expo-router", () => ({
-  router: { replace: (...a: unknown[]) => mockReplace(...a), push: jest.fn() },
+  useFocusEffect: () => {},
+  router: { replace: jest.fn(), push: (...a: unknown[]) => mockReplace(...a) },
 }));
 jest.mock("lucide-react-native", () => new Proxy({}, { get: () => () => null }));
 jest.mock("../src/services/download", () => ({

@@ -10,6 +10,8 @@ export const launchPath: string =
     : "/";
 
 let startShown = false;
+/** /landing's "Explore in the Norman Flow app" asked for the start screen. */
+let startRequested = false;
 
 /**
  * The Presentation tour start screen shows only when the app itself was
@@ -21,9 +23,17 @@ export function opensToStart(path: string = launchPath) {
   return p === "/" || p === "/index";
 }
 
-/** True once per app open, at the home address; then false. */
+/**
+ * "Explore in the Norman Flow app" on /landing: open the app the same way its
+ * main link does, with the start screen (still once per app open).
+ */
+export function requestStartScreen() {
+  startRequested = true;
+}
+
+/** True once per app open, at the home address (or asked for by /landing); then false. */
 export function takeStartScreen(path: string = launchPath) {
-  if (startShown || !opensToStart(path)) return false;
+  if (startShown || !(opensToStart(path) || startRequested)) return false;
   startShown = true;
   return true;
 }
@@ -31,4 +41,5 @@ export function takeStartScreen(path: string = launchPath) {
 /** For tests: a fresh app open. */
 export function resetLaunchForTests() {
   startShown = false;
+  startRequested = false;
 }

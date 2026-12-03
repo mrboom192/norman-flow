@@ -27,6 +27,7 @@ import {
   RotateCcw,
   Type,
   ShieldCheck,
+  ListOrdered,
   SlidersHorizontal,
   Trash2,
   Undo2,
@@ -729,6 +730,18 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       keywords: "files excel xlsm csv kmz guide acog",
       icon: Download,
       onPress: () => router.push("/about/downloads"),
+    },
+    {
+      // The way back to /landing, in the installed app too (no Back button).
+      key: "landing",
+      page: true,
+      section: "About",
+      order: 4,
+      title: "Landing page (simple lists)",
+      subtitle: "All 24 ward lists on one page",
+      keywords: "landing simple lists 24 ward lists qr back home page website",
+      icon: ListOrdered,
+      onPress: () => router.push("/landing"),
     },
     {
       key: "team",

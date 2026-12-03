@@ -18,7 +18,7 @@ jest.mock("../src/store/storage", () => ({
   default: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} },
 }));
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ router: { replace: jest.fn(), push: (...a: unknown[]) => mockPush(...a) } }));
+jest.mock("expo-router", () => ({ useFocusEffect: () => {}, router: { replace: jest.fn(), push: (...a: unknown[]) => mockPush(...a) } }));
 jest.mock("expo-router/head", () => ({ __esModule: true, default: () => null }));
 jest.mock("lucide-react-native", () => new Proxy({}, { get: () => () => null }));
 jest.mock("../src/services/download", () => ({ download: jest.fn() }));

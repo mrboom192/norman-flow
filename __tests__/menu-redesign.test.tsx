@@ -80,7 +80,7 @@ it("lists the groups in order, each with its “•” summary", () => {
     ["My reports", "Feedback you sent · edit for 20 minutes"],
     ["Settings", "App color • Font • Text size"],
     ["Help", "Tours • Chatbot tips"],
-    ["About", "Team • Version"],
+    ["About", "Team • Version • Landing page"],
     ["Account", "Username • Name • Password"],
   ]);
   expect(updateGroups).toEqual(["Update", "Saved versions", "Start over"]);

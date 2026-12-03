@@ -4,7 +4,7 @@
 // on Home's help button and Menu → Tours.
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SafeTopBand } from "../components/SafeTopBand";
 import { Button, boxRadius, Logo, Screen, T } from "../components/ui";
@@ -96,6 +96,17 @@ export default function Start() {
             onPress={goHome}
             style={{ alignSelf: "center", borderWidth: 0 }}
           />
+          {/* Back to /landing: a push, so Back returns here too. */}
+          <Pressable
+            accessibilityRole="link"
+            testID="start-landing"
+            onPress={() => router.push("/landing")}
+            style={{ alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: 12 }}
+          >
+            <T muted size={13} style={{ textDecorationLine: "underline" }}>
+              Back to the landing page
+            </T>
+          </Pressable>
         </View>
       </Screen>
     </SafeAreaView>

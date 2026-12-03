@@ -24,6 +24,7 @@ jest.mock("../src/store/storage", () => ({
   default: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} },
 }));
 jest.mock("expo-router", () => ({
+  useFocusEffect: () => {},
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({}),
 }));

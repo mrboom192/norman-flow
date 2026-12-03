@@ -125,3 +125,30 @@ it("Start tour is the solid dark main button; Go home stays a text button", () =
     expect([name, contrast(dark.onSolidButton, dark.solidButton) >= 4.5]).toEqual([name, true]);
   }
 });
+
+it("opens from /landing's Explore button once per app open, and links back", async () => {
+  const { requestStartScreen } = require("../src/services/launch");
+  // Opened at /landing: no start screen until Explore asks for it.
+  expect(takeStartScreen("/landing")).toBe(false);
+  requestStartScreen();
+  expect(takeStartScreen("/landing")).toBe(true);
+  // Once per app open: Explore again goes straight Home.
+  requestStartScreen();
+  expect(takeStartScreen("/landing")).toBe(false);
+  // The start screen's small link back to /landing (a push, so Back works).
+  await render(<Start />);
+  await fireEvent.press(screen.getByText("Back to the landing page"));
+  expect(router.push).toHaveBeenCalledWith("/landing");
+});
+
+it("Explore pushes the app (Back returns to /landing) and the Menu has a way back", () => {
+  const landing = readFileSync(join(__dirname, "../src/app/landing.tsx"), "utf8");
+  expect(landing).toMatch(/export function openApp\(\) \{\s*requestStartScreen\(\);\s*router\.push\("\/"\);/);
+  expect(landing).not.toMatch(/router\.replace\("\/"\)/);
+  // Ward and Top X come back for the session; the title only while on screen.
+  expect(landing).toMatch(/sessionStorage\?\.setItem\(rememberKey/);
+  expect(landing).toMatch(/useState\(\(\) => remembered\(\)\.ward \?\? 1\)/);
+  expect(landing).toMatch(/\{focused && \(\s*<Head>/);
+  const menu = readFileSync(join(__dirname, "../src/components/MenuScreen.tsx"), "utf8");
+  expect(menu).toMatch(/key: "landing",[\s\S]{0,120}section: "About",[\s\S]{0,80}title: "Landing page \(simple lists\)"[\s\S]{0,300}router\.push\("\/landing"\)/);
+});

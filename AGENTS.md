@@ -1605,3 +1605,10 @@ Supersedes the tour notes above that fill step text from the loaded data (`build
 ### Start screen main button (December 2, 2026)
 
 "Start tour" on `/start` is `Button solid`: the screen's one main action, a solid dark shade of the app color (`solidButton`: the header color on dark headers, the deep shade on light ones, navy `#263577` for Navy) with white bold 16px text (`onSolidButton`). Dark mode keeps the light accent fill with dark text, which stands out on the dark page. "Go home" stays the smaller borderless text button under it. `__tests__/start-screen.test.tsx` checks 4.5:1 text and 3:1 against the page in every app color.
+
+### Landing page to app and back (December 2, 2026)
+
+- **Explore in the Norman Flow app** (`openApp` in `src/app/landing.tsx`) calls `requestStartScreen()` (`src/services/launch.ts`) and `router.push("/")`, so the tab layout shows the Presentation tour start screen like the app's main link does, still once per app open (`startShown`); a second Explore in the same open goes straight Home. Other links from /landing are unchanged.
+- **Back to /landing:** the push keeps /landing in the history (and mounted under the app), so the browser's Back returns to it as it was. In the app: "Back to the landing page" (small link under Go home on /start, `testID="start-landing"`) and Menu → About → **Landing page (simple lists)** (the way back in the home-screen app); both `router.push("/landing")`. The About group summary is "Team • Version • Landing page"; the app guide has a `landing` entry.
+- /landing keeps its ward and Show top choice in `sessionStorage` (`nf-landing-view`, cleared when the tab or app closes; its edits are still never stored). Its tab title is set only while it's on screen (`useFocusEffect`), and the root layout puts "Norman Flow" back when leaving /landing or /qr.
+- Tests: `__tests__/start-screen.test.tsx`.

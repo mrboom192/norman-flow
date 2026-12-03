@@ -295,6 +295,13 @@ export const appGuide: GuideEntry[] = [
     link: { label: "Open About", path: "/section/about" },
   },
   {
+    id: "landing",
+    where: "Menu → About → Landing page (simple lists), or Back to the landing page on the start screen",
+    text: "The landing page shows all 24 ranked lists (V/C ratio, Collisions and Combined for each of the eight wards) on one simple page, with Show top, exports and printing. Menu → About → Landing page (simple lists) opens it from anywhere in the app, including the home-screen app; in a browser, Back also returns to it after Explore in the Norman Flow app. Its ward and Show top choice are kept while the tab or app stays open.",
+    keywords: /\blanding\b|\bsimple (?:lists?|page|view)\b|\b24 (?:ward )?lists\b|\bback to the (?:website|first page|lists)\b/i,
+    link: { label: "Open the landing page", path: "/landing" },
+  },
+  {
     id: "feedback",
     where: "Menu → Send feedback to the City (and Report something about this road on each road page)",
     text: "Anyone, guest or signed in, can send the City a message: pick a category (Road damage / pothole, Traffic or signals, Data in this app, Other), add a subject and message (up to 2,000 characters), optionally a road, your location or a pin dropped on the map, up to 3 photos (resized, with photo details such as location removed) and your name and email if you'd like a reply. It's not for emergencies: for danger on the road call 911, and use the City of Norman's service request system for official requests. After sending it says “Sent to the City inbox.” You can edit a report for 20 minutes after sending (Edit report on the confirmation, or Menu → My reports); a guest can only edit from the device they sent it from. There's a short wait between sends and a daily limit. Feedback never changes the rankings.",

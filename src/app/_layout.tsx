@@ -109,6 +109,13 @@ export default function Layout() {
   // ward lists, so the app's data loads only once someone opens the app.
   // /qr (the presentation QR code) stands on its own the same way.
   const landing = pathname === "/landing" || pathname === "/qr";
+  // Leaving /landing or /qr (their own tab titles) puts the app's back.
+  const wasStandalone = useRef(landing);
+  useEffect(() => {
+    if (wasStandalone.current && !landing && typeof document !== "undefined")
+      document.title = "Norman Flow";
+    wasStandalone.current = landing;
+  }, [landing]);
   const dataStarted = useRef(false);
   useEffect(() => {
     if (landing || dataStarted.current) return;
