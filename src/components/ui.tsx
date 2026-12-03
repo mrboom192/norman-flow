@@ -398,10 +398,13 @@ export function Button({
   outline = false,
   danger = false,
   accent = false,
+  solid = false,
   icon: Icon,
   style,
   disabled = false,
 }: {
+  /** The screen's one main action: solid dark app color, white bold text. */
+  solid?: boolean;
   label: string;
   onPress: () => void;
   outline?: boolean;
@@ -435,7 +438,9 @@ export function Button({
         });
     }
   };
-  const textColor = accent
+  const textColor = solid
+    ? c.onSolidButton
+    : accent
     ? c.primaryText
     : outline
     ? danger
@@ -464,7 +469,9 @@ export function Button({
           justifyContent: "center",
           flexDirection: "row",
           gap: 8,
-          backgroundColor: accent
+          backgroundColor: solid
+            ? c.solidButton
+            : accent
             ? c.surface
             : outline
             ? (c.outlineFill ?? "transparent")
@@ -474,7 +481,9 @@ export function Button({
                 ? c.primaryPressed
                 : c.primary,
           borderWidth: accent ? 1.5 : 1,
-          borderColor: accent
+          borderColor: solid
+            ? c.solidButton
+            : accent
             ? c.primaryText
             : outline
             ? danger
@@ -496,7 +505,7 @@ export function Button({
         <Icon size={17} color={textColor} strokeWidth={accent ? 2.25 : 2} />
       )}
       <T
-        size={14}
+        size={solid ? 16 : 14}
         style={{
           fontFamily: fonts.bold,
           color: textColor,

@@ -86,6 +86,7 @@ export default function Start() {
         <View style={{ gap: 12 }}>
           <Button
             label="Start tour"
+            solid
             onPress={startPresentation}
             style={{ minHeight: 54 }}
           />

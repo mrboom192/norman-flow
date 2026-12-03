@@ -387,6 +387,14 @@ export function buildTheme(
     donutCounted: dark
       ? lightenUntil(theme.donutCounted, theme.surface, 3)
       : darkenUntil(theme.donutCounted, theme.surface, 3),
+    /**
+     * The one main action on a screen (Start tour): a solid dark shade of the
+     * app color with white text (the header color on dark headers, the deep
+     * shade on light ones). Dark mode keeps the light accent fill, which is
+     * what stands out on a dark page.
+     */
+    solidButton: dark ? theme.primary : lightBar ? f.deep : theme.header,
+    onSolidButton: dark ? theme.onPrimary : colors.white,
     // Colorblind blue is too dark on dark cards: its lighter sky blue.
     ...(dark && colorblind && { vcChipUnder: "#56B4E9" }),
     // Set only by a page's own look (/landing, `src/theme/landing.ts`):

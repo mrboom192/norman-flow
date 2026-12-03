@@ -105,3 +105,23 @@ it("the tabs open it on every app open, the install banner waits, and no stale d
   }
   expect(presentationTourDescription).not.toMatch(/score|settings/i);
 });
+
+it("Start tour is the solid dark main button; Go home stays a text button", () => {
+  const { readFileSync } = require("node:fs");
+  const { join } = require("node:path");
+  const page = readFileSync(join(__dirname, "../src/app/start.tsx"), "utf8");
+  expect(page).toMatch(/label="Start tour"\s+solid/);
+  expect(page).toMatch(/label="Go home"\s+outline[\s\S]{0,80}borderWidth: 0/);
+  const { buildTheme } = require("../src/theme");
+  const { appColors } = require("../src/theme/palette");
+  const { contrast } = require("../src/theme/families");
+  for (const [name, color] of appColors as [string, string][]) {
+    const light = buildTheme(color, false, false);
+    // White text on a dark fill, readable, and the fill stands out from the page.
+    expect([name, light.onSolidButton]).toEqual([name, "#FFFFFF"]);
+    expect([name, contrast(light.onSolidButton, light.solidButton) >= 4.5]).toEqual([name, true]);
+    expect([name, contrast(light.solidButton, light.background) >= 3]).toEqual([name, true]);
+    const dark = buildTheme(color, false, true);
+    expect([name, contrast(dark.onSolidButton, dark.solidButton) >= 4.5]).toEqual([name, true]);
+  }
+});
