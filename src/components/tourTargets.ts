@@ -104,7 +104,10 @@ export type TourTargetId =
   | "demo-inbox-list"
   | "demo-report"
   | "demo-watch-line"
-  | "demo-finalize";
+  | "demo-finalize"
+  | "demo-update"
+  | "demo-import-preview"
+  | "demo-restore";
 
 type Target = {
   view: TargetView | null;

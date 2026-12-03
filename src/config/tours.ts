@@ -15,7 +15,7 @@ export const tourNames: Record<TourMode, string> = {
 
 /** The Presentation tour in one line: the start screen and the tour picker. */
 export const presentationTourDescription =
-  "Follow our presentation: Home, the map, search, Rankings, updating the data, accounts and feedback, the City’s admin tools and the chatbot.";
+  "Follow our presentation: Home, the map, search, Rankings, updating the data, accounts and feedback, the City’s admin tools (sample screens if you’re not an admin) and the chatbot.";
 
 /** Shown before the detailed tour starts (Start tour / Cancel). */
 export const detailedTourIntro =
@@ -88,6 +88,9 @@ const glossaryStep: TourStep = {
 };
 
 const watchLineToolText = `Admins can set their own watch line to see which roads are getting close to full. It only changes their own view; everyone else still sees the default.`;
+const addDataText =
+  "In Menu → Update data, the City can upload new counts or crashes and re-rank. **Fix file format** rearranges a file’s columns without changing its data.";
+const restoreText = "Go back to the latest official rankings at any time.";
 const finalizeToolText =
   "Admins finalize checked data so it becomes the new official base for everyone. Official versions has a year picker to switch everyone to any finalized year, with the same warnings.";
 
@@ -177,19 +180,46 @@ function presentationSteps(): TourStep[] {
       setup: () => ({ ward: storyWard, rankCitywide: false }),
       body: "All 24 lists are here: V/C ratio, Collisions and Combined for each of the eight wards. Every row shows its status and V/C.",
     },
+    // Admin tools, shown to everyone in this tour: the real screens for
+    // admins, read-only samples (/tour-admin, labeled Sample, every button
+    // off) for everyone else. Nothing is imported, saved or changed.
     {
       route: "/section/update",
       target: "menu-update",
       title: "Add new data",
-      body: "In Menu → Update data, the City can upload new counts or crashes and re-rank. **Fix file format** rearranges a file’s columns without changing its data.",
+      body: addDataText,
       needs: "admin",
+    },
+    {
+      route: "/tour-admin",
+      params: () => ({ view: "update" }),
+      target: "demo-update",
+      title: "Add new data",
+      body: addDataText,
+      needs: "notAdmin",
+    },
+    {
+      // Sample for everyone: a real preview needs a real import.
+      route: "/tour-admin",
+      params: () => ({ view: "preview" }),
+      target: "demo-import-preview",
+      title: "What happens when you import",
+      body: "Before anything changes, the app shows what will: rows matched, new crashes, and how many segments change rank. Nothing changes until you confirm.",
     },
     {
       route: "/section/update",
       target: "update-restore",
       title: "Restore official rankings",
-      body: "Go back to the latest official rankings at any time.",
+      body: restoreText,
       needs: "admin",
+    },
+    {
+      route: "/tour-admin",
+      params: () => ({ view: "restore" }),
+      target: "demo-restore",
+      title: "Restore official rankings",
+      body: restoreText,
+      needs: "notAdmin",
     },
     {
       route: "/menu",
@@ -203,18 +233,23 @@ function presentationSteps(): TourStep[] {
       title: "Send feedback to the City",
       body: "Anyone can send the City a message, with a location or a pin and photos.",
     },
-    // City admin tools. The Inbox is admins only (guests and regular
-    // accounts skip it); it uses the sample screen, since a real inbox shows
-    // real people's names and emails. The watch line and Finalize data are
-    // the real controls for admins (only pointed at, never run) and the
-    // sample for everyone else.
+    // City admin tools. The Inbox and a report are the sample screen for
+    // everyone (a real inbox shows real people's names and emails). The
+    // watch line and Finalize data are the real controls for admins (only
+    // pointed at, never run) and the sample for everyone else.
     {
       route: "/tour-admin",
       params: () => ({ view: "inbox" }),
       target: "demo-inbox-list",
       title: "The City’s inbox",
       body: "Every admin sees every report, with its location and photos. Read, archive, star, notes and delete are just for each admin.",
-      needs: "admin",
+    },
+    {
+      route: "/tour-admin",
+      params: () => ({ view: "report" }),
+      target: "demo-report",
+      title: "Open a report",
+      body: "A report shows its message, location and photos. Admins can email, share or export it to pass it along.",
     },
     {
       route: "/section/settings",

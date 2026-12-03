@@ -257,11 +257,14 @@ it("shows the buttons and the contact checkbox (off) only to admins", async () =
 });
 
 it("keeps the tour's sample buttons disabled", () => {
-  // The presentation tour no longer opens a report (shortened December 2,
-  // 2026); the sample report screen keeps its disabled buttons.
+  // The presentation tour opens the sample report for everyone; every
+  // button on every sample screen is disabled.
   const steps = tourStepsFor("presentation", { signedIn: false, admin: false });
-  expect(steps.some((s) => s.title === "Open a report")).toBe(false);
+  expect(steps.some((s) => s.title === "Open a report")).toBe(true);
   const demo = readFileSync(join(__dirname, "../src/app/tour-admin.tsx"), "utf8");
+  const buttons = [...demo.matchAll(/<Button\b[\s\S]*?\/>/g)].map((m) => m[0]);
+  expect(buttons.length).toBeGreaterThan(10);
+  for (const b of buttons) expect([b, /\bdisabled\b/.test(b)]).toEqual([b, true]);
   const sample = demo.slice(demo.indexOf("function SampleShare"), demo.indexOf("function InboxDemo"));
   for (const label of ["Email", "Share", "Download PDF", "Export CSV"])
     expect(sample).toMatch(new RegExp(`label="${label}"\\s+disabled`));

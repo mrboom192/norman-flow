@@ -134,10 +134,14 @@ it("follows the team's presentation order, with the right highlights", () => {
     ["/search", "map-search", "Search"],
     ["/ranks", "ranks-wards", "Rankings"],
     ["/section/update", "menu-update", "Add new data"],
+    ["/tour-admin", "demo-update", "Add new data"],
+    ["/tour-admin", "demo-import-preview", "What happens when you import"],
     ["/section/update", "update-restore", "Restore official rankings"],
+    ["/tour-admin", "demo-restore", "Restore official rankings"],
     ["/menu", "menu-account", "Account"],
     ["/menu", "menu-feedback", "Send feedback to the City"],
     ["/tour-admin", "demo-inbox-list", "The City’s inbox"],
+    ["/tour-admin", "demo-report", "Open a report"],
     ["/section/settings", "watch-line-settings", "Watch line"],
     ["/tour-admin", "demo-watch-line", "Watch line"],
     ["/account", "finalize-data", "Finalize data"],
@@ -160,12 +164,13 @@ it("shows the chatbot once in the presentation tour, last", () => {
     expect(steps.at(-1)!.body).toBe(
       "Ask about the data, or how to find something in the app. Try a suggested question.",
     );
-    for (const gone of ["How a score is calculated", "App color, font and text size", "Dark mode and colorblind colors", "Ask the chatbot", "Ward 7", "A road’s page", "Lanes", "Crashes by year", "Police-recorded reasons", "Share and Compare", "Downloads", "Open a report"])
+    for (const gone of ["How a score is calculated", "App color, font and text size", "Dark mode and colorblind colors", "Ask the chatbot", "Ward 7", "A road’s page", "Lanes", "Crashes by year", "Police-recorded reasons", "Share and Compare", "Downloads"])
       expect(steps.map((s) => s.title)).not.toContain(gone);
   }
-  expect(tourStepsFor("presentation", { signedIn: false, admin: false })).toHaveLength(11);
-  expect(tourStepsFor("presentation", { signedIn: true, admin: false })).toHaveLength(11);
-  expect(tourStepsFor("presentation", { signedIn: true, admin: true })).toHaveLength(14);
+  // Everyone sees the same steps and count (samples for non-admins).
+  expect(tourStepsFor("presentation", { signedIn: false, admin: false })).toHaveLength(16);
+  expect(tourStepsFor("presentation", { signedIn: true, admin: false })).toHaveLength(16);
+  expect(tourStepsFor("presentation", { signedIn: true, admin: true })).toHaveLength(16);
   // Rankings merges the old Rankings and Ward 7 steps; it doesn't name the ward.
   const rankings = tourSteps.presentation.find((s) => s.title === "Rankings")!;
   expect(rankings.body).toBe(
@@ -189,33 +194,41 @@ it("follows one road and one ward through the presentation tour", () => {
     expect(steps.find((s) => s.title === title)!.setup?.(ctx)).toMatchObject({ ward: 7 });
   // Search highlights the search bar; nothing is typed into it.
   expect(steps.find((s) => s.title === "Search")!.searchDemo).toBeUndefined();
-  // Guests skip the admin-only pages (Downloads, Update data) and see the
-  // sample admin tools; admins see the real watch line and Finalize data.
+  // Everyone sees every admin tool, in the same order: admins on the real
+  // screens, everyone else on read-only samples. Same titles, same count.
   const guest = tourStepsFor("presentation", { signedIn: false, admin: false });
+  const user = tourStepsFor("presentation", { signedIn: true, admin: false });
   const admin = tourStepsFor("presentation", { signedIn: true, admin: true });
-  expect(guest.map((s) => s.title)).not.toEqual(
-    expect.arrayContaining(["Downloads", "Add new data", "Restore official rankings"]),
+  const titles = (x: typeof guest) => x.map((s) => s.title);
+  expect(titles(guest)).toEqual(titles(admin));
+  expect(titles(user)).toEqual(titles(admin));
+  expect(titles(guest)).toEqual(
+    expect.arrayContaining(["Add new data", "What happens when you import", "Restore official rankings", "The City’s inbox", "Open a report", "Watch line", "Finalize data"]),
   );
-  // The City's inbox is admins only: guests and regular accounts skip it, and
-  // never see a sample inbox or report in any tour.
   expect(guest.filter((s) => s.route === "/tour-admin").map((s) => s.target)).toEqual([
+    "demo-update",
+    "demo-import-preview",
+    "demo-restore",
+    "demo-inbox-list",
+    "demo-report",
     "demo-watch-line",
     "demo-finalize",
   ]);
   expect(admin.filter((s) => s.route === "/tour-admin").map((s) => s.target)).toEqual([
+    "demo-import-preview",
     "demo-inbox-list",
+    "demo-report",
   ]);
   expect(admin.map((s) => s.target)).toEqual(
-    expect.arrayContaining(["watch-line-settings", "finalize-data"]),
+    expect.arrayContaining(["menu-update", "update-restore", "watch-line-settings", "finalize-data"]),
   );
-  expect(guest).toHaveLength(steps.length - 5);
-  for (const mode of ["presentation", "short", "detailed"] as const)
-    for (const who of [{ signedIn: false, admin: false }, { signedIn: true, admin: false }]) {
+  // Non-admins never get a real admin page in any tour; other tours have no samples.
+  for (const who of [{ signedIn: false, admin: false }, { signedIn: true, admin: false }])
+    for (const mode of ["presentation", "short", "detailed"] as const) {
       const seen = tourStepsFor(mode, who);
-      expect(seen.some((x) => /demo-(inbox|report)|inbox/i.test(`${x.target} ${x.route} ${x.title}`))).toBe(false);
-      expect(seen.some((x) => x.route === "/tour-admin" && /inbox|report/.test(JSON.stringify(x.params?.(ctx) ?? {})))).toBe(false);
+      expect(seen.some((x) => /^\/(inbox|section\/update|import)/.test(x.route))).toBe(false);
+      if (mode !== "presentation") expect(seen.some((x) => x.route === "/tour-admin")).toBe(false);
     }
-  expect(admin).toHaveLength(steps.length - 2);
   // The real inbox (real people's names and emails) is never opened.
   expect(steps.some((s) => s.route.startsWith("/inbox"))).toBe(false);
   // Never Demo reset, Sign out or the whole Admin section.
@@ -264,12 +277,14 @@ it("says where it's going when it changes screens", () => {
   }
 });
 
-it("the sample inbox and report never open for non-admins, and the inbox page says Admins only", () => {
+it("sample screens open only while the Presentation tour runs; the inbox page says Admins only", () => {
   const { readFileSync } = require("node:fs");
   const demo = readFileSync("src/app/tour-admin.tsx", "utf8");
-  expect(demo).toMatch(/adminViews: DemoView\[\] = \["inbox", "report"\]/);
-  expect(demo).toMatch(/const allowed = touring && \(admin \|\| !adminViews\.includes\(v\)\);/);
+  expect(demo).toMatch(/const allowed = useFlow\(\(s\) => s\.tour\?\.mode === "presentation"\);/);
   expect(demo).toMatch(/if \(!allowed\) return null;/);
+  expect(demo).toMatch(/router\.replace\("\/menu"\)/);
+  // Made-up data only: nothing from the server.
+  expect(demo).not.toMatch(/supabase|listFeedback|getFeedback|services\/feedback|officialData|finalizeData|makeOfficial/i);
   const gate = readFileSync("src/components/AdminOnly.tsx", "utf8");
   expect(gate).toMatch(/Admins only\./);
   expect(gate).toMatch(/router\.replace\("\/menu"\)/);

@@ -1,12 +1,19 @@
-// The presentation tour's "City admin tools" steps: a read-only sample of
-// the Inbox, a report, the watch line and Finalize data. It's used for every
-// presenter for the Inbox and the report (a real inbox would show real
-// people's names and emails), and for non-admins for the watch line and
-// Finalize data. Made-up sample reports only, nothing loaded from the
-// server, every button disabled. Outside a tour it goes back to the Menu.
+// The presentation tour's admin-tool steps, as read-only samples: Update
+// data (Add new data, Fix file format), an import preview, Restore official
+// rankings, the Inbox, a report, the watch line and Finalize data. Everyone
+// sees the Inbox, report and import preview samples (a real inbox would show
+// real people's names and emails; a real preview needs a real import);
+// non-admins also see the samples of the rest. Made-up data only, nothing
+// loaded from or sent to the server, every button disabled, nothing saved.
+// Only while the Presentation tour is running; otherwise (opened by URL,
+// after the tour ends or is paused) it goes back to the Menu.
 import { router, useLocalSearchParams } from "expo-router";
 import {
+  ArrowRight,
   Check,
+  FileCog,
+  RotateCcw,
+  Upload,
   CheckSquare,
   CloudUpload,
   FileDown,
@@ -28,7 +35,7 @@ import { defaultWatchLine, formatWatchLine } from "../config/watchLine";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 
-export type DemoView = "inbox" | "report" | "watch" | "finalize";
+export type DemoView = "update" | "preview" | "restore" | "inbox" | "report" | "watch" | "finalize";
 
 /** Made-up reports, clearly labeled. No real names, emails or places of anyone. */
 export const sampleReports = [
@@ -70,23 +77,21 @@ export const sampleReports = [
 ] as const;
 
 const titles: Record<DemoView, string> = {
+  update: "Update data (sample)",
+  preview: "Review your update (sample)",
+  restore: "Update data (sample)",
   inbox: "Inbox (sample)",
   report: "Report (sample)",
   watch: "Admin settings (sample)",
   finalize: "Finalize data (sample)",
 };
 
-/** Sample screens only admins may see (the inbox and a report). */
-export const adminViews: DemoView[] = ["inbox", "report"];
-
 export default function TourAdminDemo() {
-  const touring = useFlow((s) => !!s.tour);
-  const admin = useFlow((s) => s.cloudUser?.role === "admin");
+  // Only while the Presentation tour runs (Pause clears it, so a paused tour
+  // goes back to the Menu too).
+  const allowed = useFlow((s) => s.tour?.mode === "presentation");
   const { view = "inbox" } = useLocalSearchParams<{ view?: DemoView }>();
   const v: DemoView = view in titles ? view : "inbox";
-  // The sample inbox and report are for admins only; everyone else goes to
-  // the Menu. All samples only during a tour; afterwards back to the Menu.
-  const allowed = touring && (admin || !adminViews.includes(v));
   useEffect(() => {
     if (allowed) return;
     const t = setTimeout(() => router.replace("/menu"), 0);
@@ -96,8 +101,12 @@ export default function TourAdminDemo() {
   return (
     <InfoPage
       title={titles[v]}
-      intro="Sample screen: made-up reports, nothing can be changed."
+      intro="Sample screen: made-up data, nothing can be changed."
     >
+      <SampleTag />
+      {v === "update" && <UpdateDemo />}
+      {v === "preview" && <PreviewDemo />}
+      {v === "restore" && <RestoreDemo />}
       {v === "inbox" && <InboxDemo />}
       {v === "report" && <ReportDemo />}
       {v === "watch" && <WatchDemo />}
@@ -372,6 +381,93 @@ function FinalizeDemo() {
           disabled
           onPress={() => {}}
         />
+      </TourSpot>
+    </InfoSection>
+  );
+}
+
+function UpdateDemo() {
+  return (
+    <InfoSection title="Update" icon={null}>
+      <TourSpot id="demo-update" style={{ gap: 10 }}>
+        <T size={15} style={{ fontFamily: fonts.bold }}>
+          Add new data & re-rank
+        </T>
+        <T muted size={13}>
+          Choose a new year of traffic counts or a police crash export. Every
+          ward is re-ranked.
+        </T>
+        <Button icon={Upload} label="Add new data & re-rank" disabled onPress={() => {}} />
+        <T size={15} style={{ fontFamily: fonts.bold, paddingTop: 6 }}>
+          Fix file format
+        </T>
+        <T muted size={13}>
+          Rearranges a file’s columns into the accepted layout without changing
+          its data.
+        </T>
+        <Button outline icon={FileCog} label="Fix file format" disabled onPress={() => {}} />
+      </TourSpot>
+    </InfoSection>
+  );
+}
+
+/** What an import shows before anything changes (made-up numbers). */
+function PreviewDemo() {
+  const c = useTheme();
+  return (
+    <InfoSection title="Review your update" icon={null}>
+      <TourSpot id="demo-import-preview" style={{ gap: 10 }}>
+        <View
+          style={{
+            gap: 6,
+            padding: 14,
+            borderRadius: 16,
+            borderWidth: 1,
+            borderColor: c.border,
+            backgroundColor: c.surface,
+          }}
+        >
+          <T size={15} style={{ fontFamily: fonts.bold }}>
+            Sample FY2027 traffic counts: 100 rows
+          </T>
+          <T size={13}>97 matched to segments, 3 not matched</T>
+          <T size={13}>Sample crash file: 2,300 new crashes, 18 duplicates skipped</T>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <ArrowRight size={16} color={c.ink} />
+            <T size={13} style={{ fontFamily: fonts.bold }}>
+              12 segments change rank in 5 wards
+            </T>
+          </View>
+        </View>
+        <T muted size={13}>
+          Nothing changes until you confirm. Cancel leaves the rankings as they
+          are.
+        </T>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Button label="Confirm & re-rank" disabled onPress={() => {}} />
+          <Button outline label="Cancel" disabled onPress={() => {}} />
+        </View>
+      </TourSpot>
+    </InfoSection>
+  );
+}
+
+function RestoreDemo() {
+  return (
+    <InfoSection title="Start over" icon={null}>
+      <TourSpot id="demo-restore" style={{ gap: 10 }}>
+        <Button
+          outline
+          danger
+          icon={RotateCcw}
+          label="Restore official rankings (FY26)"
+          disabled
+          onPress={() => {}}
+        />
+        <T muted size={13}>
+          Goes back to the latest official rankings. It asks first and offers
+          to save your current rankings.
+        </T>
       </TourSpot>
     </InfoSection>
   );
