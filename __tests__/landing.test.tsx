@@ -263,8 +263,8 @@ it("edits a value, re-ranks with arrows, then reverts by cell, Undo and Reset", 
   // Undo brings the edit back; Undo again removes it.
   await press(screen.getByText("Undo"));
   expect(screen.getByTestId("landing-edits-banner")).toBeTruthy();
-  // Reset to City data asks first.
-  await press(screen.getAllByText("Reset to City data")[0]);
+  // Revert to original data asks first.
+  await press(screen.getAllByText("Revert to original data")[0]);
   await press(screen.getByText("Reset"));
   expect(screen.queryByTestId("landing-edits-banner")).toBeNull();
 });

@@ -119,6 +119,10 @@ const dataDate = new Date(`${landingData.dataDate}T12:00:00`).toLocaleDateString
   "en-US",
   { month: "short", day: "numeric", year: "numeric" },
 );
+/** The one name for going back to the City's data, everywhere on /landing. */
+export const revertLabel = "Revert to original data";
+export const originalNote = "You’re viewing the original data";
+
 export const editsBanner =
   "Your changes aren’t saved. They only last while this page is open and are gone if you refresh or leave. Export to keep a copy.";
 /**
@@ -500,7 +504,7 @@ function LandingPage({
                   onPress={() => update(undoEdit(edits))}
                 />
                 <Button
-                  label="Reset to City data"
+                  label={revertLabel}
                   icon={RotateCcw}
                   outline
                   onPress={() => setConfirmReset(true)}
@@ -606,7 +610,22 @@ function LandingPage({
                 update(pushEdit(edits, overrides, addedCrashes));
                 setMessage({ text });
               }}
+              trailing={
+                // Always shown beside Upload data; off until something changed.
+                <Button
+                  danger
+                  label={revertLabel}
+                  icon={RotateCcw}
+                  disabled={!edited}
+                  onPress={() => setConfirmReset(true)}
+                />
+              }
             />
+            {!edited && (
+              <T size={12} muted testID="landing-original-note">
+                {originalNote}
+              </T>
+            )}
             {message && !editing && <MessageLine message={message} />}
             <Sheet title="Fix file format" visible={fixOpen} onClose={() => setFixOpen(false)}>
               <FixFormatTool
@@ -1512,7 +1531,7 @@ function EditPanel({
           disabled={!edits.history.length}
           onPress={() => onUpdate(undoEdit(edits))}
         />
-        <Button label="Reset to City data" icon={RotateCcw} outline onPress={onReset} />
+        <Button label={revertLabel} icon={RotateCcw} outline onPress={onReset} />
       </View>
 
       <View style={{ gap: 8 }}>

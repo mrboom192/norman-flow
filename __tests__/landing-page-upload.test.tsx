@@ -2,7 +2,7 @@
 // then applied; the lists re-rank with arrows; Undo and Reset still work;
 // files that aren't ours are refused with the honest message.
 import { beforeAll, expect, it, jest } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -102,6 +102,10 @@ it("previews and applies the edit template, then Undo and Reset", async () => {
 
 it("asks about an older count year and keeps it as history unless chosen", async () => {
   await open();
+  // The red Revert button is always beside Upload data: off, with a note, until something changes.
+  const revert = () => within(screen.getByTestId("landing-upload")).getByRole("button", { name: "Revert to original data" });
+  expect(revert().props.accessibilityState?.disabled).toBe(true);
+  expect(screen.getByTestId("landing-original-note")).toHaveTextContent("You’re viewing the original data");
   const fy26 = XLSX.readFile(join(root, "assets/data/downloads/ACOG FY26.xlsx"));
   const rows = XLSX.utils.sheet_to_json<unknown[]>(fy26.Sheets[fy26.SheetNames[0]], { header: 1, defval: "" });
   // Every count 50% higher, but from 2013.
@@ -117,7 +121,18 @@ it("asks about an older count year and keeps it as history unless chosen", async
   await press(screen.getByText("Apply"));
   expect(screen.getByTestId("landing-edits-banner")).toBeTruthy();
   expect(screen.getByTestId("landing-message")).toHaveTextContent(/^Applied old counts\.xlsx\./);
-  await press(screen.getAllByText("Reset to City data")[0]);
+  expect(revert().props.accessibilityState?.disabled).toBe(false);
+  expect(screen.queryByTestId("landing-original-note")).toBeNull();
+  // Revert: the same "Reset to City data?" confirm (Cancel / Reset).
+  await press(revert());
+  expect(screen.getByText("Reset to City data?")).toBeTruthy();
+  await press(screen.getByText("Cancel"));
+  expect(screen.getByTestId("landing-edits-banner")).toBeTruthy();
+  await press(revert());
   await press(screen.getByText("Reset"));
   expect(screen.queryByTestId("landing-edits-banner")).toBeNull();
+  expect(screen.getByTestId("landing-message")).toHaveTextContent("Back to the City’s data.");
+  expect(revert().props.accessibilityState?.disabled).toBe(true);
+  // The banner's button has the same name.
+  expect(readFileSync(join(root, "src/app/landing.tsx"), "utf8")).not.toMatch(/"Reset to City data"/);
 });

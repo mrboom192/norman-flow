@@ -74,6 +74,7 @@ export function LandingUploadPanel({
   addedCrashes,
   lists,
   onApply,
+  trailing,
 }: {
   overrides: Overrides;
   addedCrashes: CrashPoint[];
@@ -86,6 +87,8 @@ export function LandingUploadPanel({
   official?: boolean;
   /** A file handed over (from Fix file format): read as if it was chosen. */
   incoming?: { file: Picked; key: number } | null;
+  /** Shown in the same row, after Upload data (the page's Revert button). */
+  trailing?: React.ReactNode;
 }) {
   const c = useTheme();
   const [busy, setBusy] = useState(false);
@@ -205,6 +208,7 @@ export function LandingUploadPanel({
           disabled={busy}
           onPress={pick}
         />
+        {trailing}
       </View>
       <T size={13} muted>
         {`${filesStayNote} Accepts new-year traffic counts, crash exports, the Norman Flow Excel tool and the edit template (CSV).`}
