@@ -353,6 +353,143 @@ export default function Chat() {
         }}
       >
         <View style={{ flex: 1 }}>
+          {/* The header stays at the top while the messages scroll under it.
+            On phones HeaderBand starts with the status-bar spacer
+            (safeTop), so the title never sits under the notch. */}
+          <HeaderBand bleed={0} top={0} style={{ paddingBottom: 0 }}>
+            <Row
+              style={{
+                paddingHorizontal: 16,
+                paddingTop: 20,
+                paddingBottom: 10,
+              }}
+            >
+              <Row
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  justifyContent: "flex-start",
+                  gap: 12,
+                }}
+              >
+                {/* The app icon, rounded, same size as the old tile. The
+                    Chatbot tab icon in the tab bar is unchanged. */}
+                <Image
+                  testID="chat-header-icon"
+                  source={appIconSmall}
+                  accessibilityIgnoresInvertColors
+                  style={{ height: 44, width: 44, borderRadius: 14 }}
+                />
+                <View style={{ flex: 1 }}>
+                  <Row style={{ justifyContent: "flex-start", gap: 8 }}>
+                    <T heading size={28}>
+                      Chatbot
+                    </T>
+                    <View
+                      style={{
+                        paddingHorizontal: 8,
+                        paddingVertical: 2,
+                        borderRadius: 999,
+                        backgroundColor: c.accent,
+                      }}
+                    >
+                      <T
+                        size={11}
+                        style={{ fontFamily: fonts.bold, color: c.onAccent }}
+                      >
+                        Beta
+                      </T>
+                    </View>
+                  </Row>
+                  <T muted size={12}>
+                    Ask about the data or how to find things in the app.
+                  </T>
+                </View>
+              </Row>
+              <HeaderButtons onHeader={!desktop} />
+            </Row>
+            {/* The chat's own actions, as labeled pills under the title. */}
+            <Row
+              style={{
+                justifyContent: "flex-start",
+                gap: 8,
+                paddingHorizontal: 16,
+                paddingBottom: 12,
+              }}
+            >
+              <TourSpot id="chat-questions">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint="Opens suggested and common questions"
+                onPress={() => setQuestionsOpen(true)}
+                style={({ pressed }) => ({
+                  minHeight: 44,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  paddingHorizontal: 14,
+                  borderRadius: 22,
+                  backgroundColor: c.dataSurface,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <Lightbulb size={18} color={c.ink} />
+                <T size={13} style={{ fontFamily: fonts.bold, color: c.ink }}>
+                  Questions
+                </T>
+              </Pressable>
+              </TourSpot>
+              <Pressable
+                {...historyTarget}
+                accessibilityRole="button"
+                accessibilityHint="Opens your past chats"
+                onPress={() => {
+                  setChatsOpen(true);
+                  // Signed in: refresh the list from the account.
+                  if (userId) void syncChatsFor(userId);
+                }}
+                style={({ pressed }) => ({
+                  minHeight: 44,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  paddingHorizontal: 14,
+                  borderRadius: 22,
+                  backgroundColor: c.dataSurface,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <MessagesSquare size={18} color={c.ink} />
+                <T size={13} style={{ fontFamily: fonts.bold, color: c.ink }}>
+                  Chats
+                </T>
+              </Pressable>
+              {started && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={newChat}
+                  style={({ pressed }) => ({
+                    minHeight: 44,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                    paddingHorizontal: 14,
+                    borderRadius: 22,
+                    backgroundColor: c.dataSurface,
+                    opacity: pressed ? 0.7 : 1,
+                  })}
+                >
+                  <RotateCcw size={17} color={c.ink} />
+                  <T
+                    size={13}
+                    style={{ fontFamily: fonts.bold, color: c.ink }}
+                  >
+                    New chat
+                  </T>
+                </Pressable>
+              )}
+            </Row>
+          </HeaderBand>
           <ScrollView
             ref={scroll}
             keyboardShouldPersistTaps="handled"
@@ -373,141 +510,6 @@ export default function Chat() {
               scroll.current?.scrollToEnd({ animated: true })
             }
           >
-            {/* The header scrolls away with the messages: nothing is pinned. */}
-            <HeaderBand bleed={0} top={0} style={{ paddingBottom: 0 }}>
-              <Row
-                style={{
-                  paddingHorizontal: 16,
-                  paddingTop: 20,
-                  paddingBottom: 10,
-                }}
-              >
-                <Row
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    justifyContent: "flex-start",
-                    gap: 12,
-                  }}
-                >
-                  {/* The app icon, rounded, same size as the old tile. The
-                      Chatbot tab icon in the tab bar is unchanged. */}
-                  <Image
-                    testID="chat-header-icon"
-                    source={appIconSmall}
-                    accessibilityIgnoresInvertColors
-                    style={{ height: 44, width: 44, borderRadius: 14 }}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Row style={{ justifyContent: "flex-start", gap: 8 }}>
-                      <T heading size={28}>
-                        Chatbot
-                      </T>
-                      <View
-                        style={{
-                          paddingHorizontal: 8,
-                          paddingVertical: 2,
-                          borderRadius: 999,
-                          backgroundColor: c.accent,
-                        }}
-                      >
-                        <T
-                          size={11}
-                          style={{ fontFamily: fonts.bold, color: c.onAccent }}
-                        >
-                          Beta
-                        </T>
-                      </View>
-                    </Row>
-                    <T muted size={12}>
-                      Ask about the data or how to find things in the app.
-                    </T>
-                  </View>
-                </Row>
-                <HeaderButtons onHeader={!desktop} />
-              </Row>
-              {/* The chat's own actions, as labeled pills under the title. */}
-              <Row
-                style={{
-                  justifyContent: "flex-start",
-                  gap: 8,
-                  paddingHorizontal: 16,
-                  paddingBottom: 12,
-                }}
-              >
-                <TourSpot id="chat-questions">
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityHint="Opens suggested and common questions"
-                  onPress={() => setQuestionsOpen(true)}
-                  style={({ pressed }) => ({
-                    minHeight: 44,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 6,
-                    paddingHorizontal: 14,
-                    borderRadius: 22,
-                    backgroundColor: c.dataSurface,
-                    opacity: pressed ? 0.7 : 1,
-                  })}
-                >
-                  <Lightbulb size={18} color={c.ink} />
-                  <T size={13} style={{ fontFamily: fonts.bold, color: c.ink }}>
-                    Questions
-                  </T>
-                </Pressable>
-                </TourSpot>
-                <Pressable
-                  {...historyTarget}
-                  accessibilityRole="button"
-                  accessibilityHint="Opens your past chats"
-                  onPress={() => {
-                    setChatsOpen(true);
-                    // Signed in: refresh the list from the account.
-                    if (userId) void syncChatsFor(userId);
-                  }}
-                  style={({ pressed }) => ({
-                    minHeight: 44,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 6,
-                    paddingHorizontal: 14,
-                    borderRadius: 22,
-                    backgroundColor: c.dataSurface,
-                    opacity: pressed ? 0.7 : 1,
-                  })}
-                >
-                  <MessagesSquare size={18} color={c.ink} />
-                  <T size={13} style={{ fontFamily: fonts.bold, color: c.ink }}>
-                    Chats
-                  </T>
-                </Pressable>
-                {started && (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={newChat}
-                    style={({ pressed }) => ({
-                      minHeight: 44,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 6,
-                      paddingHorizontal: 14,
-                      borderRadius: 22,
-                      backgroundColor: c.dataSurface,
-                      opacity: pressed ? 0.7 : 1,
-                    })}
-                  >
-                    <RotateCcw size={17} color={c.ink} />
-                    <T
-                      size={13}
-                      style={{ fontFamily: fonts.bold, color: c.ink }}
-                    >
-                      New chat
-                    </T>
-                  </Pressable>
-                )}
-              </Row>
-            </HeaderBand>
             <FocusFade
               // 20px between the header and the first bubble.
               style={{ paddingHorizontal: 16, paddingTop: 20, gap: 12 }}

@@ -4,7 +4,7 @@ import { excelToolAbout, excelToolDetails, excelToolNotice } from "./excelTool";
 import logoKnowledge from "./logoKnowledge.json";
 import { timeline } from "./aboutPages";
 import { privacyFull } from "./privacy";
-import { teamAnswer, teamQuestion } from "./teamKnowledge";
+import { aiUseAnswer, aiUseQuestion, teamAnswer, teamQuestion } from "./teamKnowledge";
 import { overCapacityLabel, watchLineRecommendation } from "./watchLine";
 
 // Offline answers for the Chatbot. Order matters: the first matching entry answers, so specific
@@ -49,7 +49,17 @@ export const teamFaq = {
   answer: teamAnswer,
 } satisfies Faq;
 
+/** "Was AI used to make this app?": checked before the team answer. */
+export const aiUseFaq = {
+  question: "Was AI used to make this app?",
+  topic: "Using the app",
+  keywords: aiUseQuestion,
+  answer: aiUseAnswer,
+  hidden: true,
+} satisfies Faq;
+
 export const faqs: Faq[] = [
+  aiUseFaq,
   teamFaq,
   {
     question: "How do I hide the ward names or colors on the map?",

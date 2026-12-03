@@ -1,6 +1,6 @@
 import { guideMatches } from "../config/appGuide";
 import { timeline } from "../config/aboutPages";
-import { faqsFor, logoFaq, teamFaq } from "../config/faq";
+import { aiUseFaq, faqsFor, logoFaq, teamFaq } from "../config/faq";
 import { fillGlossary, glossary } from "../config/glossary";
 import { glossaryNumbers } from "./glossaryNumbers";
 import { countYearsText, crashRangeText } from "./dataYears";
@@ -140,6 +140,7 @@ export function answerQuestion(
   const lineLabel = formatWatchLine(line);
   // Who made the app comes before the logo: "who created you" is about the
   // team, never the pegasus.
+  if (aiUseFaq.keywords.test(question)) return { text: aiUseFaq.answer };
   if (teamFaq.keywords.test(question)) return { text: teamFaq.answer };
   if (logoFaq.keywords.test(question)) {
     const wantsDetail =

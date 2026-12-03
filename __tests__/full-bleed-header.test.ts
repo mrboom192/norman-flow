@@ -101,11 +101,13 @@ it("puts the safe-area navy inside the scrolling header or content", () => {
   expect(layers.indexOf("<SafeTopBand />")).toBeGreaterThan(
     layers.indexOf("<ScrollView"),
   );
-  // Chatbot: the header is inside the messages' scroll view.
+  // Chatbot: the header stays pinned above the messages' scroll view (only
+  // the messages scroll); HeaderBand pads it below the status bar.
   const chat = read("src/app/(tabs)/chat.tsx");
-  expect(chat.indexOf("<HeaderBand")).toBeGreaterThan(
-    chat.indexOf("<ScrollView"),
+  expect(chat.indexOf("<HeaderBand")).toBeLessThan(
+    chat.indexOf("<ScrollView\n            ref={scroll}"),
   );
+  expect(chat).not.toMatch(/position: "(?:fixed|sticky)"/);
   // Rankings: the title and toolbar are inside the Screen (scroll content).
   const ranks = read("src/app/(tabs)/ranks.tsx");
   expect(ranks.indexOf("<HeaderBand")).toBeGreaterThan(
