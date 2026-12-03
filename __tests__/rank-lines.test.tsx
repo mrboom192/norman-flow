@@ -142,7 +142,7 @@ it("chatbot: the segment's ranks use the same lines", () => {
   for (const w of lines.wards) expect(text).toContain(w.text);
   expect(text).toContain(lines.citywide.text);
   expect(text).not.toMatch(/Across all wards \(for reference\)/);
-  const context = buildChatContext({ inputs, results });
+  const context = buildChatContext({ inputs, results, dataset: "" });
   expect(context).toContain("Citywide (for reference): V/C #1");
   const proxy = readFileSync(join(__dirname, "../proxy/src/index.js"), "utf8");
   expect(proxy).toContain('"Ward 4: V/C #1 · Collisions #4 · Combined #3"');
@@ -167,4 +167,16 @@ it("export: All segments has Ward ranks and Citywide (for reference)", async () 
   expect(rows.find((r) => r["Id"] === unranked.id)!["Ward ranks"]).toBe(
     "Not ranked",
   );
+});
+
+it("Rankings: the Ward dropdown comes before the list dropdown", () => {
+  const src = readFileSync(
+    join(__dirname, "../src/app/(tabs)/ranks.tsx"),
+    "utf8",
+  );
+  expect(src.indexOf("accessibilityLabel={`Ward: ${scope}`}")).toBeLessThan(
+    src.indexOf("accessibilityLabel={`Ranking: ${kindInfo.label}`}"),
+  );
+  // The summary line: "Ward 7 · Combined · 5 ranked".
+  expect(src).toMatch(/const summary = \[\s*scope,\s*kindInfo\.label,\s*`\$\{result \? rows\.length : 0\} ranked`/);
 });

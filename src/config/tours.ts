@@ -215,12 +215,12 @@ function presentationSteps(): TourStep[] {
     },
     {
       route: "/ranks",
-      // The list picker and the ward picker together, so the card sits
-      // beside what it describes. Ward 7 stays selected for the story.
+      // The ward picker and the list picker together (ward first), so the
+      // card sits beside what it describes. Ward 7 stays selected for the story.
       target: "ranks-wards",
       title: "Rankings",
       setup: () => ({ ward: storyWard, rankCitywide: false }),
-      body: "All 24 lists are here: V/C ratio, Collisions and Combined for each of the eight wards. Every row shows its status and V/C.",
+      body: "All 24 lists are here: pick a ward on the left, then V/C ratio, Collisions or Combined on the right. Every row shows its status and V/C.",
     },
     // Admin tools, shown to everyone in this tour: the real screens for
     // admins, read-only samples (/tour-admin, labeled Sample, every button
@@ -544,7 +544,7 @@ function detailedSteps(): TourStep[] {
       route: "/ranks",
       target: "ranks-metrics",
       title: "Pick a list",
-      body: "Switch between **V/C ratio**, **Collisions** and **Combined** (the first button above the list).",
+      body: "Then switch between **V/C ratio**, **Collisions** and **Combined** (the second button, next to the ward).",
     }),
     ranks({
       route: "/ranks",
@@ -1208,7 +1208,7 @@ export const tourSteps: Record<TourMode, readonly TourStep[]> = {
       route: "/ranks",
       target: "ranks-wards",
       title: "Find the rankings you need",
-      body: "Now on Rankings. Pick a ward and a ranking, then tap a row for details.",
+      body: "Now on Rankings. Pick a ward, then a list, then tap a row for details.",
     },
     {
       route: "/search",

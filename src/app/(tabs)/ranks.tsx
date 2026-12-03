@@ -400,7 +400,7 @@ export default function Rankings() {
             (combine(useFlow.getState().files).crashPoints ?? []).map((p) => p.date),
           )?.text,
         }),
-        `Norman-Flow-${kindInfo.label.replace(/[^A-Za-z]+/g, "-")}-${scope.replace(" ", "-")}.pdf`,
+        `Norman-Flow-${scope.replace(" ", "-")}-${kindInfo.label.replace(/[^A-Za-z]+/g, "-")}.pdf`,
         pdfType,
       );
       setStatus("PDF downloaded.");
@@ -566,6 +566,16 @@ export default function Rankings() {
                 </View>
               ) : (
                 <View style={{ flexDirection: "row", gap: 8 }}>
+                  {/* Ward first, then the list (as in the Excel tool). */}
+                  <View style={desktop ? undefined : { flex: 1, minWidth: 0 }}>
+                    <ToolButton
+                      label={scope}
+                      accessibilityLabel={`Ward: ${scope}`}
+                      changed={changed.ward}
+                      onPress={() => setSheet("ward")}
+                      fill={!desktop}
+                    />
+                  </View>
                   <View
                     {...metricsTarget}
                     style={desktop ? undefined : { flex: 1, minWidth: 0 }}
@@ -575,15 +585,6 @@ export default function Rankings() {
                       accessibilityLabel={`Ranking: ${kindInfo.label}`}
                       changed={changed.kind}
                       onPress={() => setSheet("kind")}
-                      fill={!desktop}
-                    />
-                  </View>
-                  <View style={desktop ? undefined : { flex: 1, minWidth: 0 }}>
-                    <ToolButton
-                      label={scope}
-                      accessibilityLabel={`Ward: ${scope}`}
-                      changed={changed.ward}
-                      onPress={() => setSheet("ward")}
                       fill={!desktop}
                     />
                   </View>

@@ -24,14 +24,14 @@ export const sortFields: RankingSort[] = [
 ];
 export const kinds: { key: RankKind; label: string; description: string }[] = [
   {
-    key: "collisions",
-    label: "Collisions",
-    description: "Crashes on the segment",
-  },
-  {
     key: "vc",
     label: "V/C ratio",
     description: "Traffic volume ÷ LOS E capacity",
+  },
+  {
+    key: "collisions",
+    label: "Collisions",
+    description: "Crashes on the segment",
   },
   {
     key: "combined",

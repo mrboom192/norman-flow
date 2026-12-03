@@ -141,7 +141,7 @@ export const appGuide: GuideEntry[] = [
   {
     id: "rankings",
     where: "Ranks tab",
-    text: `Rankings lists the ranked road segments. The toolbar: Ranking (${list(kinds.map((k) => `${k.label}: ${k.description}`))}), Ward (Citywide or Ward 1 to 8), Sort, Search, Save as PDF, Download and At a glance. Tap a row to open its road page; tap the arrow to expand it (V/C rank, collision rank, highest traffic, LOS E capacity, then Show on map, Road details and Compare). Ties share a rank and show “(tie)”. Your last ward and ranking type are remembered.`,
+    text: `Rankings lists the ranked road segments. The toolbar: Ward (Ward 1 to 8, or All wards for reference) first, then the list (${list(kinds.map((k) => `${k.label}: ${k.description}`))}), as in the Excel tool, then Sort, Search, Save as PDF, Download and At a glance. Tap a row to open its road page; tap the arrow to expand it (V/C rank, collision rank, highest traffic, LOS E capacity, then Show on map, Road details and Compare). Ties share a rank and show “(tie)”. Your last ward and ranking type are remembered.`,
     keywords:
       /\branks?\b(?: tab| page| screen)|\brankings? (?:page|screen|tab|list)\b|\bexpand (?:a )?row\b|\bchange (?:the )?ward\b|\bpick (?:a )?ward\b|\bward picker\b|\branking type\b/i,
     link: { label: "Open Rankings", path: "/ranks" },

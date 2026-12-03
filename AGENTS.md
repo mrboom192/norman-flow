@@ -1687,3 +1687,10 @@ No numbers or rankings changed.
 - **Chatbot:** the built-in segment answer (`segmentRankSummary`) gives the ward lines (plus "(score V/C rank + collision rank = score)") and the citywide line. The AI context (`segmentRanksRule` in `chatContext.ts`) and the proxy's `SYSTEM_RULES` ask for the same lines (redeploy the Worker).
 - **Excel export:** All segments has "Ward ranks" (the ward lines, one per line in the cell) and "Citywide (for reference)" ("V/C #… · Collisions #… · Combined #…"); unranked segments read "Not ranked".
 - Tests: `__tests__/rank-lines.test.tsx`.
+
+### Rankings: Ward dropdown first (December 3, 2026)
+
+Supersedes "row 1 is the Ranking and Ward dropdowns" in the earlier Rankings notes.
+
+- The Rankings toolbar is Ward (left) then the list (right), as in the Excel tool; the list sheet is ordered V/C ratio, Collisions, Combined (`kinds` in `src/config/rankingOptions.ts`; the default list is still Collisions). The summary line reads "Ward 7 · Combined · 5 ranked". The tour target `ranks-wards` still wraps both dropdowns.
+- Ward first everywhere the two appear together: /landing and the map's Filters already were; the Rankings PDF file name is `Norman-Flow-Ward-7-Combined.pdf`; tour text and the app guide say ward, then list.

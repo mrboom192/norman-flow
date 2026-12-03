@@ -186,7 +186,7 @@ it("shows the chatbot once in the presentation tour, last", () => {
   // Rankings merges the old Rankings and Ward 7 steps; it doesn't name the ward.
   const rankings = tourSteps.presentation.find((s) => s.title === "Rankings")!;
   expect(rankings.body).toBe(
-    "All 24 lists are here: V/C ratio, Collisions and Combined for each of the eight wards. Every row shows its status and V/C.",
+    "All 24 lists are here: pick a ward on the left, then V/C ratio, Collisions or Combined on the right. Every row shows its status and V/C.",
   );
   // Search follows Tap a segment on the same page, so the map stays mounted.
   const order = tourSteps.presentation.map((s) => s.title);
