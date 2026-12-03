@@ -288,7 +288,7 @@ it("a regular account and a guest never load the inbox or the state table", asyn
   ]) {
     useFlow.setState({ cloudUser: user });
     const view = await openInbox();
-    expect(screen.getByText("This page is for City of Norman admins.")).toBeTruthy();
+    expect(screen.getByText("Admins only. This page is for City of Norman admins.")).toBeTruthy();
     expect(screen.queryByText("Select")).toBeNull();
     await view.unmount();
   }

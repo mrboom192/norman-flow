@@ -312,7 +312,7 @@ it.each([
     </>,
   );
   expect(
-    screen.getAllByText("This page is for City of Norman admins."),
+    screen.getAllByText("Admins only. This page is for City of Norman admins."),
   ).toHaveLength(2);
   expect(calls.filter((c) => c.table === "feedback")).toEqual([]);
   expect(screen.queryByText("Pothole on Lindsey")).toBeNull();

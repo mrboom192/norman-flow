@@ -1628,3 +1628,11 @@ Supersedes "Presentation tour start screen on every app open" where it says retu
 - `LandingUploadPanel` takes `trailing`, drawn in the Upload data row; /landing passes a solid red `Button danger` "Revert to original data" (`revertLabel`, RotateCcw icon). Always shown; disabled (faded) with the note "You’re viewing the original data" (`originalNote`, `testID landing-original-note`) until an edit or upload is on. On phones it wraps under Upload data; on wider screens it's in the same row.
 - It opens the existing "Reset to City data?" confirm (Cancel / Reset), which clears edits and uploads (`pushEdit(edits, {})`, so Undo still works), keeps the ward and Top X, and shows "Back to the City’s data." The lists go back to the current official data (or the bundled lists before any finalize).
 - The changes banner and the Try your own numbers panel use the same "Revert to original data" label. Upload data is unchanged. Tests: `landing-page-upload.test.tsx`, `landing.test.tsx`.
+
+### Presentation tour: the City's inbox is admins only (December 3, 2026)
+
+Supersedes "The City’s inbox … always use the sample screen" for non-admins and the 14 / 12 step counts above.
+
+- "The City’s inbox" step has `needs: "admin"`: admins see it (still the sample inbox, since a real inbox shows real names and emails); guests and regular accounts skip it. The presentation tour is 14 steps for admins and 11 for everyone else. Step numbers come from `tourStepsFor`, so there are no gaps.
+- No tour shows a sample inbox or sample report to non-admins. `/tour-admin` only renders during a tour, and its `inbox` and `report` views (`adminViews`) only for admins; anyone else is sent to the Menu.
+- The real Inbox (`/inbox`, `/inbox/<id>`) stays behind `AdminOnly`, which now says "Admins only. This page is for City of Norman admins." with **Go to Menu**, and loads nothing. The database's `is_admin()` checks are unchanged. Tests: `tour-flow.test.ts`, `admin-inbox-state.test.tsx`, `feedback-inbox.test.tsx`.

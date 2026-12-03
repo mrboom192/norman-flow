@@ -22,13 +22,13 @@ export function AdminOnly({
       <Paragraph>
         {checking
           ? "Checking your account…"
-          : "This page is for City of Norman admins."}
+          : "Admins only. This page is for City of Norman admins."}
       </Paragraph>
       {!checking && (
         <Button
           outline
-          label="Go to Home"
-          onPress={() => router.replace("/")}
+          label="Go to Menu"
+          onPress={() => router.replace("/menu")}
         />
       )}
     </InfoPage>

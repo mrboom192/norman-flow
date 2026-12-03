@@ -76,16 +76,23 @@ const titles: Record<DemoView, string> = {
   finalize: "Finalize data (sample)",
 };
 
+/** Sample screens only admins may see (the inbox and a report). */
+export const adminViews: DemoView[] = ["inbox", "report"];
+
 export default function TourAdminDemo() {
   const touring = useFlow((s) => !!s.tour);
+  const admin = useFlow((s) => s.cloudUser?.role === "admin");
   const { view = "inbox" } = useLocalSearchParams<{ view?: DemoView }>();
-  // Only during a tour; afterwards (Pause, Finish) back to the normal Menu.
+  const v: DemoView = view in titles ? view : "inbox";
+  // The sample inbox and report are for admins only; everyone else goes to
+  // the Menu. All samples only during a tour; afterwards back to the Menu.
+  const allowed = touring && (admin || !adminViews.includes(v));
   useEffect(() => {
-    if (touring) return;
+    if (allowed) return;
     const t = setTimeout(() => router.replace("/menu"), 0);
     return () => clearTimeout(t);
-  }, [touring]);
-  const v: DemoView = view in titles ? view : "inbox";
+  }, [allowed]);
+  if (!allowed) return null;
   return (
     <InfoPage
       title={titles[v]}
