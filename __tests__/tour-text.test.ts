@@ -32,7 +32,9 @@ it("keeps every step to two short sentences", () => {
         step.title,
         true,
       ]);
-      expect([mode, step.title, text.length <= 180]).toEqual([
+      // The presentation tour's Layers step lists every layer (team wording).
+      const limit = mode === "presentation" && step.title === "The full map" ? 210 : 180;
+      expect([mode, step.title, text.length <= limit]).toEqual([
         mode,
         step.title,
         true,

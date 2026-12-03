@@ -148,7 +148,7 @@ function presentationSteps(): TourStep[] {
         mapCrashYear: undefined,
       }),
       mapView: presentationCity,
-      body: "Layers turns the heat layers and the ward colors on or off.",
+      body: "Layers lets you choose what the map shows: V/C ratio, collisions, combined ranking, crash hotspots, ward names and colors, and data gaps. You can also focus on one ward or pick a crash year.",
     },
     {
       route: "/search",
