@@ -1,11 +1,11 @@
 // The small card a tapped road segment opens on the map: road, from → to,
-// wards, V/C, crashes and its citywide ranks (or why it isn't ranked), with
+// wards, V/C, crashes, its three ranks in each ward and citywide (for reference) (or why it isn't ranked), with
 // View details (the road page). Display only.
 import { X } from "lucide-react-native";
 import { useMemo } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
 import { segmentGap } from "../analysis/dataGaps";
-import { rankSegments } from "../analysis/rankings";
+import { segmentRankLines } from "../analysis/rankLines";
 import { displayRoad } from "../analysis/roads";
 import type { Results, SegmentResult } from "../analysis/types";
 import { fonts, format, useTheme } from "../theme";
@@ -30,22 +30,14 @@ export function SegmentCard({
 }) {
   const c = useTheme();
   useNoteRoadOpened(s.id);
-  const ranks = useMemo(() => {
-    if (!results || s.vc === undefined) return undefined;
-    const city = rankSegments(results.segments);
-    const find = (list: SegmentResult[], field: keyof SegmentResult) =>
-      list.find((r) => r.id === s.id)?.[field] as number | undefined;
-    return {
-      vc: find(city.vc, "vcRank"),
-      collisions: find(city.collisions, "collisionRank"),
-      combined: find(city.combined, "combinedRank"),
-      // Each ward's own list comes first (the City's brief).
-      wards: s.wards.map((w) => ({
-        ward: w,
-        combined: find(results.wards[w]?.combined ?? [], "combinedRank"),
-      })),
-    };
-  }, [results, s.id, s.vc, s.wards]);
+  // Each ward's own three ranks first (the City's brief), citywide last.
+  const ranks = useMemo(
+    () =>
+      !results || s.vc === undefined
+        ? undefined
+        : segmentRankLines(results, { id: s.id, wards: s.wards }),
+    [results, s.id, s.vc, s.wards],
+  );
   const road = displayRoad(s.road);
   const ends =
     s.from && s.to
@@ -56,7 +48,6 @@ export function SegmentCard({
     gap === "collector"
       ? "Not ranked: collector road (City rule)"
       : "Not ranked: no traffic count yet";
-  const rankText = (r?: number) => (r === undefined ? "N/A" : `#${r}`);
   return (
     <View
       accessibilityRole="summary"
@@ -139,13 +130,22 @@ export function SegmentCard({
       {ranks ? (
         <View style={{ gap: 2 }}>
           {ranks.wards.map((w) => (
-            <T key={w.ward} size={13} style={{ fontFamily: fonts.medium }}>
-              Ward {w.ward}: Combined {rankText(w.combined)}
+            <T
+              key={w.ward}
+              size={13}
+              testID={`card-ward-ranks-${w.ward}`}
+              style={{ fontFamily: fonts.medium }}
+            >
+              {w.text}
             </T>
           ))}
-          <T muted size={12}>
-            Across all wards: V/C {rankText(ranks.vc)} · Collisions{" "}
-            {rankText(ranks.collisions)} · Combined {rankText(ranks.combined)}
+          <T
+            muted
+            size={11}
+            testID="card-citywide-ranks"
+            style={{ marginTop: 2 }}
+          >
+            {ranks.citywide.text}
           </T>
         </View>
       ) : (

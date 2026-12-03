@@ -1,5 +1,6 @@
 import { roadLabel } from "../analysis/chatRoads";
 import { rankSegments } from "../analysis/rankings";
+import { citywideRankLabel, segmentRankLines } from "../analysis/rankLines";
 import { displayRoad } from "../analysis/roads";
 import * as XLSX from "xlsx";
 import JSZip from "jszip";
@@ -92,19 +93,34 @@ export async function exportWorkbook(
     key
       .replace(/([a-z])([A-Z])/g, "$1 $2")
       .replace(/^./, (s) => s.toUpperCase());
+  // Each segment's ranks in the app's wording: one line per ward, then
+  // citywide for reference (blank for segments that aren't ranked).
+  const city = rankSegments(result.segments);
   XLSX.utils.book_append_sheet(
     workbook,
     XLSX.utils.json_to_sheet(
-      result.segments.map((s) => ({
-        // Readable name first; the City's Road, From and To stay below.
-        "Road segment": roadLabel(s),
-        ...Object.fromEntries(
-          Object.entries(s).map(([k, v]) => [
-            plain(k),
-            typeof v === "object" ? JSON.stringify(v) : v,
-          ]),
-        ),
-      })),
+      result.segments.map((s) => {
+        const ranked = s.rankable !== false && s.vc !== undefined;
+        const lines = ranked
+          ? segmentRankLines(result, s, { city })
+          : undefined;
+        return {
+          // Readable name first; the City's Road, From and To stay below.
+          "Road segment": roadLabel(s),
+          "Ward ranks": lines
+            ? lines.wards.map((w) => w.text).join("\n")
+            : "Not ranked",
+          [citywideRankLabel]: lines
+            ? lines.citywide.text.slice(citywideRankLabel.length + 2)
+            : "",
+          ...Object.fromEntries(
+            Object.entries(s).map(([k, v]) => [
+              plain(k),
+              typeof v === "object" ? JSON.stringify(v) : v,
+            ]),
+          ),
+        };
+      }),
     ),
     "All segments",
   );

@@ -5,6 +5,7 @@ import { fillGlossary, glossary } from "../config/glossary";
 import { glossaryNumbers } from "./glossaryNumbers";
 import { countYearsText, crashRangeText } from "./dataYears";
 import { explainMetric } from "./explainMetric";
+import { segmentRankLines } from "./rankLines";
 import {
   collisionHeavySegments,
   comparisonScope,
@@ -67,18 +68,18 @@ function isCollisionsVsVc(q: string) {
 }
 
 function segmentRankSummary(results: Results, s: Segment) {
-  const lines = s.wards.map((w) => {
-    const r = results.wards[w]?.combined.find((x) => x.id === s.id);
-    return r
-      ? `Ward ${w}: V/C rank ${r.vcRank} + collision rank ${r.collisionRank} = score ${r.combinedScore}, so it is #${r.combinedRank} of ${results.wards[w].combined.length}.`
-      : `Ward ${w}: not in the combined list.`;
-  });
-  const city = rankScope(results, "city")?.combined.find((x) => x.id === s.id);
-  if (city)
-    lines.push(
-      `Across all wards (for reference): V/C rank ${city.vcRank} + collision rank ${city.collisionRank} = score ${city.combinedScore}, #${city.combinedRank}.`,
-    );
-  return lines;
+  // Same lines as the map card and road page: one per ward (the ward's own
+  // three lists), then citywide for reference.
+  const lines = segmentRankLines(results, s);
+  return [
+    ...lines.wards.map((w) => {
+      const r = results.wards[w.ward]?.combined.find((x) => x.id === s.id);
+      return r
+        ? `${w.text} (score ${r.vcRank} + ${r.collisionRank} = ${r.combinedScore}).`
+        : `${w.text}.`;
+    }),
+    `${lines.citywide.text}.`,
+  ];
 }
 
 /**
@@ -120,13 +121,13 @@ export function fillFaq(
       : `${n.toLocaleString("en-US")} segment${n === 1 ? "" : "s"}`;
   return fillWatchLine(answer, watchLine)
     .replace("{noCountSegments}", count(gaps?.["no-count"], "some segments"))
-    .replace(
-      "{collectorSegments}",
-      count(gaps?.collector, "some segments"),
-    )
+    .replace("{collectorSegments}", count(gaps?.collector, "some segments"))
     .replace("{crashDates}", dates?.range ?? "in the loaded data")
     .replace(/\{countYears\}/g, countYearsText(countYears))
-    .replace(/\{crashYears\}/g, crashRangeText(inputs?.crashPoints?.map((p) => p.date)))
+    .replace(
+      /\{crashYears\}/g,
+      crashRangeText(inputs?.crashPoints?.map((p) => p.date)),
+    )
     .replace("{lastCrashYear}", dates?.lastYear ?? "the last year");
 }
 
@@ -179,7 +180,9 @@ export function answerQuestion(
     compareWords.test(question) &&
     mentions.segments.length + mentions.roadsOnly.length >= 2 &&
     mentions.roadsOnly.length >= 1 &&
-    /\b(?:rank|ranks|ranked|score|higher|lower|above|below|ahead|behind|better|worse|beat|outrank|compare|vs|versus)\b/i.test(question)
+    /\b(?:rank|ranks|ranked|score|higher|lower|above|below|ahead|behind|better|worse|beat|outrank|compare|vs|versus)\b/i.test(
+      question,
+    )
   ) {
     const text = compareRoads(question, results, mentions, wardAsked);
     if (text) return { text };
@@ -337,7 +340,9 @@ export function answerQuestion(
               (s) =>
                 `- ${segmentLabel(s)}: V/C ${s.vc!.toFixed(2)}${isOverCapacity(s.vc!) ? ` (over capacity)` : ""}`,
             )
-            .join("\n")}\nMenu → Findings → Watch list shows them, with the ones over capacity (V/C ${overCapacityLabel} or higher) first.`
+            .join(
+              "\n",
+            )}\nMenu → Findings → Watch list shows them, with the ones over capacity (V/C ${overCapacityLabel} or higher) first.`
         : `No ranked segment ${where} is at or above the watch line (V/C ${lineLabel}${watchLineNote(line)}).`,
     };
   }
@@ -367,7 +372,9 @@ export function answerQuestion(
     sc === "city" ? "across all wards" : `in Ward ${sc}`;
   // Which list: V/C, collisions or combined (the default).
   const kind: "vc" | "collisions" | "combined" =
-    /\bv\/?c\b|capacity|traffic load|congest|busiest|most traffic/i.test(question)
+    /\bv\/?c\b|capacity|traffic load|congest|busiest|most traffic/i.test(
+      question,
+    )
       ? "vc"
       : /collision|crash|accident/i.test(question)
         ? "collisions"
@@ -393,22 +400,27 @@ export function answerQuestion(
   // Ties in a ward (or across all wards): which segments share a rank.
   if (results && scope !== undefined && /\bties?\b|\btied\b/i.test(question)) {
     const lists = rankScope(results, scope);
-    const kinds =
-      /v\/?c|collision|crash|combined|score/i.test(question)
-        ? [kind]
-        : (["combined", "vc", "collisions"] as const);
+    const kinds = /v\/?c|collision|crash|combined|score/i.test(question)
+      ? [kind]
+      : (["combined", "vc", "collisions"] as const);
     const parts: string[] = [];
     for (const k of kinds) {
       const list = lists?.[k] ?? [];
       const rank = (r: SegmentResult) =>
-        k === "vc" ? r.vcRank : k === "collisions" ? r.collisionRank : r.combinedRank;
+        k === "vc"
+          ? r.vcRank
+          : k === "collisions"
+            ? r.collisionRank
+            : r.combinedRank;
       const groups = new Map<number, SegmentResult[]>();
       for (const r of list) {
         const n = rank(r);
         if (n !== undefined) groups.set(n, [...(groups.get(n) ?? []), r]);
       }
       const tied = [...groups].filter(([, rs]) => rs.length > 1).slice(0, 4);
-      const name = { vc: "V/C", collisions: "collision", combined: "combined" }[k];
+      const name = { vc: "V/C", collisions: "collision", combined: "combined" }[
+        k
+      ];
       parts.push(
         tied.length
           ? `${name[0].toUpperCase()}${name.slice(1)} list:\n${tied
@@ -443,7 +455,11 @@ export function answerQuestion(
       const parts = (["combined", "vc", "collisions"] as const).map((k) => {
         const list = lists?.[k] ?? [];
         const rank = (r: SegmentResult) =>
-          k === "vc" ? r.vcRank : k === "collisions" ? r.collisionRank : r.combinedRank;
+          k === "vc"
+            ? r.vcRank
+            : k === "collisions"
+              ? r.collisionRank
+              : r.combinedRank;
         const value = (r: SegmentResult) =>
           k === "vc"
             ? `V/C ${r.vc!.toFixed(2)}`
@@ -452,7 +468,11 @@ export function answerQuestion(
               : `score ${r.combinedScore} (V/C rank ${r.vcRank} + collision rank ${r.collisionRank})`;
         const first = list[0] ? rank(list[0]) : undefined;
         const top = list.filter((r) => rank(r) === first);
-        const title = { combined: "Combined", vc: "V/C ratio", collisions: "Collisions" }[k];
+        const title = {
+          combined: "Combined",
+          vc: "V/C ratio",
+          collisions: "Collisions",
+        }[k];
         return !top.length
           ? `${title}: no ranked segments yet.`
           : `${title}${top.length > 1 ? ` (${top.length}-way tie at #${first})` : ""}:\n${top
@@ -467,8 +487,12 @@ export function answerQuestion(
     const first = list[0] ? rankOf(list[0]) : undefined;
     const top = list.filter((r) => rankOf(r) === first);
     const line = (r: SegmentResult) => `- ${segmentLabel(r)}: ${valueOf(r)}`;
-    const name = scope === "city" ? "the list across all wards" : `Ward ${scope}’s ${listName} list`;
-    const named = scope === "city" ? `the ${listName} list across all wards` : name;
+    const name =
+      scope === "city"
+        ? "the list across all wards"
+        : `Ward ${scope}’s ${listName} list`;
+    const named =
+      scope === "city" ? `the ${listName} list across all wards` : name;
     return {
       text: !top.length
         ? `There are no computed ${listName} rankings ${where(scope)} yet. Import the data to calculate them.`
@@ -490,7 +514,8 @@ export function answerQuestion(
       named
         ? results.segments.filter((s) => s.id === named.id)
         : results.segments.filter(
-            (s) => normalizeRoad(s.road) === normalizeRoad(mentions.roadsOnly[0]),
+            (s) =>
+              normalizeRoad(s.road) === normalizeRoad(mentions.roadsOnly[0]),
           )
     ).sort((a, b) => a.index - b.index);
     if (ofRoad.length) {
@@ -548,9 +573,7 @@ export function answerQuestion(
       [/\b(?:app|norman flow)\b/i, /norman flow app/i],
     ];
     const topic = topics.find(([asked]) => asked.test(question));
-    const steps = topic
-      ? timeline.filter((t) => topic[1].test(t.title))
-      : [];
+    const steps = topic ? timeline.filter((t) => topic[1].test(t.title)) : [];
     if (steps.length)
       return {
         text: `${steps.map((t) => `${t.date}: ${t.title}. ${t.body}`).join("\n")}\nMenu → About → Timeline has every step.`,
@@ -565,7 +588,11 @@ export function answerQuestion(
       source: faq.source,
     };
   // "What is X?" for a Glossary term (Power BI, KMZ, LOS E…).
-  if (/\b(?:what(?:['’]s| is| are| does)|define|definition|meaning|mean)\b/i.test(question)) {
+  if (
+    /\b(?:what(?:['’]s| is| are| does)|define|definition|meaning|mean)\b/i.test(
+      question,
+    )
+  ) {
     const q = question.toLowerCase();
     const term = glossary
       .map((g) => ({
@@ -578,7 +605,9 @@ export function answerQuestion(
       }))
       .filter(({ names }) =>
         names.some((name) =>
-          new RegExp(`(?:^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|[^a-z0-9])`).test(q),
+          new RegExp(
+            `(?:^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|[^a-z0-9])`,
+          ).test(q),
         ),
       )
       .sort(
@@ -620,7 +649,8 @@ function compareRoads(
   wardAsked: number | undefined,
 ): string | undefined {
   // Each named road (or named segment), in the order the question names them.
-  const at = (name: string) => normalizeRoad(question).indexOf(normalizeRoad(name));
+  const at = (name: string) =>
+    normalizeRoad(question).indexOf(normalizeRoad(name));
   const groups = [
     ...mentions.segments.map((s) => ({
       name: segmentLabel(s),
@@ -641,7 +671,8 @@ function compareRoads(
   const wardsOf = (segs: Segment[]) => new Set(segs.flatMap((s) => s.wards));
   const [wa, wb] = groups.map((g) => wardsOf(g.segs));
   const shared = [...wa].filter((w) => wb.has(w)).sort((a, b) => a - b);
-  const scope: "city" | number = wardAsked ?? (shared.length === 1 ? shared[0] : "city");
+  const scope: "city" | number =
+    wardAsked ?? (shared.length === 1 ? shared[0] : "city");
   const lists = rankScope(results, scope);
   if (!lists) return undefined;
   const where = scope === "city" ? "across all wards" : `in Ward ${scope}`;
@@ -668,7 +699,9 @@ function compareRoads(
     verdict = `${none.name} has no segment in the combined list ${where}, so the other ranks higher.`;
   } else {
     const [hi, lo, hiRow, loRow] =
-      bestA.combinedScore! <= bestB.combinedScore! ? [a, b, bestA, bestB] : [b, a, bestB, bestA];
+      bestA.combinedScore! <= bestB.combinedScore!
+        ? [a, b, bestA, bestB]
+        : [b, a, bestB, bestA];
     const reasons = [
       hiRow.vcRank! < loRow.vcRank!
         ? `a better V/C rank (${hiRow.vcRank} vs ${loRow.vcRank})`

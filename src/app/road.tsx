@@ -12,10 +12,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Platform, Share, View } from "react-native";
 import { countReasons, reasonsNote } from "../analysis/crashReasons";
 import { gapLabels } from "../analysis/dataGaps";
-import { rankSegments, tiedRanks } from "../analysis/rankings";
-import { roadDetail, type RankSet } from "../analysis/roadDetail";
+import { segmentRankLines } from "../analysis/rankLines";
+import { roadDetail } from "../analysis/roadDetail";
 import { displayRoad } from "../analysis/roads";
-import type { RankKind } from "../analysis/types";
 import { rankingYears } from "../analysis/yearly";
 import { StatusPill, VcChip } from "../components/decor";
 import { Explainable } from "../components/ExplainMetric";
@@ -28,7 +27,7 @@ import {
 } from "../components/CompareWith";
 import { useIsPhoneOrTablet } from "../services/deviceKind";
 import { TrendChart } from "../components/TrendChart";
-import { Button, Empty, Row, T } from "../components/ui";
+import { Button, Empty, T } from "../components/ui";
 import {
   overCapacityLabel,
   watchLevels,
@@ -41,15 +40,9 @@ import { fonts, format, useTheme } from "../theme";
 import { partialCrashYear } from "../config/crashCleaning";
 import { GoogleMapsButton } from "../components/GoogleMapsButton";
 
-const kindLabels: [RankKind, string][] = [
-  ["vc", "V/C"],
-  ["collisions", "Collisions"],
-  ["combined", "Combined"],
-];
-
 /**
  * One road segment in full: where it is, its lanes and capacity, current V/C
- * and crashes, all three ranks citywide and in each ward, traffic counts and
+ * and crashes, all three ranks in each ward (citywide for reference), traffic counts and
  * crashes by year (with trend charts) and the top police-recorded crash
  * reasons. Unranked segments open too, with the reason they aren't ranked.
  */
@@ -72,15 +65,13 @@ export default function RoadPage() {
         : undefined,
     [results, id, points, watchLine],
   );
-  const ties = useMemo(() => {
-    if (!results || !detail) return undefined;
-    const map: Record<string, Record<RankKind, Set<number>>> = {
-      citywide: tiedRanks(rankSegments(results.segments)),
-    };
-    for (const w of detail.wards)
-      map[w.ward] = tiedRanks(results.wards[w.ward]);
-    return map;
-  }, [results, detail]);
+  const rankLines = useMemo(
+    () =>
+      results && detail
+        ? segmentRankLines(results, detail.segment, { withTies: true })
+        : undefined,
+    [results, detail],
+  );
   const reasons = useMemo(
     () =>
       detail
@@ -117,11 +108,7 @@ export default function RoadPage() {
     s.from && s.to
       ? `${displayRoad(s.from)} → ${displayRoad(s.to)}`
       : `Segment ${s.index} of ${s.of}`;
-  const rankText = (ranks: RankSet, kind: RankKind, scope: string) => {
-    const r = ranks[kind];
-    if (r === undefined) return "N/A";
-    return `#${r}${ties?.[scope]?.[kind].has(r) ? " (tie)" : ""}`;
-  };
+
   const phone = isPhone;
   const share = async () => {
     const url = roadLink(s.id);
@@ -288,71 +275,27 @@ export default function RoadPage() {
       {detail.ranked && (
         <TourSpot id="road-ranks">
           <InfoSection title="Ranks" icon={null}>
-            <View
-              style={{
-                backgroundColor: c.dataSurface,
-                borderRadius: 18,
-                paddingHorizontal: 14,
-              }}
-            >
-              <Row style={{ minHeight: 40 }}>
-                <T muted size={12} style={{ flex: 1.3 }}>
-                  {" "}
-                </T>
-                {kindLabels.map(([, label]) => (
-                  <T
-                    key={label}
-                    muted
-                    size={12}
-                    style={{
-                      flex: 1,
-                      textAlign: "right",
-                      fontFamily: fonts.bold,
-                    }}
-                  >
-                    {label}
-                  </T>
-                ))}
-              </Row>
-              {/* Each ward's list first; all wards together last. */}
-              {[
-                ...detail.wards.map((w) => ({
-                  scope: String(w.ward),
-                  name: `Ward ${w.ward}`,
-                  ranks: w.ranks,
-                })),
-                {
-                  scope: "citywide",
-                  name: "All wards",
-                  ranks: detail.citywide,
-                },
-              ].map((row) => (
-                <Row
-                  key={row.scope}
-                  style={{
-                    minHeight: 44,
-                    borderTopWidth: 1,
-                    borderColor: c.divider,
-                  }}
+            {/* One line per ward (the ward's own three lists), then
+                citywide, smaller and gray, for reference only. */}
+            <View style={{ gap: 6 }}>
+              {rankLines?.wards.map((w) => (
+                <T
+                  key={w.ward}
+                  size={15}
+                  testID={`road-ward-ranks-${w.ward}`}
+                  style={{ fontFamily: fonts.bold }}
                 >
-                  <T size={14} style={{ flex: 1.3, fontFamily: fonts.bold }}>
-                    {row.name}
-                  </T>
-                  {kindLabels.map(([kind]) => (
-                    <T
-                      key={kind}
-                      size={14}
-                      style={{
-                        flex: 1,
-                        textAlign: "right",
-                        fontFamily: fonts.number,
-                      }}
-                    >
-                      {rankText(row.ranks, kind, row.scope)}
-                    </T>
-                  ))}
-                </Row>
+                  {w.text}
+                </T>
               ))}
+              <T
+                muted
+                size={12}
+                testID="road-citywide-ranks"
+                style={{ marginTop: 4 }}
+              >
+                {rankLines?.citywide.text}
+              </T>
             </View>
             <T muted size={12}>
               Combined = V/C rank + collision rank, lowest first. A segment on a

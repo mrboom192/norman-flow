@@ -49,7 +49,7 @@ export const aboutAppContext = [
   "- The landing page normanflow.netlify.app/landing: a simple one-page view of the 24 ward lists (Wards 1–8 × V/C, collisions, combined) with Show top X, try-your-own-numbers and upload (nothing saved), print and Excel/CSV download. /qr shows a QR code for it.",
   "- Matching: a traffic count or crash counts for a segment only on the same street name and within 150 meters (about 490 feet) of its line; nearest segment wins. The crash heat map uses about 650 feet for display only.",
   "- Admin tools (City admins only): Update data (add new data & re-rank, saved versions, Restore official rankings (goes back to the latest finalized year, e.g. FY27, not always FY26), Excel tool, Colab), the Inbox (every admin sees every message, including admins added later; read, archive, star, a private note and delete are just for that admin: delete goes to their Deleted view for 30 days with Restore and a 5-second Undo, and the Inbox menu can delete messages before a date or empty Deleted; views Inbox, Starred, Archived, Deleted; Select for bulk actions; reply by email, and pass reports along with Email (opens the admin's own email app), Share (phone share sheet) or Copy as text, Download PDF and Export CSV; the sender's contact info is left out unless ticked; photo links expire in 7 days), a personal watch line (Settings → Admin; only their own view), and Finalize data on the Account page (publishes their data as the new official base for everyone after three confirmations; Official versions has an Official year selector listing every finalized year (FY26 original, FY27, FY28…): picking one makes it the official base for everyone with the same warnings plus typing REVERT (older year) or CONFIRM (newer year); regular users and guests never see it; nothing is deleted, and every switch is recorded with who and when). Every finalize or switch needs a short reason (e.g. “FY27 counts checked” or “Reverting a mistake”), shown in Official versions, and after any change no admin can finalize or switch again for 10 minutes (checked on the server; the app says who changed it, when, and how many minutes are left).",
-  "- Fix file format (Menu → Update data for admins, and on /landing): rearranges a correct count or crash file whose layout is different (column order, header names, extra columns, sheet name, header on a later row, CSV) into the accepted layout without changing any value; it checks every value against the original (\"Checked: X rows × Y columns, 0 values changed.\") before Download fixed file (_formatted) or Use this file to re-rank. Check for possible typos only suggests fixes (street names not on the City's list, stray spaces, capitalization, impossible values, duplicates, blanks); approved fixes go into a separate _cleaned file with a change log. Runs on the device; nothing is uploaded.",
+  '- Fix file format (Menu → Update data for admins, and on /landing): rearranges a correct count or crash file whose layout is different (column order, header names, extra columns, sheet name, header on a later row, CSV) into the accepted layout without changing any value; it checks every value against the original ("Checked: X rows × Y columns, 0 values changed.") before Download fixed file (_formatted) or Use this file to re-rank. Check for possible typos only suggests fixes (street names not on the City\'s list, stray spaces, capitalization, impossible values, duplicates, blanks); approved fixes go into a separate _cleaned file with a change log. Runs on the device; nothing is uploaded.',
   "- Feedback: anyone can send the City feedback (Menu → Send feedback to the City, or Report something about this road on a road page) and edit it for 20 minutes (Menu → My reports). You never see the messages.",
   "- What it does NOT do: no project, fix or funding recommendations; no crash cause analysis; no crash severity; every crash is police-recorded and counts the same. Roads with no traffic count and collector roads aren't ranked.",
   "- If you don't know something, say so plainly and point to the Menu page that covers it (Menu search, Menu → Data → Glossary, Menu → Data → Sources, Menu → Help → Chatbot tips). Never answer a different question instead.",
@@ -62,10 +62,15 @@ export const appRules = [
 ];
 
 /** How the AI names road segments, so the app can add buttons to each one. */
+/** One segment's ranks: the same lines as the map card and road page. */
+export const segmentRanksRule =
+  'When you give one segment\'s ranks, write one line per ward it is in, using that ward\'s own lists: "Ward 4: V/C #1 · Collisions #4 · Combined #3" (write "not ranked" for a list it isn\'t on, e.g. "Combined not ranked"). Then, last, "Citywide (for reference): V/C #1 · Collisions #5 · Combined #2".';
+
 export const namingRules = [
   "Never show a segment key such as CLASSEN BLVD | 03 as plain text. Every time you name a segment, write its key in double square brackets, exactly as in the DATA, e.g. [[CLASSEN BLVD | 03]]. The app replaces it with the road name and its From → To, and adds buttons.",
   'When you name two or more segments, put each one on its own line starting with "- ", followed by [[key]] and a colon, then its numbers (e.g. "- [[LINDSEY ST | 03]]: V/C 1.06").',
   "If ranks are tied, say so (ties share a rank).",
+  segmentRanksRule,
 ];
 
 export function buildChatContext({
@@ -105,7 +110,10 @@ export function buildChatContext({
     aboutAppContext,
     "",
     dataset,
-    `DATA YEARS: ${dataYearsText(countYears, inputs.crashPoints?.map((p) => p.date))}. Traffic counts are fiscal count years and aren't consecutive (there's no count every year), so always list them ("FY19, FY21, FY23, FY25, FY26"), never as a range like "FY19–FY26"; crash records are calendar dates covering every year ("2016–Aug 2026"). They're different data: always name them apart in that form.`,
+    `DATA YEARS: ${dataYearsText(
+      countYears,
+      inputs.crashPoints?.map((p) => p.date),
+    )}. Traffic counts are fiscal count years and aren't consecutive (there's no count every year), so always list them ("FY19, FY21, FY23, FY25, FY26"), never as a range like "FY19–FY26"; crash records are calendar dates covering every year ("2016–Aug 2026"). They're different data: always name them apart in that form.`,
     `WATCH LINE: set by the user: ${formatWatchLine(watchLine)}; default (the team's suggestion) ${watchLineLabel}. The Watch list is every ranked segment at or above it; over capacity stays fixed at ${overCapacityLabel}.`,
   ];
   const preset = results?.settings.capacityPreset;

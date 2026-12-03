@@ -1676,3 +1676,14 @@ Supersedes the detailed tour lists in the earlier tour notes ("no admin steps", 
 
 - **AI-use answer:** `aiUseAnswer` / `aiUseQuestion` in `src/config/teamKnowledge.ts`. The answer is exactly "Yes, AI was used to help debug the app and to suggest changes to the design to make it more user-friendly." Don't add detail and never say no AI was used. It matches AI, A.I., ChatGPT, Claude, Gemini, artificial intelligence and "built with AI" when the question is about making or building the app ("did you use AI?", "did Claude build this?"). Questions about the chatbot's own AI or the rankings ("Does the chatbot use AI?") go to their own answers. `aiUseFaq` is first in `faqs`, hidden from suggestions, and checked before the team answer in `answerQuestion`. The AI context (`teamContext`, "AI USE") and the proxy's `SYSTEM_RULES` give the same sentence (redeploy the Worker). Tests: `__tests__/chat-ai-use.test.ts`.
 - **Pinned Chatbot header (supersedes "the Chatbot header … scroll with their page" in "Scrolling headers, no pinned top"):** the header (icon, Chatbot, subtitle, ? and account buttons, Questions / Chats / New chat) is drawn above the messages' ScrollView instead of inside it. It stays at the top and only the messages scroll. On phones `HeaderBand` starts with the `safeTop()` spacer, so the title sits below the status bar or notch. No `position: fixed/sticky` is involved (`full-bleed-header.test.ts`).
+
+### Ward ranks per ward, citywide for reference (December 3, 2026)
+
+No numbers or rankings changed.
+
+- **One wording everywhere (`src/analysis/rankLines.ts`, pure):** one line per ward the segment is in, using that ward's own three lists: "Ward 4: V/C #1 · Collisions #4 · Combined #3"; a list the segment isn't on reads "not ranked" ("Combined not ranked"). Then "Citywide (for reference): V/C #1 · Collisions #5 · Combined #2". `segmentRankLines(results, segment, { withTies })` builds both; `wardRankLine`, `citywideRankLine`, `rankParts`, `ranksIn`.
+- **Map segment card (`SegmentCard`):** the ward lines (13px medium), then the citywide line in smaller gray text (11px muted). Replaces "Ward N: Combined #…" and "Across all wards: …".
+- **Road page (`src/app/road.tsx`, Ranks):** the same lines (15px bold) with ties marked "(tie)", then the citywide line (12px muted). Replaces the ranks table.
+- **Chatbot:** the built-in segment answer (`segmentRankSummary`) gives the ward lines (plus "(score V/C rank + collision rank = score)") and the citywide line. The AI context (`segmentRanksRule` in `chatContext.ts`) and the proxy's `SYSTEM_RULES` ask for the same lines (redeploy the Worker).
+- **Excel export:** All segments has "Ward ranks" (the ward lines, one per line in the cell) and "Citywide (for reference)" ("V/C #… · Collisions #… · Combined #…"); unranked segments read "Not ranked".
+- Tests: `__tests__/rank-lines.test.tsx`.
