@@ -205,7 +205,8 @@ export function searchMenu<T extends Searchable & { key: string }>(
       for (const word of words) {
         const forms = [word, ...(synonyms[word] ?? [])];
         if (forms.some((f) => title.includes(f))) {
-          score += 10;
+          // A title that starts with the word ("offic" → Official versions) ranks first.
+          score += forms.some((f) => title.startsWith(f)) ? 12 : 10;
           matched++;
           why ||= `Matches “${word}”.`;
         } else if (forms.some((f) => rest.includes(f))) {
@@ -228,4 +229,28 @@ export function searchMenu<T extends Searchable & { key: string }>(
   return [...hits.values()]
     .sort((a, b) => b.score - a.score || a.item.title.localeCompare(b.item.title))
     .slice(0, limit);
+}
+
+/** What guests and regular accounts see when they search for an admin tool. */
+export const adminOnlyNote = "That’s for City admin accounts.";
+
+// Words for the admin tools (Finalize data, Official versions, the Inbox,
+// the watch line, Update data). Matched as whole words or their start, so
+// "final", "offic" and "inbo" count.
+const adminTerms = [
+  "final", "finalize", "finalise", "finalized", "official", "publish",
+  "revert", "restore", "base data", "year selector", "inbox", "messages",
+  "watch line", "threshold", "0 80", "upload", "import", "excel", "colab",
+  "timeline", "admin",
+];
+
+/** Whether a search is for an admin-only tool (for the "That's for City admin accounts." note). */
+export function isAdminWord(query: string) {
+  const q = fold(query);
+  if (!q) return false;
+  if (adminTerms.some((t) => t.includes(" ") && q.includes(t))) return true;
+  return q
+    .split(" ")
+    .filter((w) => w.length >= 3)
+    .some((w) => adminTerms.some((t) => !t.includes(" ") && (t.startsWith(w) || w.startsWith(t))));
 }

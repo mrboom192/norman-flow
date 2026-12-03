@@ -105,7 +105,7 @@ export function buildChatContext({
     aboutAppContext,
     "",
     dataset,
-    `DATA YEARS: ${dataYearsText(countYears, inputs.crashPoints?.map((p) => p.date))}. Traffic counts are fiscal count years; crash records are calendar dates. They're different data: always name them apart in that form, never as one range.`,
+    `DATA YEARS: ${dataYearsText(countYears, inputs.crashPoints?.map((p) => p.date))}. Traffic counts are fiscal count years and aren't consecutive (there's no count every year), so always list them ("FY19, FY21, FY23, FY25, FY26"), never as a range like "FY19–FY26"; crash records are calendar dates covering every year ("2016–Aug 2026"). They're different data: always name them apart in that form.`,
     `WATCH LINE: set by the user: ${formatWatchLine(watchLine)}; default (the team's suggestion) ${watchLineLabel}. The Watch list is every ranked segment at or above it; over capacity stays fixed at ${overCapacityLabel}.`,
   ];
   const preset = results?.settings.capacityPreset;

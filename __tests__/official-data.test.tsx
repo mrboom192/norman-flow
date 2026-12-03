@@ -247,7 +247,7 @@ it("finalizing publishes the admin's rankings, and a guest's app and /landing sw
   const adminRanks = ranksOf(useFlow.getState().results!);
   const plan = official.planFinalize(useFlow.getState().files)!;
   expect(plan.label).toBe("FY2027 counts");
-  expect(plan.summary).toMatchObject({ years: "FY19–FY27", segments: 383 });
+  expect(plan.summary).toMatchObject({ years: "FY19, FY21, FY23, FY25, FY26, FY27", segments: 383 });
   expect(Object.keys(plan.summary.rankChanges)).toHaveLength(8);
   await official.finalizeData(plan);
   expect(mockRows.find((r) => r.is_current)?.label).toBe("FY2027 counts");
@@ -374,7 +374,7 @@ it("asks three times, each with Cancel, and needs FINALIZE typed", async () => {
   await press("Continue");
   await press("Continue");
   expect(screen.getByText(finalizeSteps[2].title)).toBeTruthy();
-  expect(screen.getByTestId("finalize-summary")).toHaveTextContent(/Years included: FY19–FY27/);
+  expect(screen.getByTestId("finalize-summary")).toHaveTextContent(/Years included: FY19, FY21, FY23, FY25, FY26, FY27/);
   expect(screen.getByTestId("finalize-summary")).toHaveTextContent(/Keep the Excel tool in step/);
   const finalizeButton = () => screen.getAllByRole("button", { name: "Finalize data" }).at(-1)!;
   expect(finalizeButton().props.accessibilityState?.disabled).toBe(true);
@@ -426,7 +426,7 @@ it("the year selector reverts everyone to FY26 in four steps with Cancel first a
   await press("Continue");
   await act(async () => new Promise((r) => setTimeout(r, 20)));
   expect(screen.getByText(revertSteps.two)).toBeTruthy();
-  expect(screen.getByTestId("switch-summary")).toHaveTextContent(/Years included: FY19–FY26/);
+  expect(screen.getByTestId("switch-summary")).toHaveTextContent(/Years included: FY19, FY21, FY23, FY25, FY26/);
   expect(screen.getByTestId("switch-summary")).toHaveTextContent(/383 segments/);
   expect(screen.getByTestId("switch-summary")).toHaveTextContent(/Ranks that change, by ward: Ward 1/);
   await press("Cancel");

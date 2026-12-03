@@ -2,6 +2,7 @@
 // label, summary numbers and rank changes per ward), the /landing segment
 // list made from it, and checks on a downloaded dataset. No network here;
 // src/services/officialData.ts uploads and downloads.
+import { countYearsText } from "./dataYears";
 import type { LandingSegment } from "./landing";
 import { laneFacility } from "./rawUpdate";
 import type { Inputs, RankKind, Results } from "./types";
@@ -29,7 +30,7 @@ export function officialLabel(newCountYears: number[], newCrashYears: number[]) 
 }
 
 export type OfficialSummary = {
-  /** "FY19–FY27" */
+  /** "FY19, FY21, FY23, FY25, FY26, FY27" */
   years: string;
   segments: number;
   /** Crash records loaded (police-recorded). */
@@ -75,11 +76,8 @@ export function officialSummary(
       if (!ranked.has(r.id) && (r.vc ?? 0) >= 1) over++;
       ranked.add(r.id);
     }
-  const fy = (y: number) => `FY${String(y).slice(-2)}`;
   return {
-    years: countYears.length
-      ? `${fy(countYears[0])}–${fy(countYears[countYears.length - 1])}`
-      : "",
+    years: countYears.length ? countYearsText(countYears) : "",
     segments: inputs.segments.length,
     crashes: inputs.crashPoints?.length ?? 0,
     rankedRoads: ranked.size,

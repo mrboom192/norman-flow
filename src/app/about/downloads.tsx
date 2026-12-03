@@ -87,7 +87,7 @@ function DownloadsPage() {
         </Item>
         <Item
           name="yearly_rankings.csv"
-          about="Each count year (FY19 to FY26) ranked on its own, with that year’s count and crashes. Shown on Year by year."
+          about="Each count year (FY19, FY21, FY23, FY25, FY26) ranked on its own, with that year’s count and crashes. Shown on Year by year."
         >
           <OpenFileButton file={yearlyRankingsCsv} />
         </Item>

@@ -128,7 +128,7 @@ import { teamWalkthrough } from "../config/videos";
 import { HeaderButtons } from "./HeaderButtons";
 import { TeamWalkthrough } from "./WalkthroughVideo";
 import { tourNames, tourStepsFor } from "../config/tours";
-import { searchMenu, type Searchable } from "../services/menuSearch";
+import { adminOnlyNote, isAdminWord, searchMenu, type Searchable } from "../services/menuSearch";
 import { stopComparing } from "../services/compareVersions";
 import { setForYouHidden } from "../services/homePins";
 import {
@@ -893,6 +893,57 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       icon: FileSpreadsheet,
       onPress: () => router.push("/about/excel"),
     },
+    // Search only, City admins only: the admin tools that live outside the
+    // Menu list (the Account page's Finalize data and Official versions, the
+    // Inbox, Settings → Admin's watch line), found by any related word.
+    ...(admin
+      ? ([
+          {
+            key: "finalize",
+            inSection: false,
+            page: true,
+            section: "Admin",
+            title: "Finalize data",
+            subtitle: "Publish the official rankings for everyone",
+            keywords: "final finalize finalise finalized official publish base data new year account",
+            icon: ShieldCheck,
+            onPress: () => router.push("/account"),
+          },
+          {
+            key: "official-versions",
+            inSection: false,
+            page: true,
+            section: "Admin",
+            title: "Official versions",
+            subtitle: "Pick the official year for everyone",
+            keywords: "official versions year selector revert restore base data switch everyone fy26 fy27 final finalize finalise publish",
+            icon: History,
+            onPress: () => router.push("/account"),
+          },
+          {
+            key: "inbox",
+            inSection: false,
+            page: true,
+            section: "Admin",
+            title: "Inbox",
+            subtitle: "Feedback sent to the City",
+            keywords: "inbox feedback reports messages mail citizen",
+            icon: InboxIcon,
+            onPress: () => router.push("/inbox"),
+          },
+          {
+            key: "watch-line",
+            inSection: false,
+            page: true,
+            section: "Admin",
+            title: "Watch line",
+            subtitle: "Your own V/C threshold (Settings → Admin)",
+            keywords: `watch line threshold v/c 0.80 0.8 ${watchLineLabel} admin settings`,
+            icon: Gauge,
+            onPress: () => router.push("/section/settings"),
+          },
+        ] satisfies MenuEntry[])
+      : []),
     // Search only: the main screens people look for by name.
     {
       key: "feedback",
@@ -1437,9 +1488,11 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
               <T muted size={12}>
                 {results.length
                   ? `${results.length} result${results.length === 1 ? "" : "s"}`
-                  : suggestions.length
-                    ? `Nothing in the menu matches “${query.trim()}” exactly.`
-                    : `Nothing in the menu matches “${query.trim()}”. Try a shorter word, like “data”, “map” or “video”.`}
+                  : !admin && isAdminWord(query)
+                    ? adminOnlyNote
+                    : suggestions.length
+                      ? `Nothing in the menu matches “${query.trim()}” exactly.`
+                      : `Nothing in the menu matches “${query.trim()}”. Try a shorter word, like “data”, “map” or “ward”.`}
               </T>
               {results.map((entry, i) => (
                 <View key={entry.key}>

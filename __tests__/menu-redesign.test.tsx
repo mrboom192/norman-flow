@@ -170,7 +170,7 @@ it("Update data has Update, Saved versions and Start over, and no account button
   } as never);
   await render(<MenuScreen group="update" />);
   expect(
-    screen.getByText("Current rankings · Traffic counts FY19–FY26 · Crashes 2016–Aug 2026"),
+    screen.getByText("Current rankings · Traffic counts FY19, FY21, FY23, FY25, FY26 · Crashes 2016–Aug 2026"),
   ).toBeTruthy();
   for (const heading of updateGroups)
     expect(screen.getByText(heading)).toBeTruthy();
@@ -229,4 +229,70 @@ it("the footer is two centered lines", async () => {
   const second = screen.getByText("Built for the City of Norman · v1.0");
   for (const line of [first, second])
     expect(line.props.style).toMatchObject({ textAlign: "center" });
+});
+
+const searchFor = (q: string) =>
+  fireEvent.changeText(screen.getByLabelText("Search the menu"), q);
+
+it("admins find the admin tools by any related word, including partial words", async () => {
+  useFlow.setState({
+    cloudUser: { id: "a1", email: "admin@example.test", username: "cityadmin", role: "admin" },
+  } as never);
+  await render(<MenuScreen />);
+  const cases: [string, string][] = [
+    ["final", "Finalize data"],
+    ["finalize", "Finalize data"],
+    ["finalise", "Finalize data"],
+    ["offic", "Official versions"],
+    ["official", "Official versions"],
+    ["publish", "Finalize data"],
+    ["official versions", "Official versions"],
+    ["revert", "Official versions"],
+    ["restore", "Official versions"],
+    ["base data", "Finalize data"],
+    ["year selector", "Official versions"],
+    ["inbo", "Inbox"],
+    ["inbox", "Inbox"],
+    ["feedback", "Inbox"],
+    ["reports", "Inbox"],
+    ["messages", "Inbox"],
+    ["watch line", "Watch line"],
+    ["threshold", "Watch line"],
+    ["0.80", "Watch line"],
+  ];
+  for (const [q, title] of cases) {
+    await searchFor(q);
+    expect([q, screen.queryAllByText(title).length > 0]).toEqual([q, true]);
+  }
+  await searchFor("final");
+  await fireEvent.press(screen.getAllByText("Finalize data").at(-1)!);
+  expect(router.push).toHaveBeenLastCalledWith("/account");
+});
+
+it("guests and regular accounts get no admin results, and a note for admin words", async () => {
+  for (const user of [null, { id: "u1", email: "u@example.test", username: "resident", role: "user" }]) {
+    useFlow.setState({ cloudUser: user } as never);
+    const view = await render(<MenuScreen />);
+    for (const q of ["final", "finalize", "offic", "publish", "inbo", "inbox", "messages", "threshold", "year selector", "revert"]) {
+      await searchFor(q);
+      for (const title of ["Finalize data", "Official versions", "Inbox", "Watch line"])
+        expect([q, title, screen.queryAllByText(title).length]).toEqual([q, title, 0]);
+      // With nothing else to show, the note replaces "Nothing in the menu matches".
+      const none = screen.queryByText(/^\d+ results?$/) === null;
+      if (none) expect([q, screen.queryByText("That’s for City admin accounts.") !== null]).toEqual([q, true]);
+      expect(screen.queryByText(/Nothing in the menu matches/)).toBeNull();
+    }
+    for (const q of ["final", "finalize", "inbox", "threshold", "revert"]) {
+      await searchFor(q);
+      expect([q, screen.queryByText("That’s for City admin accounts.") !== null]).toEqual([q, true]);
+    }
+    // An ordinary miss still gets the shorter-word hint, which now finds things.
+    await searchFor("zzqqxx");
+    expect(screen.getByText(/Try a shorter word, like “data”, “map” or “ward”\./)).toBeTruthy();
+    for (const q of ["data", "map", "ward"]) {
+      await searchFor(q);
+      expect([q, screen.queryByText(/result/)]).not.toEqual([q, null]);
+    }
+    await view.unmount();
+  }
 });

@@ -386,7 +386,7 @@ export type GlossaryNumbers = {
   collectors: number;
   /** "Only Lindsey St · Berry Rd → Jenkins Ave (1.06) is over capacity." */
   overCapacity: string;
-  /** "FY19–FY26": the traffic count years. */
+  /** "FY19, FY21, FY23, FY25, FY26": the traffic count years. */
   countYears?: string;
   /** "2016–Aug 2026": the crash records' dates. */
   crashYears?: string;

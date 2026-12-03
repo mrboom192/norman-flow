@@ -32,7 +32,7 @@ export function crashDatesOf(files: DatasetFile[]) {
 }
 
 /**
- * "Traffic counts FY19–FY26 · Crashes 2016–Aug 2026": the count years in the
+ * "Traffic counts FY19, FY21, FY23, FY25, FY26 · Crashes 2016–Aug 2026": the count years in the
  * rankings and the crash records' dates, named apart because they're
  * different data (fiscal count years vs. calendar crash dates).
  */
@@ -78,7 +78,7 @@ export const restoreLabel = (files: DatasetFile[]) =>
 /**
  * What follows "Current rankings · ": the official version's name and date
  * ("FY2027 counts + 2027 crashes · Published Dec 3, 2026"), or for the
- * bundled data the data years ("Traffic counts FY19–FY26 · Crashes 2016–Aug 2026").
+ * bundled data the data years ("Traffic counts FY19, FY21, FY23, FY25, FY26 · Crashes 2016–Aug 2026").
  */
 export function currentDataLabel(files: DatasetFile[]) {
   const official = officialInfoOf(files);
