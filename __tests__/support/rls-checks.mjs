@@ -73,6 +73,17 @@ async function as(who, sql, params = []) {
     await db.exec("reset role");
   }
 }
+/** Runs SQL as a signed-in user given by id (a second admin). */
+async function asUser(id, sql, params = []) {
+  await db.exec("reset role");
+  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [id]);
+  await db.exec("set role authenticated");
+  try {
+    return await db.query(sql, params);
+  } finally {
+    await db.exec("reset role");
+  }
+}
 /** Runs SQL as the project owner (the Supabase dashboard / SQL editor). */
 async function owner(sql, params = []) {
   await db.exec("reset role");
@@ -101,6 +112,8 @@ function expect(actual) {
         if (!same(actual?.[k], val))
           fail(`expected ${k} ${JSON.stringify(val)}, got ${JSON.stringify(actual?.[k])}`);
     },
+    toMatch: (re) => re.test(String(actual)) || fail(`expected ${JSON.stringify(actual)} to match ${re}`),
+    toBeGreaterThan: (n) => actual > n || fail(`expected more than ${n}, got ${actual}`),
     toHaveLength: (n) => actual.length === n || fail(`expected length ${n}, got ${actual.length}`),
     rejects: {
       toThrow: async (pattern) => {
@@ -577,19 +590,32 @@ describe("editing", () => {
   });
 });
 
+/** Moves past the 10-minute wait (the last change was 11 minutes ago). */
+const cool = async () => {
+  await owner("update public.official_versions set created_at = created_at - interval '11 minutes' where not is_original and created_at > now() - interval '11 minutes'");
+  await owner("update public.official_switches set switched_at = switched_at - interval '11 minutes' where switched_at > now() - interval '11 minutes'");
+};
+const setOfficial = async (who, id, reason = "Testing a switch") => {
+  await cool();
+  return as(who, "select public.set_official_version($1, $2)", [id, reason]);
+};
+
 describe("official data", () => {
   const original = "00000000-0000-4000-8000-00000000f026";
   const v1 = "22222222-2222-4222-8222-222222222222";
   const v2 = "33333333-3333-4333-8333-333333333333";
   const upload = (who, name) =>
     as(who, "insert into storage.objects (bucket_id, name) values ('official-data', $1)", [name]);
-  const publish = (who, id, files) =>
-    as(who, "select public.publish_official_version($1, $2, $3, $4) as id", [
+  const publish = async (who, id, files, reason = "FY27 counts checked") => {
+    await cool();
+    return as(who, "select public.publish_official_version($1, $2, $3, $4, $5) as id", [
       id,
       "FY2027 counts",
       { segments: 383 },
       files,
+      reason,
     ]);
+  };
   const current = async (who = "guest") =>
     (await as(who, "select id, label from public.official_versions where is_current")).rows;
 
@@ -603,7 +629,7 @@ describe("official data", () => {
     await expect(upload("guest", `${v1}/dataset.json`)).rejects.toThrow(/row-level security|permission denied/);
     await expect(publish("user", v1, [`${v1}/dataset.json`])).rejects.toThrow(/Only City admins can publish/);
     await expect(publish("guest", v1, [`${v1}/dataset.json`])).rejects.toThrow(/permission denied/);
-    await expect(as("user", "select public.set_official_version($1)", [original])).rejects.toThrow(
+    await expect(setOfficial("user", original)).rejects.toThrow(
       /Only City admins can change the official version/,
     );
     await expect(
@@ -650,14 +676,74 @@ describe("official data", () => {
   });
 
   it("an admin makes an earlier version official again, and the original always stays", async () => {
-    await as("admin", "select public.set_official_version($1)", [original]);
+    await setOfficial("admin", original);
     expect(await current()).toEqual([{ id: original, label: "Original FY26 data" }]);
-    await as("admin", "select public.set_official_version($1)", [v1]);
+    await setOfficial("admin", v1);
     expect(await current()).toEqual([{ id: v1, label: "FY2027 counts" }]);
     await expect(as("admin", "delete from public.official_versions where id = $1", [original])).rejects.toThrow(
       /permission denied/,
     );
     expect((await owner("select count(*)::int as n from public.official_versions where is_current")).rows[0].n).toBe(1);
+  });
+});
+
+describe("official changes: 10-minute wait and a reason", () => {
+  const original = "00000000-0000-4000-8000-00000000f026";
+  const v1 = "22222222-2222-4222-8222-222222222222";
+  const v3 = "55555555-5555-4555-8555-555555555555";
+  const adminB = "00000000-0000-4000-8000-0000000000b9";
+  const current = async () =>
+    (await owner("select id from public.official_versions where is_current")).rows.map((r) => r.id);
+
+  it("needs a reason, saved with the switch", async () => {
+    await cool();
+    const target = (await current())[0] === v1 ? original : v1;
+    await expect(as("admin", "select public.set_official_version($1, $2)", [target, "  "])).rejects.toThrow(/short reason/);
+    await expect(as("admin", "select public.set_official_version($1, $2)", [target, null])).rejects.toThrow(/short reason/);
+    await expect(as("admin", "select public.set_official_version($1, $2)", [target, "x".repeat(201)])).rejects.toThrow(/under 200/);
+    await as("admin", "select public.set_official_version($1, $2)", [target, "  Reverting a mistake  "]);
+    const last = (await owner("select reason from public.official_switches order by id desc limit 1")).rows[0];
+    expect(last.reason).toBe("Reverting a mistake");
+  });
+
+  it("blocks another switch or finalize for 10 minutes, for every admin, with who and when", async () => {
+    // Another admin, signed in separately.
+    await owner("insert into auth.users (id, email, raw_user_meta_data) values ($1, 'b9@example.test', $2) on conflict do nothing", [adminB, { username: "admin_b" }]);
+    await owner("update public.profiles set role = 'admin' where user_id = $1", [adminB]);
+    const back = (await current())[0] === v1 ? original : v1;
+    let err;
+    try {
+      await asUser(adminB, "select public.set_official_version($1, $2)", [back, "Too soon"]);
+    } catch (e) {
+      err = String(e.message);
+    }
+    expect(err).toMatch(/^cooldown:admin\|\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\|(10|9)$/);
+    // Finalize is blocked the same way, before anything is written.
+    await as("admin", "insert into storage.objects (bucket_id, name) values ('official-data', $1)", [`${v3}/dataset.json`]);
+    await expect(
+      asUser(adminB, "select public.publish_official_version($1, $2, $3, $4, $5)", [v3, "FY2028 counts", {}, [`${v3}/dataset.json`], "FY28 counts checked"]),
+    ).rejects.toThrow(/^cooldown:admin\|/);
+    expect((await owner("select count(*)::int as n from public.official_versions where id = $1", [v3])).rows[0].n).toBe(0);
+    // After 10 minutes it's allowed again, and the finalize keeps its reason.
+    await cool();
+    await asUser(adminB, "select public.publish_official_version($1, $2, $3, $4, $5)", [v3, "FY2028 counts", {}, [`${v3}/dataset.json`], "FY28 counts checked"]);
+    expect((await owner("select reason, created_by_name from public.official_versions where id = $1", [v3])).rows[0]).toEqual({ reason: "FY28 counts checked", created_by_name: "admin_b" });
+    // And now the first admin has to wait, naming admin_b.
+    await setOfficial("admin", original);
+    await expect(as("admin", "select public.set_official_version($1, $2)", [v3, "Too soon"])).rejects.toThrow(/^cooldown:admin\|/);
+    // The old calls without a reason are gone.
+    await expect(as("admin", "select public.set_official_version($1)", [v1])).rejects.toThrow(/does not exist/);
+    await expect(as("admin", "select public.publish_official_version($1, $2, $3, $4)", [v3, "x", {}, []])).rejects.toThrow(/does not exist/);
+    // The helpers can't be called directly.
+    await expect(as("admin", "select public.official_check_cooldown()")).rejects.toThrow(/permission denied/);
+    // Back to the original for the presentation.
+    if ((await current())[0] !== original) await setOfficial("admin", original);
+  });
+
+  it("the migration runs again without errors", async () => {
+    await db.exec("reset role");
+    await db.exec(readFileSync(join(root, "supabase/migrations/20261206_official_cooldown.sql"), "utf8"));
+    expect((await owner("select count(*)::int as n from public.official_versions")).rows[0].n).toBeGreaterThan(1);
   });
 });
 
@@ -793,10 +879,10 @@ describe("official switches (revert)", () => {
   it("reverting to the original records who did it and when; nothing is deleted; the newer version can come back", async () => {
     await owner("delete from public.official_switches");
     // FY2027 (v1) is official; revert everyone to the original FY26 data.
-    if ((await current())[0] !== v1) await as("admin", "select public.set_official_version($1)", [v1]);
+    if ((await current())[0] !== v1) await setOfficial("admin", v1);
     await owner("delete from public.official_switches");
     const versions = (await owner("select count(*)::int as n from public.official_versions")).rows[0].n;
-    await as("admin", "select public.set_official_version($1)", [original]);
+    await setOfficial("admin", original);
     expect(await current()).toEqual([original]);
     expect(await log()).toEqual([
       { switched_by_name: "admin", from_label: "FY2027 counts", to_label: "Original FY26 data", is_revert_to_original: true },
@@ -805,24 +891,24 @@ describe("official switches (revert)", () => {
     if (!when) throw new Error("no time recorded");
     // Nothing deleted: FY2027 is still listed and can be made official again.
     expect((await owner("select count(*)::int as n from public.official_versions")).rows[0].n).toBe(versions);
-    await as("admin", "select public.set_official_version($1)", [v1]);
+    await setOfficial("admin", v1);
     expect(await current()).toEqual([v1]);
     expect((await log()).map((r) => r.to_label)).toEqual(["Original FY26 data", "FY2027 counts"]);
     // Back to FY26 for the presentation.
-    await as("admin", "select public.set_official_version($1)", [original]);
+    await setOfficial("admin", original);
     expect(await current()).toEqual([original]);
   });
 
   it("switching to the version that's already official changes nothing", async () => {
     const before = (await log()).length;
-    await expect(as("admin", "select public.set_official_version($1)", [original])).rejects.toThrow(/already the official/);
+    await expect(setOfficial("admin", original)).rejects.toThrow(/already the official/);
     expect(await current()).toEqual([original]);
     expect((await log()).length).toBe(before);
   });
 
   it("a regular account and a guest can't switch versions or read who switched", async () => {
-    await expect(as("user", "select public.set_official_version($1)", [v1])).rejects.toThrow(/Only City admins/);
-    await expect(as("guest", "select public.set_official_version($1)", [v1])).rejects.toThrow(/permission denied/);
+    await expect(setOfficial("user", v1)).rejects.toThrow(/Only City admins/);
+    await expect(setOfficial("guest", v1)).rejects.toThrow(/permission denied/);
     expect(await current()).toEqual([original]);
     expect((await as("user", "select * from public.official_switches")).rows).toHaveLength(0);
     await expect(as("guest", "select * from public.official_switches")).rejects.toThrow(/permission denied/);

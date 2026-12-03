@@ -84,6 +84,21 @@ Account → Official versions. The switch and the record happen in one step,
 or nothing changes. Until it's run, switching still works but nothing is
 recorded.
 
+## 1f. A 10-minute wait and a reason (run this one too)
+
+Run `supabase/migrations/20261206_official_cooldown.sql` in the SQL editor
+after 1e. It's safe to run twice.
+
+- After anyone finalizes or switches the official version, no admin can do
+  either for 10 minutes. The server checks this inside
+  `publish_official_version` and `set_official_version`, behind a lock, so it
+  can't be skipped from the app. The app shows "The official rankings were
+  just changed by … at …. You can change them again in X minutes."
+- Every finalize and switch needs a short reason (3–200 characters), saved
+  with the version or switch and shown in Official versions.
+- The old functions without a reason are dropped. Until this file is run,
+  the app falls back to the old functions (no wait, no reason saved).
+
 ## 2. Make someone an admin
 
 Roles are set **only by the project owner, in the Supabase dashboard**. The

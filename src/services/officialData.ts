@@ -59,6 +59,8 @@ export type OfficialRow = {
   files: string[];
   is_current: boolean;
   is_original: boolean;
+  /** Why it was finalized (after the cooldown SQL; null before). */
+  reason?: string | null;
 };
 
 export const toastText = (label: string) =>
@@ -78,8 +80,73 @@ export function officialOf(files: DatasetFile[]) {
   return files.find((f) => f.source === "official")?.official;
 }
 
-const message = (e: unknown) =>
+const rawMessage = (e: unknown) =>
   e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
+/** The database's message, with its 10-minute wait made readable. */
+const message = (e: unknown) => cooldownText(rawMessage(e)) ?? rawMessage(e);
+
+/** 10 minutes between official changes (enforced by the database). */
+export const cooldownMinutes = 10;
+/** A finalize or switch needs a short reason (3–200 characters). */
+export const reasonMin = 3;
+export const reasonMax = 200;
+export const cleanReason = (r: string) => r.trim().slice(0, reasonMax);
+export const reasonOk = (r: string) => {
+  const n = r.trim().length;
+  return n >= reasonMin && n <= reasonMax;
+};
+
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+/** "The official rankings were just changed by chloe at 3:05 PM. You can change them again in 7 minutes." */
+export function cooldownLine(by: string, at: string, minutes: number) {
+  return `The official rankings were just changed by ${by} at ${clock(at)}. You can change them again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+}
+
+/** The database's "cooldown:<name>|<UTC time>|<minutes>" as words (null: some other error). */
+export function cooldownText(raw: string) {
+  const m = /cooldown:([^|]*)\|([^|]+)\|(\d+)/.exec(raw);
+  return m ? cooldownLine(m[1], m[2], Number(m[3])) : null;
+}
+
+/**
+ * The last finalize or switch, if it was under 10 minutes ago (from the
+ * versions and switches an admin already sees), with the minutes left.
+ */
+export function activeCooldown(
+  versions: Pick<OfficialRow, "created_at" | "created_by_name" | "is_original">[],
+  switches: Pick<OfficialSwitch, "switched_at" | "switched_by_name">[],
+  now = Date.now(),
+) {
+  const changes = [
+    ...versions.filter((v) => !v.is_original).map((v) => ({ at: v.created_at, by: v.created_by_name })),
+    ...switches.map((x) => ({ at: x.switched_at, by: x.switched_by_name })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const last = changes[0];
+  if (!last) return null;
+  const leftMs = new Date(last.at).getTime() + cooldownMinutes * 60_000 - now;
+  if (leftMs <= 0) return null;
+  const minutes = Math.max(1, Math.ceil(leftMs / 60_000));
+  return { by: last.by ?? "an admin", at: last.at, minutes, text: cooldownLine(last.by ?? "an admin", last.at, minutes) };
+}
+
+/**
+ * Calls a function with the reason; before the cooldown SQL is run (no
+ * function with a reason yet), calls the older one without it.
+ */
+async function rpcWithReason(
+  supabase: NonNullable<ReturnType<typeof getSupabase>>,
+  name: string,
+  args: Record<string, unknown>,
+  reason: string,
+) {
+  const res = await supabase.rpc(name, { ...args, p_reason: cleanReason(reason) });
+  const e = res.error as { code?: string; message?: string } | null;
+  if (e && (e.code === "PGRST202" || /could not find the function/i.test(e.message ?? "")))
+    return supabase.rpc(name, args);
+  return res;
+}
 
 function uuid() {
   const c = globalThis.crypto as Crypto | undefined;
@@ -276,7 +343,8 @@ export function checkOfficial({ toast = true }: { toast?: boolean } = {}) {
  * device switches to the new official data, and its own uploads (now
  * official) are cleared.
  */
-export async function finalizeData(plan: FinalizePlan) {
+export async function finalizeData(plan: FinalizePlan, reason: string) {
+  if (!reasonOk(reason)) throw new Error("Nothing was published: add a short reason.");
   const supabase = getSupabase();
   if (!supabase) throw new Error("Sign-in isn’t set up, so nothing was published.");
   if (!useFlow.getState().online)
@@ -305,12 +373,17 @@ export async function finalizeData(plan: FinalizePlan) {
       if (error) throw error;
       done.push(path);
     }
-    const { error } = await supabase.rpc("publish_official_version", {
-      p_id: plan.id,
-      p_label: plan.label,
-      p_summary: plan.summary,
-      p_files: uploads.map(([p]) => p),
-    });
+    const { error } = await rpcWithReason(
+      supabase,
+      "publish_official_version",
+      {
+        p_id: plan.id,
+        p_label: plan.label,
+        p_summary: plan.summary,
+        p_files: uploads.map(([p]) => p),
+      },
+      reason,
+    );
     if (error) throw error;
   } catch (e) {
     if (done.length)
@@ -328,22 +401,27 @@ export async function finalizeData(plan: FinalizePlan) {
 export async function listOfficialVersions(): Promise<OfficialRow[]> {
   const supabase = getSupabase();
   if (!supabase) return [];
-  const { data, error } = await supabase
+  const columns = "id, created_at, created_by_name, label, summary, files, is_current, is_original";
+  // With the reason when the cooldown SQL has been run; without it before.
+  let res: { data: unknown[] | null; error: { message: string } | null } = await supabase
     .from("official_versions")
-    .select("id, created_at, created_by_name, label, summary, files, is_current, is_original")
+    .select(`${columns}, reason`)
     .order("created_at", { ascending: false });
-  if (error) throw new Error(message(error));
-  return (data ?? []) as OfficialRow[];
+  if (res.error)
+    res = await supabase.from("official_versions").select(columns).order("created_at", { ascending: false });
+  if (res.error) throw new Error(message(res.error));
+  return (res.data ?? []) as OfficialRow[];
 }
 
 /** Makes an earlier version (or the original FY26 data) official again. */
-export async function makeOfficial(id: string) {
+export async function makeOfficial(id: string, reason: string) {
+  if (!reasonOk(reason)) throw new Error("Nothing was changed: add a short reason.");
   const supabase = getSupabase();
   if (!supabase) throw new Error("Sign-in isn’t set up.");
   if (!useFlow.getState().online)
     throw new Error("You’re offline, so nothing was changed.");
   // One database call: switches and records who did it, or changes nothing.
-  const { error } = await supabase.rpc("set_official_version", { p_id: id });
+  const { error } = await rpcWithReason(supabase, "set_official_version", { p_id: id }, reason);
   if (error) throw new Error(`Nothing was changed: ${message(error)}`);
   // This device switches too, with the same toast everyone gets.
   await checkOfficial({ toast: true });
@@ -357,6 +435,7 @@ export type OfficialSwitch = {
   to_version_id: string;
   to_label: string;
   is_revert_to_original: boolean;
+  reason?: string | null;
 };
 
 /** Every switch, newest first (admins; empty before the switches SQL is run). */
@@ -364,12 +443,12 @@ export async function listOfficialSwitches(): Promise<OfficialSwitch[]> {
   const supabase = getSupabase();
   if (!supabase) return [];
   try {
-    const { data, error } = await supabase
-      .from("official_switches")
-      .select("switched_at, switched_by_name, from_label, to_version_id, to_label, is_revert_to_original")
-      .order("switched_at", { ascending: false })
-      .limit(50);
-    return error ? [] : ((data ?? []) as OfficialSwitch[]);
+    const columns = "switched_at, switched_by_name, from_label, to_version_id, to_label, is_revert_to_original";
+    const read = (cols: string) =>
+      supabase.from("official_switches").select(cols).order("switched_at", { ascending: false }).limit(50);
+    let res = await read(`${columns}, reason`);
+    if (res.error) res = await read(columns);
+    return res.error ? [] : ((res.data ?? []) as unknown as OfficialSwitch[]);
   } catch {
     return [];
   }
@@ -382,7 +461,8 @@ export function switchLine(s: OfficialSwitch) {
     day: "numeric",
     year: "numeric",
   });
-  return `${s.is_revert_to_original ? "Reverted to" : "Made official again:"} ${s.to_label} by ${s.switched_by_name ?? "an admin"} on ${when}`;
+  const why = s.reason ? ` · “${s.reason}”` : "";
+  return `${s.is_revert_to_original ? "Reverted to" : "Made official again:"} ${s.to_label} by ${s.switched_by_name ?? "an admin"} on ${when}${why}`;
 }
 
 export type SwitchPlan = {

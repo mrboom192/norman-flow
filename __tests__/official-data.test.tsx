@@ -44,6 +44,7 @@ type Row = {
   files: string[];
   is_current: boolean;
   is_original: boolean;
+  reason?: string;
 };
 const originalId = "00000000-0000-4000-8000-00000000f026";
 let mockRole: "admin" | "user" | "guest" = "admin";
@@ -54,6 +55,23 @@ let mockRealtime: (() => void) | null = null;
 const mockRpcCalls: string[] = [];
 // The switch log (official_switches): admins only.
 let mockSwitches: Record<string, unknown>[] = [];
+// How long ago the "server" dates a new change: past the 10-minute wait by
+// default, so tests can switch back and forth; 0 to test the wait itself.
+let mockChangeAgeMs = 11 * 60_000;
+const mockStamp = (n: number) => new Date(Date.now() - mockChangeAgeMs + n).toISOString();
+// The server's 10-minute wait and reason check (the real ones are SQL, tested on Postgres).
+const mockGuard = (reason: unknown) => {
+  if (typeof reason !== "string" || reason.trim().length < 3) return err('Add a short reason, like "FY27 counts checked".');
+  const last = [
+    ...mockRows.filter((r) => !r.is_original).map((r) => ({ at: r.created_at, by: r.created_by_name })),
+    ...mockSwitches.map((x) => ({ at: x.switched_at as string, by: x.switched_by_name as string })),
+  ].sort((a, b) => b.at.localeCompare(a.at))[0];
+  if (last && Date.now() - new Date(last.at).getTime() < 10 * 60_000) {
+    const left = Math.max(1, Math.ceil((new Date(last.at).getTime() + 10 * 60_000 - Date.now()) / 60_000));
+    return err(`cooldown:${last.by}|${last.at}|${left}`);
+  }
+  return null;
+};
 const err = (message: string) => ({ error: { message } });
 const mockClient = {
   from: (table?: string) => {
@@ -107,18 +125,21 @@ const mockClient = {
     mockRpcCalls.push(name);
     if (name === "publish_official_version") {
       if (mockRole !== "admin") return err("Only City admins can publish official data.");
+      const blocked = mockGuard(args.p_reason);
+      if (blocked) return blocked;
       const files = args.p_files as string[];
       if (files.some((f) => !mockStorage.has(f))) return err("A file is missing, so nothing was published.");
       mockRows = mockRows.map((r) => ({ ...r, is_current: false }));
       mockRows.push({
         id: args.p_id as string,
-        created_at: new Date(Date.now() + mockRows.length).toISOString(),
+        created_at: mockStamp(mockRows.length),
         created_by_name: "admin_user",
         label: args.p_label as string,
         summary: args.p_summary as object,
         files,
         is_current: true,
         is_original: false,
+        reason: (args.p_reason as string).trim(),
       });
       return { error: null };
     }
@@ -128,14 +149,17 @@ const mockClient = {
       if (!to) return err("That version doesn’t exist.");
       const from = mockRows.find((r) => r.is_current);
       if (from?.id === to.id) return err("That version is already the official one.");
+      const blocked = mockGuard(args.p_reason);
+      if (blocked) return blocked;
       mockRows = mockRows.map((r) => ({ ...r, is_current: r.id === args.p_id }));
       mockSwitches.push({
-        switched_at: new Date(Date.now() + mockSwitches.length).toISOString(),
+        switched_at: mockStamp(1000 + mockSwitches.length),
         switched_by_name: "admin_user",
         from_label: from?.label ?? null,
         to_version_id: to.id,
         to_label: to.label,
         is_revert_to_original: to.is_original,
+        reason: (args.p_reason as string).trim(),
       });
       return { error: null };
     }
@@ -222,6 +246,7 @@ const original: Row = {
 beforeEach(() => {
   mockRole = "admin";
   mockRows = [{ ...original }];
+  mockChangeAgeMs = 11 * 60_000;
   mockStorage = new Map();
   mockFailUpload = null;
   mockRealtime = null;
@@ -237,7 +262,7 @@ it("a non-admin can't finalize: no controls, and the server refuses a direct cal
   // Directly, as a signed-in user: refused, and nothing is left behind.
   mockRole = "user";
   const plan = official.planFinalize(useFlow.getState().files)!;
-  await expect(official.finalizeData(plan)).rejects.toThrow(/Nothing was published/);
+  await expect(official.finalizeData(plan, "FY27 counts checked")).rejects.toThrow(/Nothing was published/);
   expect(mockRows).toEqual([original]);
   expect(mockStorage.size).toBe(0);
 });
@@ -249,7 +274,7 @@ it("finalizing publishes the admin's rankings, and a guest's app and /landing sw
   expect(plan.label).toBe("FY2027 counts");
   expect(plan.summary).toMatchObject({ years: "FY19, FY21, FY23, FY25, FY26, FY27", segments: 383 });
   expect(Object.keys(plan.summary.rankChanges)).toHaveLength(8);
-  await official.finalizeData(plan);
+  await official.finalizeData(plan, "FY27 counts checked");
   expect(mockRows.find((r) => r.is_current)?.label).toBe("FY2027 counts");
   expect([...mockStorage.keys()].sort()).toEqual([`${plan.id}/dataset.json`, `${plan.id}/landing.json`]);
   // The admin's device: now on the official data, with no uploads of its own.
@@ -284,7 +309,7 @@ it("a failed upload changes nothing, for the admin or anyone else", async () => 
   const beforeState = useFlow.getState();
   mockFailUpload = "landing.json";
   const plan = official.planFinalize(beforeState.files)!;
-  await expect(official.finalizeData(plan)).rejects.toThrow(/Nothing was published: Upload failed/);
+  await expect(official.finalizeData(plan, "FY27 counts checked")).rejects.toThrow(/Nothing was published: Upload failed/);
   expect(mockRpcCalls).toEqual([]);
   expect(mockRows).toEqual([original]);
   expect(mockStorage.size).toBe(0); // the dataset that did upload was removed
@@ -306,21 +331,21 @@ it("makes an earlier version official again, back to the original FY26 data", as
   freshDevice(upload.map((f) => ({ ...f, source: "uploaded" as const })), admin);
   const bundledRanks = ranksOf(runPipeline(combine(base), useFlow.getState().settings, ""));
   const plan = official.planFinalize(useFlow.getState().files)!;
-  await official.finalizeData(plan);
-  await official.makeOfficial(originalId);
+  await official.finalizeData(plan, "FY27 counts checked");
+  await official.makeOfficial(originalId, "Reverting a mistake");
   expect(mockRows.find((r) => r.is_current)?.id).toBe(originalId);
   expect(useFlow.getState().officialToast).toBe("Rankings updated to: Original FY26 data");
   expect(useFlow.getState().files.some((f) => f.source === "official")).toBe(false);
   expect(ranksOf(useFlow.getState().results!)).toEqual(bundledRanks);
   // And forward again.
-  await official.makeOfficial(plan.id);
+  await official.makeOfficial(plan.id, "FY27 again");
   expect(useFlow.getState().officialVersion?.id).toBe(plan.id);
   // The list shows every version, the original kept.
   const versions = await official.listOfficialVersions();
   expect(versions.map((v) => v.label)).toEqual(["FY2027 counts", "Original FY26 data"]);
   // Non-admins can't.
   mockRole = "user";
-  await expect(official.makeOfficial(originalId)).rejects.toThrow(/Only City admins/);
+  await expect(official.makeOfficial(originalId, "Reverting a mistake")).rejects.toThrow(/Only City admins/);
 });
 
 it("an open app switches over when a version is published", async () => {
@@ -336,7 +361,7 @@ it("an open app switches over when a version is published", async () => {
   const dataset = { marker: "norman-flow-official-data", format: 1, id: plan.id, label: plan.label, publishedAt: plan.publishedAt, files: plan.files };
   mockStorage.set(`${plan.id}/dataset.json`, JSON.stringify(dataset));
   mockStorage.set(`${plan.id}/landing.json`, JSON.stringify({ id: plan.id, segments: plan.landing }));
-  await mockClient.rpc("publish_official_version", { p_id: plan.id, p_label: plan.label, p_summary: {}, p_files: [`${plan.id}/dataset.json`, `${plan.id}/landing.json`] });
+  await mockClient.rpc("publish_official_version", { p_id: plan.id, p_label: plan.label, p_summary: {}, p_files: [`${plan.id}/dataset.json`, `${plan.id}/landing.json`], p_reason: "Testing" });
   mockRole = "guest";
   await act(async () => {
     mockRealtime!();
@@ -381,6 +406,11 @@ it("asks three times, each with Cancel, and needs FINALIZE typed", async () => {
   await act(async () => fireEvent.changeText(screen.getByTestId("finalize-word"), "finalize"));
   expect(finalizeButton().props.accessibilityState?.disabled).toBe(true);
   await act(async () => fireEvent.changeText(screen.getByTestId("finalize-word"), "FINALIZE"));
+  // Still off until there's a short reason.
+  expect(finalizeButton().props.accessibilityState?.disabled).toBe(true);
+  await act(async () => fireEvent.changeText(screen.getByTestId("finalize-reason"), "ok"));
+  expect(finalizeButton().props.accessibilityState?.disabled).toBe(true);
+  await act(async () => fireEvent.changeText(screen.getByTestId("finalize-reason"), "FY27 counts checked"));
   expect(finalizeButton().props.accessibilityState?.disabled).toBe(false);
   await press("Cancel");
   expect(screen.queryByText(finalizeSteps[2].title)).toBeNull();
@@ -400,7 +430,7 @@ it("the year selector reverts everyone to FY26 in four steps with Cancel first a
   freshDevice(upload.map((f) => ({ ...f, source: "uploaded" as const })), admin);
   const bundledRanks = ranksOf(runPipeline(combine(base), useFlow.getState().settings, ""));
   const plan = official.planFinalize(useFlow.getState().files)!;
-  await official.finalizeData(plan);
+  await official.finalizeData(plan, "FY27 counts checked");
   const fy27Ranks = ranksOf(useFlow.getState().results!);
   await render(<OfficialAdminSection />);
   await act(async () => new Promise((r) => setTimeout(r, 20)));
@@ -447,6 +477,8 @@ it("the year selector reverts everyone to FY26 in four steps with Cancel first a
   }
   expect(mockRpcCalls.filter((c) => c === "set_official_version")).toEqual([]);
   await act(async () => fireEvent.changeText(screen.getByTestId("revert-word"), "REVERT"));
+  expect(go().props.accessibilityState?.disabled).toBe(true);
+  await act(async () => fireEvent.changeText(screen.getByTestId("switch-reason"), "Reverting a mistake"));
   expect(go().props.accessibilityState?.disabled).toBe(false);
   await act(async () => {
     fireEvent.press(go());
@@ -457,7 +489,8 @@ it("the year selector reverts everyone to FY26 in four steps with Cancel first a
   expect(ranksOf(useFlow.getState().results!)).toEqual(bundledRanks);
   expect(useFlow.getState().officialToast).toBe("Rankings updated to: Original FY26 data");
   // Recorded, and nothing deleted: FY2027 is still listed.
-  expect(screen.getByTestId("official-switches")).toHaveTextContent(/Reverted to Original FY26 data by admin_user on /);
+  expect(screen.getByTestId("official-switches")).toHaveTextContent(/Reverted to Original FY26 data by admin_user on .* · “Reverting a mistake”/);
+  expect(screen.getByTestId(`official-reason-${plan.id}`)).toHaveTextContent("Reason: “FY27 counts checked”");
   expect(mockRows.map((r) => r.label).sort()).toEqual(["FY2027 counts", "Original FY26 data"]);
 
   // Another phone that was on FY2027 switches back, and /landing too.
@@ -487,13 +520,14 @@ it("the year selector reverts everyone to FY26 in four steps with Cancel first a
   await act(async () => fireEvent.changeText(screen.getAllByTestId("revert-word").at(-1)!, "REVERT"));
   expect(screen.getAllByRole("button", { name: "Make official for everyone" }).at(-1)!.props.accessibilityState?.disabled).toBe(true);
   await act(async () => fireEvent.changeText(screen.getAllByTestId("revert-word").at(-1)!, "CONFIRM"));
+  await act(async () => fireEvent.changeText(screen.getAllByTestId("switch-reason").at(-1)!, "FY27 counts checked again"));
   await act(async () => {
     fireEvent.press(screen.getAllByRole("button", { name: "Make official for everyone" }).at(-1)!);
     await new Promise((r) => setTimeout(r, 50));
   });
   expect(mockRows.find((r) => r.is_current)?.id).toBe(plan.id);
   expect(ranksOf(useFlow.getState().results!)).toEqual(fy27Ranks);
-  await official.makeOfficial(originalId);
+  await official.makeOfficial(originalId, "Reverting a mistake");
   expect(mockRows.find((r) => r.is_current)?.id).toBe(originalId);
   await view.unmount();
 });
@@ -506,7 +540,7 @@ it("a regular account and a guest see no year selector and can't switch", async 
     expect(screen.queryByTestId("official-year")).toBeNull();
     expect(screen.queryByText(/official for everyone/)).toBeNull();
     await view.unmount();
-    await expect(official.makeOfficial(originalId)).rejects.toThrow(/Nothing was changed/);
+    await expect(official.makeOfficial(originalId, "Reverting a mistake")).rejects.toThrow(/Nothing was changed/);
   }
   expect(await official.listOfficialSwitches()).toEqual([]);
 });
@@ -528,7 +562,7 @@ it("after FY27 is finalized, Restore goes back to FY27 (not FY26) and is named f
   expect(restoreLabel(useFlow.getState().files)).toBe("Restore official rankings (FY26)");
   freshDevice(upload.map((f) => ({ ...f, source: "uploaded" as const })), admin);
   const plan = official.planFinalize(useFlow.getState().files)!;
-  await official.finalizeData(plan);
+  await official.finalizeData(plan, "FY27 counts checked");
   const fy27Ranks = ranksOf(useFlow.getState().results!);
   expect(restoreLabel(useFlow.getState().files)).toBe("Restore official rankings (FY27)");
   // A personal upload on top, then Restore: back to FY27.
@@ -543,4 +577,54 @@ it("after FY27 is finalized, Restore goes back to FY27 (not FY26) and is named f
   expect(differsFromOriginal(useFlow.getState())).toBe(false);
   const { restoreText } = require("../src/config/dialogs") as typeof import("../src/config/dialogs");
   expect(restoreText("FY27").alreadyOriginal).toBe("You’re already on the official FY27 rankings.");
+});
+
+it("reads the server's wait message and works out the wait from the history", () => {
+  const at = "2026-12-03T15:04:00Z";
+  const text = official.cooldownText(`cooldown:chloe|${at}|7`)!;
+  expect(text).toMatch(/^The official rankings were just changed by chloe at \d{1,2}:\d{2} [AP]M\. You can change them again in 7 minutes\.$/);
+  expect(official.cooldownText("cooldown:chloe|" + at + "|1")).toMatch(/again in 1 minute\.$/);
+  expect(official.cooldownText("something else")).toBeNull();
+  const now = new Date(at).getTime() + 3 * 60_000;
+  const wait = official.activeCooldown([{ created_at: at, created_by_name: "chloe", is_original: false }], [], now)!;
+  expect(wait.minutes).toBe(7);
+  expect(wait.by).toBe("chloe");
+  // The bundled original never counts, and the wait ends after 10 minutes.
+  expect(official.activeCooldown([{ created_at: at, created_by_name: null, is_original: true }], [], now)).toBeNull();
+  expect(official.activeCooldown([{ created_at: at, created_by_name: "chloe", is_original: false }], [], now + 8 * 60_000)).toBeNull();
+  // A switch counts too, and the newest change wins.
+  const sw = { switched_at: "2026-12-03T15:06:00Z", switched_by_name: "nicole" };
+  expect(official.activeCooldown([{ created_at: at, created_by_name: "chloe", is_original: false }], [sw], now)!.by).toBe("nicole");
+  expect(official.reasonOk("ok")).toBe(false);
+  expect(official.reasonOk("  FY27 counts checked ")).toBe(true);
+  expect(official.reasonOk("x".repeat(201))).toBe(false);
+});
+
+it("needs a reason, and waits 10 minutes after any change (shown, buttons off)", async () => {
+  freshDevice(upload.map((f) => ({ ...f, source: "uploaded" as const })), admin);
+  const plan = official.planFinalize(useFlow.getState().files)!;
+  await expect(official.finalizeData(plan, " ")).rejects.toThrow(/reason/);
+  await expect(official.makeOfficial(originalId, "")).rejects.toThrow(/reason/);
+  expect(mockRpcCalls).toEqual([]);
+  // A change dated now: the server refuses the next one, with who and how long.
+  mockChangeAgeMs = 0;
+  await official.finalizeData(plan, "FY27 counts checked");
+  await expect(official.makeOfficial(originalId, "Reverting a mistake")).rejects.toThrow(
+    /Nothing was changed: The official rankings were just changed by admin_user at .*\. You can change them again in 10 minutes\./,
+  );
+  expect(mockRows.find((r) => r.is_current)?.id).toBe(plan.id);
+  // The Account page says so and turns Finalize and the year switch off.
+  freshDevice(upload.map((f) => ({ ...f, source: "uploaded" as const, name: `more-${f.name}` })), admin);
+  const view = await render(<OfficialAdminSection />);
+  await act(async () => new Promise((r) => setTimeout(r, 20)));
+  expect(screen.getByTestId("official-cooldown")).toHaveTextContent(
+    /The official rankings were just changed by admin_user at .*\. You can change them again in 10 minutes\./,
+  );
+  expect(screen.getAllByRole("button", { name: "Finalize data" })[0].props.accessibilityState?.disabled).toBe(true);
+  await act(async () => fireEvent.press(screen.getByTestId("official-year")));
+  await act(async () => fireEvent.press(screen.getByTestId(`official-year-${originalId}`)));
+  expect(
+    screen.getByRole("button", { name: "Make FY26 (original) official for everyone" }).props.accessibilityState?.disabled,
+  ).toBe(true);
+  await view.unmount();
 });

@@ -9,6 +9,7 @@ import { Check, ChevronDown, CloudUpload, History } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import {
+  activeCooldown,
   differsFromOfficial,
   finalizeData,
   type FinalizePlan,
@@ -19,6 +20,8 @@ import {
   type OfficialSwitch,
   planFinalize,
   planSwitch,
+  reasonMax,
+  reasonOk,
   type SwitchPlan,
   switchLine,
 } from "../services/officialData";
@@ -115,6 +118,15 @@ function AdminTools() {
   const [step, setStep] = useState(0);
   const [plan, setPlan] = useState<FinalizePlan | null>(null);
   const [typed, setTyped] = useState("");
+  // Every finalize or switch needs a short reason (saved in the history).
+  const [reason, setReason] = useState("");
+  const [swReason, setSwReason] = useState("");
+  // Re-checks the 10-minute wait every 30 seconds.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(
     null,
@@ -149,6 +161,8 @@ function AdminTools() {
     };
   }, [currentId]);
   const currentRow = versions?.find((v) => v.is_current) ?? null;
+  // The last change was under 10 minutes ago: say who and when, and wait.
+  const wait = activeCooldown(versions ?? [], switches, now);
   // Newest first, the original last.
   const choices = [...(versions ?? [])].sort((a, b) =>
     a.is_original !== b.is_original
@@ -161,6 +175,7 @@ function AdminTools() {
   const cancel = () => {
     setStep(0);
     setTyped("");
+    setReason("");
   };
   const toSummary = () => {
     setStep(3);
@@ -175,12 +190,13 @@ function AdminTools() {
     }
   };
   const finalize = async () => {
-    if (!plan || typed.trim() !== finalizeWord) return;
+    if (!plan || typed.trim() !== finalizeWord || !reasonOk(reason)) return;
+    const why = reason;
     cancel();
     setBusy(true);
     setNote(null);
     try {
-      await finalizeData(plan);
+      await finalizeData(plan, why);
       setNote({
         text: `Published “${plan.label}”. Everyone will see it within a few minutes.`,
       });
@@ -206,15 +222,17 @@ function AdminTools() {
     setSw(null);
     setSwPlan(null);
     setSwTyped("");
+    setSwReason("");
   };
   const doSwitch = async () => {
-    if (!sw || swTyped !== switchWord(sw.to, currentRow)) return;
+    if (!sw || swTyped !== switchWord(sw.to, currentRow) || !reasonOk(swReason)) return;
     const to = sw.to;
+    const why = swReason;
     cancelSwitch();
     setBusy(true);
     setNote(null);
     try {
-      await makeOfficial(to.id);
+      await makeOfficial(to.id, why);
       setNote({ text: `Everyone is switching to ${versionName(to)}: “${to.label}”.` });
       setPickId(null);
       refresh();
@@ -241,9 +259,14 @@ function AdminTools() {
               icon={CloudUpload}
               label={busy ? "Working…" : "Finalize data"}
               // Never during a tour: it's only pointed at.
-              disabled={!hasUploads || busy || touring}
+              disabled={!hasUploads || busy || touring || !!wait}
               onPress={() => setStep(1)}
             />
+            {wait && (
+              <T size={13} testID="official-cooldown" accessibilityLiveRegion="polite" style={{ color: c.dangerText }}>
+                {wait.text}
+              </T>
+            )}
             {!hasUploads && (
               <T muted size={13} testID="finalize-hint">
                 {finalizeHint}
@@ -317,7 +340,7 @@ function AdminTools() {
                     ? `Make ${versionName(picked)} official for everyone`
                     : "Pick another year to switch"
                 }
-                disabled={busy || touring || !picked || picked.is_current}
+                disabled={busy || touring || !picked || picked.is_current || !!wait}
                 onPress={() => picked && startSwitch(picked)}
               />
             </>
@@ -361,6 +384,11 @@ function AdminTools() {
                     ? "Bundled with the app. Always kept."
                     : `Published by ${v.created_by_name ?? "an admin"} on ${when(v.created_at)}`}
                 </T>
+                {!!v.reason && (
+                  <T muted size={12} testID={`official-reason-${v.id}`}>
+                    {`Reason: “${v.reason}”`}
+                  </T>
+                )}
               </View>
             ))
           )}
@@ -440,7 +468,7 @@ function AdminTools() {
           {
             label: finalizeSteps[2].confirm,
             tone: "destructive",
-            disabled: !plan || typed.trim() !== finalizeWord,
+            disabled: !plan || typed.trim() !== finalizeWord || !reasonOk(reason),
             onPress: () => void finalize(),
           },
         ]}
@@ -463,6 +491,7 @@ function AdminTools() {
             <T muted size={12} style={{ paddingTop: 4 }}>
               {excelInStepNote}
             </T>
+            <ReasonInput value={reason} onChange={setReason} testID="finalize-reason" />
             <Input
               placeholder={`Type ${finalizeWord}`}
               value={typed}
@@ -547,11 +576,12 @@ function AdminTools() {
                     ? "Revert everyone"
                     : "Make official for everyone",
                 tone: "destructive",
-                disabled: swTyped !== switchWord(sw.to, currentRow),
+                disabled: swTyped !== switchWord(sw.to, currentRow) || !reasonOk(swReason),
                 onPress: () => void doSwitch(),
               },
             ]}
           >
+            <ReasonInput value={swReason} onChange={setSwReason} testID="switch-reason" />
             <Input
               placeholder={`Type ${switchWord(sw.to, currentRow)}`}
               value={swTyped}
@@ -565,5 +595,32 @@ function AdminTools() {
         </>
       )}
     </>
+  );
+}
+
+/** "Reason (shown in the history)": required, 3–200 characters. */
+function ReasonInput({
+  value,
+  onChange,
+  testID,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  testID: string;
+}) {
+  return (
+    <View style={{ gap: 4 }}>
+      <T size={13} style={{ fontFamily: fonts.bold }}>
+        Reason (shown in Official versions)
+      </T>
+      <Input
+        placeholder="e.g. FY27 counts checked, or Reverting a mistake"
+        value={value}
+        onChangeText={onChange}
+        maxLength={reasonMax}
+        accessibilityLabel="Reason for this change"
+        testID={testID}
+      />
+    </View>
   );
 }
