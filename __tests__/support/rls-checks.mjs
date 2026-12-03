@@ -919,6 +919,45 @@ describe("official switches (revert)", () => {
   });
 });
 
+describe("import reports", () => {
+  const rid = "22222222-2222-4222-8222-222222222222";
+  const add = (who, id = rid, extra = "") =>
+    as(
+      who,
+      `insert into public.import_reports (id, file_name, kind, summary, report, created_by_name${extra ? ", created_by" : ""})
+       values ($1, 'ACOG FY27.xlsx', 'counts', '{"rows": 3}', '{"used": []}', 'someone else'${extra ? `, '${extra}'` : ""})`,
+      [id],
+    );
+  it("an admin saves a report; the name and author are set by the server", async () => {
+    await add("admin");
+    const row = (await as("admin", "select created_by, created_by_name, file_name from public.import_reports where id = $1", [rid])).rows[0];
+    expect(row).toEqual({ created_by: ids.admin, created_by_name: "admin", file_name: "ACOG FY27.xlsx" });
+  });
+  it("an admin can't save a report as someone else", async () => {
+    const id = "22222222-2222-4222-8222-222222222223";
+    await add("admin", id, ids.other);
+    expect((await as("admin", "select created_by from public.import_reports where id = $1", [id])).rows[0].created_by).toBe(ids.admin);
+    await as("admin", "delete from public.import_reports where id = $1", [id]);
+  });
+  it("regular accounts and guests can't read, add, change or delete reports", async () => {
+    expect((await as("user", "select * from public.import_reports")).rows).toHaveLength(0);
+    await expect(add("user", "22222222-2222-4222-8222-222222222224")).rejects.toThrow(/row-level security|permission denied/);
+    await expect(as("guest", "select * from public.import_reports")).rejects.toThrow(/permission denied/);
+    await expect(add("guest", "22222222-2222-4222-8222-222222222225")).rejects.toThrow(/permission denied/);
+    await as("user", "delete from public.import_reports where id = $1", [rid]);
+    expect((await owner("select count(*)::int as n from public.import_reports where id = $1", [rid])).rows[0].n).toBe(1);
+    await expect(as("admin", "update public.import_reports set file_name = 'x' where id = $1", [rid])).rejects.toThrow(/permission denied/);
+  });
+  it("the migration runs twice", async () => {
+    await db.exec(readFileSync(join(root, "supabase/migrations/20261207_import_reports.sql"), "utf8"));
+    expect((await as("admin", "select count(*)::int as n from public.import_reports")).rows[0].n).toBe(1);
+  });
+  it("an admin can delete a report", async () => {
+    await as("admin", "delete from public.import_reports where id = $1", [rid]);
+    expect((await owner("select count(*)::int as n from public.import_reports")).rows[0].n).toBe(0);
+  });
+});
+
 db = new PGlite();
 const results = [];
 try {

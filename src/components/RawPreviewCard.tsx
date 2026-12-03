@@ -1,12 +1,12 @@
 // The import preview for a raw count or crash file: what was found, the
 // choices it needs (the year, history or rankings for an old year, replace
 // or keep for a year already loaded), and what will change.
-import { History, TriangleAlert } from "lucide-react-native";
+import { FileSearch, History, TriangleAlert } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { RawChoice, RawPreview } from "../services/rawImport";
 import { fonts, useTheme } from "../theme";
-import { Card, Row, T } from "./ui";
+import { Button, Card, Row, T } from "./ui";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const plural = (x: number, one: string, many = `${one}s`) => `${n(x)} ${x === 1 ? one : many}`;
@@ -15,10 +15,13 @@ export function RawPreviewCard({
   preview,
   choice,
   onChoose,
+  onReport,
 }: {
   preview: RawPreview;
   choice: RawChoice;
   onChoose: (choice: RawChoice) => void;
+  /** Opens the full import report (every row, with its row number). */
+  onReport?: () => void;
 }) {
   const c = useTheme();
   const [showUnmatched, setShowUnmatched] = useState(false);
@@ -51,6 +54,9 @@ export function RawPreviewCard({
       ))}
     </View>
   );
+  const reportButton = onReport && preview.report && (
+    <Button outline icon={FileSearch} label="See full report" onPress={onReport} />
+  );
   if (preview.kind === "crashes") {
     const r = preview.report;
     return (
@@ -69,6 +75,7 @@ export function RawPreviewCard({
             ? `${plural(r.moved.segments, "segment")} change rank in ${plural(r.moved.wards, "ward")}`
             : "No ranks change"}
         </T>
+        {reportButton}
       </Card>
     );
   }
@@ -172,6 +179,7 @@ export function RawPreviewCard({
                 : "No ranks change"}
             </T>
           )}
+          {reportButton}
         </>
       )}
     </Card>

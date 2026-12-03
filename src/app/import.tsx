@@ -39,6 +39,7 @@ import {
 import { AdminOnly } from "../components/AdminOnly";
 import { RawPreviewCard } from "../components/RawPreviewCard";
 import { applyRawUploads, type RawChoice } from "../services/rawImport";
+import { saveImportReports, setDrafts } from "../services/importReports";
 // Let React commit and paint before starting synchronous workbook parsing or
 // analysis (with the same background-tab fallback as startup).
 const paintLoadingScreen = paintStartup;
@@ -163,6 +164,13 @@ function ImportPage() {
     () => applyRawUploads(state.files, parsed, rawChoices),
     [state.files, parsed, rawChoices],
   );
+  // Each raw file's import report, for "See full report" (before Confirm too).
+  useEffect(() => {
+    setDrafts(
+      applied.previews,
+      Object.fromEntries(parsed.map((f) => [f.name, f.raw?.sheet])),
+    );
+  }, [applied, parsed]);
   const waitingForYear = applied.previews.some(
     (p) => p.kind === "counts" && p.needsYear,
   );
@@ -238,6 +246,13 @@ function ImportPage() {
           nextFiles,
           `Imported ${parsed.map((f) => f.name).join(", ")}`,
         );
+        // The import reports go to the server (admins only), for Menu →
+        // Update data → Import reports and What changed's "See full report".
+        setProgress("Saving the import report…");
+        const saved = await saveImportReports(
+          applied.previews.map((p) => p.name),
+        );
+        state.set({ lastImportReports: saved.ids });
       }
       setProgress("Saving your analysis on this device…");
       await flowStorage.flush();
@@ -413,6 +428,12 @@ function ImportPage() {
               <RawPreviewCard
                 key={p.name}
                 preview={p}
+                onReport={() =>
+                  router.push({
+                    pathname: "/import-report",
+                    params: { id: `preview:${p.name}` },
+                  })
+                }
                 choice={rawChoices[p.name] ?? {}}
                 onChoose={(c) =>
                   setRawChoices((all) => ({ ...all, [p.name]: { ...all[p.name], ...c } }))

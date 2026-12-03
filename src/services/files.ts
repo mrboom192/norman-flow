@@ -263,20 +263,24 @@ export function detectRawUpload(file: Picked): NonNullable<DatasetFile["raw"]> {
   let trafficLike = false;
   let reason = "";
   for (const name of book.SheetNames) {
-    const rows = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[name], {
+    // Blank rows are kept (and skipped later) so every row number in the
+    // import report is the row in the admin's own file.
+    const ws = book.Sheets[name];
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, {
       header: 1,
       raw: true,
       defval: "",
-      blankrows: false,
+      blankrows: true,
     });
-    if (!rows.length) continue;
-    const found = detectSheet(rows, name, file.name);
+    if (!rows.some((r) => r.some((c) => String(c ?? "").trim()))) continue;
+    const firstRow = ws["!ref"] ? XLSX.utils.decode_range(ws["!ref"]).s.r + 1 : 1;
+    const found = detectSheet(rows, name, file.name, firstRow);
     if (found.kind === "counts" || found.kind === "crashes") {
       if (!found.rows.length)
         throw new UploadRejected(`${file.name} has the right columns but no rows, so nothing was changed.`);
       return found.kind === "counts"
-        ? { kind: "counts", rows: found.rows, year: found.year, yearFrom: found.yearFrom }
-        : { kind: "crashes", rows: found.rows };
+        ? { kind: "counts", rows: found.rows, year: found.year, yearFrom: found.yearFrom, sheet: name }
+        : { kind: "crashes", rows: found.rows, sheet: name };
     }
     trafficLike ||= found.trafficLike;
     reason ||= found.reason;

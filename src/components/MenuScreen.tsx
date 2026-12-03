@@ -227,6 +227,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
   const tilesTarget = useTourTarget("menu-tiles", scroll);
   const listTarget = useTourTarget("menu-list", scroll);
   const updateTarget = useTourTarget("menu-update", scroll);
+  const fixFormatTarget = useTourTarget("update-fixformat", scroll);
   const restoreTarget = useTourTarget("update-restore", scroll);
   const searchTarget = useTourTarget("menu-search", scroll);
   const groupListTarget = useTourTarget("menu-group-list", scroll);
@@ -327,6 +328,19 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       icon: Wrench,
       page: true,
       onPress: () => router.push("/fix-format"),
+    },
+    {
+      key: "importReports",
+      section: "Update data",
+      sub: "Update",
+      order: 1.7,
+      title: "Import reports",
+      subtitle: "Every row of each import, and why",
+      keywords:
+        "import report rows skipped unmatched not used duplicates parking lot outside norman cleaning log row numbers fix my file",
+      icon: ClipboardList,
+      page: true,
+      onPress: () => router.push("/import-reports"),
     },
     {
       key: "files",
@@ -1397,12 +1411,14 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                           renderEntry(e, false, i === 0)
                         );
                       if (sub !== "Update") return items.map(row);
-                      // The tour points at Add new data and Fix file format
-                      // only (the whole group is too tall to show beside the card).
+                      // The tours point at Add new data and Fix file format
+                      // one at a time (the whole group is too tall to show
+                      // beside the card).
                       return (
                         <>
-                          <View {...updateTarget}>
-                            {items.slice(0, 2).map(row)}
+                          <View {...updateTarget}>{items.slice(0, 1).map(row)}</View>
+                          <View {...fixFormatTarget}>
+                            {items.slice(1, 2).map((e) => row(e, 1))}
                           </View>
                           {/* Data files, What changed, Analysis settings,
                               Compare versions, Excel tool, Colab. */}

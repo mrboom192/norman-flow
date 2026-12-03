@@ -15,7 +15,13 @@ export const tourNames: Record<TourMode, string> = {
 
 /** The Presentation tour in one line: the start screen and the tour picker. */
 export const presentationTourDescription =
-  "Follow our presentation: Home, the map, search, Rankings, updating the data, accounts and feedback, the City’s admin tools (sample screens if you’re not an admin) and the chatbot.";
+  "Follow our presentation: Home, the map, search, Rankings, adding new data and fixing file formats, accounts and feedback, the City’s admin tools (sample screens if you’re not an admin) and the chatbot.";
+
+/** The Presentation tour's two Update data steps. */
+export const presentationAddData =
+  "In Menu → Update data, the City can upload new traffic counts or crashes and re-rank.";
+export const presentationFixFormat =
+  "Fix file format rearranges a file’s columns into the right order without changing any of its data.";
 
 /** Shown before the detailed tour starts (Start tour / Cancel). */
 export const detailedTourIntro =
@@ -103,7 +109,8 @@ type DemoViewName =
   | "finalize"
   | "fixformat"
   | "manage"
-  | "tools";
+  | "tools"
+  | "importreport";
 
 /** Who's taking the tour: decides which steps show. */
 export type TourAccess = { signedIn: boolean; admin: boolean };
@@ -130,8 +137,6 @@ const glossaryStep: TourStep = {
 };
 
 const watchLineToolText = `Admins can set their own watch line to see which roads are getting close to full. It only changes their own view; everyone else still sees the default.`;
-const addDataText =
-  "In Menu → Update data, the City can upload new counts or crashes and re-rank. **Fix file format** rearranges a file’s columns without changing its data.";
 const restoreText = "Go back to the latest official rankings at any time.";
 const finalizeToolText =
   "Admins finalize checked data so it becomes the new official base for everyone. Official versions has a year picker to switch everyone to any finalized year, with the same warnings.";
@@ -229,7 +234,7 @@ function presentationSteps(): TourStep[] {
       route: "/section/update",
       target: "menu-update",
       title: "Add new data",
-      body: addDataText,
+      body: presentationAddData,
       needs: "admin",
     },
     {
@@ -237,7 +242,22 @@ function presentationSteps(): TourStep[] {
       params: () => ({ view: "update" }),
       target: "demo-update",
       title: "Add new data",
-      body: addDataText,
+      body: presentationAddData,
+      needs: "notAdmin",
+    },
+    {
+      route: "/section/update",
+      target: "update-fixformat",
+      title: "Fix file format",
+      body: presentationFixFormat,
+      needs: "admin",
+    },
+    {
+      route: "/tour-admin",
+      params: () => ({ view: "update" }),
+      target: "demo-fixformat-row",
+      title: "Fix file format",
+      body: presentationFixFormat,
       needs: "notAdmin",
     },
     {
@@ -246,7 +266,7 @@ function presentationSteps(): TourStep[] {
       params: () => ({ view: "preview" }),
       target: "demo-import-preview",
       title: "What happens when you import",
-      body: "Before anything changes, the app shows what will: rows matched, new crashes, and how many segments change rank. Nothing changes until you confirm.",
+      body: "Before anything changes, the app shows what will: rows matched, what was cleaned, and how many segments change rank. Nothing changes until you confirm.",
     },
     {
       route: "/section/update",
@@ -827,7 +847,7 @@ function detailedSteps(): TourStep[] {
         route: "/section/update",
         target: "menu-update",
         title: "Update data",
-        body: "**Menu → Update data** (City admins): **Add new data & re-rank** and **Fix file format**.",
+        body: "**Menu → Update data** (City admins): **Add new data & re-rank** uploads new traffic counts or crashes and re-ranks every ward.",
         covers: ["group:update", "import"],
       },
       "update",
@@ -891,6 +911,18 @@ function detailedSteps(): TourStep[] {
       },
       "fixformat",
       "demo-fix-format",
+    ),
+    ...both(
+      data,
+      {
+        route: "/import-reports",
+        target: "import-reports-list",
+        title: "Import reports",
+        body: "**Menu → Update data → Import reports**: every row of each import, used or not and why, with the row numbers from your file. Download it to fix your file.",
+        covers: ["importReports", "/import-report"],
+      },
+      "importreport",
+      "demo-import-report",
     ),
 
     // ─── Settings & Account ───

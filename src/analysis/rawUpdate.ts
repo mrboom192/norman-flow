@@ -11,6 +11,15 @@ import {
   matchCounts,
   placeCrashes,
 } from "./rawMatch";
+import { roadLabel } from "./chatRoads";
+import {
+  type CountOutcome,
+  type CountReason,
+  type CrashOutcome,
+  countReportBody,
+  crashReportBody,
+  type ImportReportBody,
+} from "./importReport";
 import { newCountSource } from "./prepared";
 import { rankSegments } from "./rankings";
 import type { CrashPoint, Inputs, Segment, SegmentResult, SegmentSummary } from "./types";
@@ -53,9 +62,9 @@ function finder(header: unknown[]) {
   };
 }
 
-/** A header row: the first of the first 10 rows with 3+ text cells. */
+/** A header row: the first of the first 20 rows with 3+ text cells. */
 function headerAt(rows: unknown[][]) {
-  for (let i = 0; i < Math.min(10, rows.length); i++)
+  for (let i = 0; i < Math.min(20, rows.length); i++)
     if (rows[i].filter((c) => typeof c === "string" && c.trim()).length >= 3) return i;
   return -1;
 }
@@ -92,12 +101,23 @@ export function detectSheet(
   rows: unknown[][],
   sheet: string,
   fileName: string,
+  /**
+   * The sheet row of rows[0] (1 unless the sheet's data starts lower). With
+   * blank rows kept in `rows`, every row number is the row in the file.
+   */
+  firstRow = 1,
 ): RawDetection {
   const at = headerAt(rows);
   if (at < 0) return { kind: "none", reason: "No column headings found.", trafficLike: false };
   const header = rows[at];
   const col = finder(header);
-  const body = rows.slice(at + 1).filter((r) => r.some((c) => String(c ?? "").trim()));
+  // Blank rows are skipped but still counted, so `row` is the row in the file.
+  const numbered = rows
+    .slice(at + 1)
+    .map((r, i) => ({ r, n: firstRow + at + 1 + i }))
+    .filter(({ r }) => r.some((c) => String(c ?? "").trim()));
+  const body = numbered.map(({ r }) => r);
+  const rowNo = (i: number) => numbered[i].n;
   // Crashes first: their number columns aren't volumes.
   const c = Object.fromEntries(
     Object.entries(crashColumns).map(([k, v]) => [k, col(v)]),
@@ -115,7 +135,7 @@ export function detectSheet(
             ? String(r[c.year])
             : String(yearIn(dt) ?? (typeof dt === "number" ? "" : ""));
         return {
-          row: at + i + 2,
+          row: rowNo(i),
           accident: String(r[c.accident] ?? "").trim(),
           year,
           datetime: String(dt ?? ""),
@@ -163,7 +183,7 @@ export function detectSheet(
       year,
       yearFrom,
       rows: body.map((r, i) => ({
-        row: at + i + 2,
+        row: rowNo(i),
         locId: k.id >= 0 ? String(r[k.id] ?? "") : "",
         on: String(r[k.on] ?? "").trim(),
         from: k.from >= 0 ? String(r[k.from] ?? "") : "",
@@ -269,6 +289,15 @@ export function rankChanges(before: SegmentSummary[], after: SegmentSummary[], s
   return { segments: segmentsMoved.size, wards: wardsMoved.size };
 }
 
+/** Segment key → "Road · From → To" (the key itself when it isn't loaded). */
+const label = (segments: Segment[]) => {
+  const byId = new Map(segments.map((s) => [s.id, s]));
+  return (id: string) => {
+    const s = byId.get(id);
+    return s ? roadLabel(s) : id;
+  };
+};
+
 // ---- Counts -----------------------------------------------------------------
 export type CountChoice = {
   year: number;
@@ -287,6 +316,8 @@ export type CountReport = {
   /** Each segment's usable count this year (for road pages and Year by year). */
   volumes: Record<string, number>;
   moved: { segments: number; wards: number };
+  /** What happened to every row (the import report). */
+  detail: ImportReportBody;
 };
 
 /** The rule for an old year: older than every loaded year, or 5+ years older than the newest. */
@@ -321,6 +352,52 @@ export function applyCounts(
     else reasonByRow.set(m.row, collector ? "Collector road (City rule)" : u.reason);
   }
   const matchedRows = new Set(matches.filter((m) => m.segment).map((m) => m.row));
+  // The import report: each row used, or why not (the same rules as above).
+  const best = new Map<string, { volume: number; row: number }>();
+  const byRow = new Map<number, typeof matches>();
+  for (const m of matches) {
+    byRow.set(m.row, [...(byRow.get(m.row) ?? []), m]);
+    const u = countUsable(m, oneWay, single);
+    const collector = /collector/i.test(segById.get(m.segment)?.preparedStatus ?? "");
+    if (u.use && !collector && (!best.has(m.segment) || m.volume! > best.get(m.segment)!.volume))
+      best.set(m.segment, { volume: m.volume!, row: m.row });
+  }
+  const reasonKey = (reason: string): CountReason =>
+    /collector/i.test(reason)
+      ? "collector"
+      : /typo|no volume/i.test(reason)
+        ? "typo"
+        : /one direction/i.test(reason)
+          ? "oneDirection"
+          : /highway 9/i.test(reason)
+            ? "highway"
+            : "notMatched";
+  const outcome = (r: CountRow): CountOutcome => {
+    if (!r.on) return { use: false, reason: "noRoad" };
+    const ms = (byRow.get(r.row) ?? []).filter((m) => m.segment);
+    if (!ms.length) return { use: false, reason: "notMatched" };
+    const usable = ms.filter(
+      (m) =>
+        countUsable(m, oneWay, single).use &&
+        !/collector/i.test(segById.get(m.segment)?.preparedStatus ?? ""),
+    );
+    const mine = usable.filter((m) => best.get(m.segment)?.row === r.row);
+    if (mine.length)
+      return { use: true, segments: [...new Map(mine.map((m) => [m.segment, { id: m.segment, volume: m.volume! }])).values()] };
+    if (usable.length) {
+      const top = best.get(usable[0].segment)!;
+      return {
+        use: false,
+        reason: "duplicate",
+        segment: usable[0].segment,
+        detail: `Row ${top.row} kept (${top.volume.toLocaleString("en-US")} vpd)`,
+      };
+    }
+    const first = ms[0];
+    const collector = /collector/i.test(segById.get(first.segment)?.preparedStatus ?? "");
+    const reason = collector ? "Collector road (City rule)" : countUsable(first, oneWay, single).reason;
+    return { use: false, reason: reasonKey(reason), segment: first.segment, detail: reason };
+  };
   for (const r of rows) {
     if (!r.on) continue;
     if (!matchedRows.has(r.row))
@@ -386,6 +463,10 @@ export function applyCounts(
       newlyRanked,
       volumes,
       moved: rankChanges(current, next, segments),
+      detail: countReportBody(rows, outcome, label(segments), {
+        year: choice.year,
+        history: choice.use === "history",
+      }),
     },
   };
 }
@@ -401,6 +482,8 @@ export type CrashReport = {
   placed: number;
   notPlaced: number;
   moved: { segments: number; wards: number };
+  /** What happened to every row (the import report). */
+  detail: ImportReportBody;
 };
 const inNormanBox = (lat?: number, lon?: number) =>
   lat !== undefined && lon !== undefined && lat >= 35 && lat <= 35.5 && lon >= -97.7 && lon <= -97;
@@ -416,7 +499,7 @@ export function applyCrashes(
   const outsideNorman = fresh.filter(
     (r) => r.lat !== undefined && r.lon !== undefined && r.lat > 34 && r.lat < 36.5 && !inNormanBox(r.lat, r.lon),
   ).length;
-  const { assignments, duplicates } = placeCrashes(fresh, inputs.segments);
+  const { assignments, duplicates, dropped } = placeCrashes(fresh, inputs.segments);
   const perSegment: Record<string, number> = {};
   for (const a of assignments) if (a.segment) perSegment[a.segment] = (perSegment[a.segment] ?? 0) + 1;
   const current = inputs.summaries ?? [];
@@ -447,6 +530,26 @@ export function applyCrashes(
         source: "uploaded",
       }];
     });
+  // The import report: each row used, or why not.
+  const droppedRow = new Map(dropped.map((d) => [d.row, d.kept]));
+  const assigned = new Map<number, typeof assignments>();
+  for (const a of assignments) assigned.set(a.row, [...(assigned.get(a.row) ?? []), a]);
+  const outcome = (r: CrashRow): CrashOutcome => {
+    if (!r.accident) return { use: false, reason: "noNumber" };
+    if (existing.has(r.accident)) return { use: false, reason: "alreadyLoaded" };
+    const kept = droppedRow.get(r.row);
+    if (kept !== undefined)
+      return { use: false, reason: "duplicate", detail: `Row ${kept} kept` };
+    const as = assigned.get(r.row) ?? [];
+    const on = [...new Set(as.filter((a) => a.segment).map((a) => a.segment))];
+    if (on.length) return { use: true, segments: on };
+    const status = as[0]?.status ?? "";
+    if (status.startsWith("Excluded")) return { use: false, reason: "privateProperty" };
+    if (/coordinates/i.test(status)) return { use: false, reason: "location" };
+    if (r.lat !== undefined && r.lon !== undefined && r.lat > 34 && r.lat < 36.5 && !inNormanBox(r.lat, r.lon))
+      return { use: false, reason: "outside" };
+    return { use: false, reason: "notOnSegment" };
+  };
   const keys = new Set(assignments.map((a) => a.crashKey));
   const placedKeys = new Set(assignments.filter((a) => a.segment).map((a) => a.crashKey));
   return {
@@ -462,6 +565,7 @@ export function applyCrashes(
       placed: placedKeys.size,
       notPlaced: keys.size - placedKeys.size,
       moved: rankChanges(current, next, inputs.segments),
+      detail: crashReportBody(rows, outcome, label(inputs.segments), {}),
     },
   };
 }

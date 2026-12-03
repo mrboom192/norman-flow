@@ -86,8 +86,8 @@ export type DatasetFile = {
    * are never saved.
    */
   raw?:
-    | { kind: "counts"; rows: CountRow[]; year?: number; yearFrom?: string }
-    | { kind: "crashes"; rows: CrashRow[] };
+    | { kind: "counts"; rows: CountRow[]; year?: number; yearFrom?: string; sheet?: string }
+    | { kind: "crashes"; rows: CrashRow[]; sheet?: string };
   /** Results made from a raw count upload: its year, and whether it counts toward the rankings. */
   countYear?: { year: number; use: "rankings" | "history"; volumes: Record<string, number> };
   visible: boolean;
@@ -379,6 +379,8 @@ type State = {
   cloudNotice: "browser" | "recovery" | null;
   /** "What changed" for the last import or loaded saved version. Saved. */
   lastChange: ChangeSummary | null;
+  /** The import reports of the last import (for What changed's "See full report"). Saved. */
+  lastImportReports: { id: string; fileName: string }[];
   /**
    * The last change to the data on screen, for the Rankings data chip:
    * "updated" (import, removal, saved version) or "restored". Saved.
@@ -447,6 +449,7 @@ type SavedState = Pick<
   | "cloudVersions"
   | "cloudCopyAsked"
   | "lastChange"
+  | "lastImportReports"
   | "dataEvent"
   | "tourResume"
   | "sidebarCollapsed"
@@ -560,6 +563,7 @@ export const useFlow = create<State>()(
       cloudUser: null,
       cloudNotice: null,
       lastChange: null,
+      lastImportReports: [],
       dataEvent: null,
       changeOpen: false,
       cloudVersions: [],
@@ -576,6 +580,8 @@ export const useFlow = create<State>()(
           files,
           results,
           // Compared with what was loaded before, shown right away and kept.
+          // (An import sets its reports right after.)
+          lastImportReports: [],
           lastChange: compareResults(
             state.results,
             results,
@@ -713,6 +719,7 @@ export const useFlow = create<State>()(
           files,
           settings: version.settings,
           results,
+          lastImportReports: [],
           lastChange: compareResults(
             state.results,
             results,
@@ -884,6 +891,7 @@ export const useFlow = create<State>()(
         cloudVersions: s.cloudVersions,
         cloudCopyAsked: s.cloudCopyAsked,
         lastChange: s.lastChange,
+        lastImportReports: s.lastImportReports,
         dataEvent: s.dataEvent,
         tourResume: s.tourResume,
         sidebarCollapsed: s.sidebarCollapsed,

@@ -375,5 +375,9 @@ export function placeCrashes(rows: CrashRow[], segments: Pick<Segment, "id" | "g
   return {
     assignments: out.filter((a) => kept.has(a.row)),
     duplicates: byRow.size - kept.size,
+    /** Each duplicate row left out, and the row kept for that crash. */
+    dropped: [...byRow.entries()]
+      .filter(([row]) => !kept.has(row))
+      .map(([row, s]) => ({ row, kept: keep.get(s.key)! })),
   };
 }

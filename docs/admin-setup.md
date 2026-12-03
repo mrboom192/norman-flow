@@ -99,6 +99,12 @@ after 1e. It's safe to run twice.
 - The old functions without a reason are dropped. Until this file is run,
   the app falls back to the old functions (no wait, no reason saved).
 
+## 1g. Import reports (run this one too)
+
+In the SQL editor, run `supabase/migrations/20261207_import_reports.sql` (safe to run more than once). It adds `public.import_reports`: one report per imported traffic count or crash file, with every row used (and the segment it went to) and every row not used, grouped by reason, with the row numbers from the admin's file. Only admins can read, add or delete reports (`is_admin()` on every rule); the importing admin's name is set by the database. The file itself is never stored.
+
+Until it's run, imports still work: their reports are kept on that device until the app is closed, and Menu → Update data → Import reports says the database update is needed.
+
 ## 2. Make someone an admin
 
 Roles are set **only by the project owner, in the Supabase dashboard**. The

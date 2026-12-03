@@ -117,6 +117,10 @@ export type TourTargetId =
   | "menu-group-list"
   | "fix-format-tool"
   | "update-tools"
+  | "import-reports-list"
+  | "update-fixformat"
+  | "demo-fixformat-row"
+  | "demo-import-report"
   | "settings-more"
   | "reports-list"
   | "team-page";

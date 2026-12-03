@@ -147,6 +147,8 @@ it("follows the team's presentation order, with the right highlights", () => {
     ["/ranks", "ranks-wards", "Rankings"],
     ["/section/update", "menu-update", "Add new data"],
     ["/tour-admin", "demo-update", "Add new data"],
+    ["/section/update", "update-fixformat", "Fix file format"],
+    ["/tour-admin", "demo-fixformat-row", "Fix file format"],
     ["/tour-admin", "demo-import-preview", "What happens when you import"],
     ["/section/update", "update-restore", "Restore official rankings"],
     ["/tour-admin", "demo-restore", "Restore official rankings"],
@@ -180,9 +182,9 @@ it("shows the chatbot once in the presentation tour, last", () => {
       expect(steps.map((s) => s.title)).not.toContain(gone);
   }
   // Everyone sees the same steps and count (samples for non-admins).
-  expect(tourStepsFor("presentation", { signedIn: false, admin: false })).toHaveLength(16);
-  expect(tourStepsFor("presentation", { signedIn: true, admin: false })).toHaveLength(16);
-  expect(tourStepsFor("presentation", { signedIn: true, admin: true })).toHaveLength(16);
+  expect(tourStepsFor("presentation", { signedIn: false, admin: false })).toHaveLength(17);
+  expect(tourStepsFor("presentation", { signedIn: true, admin: false })).toHaveLength(17);
+  expect(tourStepsFor("presentation", { signedIn: true, admin: true })).toHaveLength(17);
   // Rankings merges the old Rankings and Ward 7 steps; it doesn't name the ward.
   const rankings = tourSteps.presentation.find((s) => s.title === "Rankings")!;
   expect(rankings.body).toBe(
@@ -215,10 +217,11 @@ it("follows one road and one ward through the presentation tour", () => {
   expect(titles(guest)).toEqual(titles(admin));
   expect(titles(user)).toEqual(titles(admin));
   expect(titles(guest)).toEqual(
-    expect.arrayContaining(["Add new data", "What happens when you import", "Restore official rankings", "The City’s inbox", "Open a report", "Watch line", "Finalize data"]),
+    expect.arrayContaining(["Add new data", "Fix file format", "What happens when you import", "Restore official rankings", "The City’s inbox", "Open a report", "Watch line", "Finalize data"]),
   );
   expect(guest.filter((s) => s.route === "/tour-admin").map((s) => s.target)).toEqual([
     "demo-update",
+    "demo-fixformat-row",
     "demo-import-preview",
     "demo-restore",
     "demo-inbox-list",

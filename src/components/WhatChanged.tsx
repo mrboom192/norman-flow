@@ -1,7 +1,8 @@
 // "What changed" after an import or loading a saved version (and from Menu →
 // Data → What changed last update): top 10 moves, watch line and over
 // capacity crossings, and newly ranked segments. Rows open the road page.
-import { ChevronRight } from "lucide-react-native";
+import { router } from "expo-router";
+import { ChevronRight, FileSearch } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { displayRoad } from "../analysis/roads";
 import type { RankKind } from "../analysis/types";
@@ -16,10 +17,10 @@ import {
   overCapacityLabel,
 } from "../config/watchLine";
 import { openRoad } from "../services/roadLinks";
-import { useFlow } from "../store/useFlow";
+import { useFlow, useIsAdmin } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { Sheet } from "./Sheet";
-import { T } from "./ui";
+import { Button, T } from "./ui";
 
 const kindNames: Record<RankKind, string> = {
   combined: "Combined",
@@ -44,6 +45,9 @@ export function describeWhen(at: string) {
 export function WhatChangedSheet() {
   const open = useFlow((s) => s.changeOpen);
   const change = useFlow((s) => s.lastChange);
+  // The last import's reports: every row, and why it was or wasn't used.
+  const reports = useFlow((s) => s.lastImportReports ?? []);
+  const admin = useIsAdmin();
   const close = () => useFlow.setState({ changeOpen: false });
   return (
     <Sheet title="What changed" visible={open} onClose={close}>
@@ -53,7 +57,22 @@ export function WhatChangedSheet() {
           what changed shows here.
         </T>
       ) : (
-        <ChangeBody change={change} onOpenRoad={close} />
+        <>
+          <ChangeBody change={change} onOpenRoad={close} />
+          {admin &&
+            reports.map((r) => (
+              <Button
+                key={r.id}
+                outline
+                icon={FileSearch}
+                label={reports.length > 1 ? `See full report: ${r.fileName}` : "See full report"}
+                onPress={() => {
+                  close();
+                  router.push({ pathname: "/import-report", params: { id: r.id } });
+                }}
+              />
+            ))}
+        </>
       )}
     </Sheet>
   );

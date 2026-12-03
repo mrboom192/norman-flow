@@ -39,7 +39,9 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import { InfoPage, InfoSection } from "../components/InfoPage";
 import { ContactCheckbox } from "../components/ReportShare";
+import { ImportReportView } from "../components/ImportReportView";
 import { TourSpot } from "../components/TourSpot";
+import { sampleImportReport } from "../config/sampleImportReport";
 import { Button, T } from "../components/ui";
 import { defaultWatchLine, formatWatchLine } from "../config/watchLine";
 import { useFlow } from "../store/useFlow";
@@ -55,7 +57,16 @@ export type DemoView =
   | "finalize"
   | "fixformat"
   | "manage"
-  | "tools";
+  | "tools"
+  | "importreport";
+
+/** What the sample import cleaned (made-up numbers). */
+export const sampleCleaning = [
+  "18 duplicates skipped",
+  "212 parking-lot crashes left out",
+  "35 outside Norman",
+  "3 counts not matched to a segment",
+];
 
 /** Made-up reports, clearly labeled. No real names, emails or places of anyone. */
 export const sampleReports = [
@@ -107,6 +118,7 @@ const titles: Record<DemoView, string> = {
   fixformat: "Fix file format (sample)",
   manage: "Update data (sample)",
   tools: "Admin tools (sample)",
+  importreport: "Import report (sample)",
 };
 
 export default function TourAdminDemo() {
@@ -139,6 +151,7 @@ export default function TourAdminDemo() {
       {v === "fixformat" && <FixFormatDemo />}
       {v === "manage" && <ManageDemo />}
       {v === "tools" && <ToolsDemo />}
+      {v === "importreport" && <ImportReportDemo />}
     </InfoPage>
   );
 }
@@ -431,7 +444,9 @@ function UpdateDemo() {
           disabled
           onPress={() => {}}
         />
-        <T size={15} style={{ fontFamily: fonts.bold, paddingTop: 6 }}>
+      </TourSpot>
+      <TourSpot id="demo-fixformat-row" style={{ gap: 10, paddingTop: 6 }}>
+        <T size={15} style={{ fontFamily: fonts.bold }}>
           Fix file format
         </T>
         <T muted size={13}>
@@ -447,6 +462,15 @@ function UpdateDemo() {
         />
       </TourSpot>
     </InfoSection>
+  );
+}
+
+/** A made-up import report (the tours' sample, read-only). */
+function ImportReportDemo() {
+  return (
+    <TourSpot id="demo-import-report">
+      <ImportReportView report={sampleImportReport} sample />
+    </TourSpot>
   );
 }
 
@@ -470,9 +494,15 @@ function PreviewDemo() {
             Sample FY2027 traffic counts: 100 rows
           </T>
           <T size={13}>97 matched to segments, 3 not matched</T>
-          <T size={13}>
-            Sample crash file: 2,300 new crashes, 18 duplicates skipped
-          </T>
+          <T size={13}>Sample crash file: 2,300 new crashes</T>
+          {/* What was cleaned, as the real preview and import report show it. */}
+          <View style={{ gap: 2 }} testID="demo-cleaning">
+            {sampleCleaning.map((line) => (
+              <T key={line} muted size={12}>
+                {line}
+              </T>
+            ))}
+          </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <ArrowRight size={16} color={c.ink} />
             <T size={13} style={{ fontFamily: fonts.bold }}>
@@ -487,6 +517,7 @@ function PreviewDemo() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <Button label="Confirm & re-rank" disabled onPress={() => {}} />
           <Button outline label="Cancel" disabled onPress={() => {}} />
+          <Button outline label="See full report" disabled onPress={() => {}} />
         </View>
       </TourSpot>
     </InfoSection>
