@@ -1,4 +1,5 @@
 // Glossary (Menu → Data → Glossary, and Menu search).
+import { countYearsText, crashRangeText } from "../analysis/dataYears";
 import { watchLineLabel } from "./watchLine";
 // Plain-language definitions for readers with no data background. Numbers
 // here match the bundled FY26 results; edit the wording here.
@@ -36,7 +37,7 @@ export const glossary: GlossaryEntry[] = [
     term: "Highest count",
     category: "Traffic & capacity",
     definition:
-      "When a segment has counts from several years, we use the highest one (the City’s rule).",
+      "When a segment has counts from several years (Traffic counts {countYears}), we use the highest one (the City’s rule).",
   },
   {
     term: "Capacity (LOS E)",
@@ -88,7 +89,7 @@ export const glossary: GlossaryEntry[] = [
     term: "Fiscal year (FY)",
     category: "Traffic & capacity",
     definition:
-      "July to June. FY26 = July 2025 – June 2026. Count years: FY19, FY21, FY23, FY25, FY26.",
+      "July to June. FY26 = July 2025 – June 2026. Traffic counts use fiscal years (Traffic counts {countYears}). Crashes use calendar dates instead (Crashes {crashYears}).",
   },
 
   // Crashes
@@ -96,7 +97,7 @@ export const glossary: GlossaryEntry[] = [
     term: "Collision / crash",
     category: "Crashes",
     definition:
-      "A police-recorded crash report, 2016–2026. A crash at an intersection counts for both roads that meet there.",
+      "A police-recorded crash report. Crashes {crashYears} (calendar dates, separate from the traffic count years, {countYears}). A crash at an intersection counts for both roads that meet there.",
   },
   {
     term: "From / At",
@@ -385,13 +386,22 @@ export type GlossaryNumbers = {
   collectors: number;
   /** "Only Lindsey St · Berry Rd → Jenkins Ave (1.06) is over capacity." */
   overCapacity: string;
+  /** "FY19–FY26": the traffic count years. */
+  countYears?: string;
+  /** "2016–Aug 2026": the crash records' dates. */
+  crashYears?: string;
 };
 
 /** Fills {segments}, {ranked}, {overCapacity}… in a definition. */
 export function fillGlossary(text: string, numbers: GlossaryNumbers | undefined) {
-  if (!numbers) return text;
+  // The data years always have a value (the bundled ones by default).
+  const filled: Partial<GlossaryNumbers> = {
+    countYears: countYearsText(),
+    crashYears: crashRangeText(),
+    ...numbers,
+  };
   return text.replace(/\{(\w+)\}/g, (all, key: string) => {
-    const value = numbers[key as keyof GlossaryNumbers];
+    const value = filled[key as keyof GlossaryNumbers];
     return value === undefined
       ? all
       : typeof value === "number"

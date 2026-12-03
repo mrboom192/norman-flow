@@ -40,7 +40,9 @@ beforeAll(async () => {
 const ask = (q: string) => answerQuestion(q, results, { inputs }).text;
 
 it("answers #1 in a ward only when the top segment is asked for", () => {
-  expect(ask("What's #1 in Ward 3?")).toMatch(/is ranked #1 in Ward 3/);
+  // No list named: #1 on each of the three lists.
+  expect(ask("What's #1 in Ward 3?")).toMatch(/#1 in Ward 3 on each list:\nCombined:[\s\S]*V\/C ratio:[\s\S]*Collisions:/);
+  expect(ask("What's #1 on the combined list in Ward 3?")).toMatch(/is ranked #1 in Ward 3/);
   expect(ask("What is the top segment in Ward 3?")).toMatch(/in Ward 3/);
   expect(
     ask("How many segments in Ward 3 have more than 100 collisions?"),

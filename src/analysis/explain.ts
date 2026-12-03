@@ -3,6 +3,7 @@
 // V/C. Pure TypeScript. These describe the numbers; they never say why crashes
 // happen or recommend projects (City rules).
 import { rankSegments } from "./rankings";
+import { crashRangeText } from "./dataYears";
 import { roadLabel } from "./chatRoads";
 import { displayRoad, normalizeRoad, roadNames } from "./roads";
 import type { RankKind, Results, Segment, SegmentResult } from "./types";
@@ -192,7 +193,7 @@ export function explainCollisionsVsVc(
   const parts = [
     `${segmentLabel(s)} is collision rank ${s.collisionRank} and V/C rank ${s.vcRank} ${where}.`,
     `V/C: its highest traffic count is ${num(s.maxVolume ?? 0)} vehicles a day. As a ${s.facility ?? "road"}${s.lanes && !/lane/i.test(s.facility ?? "") ? ` (${s.lanes} lanes)` : ""}, its LOS E capacity is ${num(s.capacity ?? 0)}, so V/C = ${num(s.maxVolume ?? 0)} ÷ ${num(s.capacity ?? 0)} = ${vc2(s.vc)}. ${higherCap === 0 ? "No ranked segment has a higher capacity." : `${higherCap} of the ${ranked.length} ranked segments have a higher capacity.`} A higher capacity lowers V/C for the same traffic.`,
-    `Collisions are counted without regard to capacity: ${num(s.collisions ?? 0)} crashes from 2016 to 2026 are counted on this segment.`,
+    `Collisions are counted without regard to capacity: ${num(s.collisions ?? 0)} crashes are counted on this segment (police-recorded, Crashes ${crashRangeText()}).`,
   ];
   if (median !== undefined)
     parts.push(

@@ -6,6 +6,7 @@
 // only while the page is open: nothing is saved or sent anywhere.
 // Ranking uses the app's own rules (src/analysis/landing.ts → rankSegments).
 import { router } from "expo-router";
+import { dataYearsText } from "../analysis/dataYears";
 import Head from "expo-router/head";
 import {
   Download,
@@ -789,7 +790,7 @@ function Hero({
               City of Norman: Ranked Road Segments by Ward
             </T>
             <T size={15} style={{ color: c.onHeaderMuted }}>
-              {dataLine ?? "FY26 traffic counts · police-recorded collisions 2016–2026"}
+              {dataLine ?? dataYearsText()}
             </T>
           </View>
           <CtaButton desktop={desktop} testID="landing-cta-top" onLeave={onLeave} />

@@ -13,6 +13,12 @@ export type ChatAnswer = {
   source?: string;
 };
 
+/** The note when an answer comes from the built-in answers, not the AI. */
+export const fallbackNote = {
+  offline: "Offline: answering from the app’s data.",
+  ai: "AI unavailable: answering from the app’s data.",
+} as const;
+
 /** Public deployed proxy; optionally override for local testing or another deployment. */
 export const chatProxyUrl =
   process.env.EXPO_PUBLIC_CHAT_PROXY_URL ??
@@ -26,7 +32,10 @@ export async function askChat({
   data,
   timeoutMs = 30000,
   url = chatProxyUrl,
+  offline = false,
 }: {
+  /** No connection: answer from the app's own data without trying the AI. */
+  offline?: boolean;
   question: string;
   history: { role: "user" | "bot"; text: string }[];
   context: string;
@@ -46,7 +55,14 @@ export async function askChat({
       mode: "basic",
     };
   };
-  if (!url) return basic();
+  // Offline (the app's flag, or the browser's), skip the request entirely:
+  // the built-in answers read the loaded data, so they work in airplane mode.
+  if (
+    !url ||
+    offline ||
+    (typeof navigator !== "undefined" && navigator.onLine === false)
+  )
+    return basic();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

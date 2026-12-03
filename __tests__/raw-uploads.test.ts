@@ -97,7 +97,7 @@ it("reads an FY2027 count file with an unusual name, by its contents", async () 
   expect(top(before)).toBe("LINDSEY ST | 03");
   expect(top(after)).toBe(target.segment);
   expect(p.kind === "counts" && p.report!.moved.segments).toBeGreaterThan(0);
-  expect(rankingYearsLabel([...base, ...files])).toBe("Rankings use FY19–FY27 counts");
+  expect(rankingYearsLabel([...base, ...files])).toMatch(/^Traffic counts FY19–FY27 · Crashes 2016–/);
 });
 
 it("finds the year in a title cell, and asks when it can't tell", async () => {
@@ -120,7 +120,7 @@ it("keeps an old year as history unless chosen, and asks before replacing a load
   const history = applyRawUploads(base, [old], {});
   expect(history.previews[0]).toMatchObject({ old: true, use: "history" });
   expect(history.previews[0].kind === "counts" && history.previews[0].report!.moved.segments).toBe(0);
-  expect(rankingYearsLabel([...base, ...history.files])).toBe("Rankings use FY19–FY26 counts");
+  expect(rankingYearsLabel([...base, ...history.files])).toBe("Traffic counts FY19–FY26 · Crashes 2016–Aug 2026");
   const used = applyRawUploads(base, [old], { "FY13 counts.xlsx": { use: "rankings" } });
   expect(used.previews[0].kind === "counts" && used.previews[0].report!.moved.segments).toBeGreaterThan(0);
   const same = await read("FY26 again.xlsx", xlsx({ Sheet1: countSheet() }));

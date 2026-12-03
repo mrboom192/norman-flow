@@ -46,9 +46,9 @@ import {
 import { dotted, openExplain } from "../../components/ExplainMetric";
 import { openRoad } from "../../services/roadLinks";
 import { useTabScrollTop } from "../../services/tabScroll";
-import { askChat } from "../../services/aiChat";
+import { askChat, fallbackNote } from "../../services/aiChat";
 import { dismissKeyboard, keepInputFocus } from "../../services/keyboard";
-import { describeDataset } from "../../services/dataset";
+import { describeDataset, rankingCountYears } from "../../services/dataset";
 import { useTourTarget } from "../../components/tourTargets";
 import { QuestionList, useDataQuestions } from "../../components/ChatQuestions";
 import { TourSpot } from "../../components/TourSpot";
@@ -113,7 +113,7 @@ export default function Chat() {
       ),
     ),
     [thinking, setThinking] = useState(false),
-    [aiUnavailable, setAiUnavailable] = useState(false),
+    [fallback, setFallback] = useState<"offline" | "ai" | null>(null),
     params = useLocalSearchParams<{ question?: string; ask?: string }>(),
     [draft, setDraft] = useState(""),
     [messages, setMessages] = useState<Message[]>([greeting]),
@@ -168,7 +168,7 @@ export default function Chat() {
     chatId.current += 1;
     setMessages([greeting]);
     setThinking(false);
-    setAiUnavailable(false);
+    setFallback(null);
     setSaveError("");
     useChats.setState({ activeId: null });
   }
@@ -176,7 +176,7 @@ export default function Chat() {
     chatId.current += 1;
     setMessages([greeting, ...(chat.messages as Message[])]);
     setThinking(false);
-    setAiUnavailable(false);
+    setFallback(null);
     setSaveError("");
     useChats.setState({ activeId: chat.id });
     followReplies.current = true;
@@ -230,6 +230,9 @@ export default function Chat() {
     const watchLine = effectiveWatchLine(useFlow.getState());
     // City admins can be pointed to admin-only pages; nobody else.
     const admin = isAdminState(useFlow.getState());
+    // Offline: answer from the app's data without trying the AI.
+    const offline = useFlow.getState().online === false;
+    const countYears = rankingCountYears(files);
     // Whatever happens, the next message can be sent.
     let answer: Awaited<ReturnType<typeof askChat>>;
     try {
@@ -237,8 +240,10 @@ export default function Chat() {
         question,
         history,
         results,
-        data: { inputs, watchLine, admin },
+        offline,
+        data: { inputs, watchLine, admin, countYears },
         context: buildChatContext({
+          countYears,
           inputs,
           results,
           crashes,
@@ -254,7 +259,14 @@ export default function Chat() {
     }
     // "Start a new chat" while waiting: drop the old chat's reply.
     if (chat !== chatId.current) return;
-    setAiUnavailable(answer.mode === "basic");
+    setFallback(
+      answer.mode === "ai"
+        ? null
+        : offline ||
+            (typeof navigator !== "undefined" && navigator.onLine === false)
+          ? "offline"
+          : "ai",
+    );
     // Segment keys become "Road (From → To)"; named roads get their own line.
     const names = segmentNames(inputs.segments);
     const segments = results?.segments ?? inputs.segments;
@@ -516,14 +528,15 @@ export default function Chat() {
             </FocusFade>
           </ScrollView>
 
-          {aiUnavailable && (
+          {fallback && (
             <T
               muted
               size={12}
+              testID="chat-fallback"
               accessibilityLiveRegion="polite"
               style={{ paddingHorizontal: 16, paddingBottom: 8 }}
             >
-              AI unavailable, showing basic answers.
+              {fallbackNote[fallback]}
             </T>
           )}
           {/* The text box: pinned under the messages, set apart by a border. */}

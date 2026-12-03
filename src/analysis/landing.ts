@@ -4,6 +4,7 @@
 // capacity, combined = V/C rank + collision rank); nothing here ranks on
 // its own. Edits never touch the app's data.
 import data from "../../assets/data/derived/landing-segments.json";
+import { dataYearsText } from "./dataYears";
 import { displayRoad } from "./roads";
 import { rankSegments } from "./rankings";
 import type { RankKind, SegmentResult } from "./types";
@@ -363,7 +364,7 @@ export const editedNote = "Edited version: not City data";
 export const topNote = (n: number | undefined) =>
   n ? `Top ${n} in each list. Includes ties.` : undefined;
 /** The data line under each ward title ("City of Norman FY26 traffic counts …", or the official version). */
-export const defaultDataLine = "City of Norman FY26 traffic counts · police-recorded collisions 2016–2026";
+export const defaultDataLine = `City of Norman · ${dataYearsText()}`;
 export const listSummary = (lists: WardLists, dataLine = defaultDataLine) =>
   `${lists.vc.length} ranked segments · ${dataLine} · ties share a rank`;
 

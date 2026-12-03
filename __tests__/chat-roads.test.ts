@@ -84,7 +84,7 @@ it("lists 3 streets approaching V/C 1.0, one per line, none over 1.0", () => {
 it("answers #1 in Ward 1 and says when it's a tie", () => {
   const list = results.wards[1].combined;
   const top = list.filter((r) => r.combinedRank === list[0].combinedRank);
-  const blocks = ask("What's #1 in Ward 1?");
+  const blocks = ask("What's the #1 combined segment in Ward 1?");
   const text = blocks.map((b) => (b.type === "text" ? b.text : "")).join(" ");
   expect(
     blocks
@@ -92,7 +92,7 @@ it("answers #1 in Ward 1 and says when it's a tie", () => {
       .map((b) => (b as { id: string }).id),
   ).toEqual(top.map((r) => r.id));
   if (top.length > 1) expect(text).toMatch(/tie/i);
-  expect(rankTarget("What's #1 in Ward 1?")).toEqual({
+  expect(rankTarget("What's the #1 combined segment in Ward 1?")).toEqual({
     kind: "combined",
     ward: 1,
   });

@@ -22,6 +22,7 @@ import {
 import { fillWatchLine } from "../../config/watchLine";
 import { useFlow, useWatchLine } from "../../store/useFlow";
 import { glossaryNumbers } from "../../analysis/glossaryNumbers";
+import { crashDatesOf, rankingCountYears } from "../../services/dataset";
 import { fonts, useTheme } from "../../theme";
 
 /**
@@ -228,7 +229,15 @@ function TermCard({
   const watchLine = useWatchLine();
   // Numbers in definitions follow the loaded data.
   const loaded = useFlow((s) => s.results);
-  const numbers = useMemo(() => glossaryNumbers(loaded), [loaded]);
+  const files = useFlow((s) => s.files);
+  const numbers = useMemo(
+    () =>
+      glossaryNumbers(loaded, {
+        countYears: rankingCountYears(files),
+        crashDates: crashDatesOf(files),
+      }),
+    [loaded, files],
+  );
   const [opened, setOpened] = useState(false);
   const open = forceOpen || opened;
   return (

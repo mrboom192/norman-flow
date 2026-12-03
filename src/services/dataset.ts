@@ -2,10 +2,10 @@
 // results file, an in-app (unofficial) calculation, or a what-if preset.
 import type { Results, Settings } from "../analysis/types";
 import { type DatasetFile, isPersonalUpload, type OfficialInfo } from "../store/useFlow";
-import yearly from "../../assets/data/derived/yearly-rankings.json";
+import { bundledCountYears, dataYearsText } from "../analysis/dataYears";
 
 /** The count years in the bundled data (FY19, FY21, FY23, FY25, FY26). */
-export const baseCountYears = (yearly as { years: { year: number }[] }).years.map((y) => y.year);
+export const baseCountYears = bundledCountYears;
 
 /** Every count year loaded: the bundled ones and uploaded years (history included). */
 export function loadedCountYears(files: DatasetFile[]) {
@@ -22,11 +22,22 @@ export function rankingCountYears(files: DatasetFile[]) {
   ].sort();
 }
 
-const fy = (year: number) => `FY${String(year).slice(-2)}`;
-/** "Rankings use FY19–FY26 counts" (the range of count years in the rankings). */
+/** The loaded crash records' dates (the same file `combine` uses). */
+export function crashDatesOf(files: DatasetFile[]) {
+  const crashFiles = files.filter((f) => f.data.crashPoints);
+  const active =
+    [...crashFiles].reverse().find((f) => f.source !== "base") ??
+    crashFiles[crashFiles.length - 1];
+  return (active?.data.crashPoints ?? []).map((p) => p.date);
+}
+
+/**
+ * "Traffic counts FY19–FY26 · Crashes 2016–Aug 2026": the count years in the
+ * rankings and the crash records' dates, named apart because they're
+ * different data (fiscal count years vs. calendar crash dates).
+ */
 export function rankingYearsLabel(files: DatasetFile[]) {
-  const years = rankingCountYears(files);
-  return `Rankings use ${fy(years[0])}–${fy(years[years.length - 1])} counts`;
+  return dataYearsText(rankingCountYears(files), crashDatesOf(files));
 }
 
 /** The published official version these files carry (none: the bundled FY26 data). */
@@ -36,7 +47,7 @@ export const officialInfoOf = (files: DatasetFile[]) =>
 /**
  * What follows "Current rankings · ": the official version's name and date
  * ("FY2027 counts + 2027 crashes · Published Dec 3, 2026"), or for the
- * bundled data the count years ("Rankings use FY19–FY26 counts").
+ * bundled data the data years ("Traffic counts FY19–FY26 · Crashes 2016–Aug 2026").
  */
 export function currentDataLabel(files: DatasetFile[]) {
   const official = officialInfoOf(files);

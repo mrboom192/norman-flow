@@ -1,7 +1,12 @@
 import { useLocalSearchParams } from "expo-router";
 import { AdminOnly } from "../../components/AdminOnly";
 import { MenuScreen } from "../../components/MenuScreen";
-import { menuGroup } from "../../config/menuGroups";
+import { menuGroup, menuGroups } from "../../config/menuGroups";
+
+/** One HTML file per group page, so a refresh or a shared link works. */
+export function generateStaticParams() {
+  return menuGroups.filter((g) => !g.href).map(({ id }) => ({ group: id }));
+}
 
 /** One Menu group's page (Findings, Crashes, Update data, Settings…). */
 export default function MenuGroupPage() {

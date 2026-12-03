@@ -8,6 +8,7 @@ import { rankSegments } from "./rankings";
 import type { Inputs, Results, SegmentResult } from "./types";
 import { fillGlossary, glossary } from "../config/glossary";
 import { glossaryNumbers } from "./glossaryNumbers";
+import { dataYearsText } from "./dataYears";
 import { aboutText } from "../config/aboutPages";
 import { appGuideText } from "../config/appGuide";
 import {
@@ -74,7 +75,10 @@ export function buildChatContext({
   dataset,
   watchLine = defaultWatchLine,
   admin = false,
+  countYears,
 }: {
+  /** The count years in the rankings (the bundled ones by default). */
+  countYears?: number[];
   /** A City admin: the context includes the admin-only pages. */
   admin?: boolean;
   inputs: Inputs;
@@ -101,6 +105,7 @@ export function buildChatContext({
     aboutAppContext,
     "",
     dataset,
+    `DATA YEARS: ${dataYearsText(countYears, inputs.crashPoints?.map((p) => p.date))}. Traffic counts are fiscal count years; crash records are calendar dates. They're different data: always name them apart in that form, never as one range.`,
     `WATCH LINE: set by the user: ${formatWatchLine(watchLine)}; default (the team's suggestion) ${watchLineLabel}. The Watch list is every ranked segment at or above it; over capacity stays fixed at ${overCapacityLabel}.`,
   ];
   const preset = results?.settings.capacityPreset;
@@ -243,7 +248,7 @@ export function buildChatContext({
     "GLOSSARY (Menu → Data → Glossary)",
     ...glossary.map(
       (g) =>
-        `- ${g.term}: ${fillGlossary(fillWatchLine(g.definition, watchLine), glossaryNumbers(results))}`,
+        `- ${g.term}: ${fillGlossary(fillWatchLine(g.definition, watchLine), glossaryNumbers(results, { countYears, crashDates: inputs.crashPoints?.map((p) => p.date) }))}`,
     ),
   );
   lines.push("", "ABOUT THIS ANALYSIS PAGES", aboutText(admin));

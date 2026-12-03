@@ -141,6 +141,7 @@ import { appColors, defaultPrimary, toggleThumb } from "../theme/palette";
 import { formatWatchLine, watchLineLabel } from "../config/watchLine";
 import { WatchLineControl } from "./WatchLineControl";
 import { currentDataLabel } from "../services/dataset";
+import { DataYearsLine } from "./DataYears";
 
 type MenuSheet = "" | "files" | "analysis" | "remove" | "undo" | "capacity";
 
@@ -1316,7 +1317,9 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
               ))}
             </>
           ) : (
-            <View>
+            <View style={{ gap: 12 }}>
+              {/* How it works: which years the counts and crashes cover. */}
+              {group === "how-it-works" && <DataYearsLine />}
               <MenuList desktop={desktop}>
                 {group === "settings"
                   ? settingsRows(groupItems(groupDef.title))

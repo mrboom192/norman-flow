@@ -170,7 +170,7 @@ it("Update data has Update, Saved versions and Start over, and no account button
   } as never);
   await render(<MenuScreen group="update" />);
   expect(
-    screen.getByText("Current rankings · Rankings use FY19–FY26 counts"),
+    screen.getByText("Current rankings · Traffic counts FY19–FY26 · Crashes 2016–Aug 2026"),
   ).toBeTruthy();
   for (const heading of updateGroups)
     expect(screen.getByText(heading)).toBeTruthy();

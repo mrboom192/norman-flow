@@ -224,7 +224,7 @@ export const faqs: Faq[] = [
     keywords:
       /\b(?:excel tool|xlsm|macro|workbook|google colab|colab|notebook|update (?:the )?(?:data|rankings)|upload|add (?:a |new )?(?:file|data)|import|re-?rank|restore(?: the)? original|\brestore\b|start over|sav(?:e|ed|ing) (?:a |my )?versions?|versions?|timeline|lessons learned|raw (?:data )?files?|diagnostics|lane checks?)\b/i,
     answer:
-      "Updating the data is done by City of Norman staff with an admin account, so those tools aren’t shown here. Staff add new traffic counts and crash files in Menu → Update data, which re-ranks every ward; the Norman Flow Excel tool and the team’s Google Colab notebook are other ways they can rerun the rankings, and Restore original rankings and saved versions live there too. The rankings you see use the City’s data through FY26. Menu → Data → Sources explains where every number comes from.",
+      "Updating the data is done by City of Norman staff with an admin account, so those tools aren’t shown here. Staff add new traffic counts and crash files in Menu → Update data, which re-ranks every ward; the Norman Flow Excel tool and the team’s Google Colab notebook are other ways they can rerun the rankings, and Restore original rankings and saved versions live there too. The rankings you see use Traffic counts {countYears} · Crashes {crashYears}. Menu → Data → Sources explains where every number comes from.",
   },
   {
     question: "Can I use the Excel tool on a phone?",
@@ -301,6 +301,14 @@ export const faqs: Faq[] = [
     source: "ACOG roadway capacity guidelines",
   },
   {
+    question: "Why do the traffic count years and crash years differ?",
+    topic: "Data",
+    keywords:
+      /\b(?:count|traffic|fy)\b.{0,20}\byears?\b.*\b(?:crash|collision)|\b(?:crash|collision)\w*\b.{0,20}\b(?:years?|dates?)\b.*\b(?:count|traffic|fy\s?\d\d)|\bfy\s?\d\d\b.*\b20\d\d\b|\b20\d\d\b.*\bfy\s?\d\d\b/i,
+    answer:
+      "They’re different data, so both are correct. Traffic counts come from the City’s count years, Traffic counts {countYears} (fiscal years, July to June, counted every year or two). Crash records are police reports by calendar date, Crashes {crashYears}. The app names them apart everywhere: “Traffic counts {countYears} · Crashes {crashYears}”.",
+  },
+  {
     question: "Why do crashes happen on a road?",
     topic: "Data",
     keywords:
@@ -368,7 +376,7 @@ export const faqs: Faq[] = [
     keywords:
       /which years|years? of (crash|collision)|2016|2026|how (old|recent)|date range/i,
     answer:
-      "Police crash records {crashDates} (the last year is partial). Duplicates, parking-lot crashes and crashes with no usable location are removed first. An intersection crash counts for both roads that meet there.",
+      "Police crash records {crashDates} (Crashes {crashYears}; the last year is partial). Traffic counts are separate: count years {countYears}. Duplicates, parking-lot crashes and crashes with no usable location are removed first. An intersection crash counts for both roads that meet there.",
   },
   {
     question: "Where does the data come from?",
@@ -376,7 +384,7 @@ export const faqs: Faq[] = [
     keywords:
       /where.*(data|come from)|source|city data|files? (are|is) (included|bundled)/i,
     answer:
-      "City traffic counts (FY19 to FY26, collected by ACOG), City police crash records (2016 to 2026), the ACOG capacity table, City street centerlines with lanes, City Council ward boundaries and the team’s aerial and Street View lane checks. Menu → Sources lists each one. The app ships with our 2026 results from the team’s Excel tool.",
+      "City traffic counts (count years {countYears}, collected by ACOG), City police crash records ({crashYears}, by calendar date), the ACOG capacity table, City street centerlines with lanes, City Council ward boundaries and the team’s aerial and Street View lane checks. Menu → Sources lists each one. The app ships with our 2026 results from the team’s Excel tool.",
   },
   {
     question: "Is my data sent anywhere?",

@@ -9,6 +9,7 @@ import {
   Paragraph,
   PointCard,
 } from "../../components/InfoPage";
+import { DataYearsLine, useDataYears } from "../../components/DataYears";
 import { Button, T, WardPicker } from "../../components/ui";
 import { useFlow } from "../../store/useFlow";
 import { fonts, useTheme } from "../../theme";
@@ -22,6 +23,8 @@ export default function ScoreExplainer() {
   const results = useFlow((s) => s.results),
     ward = useFlow((s) => s.ward);
   const lists = results?.wards[ward];
+  // "Crashes 2016–Aug 2026": the crash records' dates (not the count years).
+  const [countYears, crashYears] = useDataYears().split(" · ");
   const top = lists?.combined[0];
   const second = lists?.combined[1];
   const tied = Boolean(
@@ -37,7 +40,7 @@ export default function ScoreExplainer() {
   const steps = [
     {
       title: "Find each segment’s V/C",
-      body: "V/C = the highest daily traffic count ÷ the road’s capacity (from the ACOG table, based on its lanes). Under 1.0 means there’s room; over 1.0 means more traffic than the road is built for.",
+      body: `V/C = the highest daily traffic count (${countYears}) ÷ the road’s capacity (from the ACOG table, based on its lanes). Under 1.0 means there’s room; over 1.0 means more traffic than the road is built for.`,
     },
     {
       title: "Rank by V/C",
@@ -45,7 +48,7 @@ export default function ScoreExplainer() {
     },
     {
       title: "Rank by collisions",
-      body: "Inside each ward, the segment with the most crashes from 2016 to 2026 gets collision rank 1.",
+      body: `Inside each ward, the segment with the most police-recorded crashes gets collision rank 1 (${crashYears}).`,
     },
     {
       title: "Add the two ranks",
@@ -61,6 +64,7 @@ export default function ScoreExplainer() {
       title="How a score is calculated"
       intro="Every ranked segment gets a combined score from two simple ranks. Here’s how, with real numbers from the data."
     >
+      <DataYearsLine />
       <TourSpot id="score-steps">
         <InfoSection title="Five steps">
           {steps.map((s, i) => (
