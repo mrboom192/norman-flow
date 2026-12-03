@@ -202,6 +202,8 @@ function TourCallout({
   const current = steps[step];
   const [listOpen, setListOpen] = useState(false);
   const listRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // Where each step's row sits in the open list, so it opens at this step.
+  const rowY = useRef<Record<number, number>>({});
   // Panels (web <dialog>s) opening or closing: draw the tour again inside
   // the topmost one.
   const [dialogs, setDialogs] = useState(0);
@@ -639,7 +641,9 @@ function TourCallout({
               />
             </Row>
             <T muted size={12}>
-              {tourNames[mode]}
+              {current.section
+                ? `${tourNames[mode]} · ${current.section}`
+                : tourNames[mode]}
             </T>
             {listOpen ? (
               <ScrollView
@@ -648,7 +652,7 @@ function TourCallout({
                 // Opens at the current step (highlighted).
                 onContentSizeChange={() =>
                   listRef.current?.scrollTo({
-                    y: Math.max(0, step * 44 - 88),
+                    y: Math.max(0, (rowY.current[step] ?? step * 44) - 88),
                     animated: false,
                   })
                 }
@@ -660,8 +664,37 @@ function TourCallout({
                 }}
               >
                 {steps.map((s, i) => (
-                  <Pressable
+                  <View
                     key={`${i}-${s.title}`}
+                    onLayout={(e) => {
+                      rowY.current[i] = e.nativeEvent.layout.y;
+                    }}
+                  >
+                  {/* The detailed tour's sections: tap one to jump to its first step. */}
+                  {s.section && s.section !== steps[i - 1]?.section && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Jump to section: ${s.section}`}
+                      testID={`tour-section-${s.section}`}
+                      onPress={() => {
+                        setListOpen(false);
+                        go(i);
+                      }}
+                      style={({ pressed }) => ({
+                        minHeight: 44,
+                        justifyContent: "flex-end",
+                        paddingHorizontal: 8,
+                        paddingTop: i ? 10 : 2,
+                        paddingBottom: 4,
+                        opacity: pressed ? 0.7 : 1,
+                      })}
+                    >
+                      <T size={12} style={{ fontFamily: fonts.bold, color: c.ink }}>
+                        {s.section}
+                      </T>
+                    </Pressable>
+                  )}
+                  <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ selected: i === step }}
                     accessibilityLabel={`Go to step ${i + 1}: ${s.title}`}
@@ -698,6 +731,7 @@ function TourCallout({
                       {s.title}
                     </T>
                   </Pressable>
+                  </View>
                 ))}
               </ScrollView>
             ) : (

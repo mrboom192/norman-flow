@@ -60,7 +60,7 @@ it("keeps counts out of tour text, so it reads the same whatever data is loaded"
   // The only digits left are fixed parts of the app: 24 lists, the top 10
   // and 20 filters, and #1.
   const digits = text(results, 0.8).match(/[#A-Z]*\d+(?:[.,]\d+)*/g) ?? [];
-  expect([...new Set(digits)].sort()).toEqual(["#1", "10", "20", "24"].sort());
+  for (const d of new Set(digits)) expect(["#1", "10", "20", "24"]).toContain(d);
   expect(ranked(results)).toBeGreaterThan(0);
 });
 

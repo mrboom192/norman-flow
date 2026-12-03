@@ -1,15 +1,25 @@
-// The presentation tour's admin-tool steps, as read-only samples: Update
+// The presentation and detailed tours' admin-tool steps, as read-only samples: Update
 // data (Add new data, Fix file format), an import preview, Restore official
 // rankings, the Inbox, a report, the watch line and Finalize data. Everyone
 // sees the Inbox, report and import preview samples (a real inbox would show
 // real people's names and emails; a real preview needs a real import);
 // non-admins also see the samples of the rest. Made-up data only, nothing
 // loaded from or sent to the server, every button disabled, nothing saved.
-// Only while the Presentation tour is running; otherwise (opened by URL,
+// Only while the Presentation or Detailed tour is running; otherwise (opened by URL,
 // after the tour ends or is paused) it goes back to the Menu.
 import { router, useLocalSearchParams } from "expo-router";
 import {
   ArrowRight,
+  BookOpen,
+  ClipboardCheck,
+  Download,
+  FileSpreadsheet,
+  FolderOpen,
+  GitCompare,
+  History,
+  Save,
+  Settings2,
+  SquareTerminal,
   Check,
   FileCog,
   RotateCcw,
@@ -35,7 +45,17 @@ import { defaultWatchLine, formatWatchLine } from "../config/watchLine";
 import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 
-export type DemoView = "update" | "preview" | "restore" | "inbox" | "report" | "watch" | "finalize";
+export type DemoView =
+  | "update"
+  | "preview"
+  | "restore"
+  | "inbox"
+  | "report"
+  | "watch"
+  | "finalize"
+  | "fixformat"
+  | "manage"
+  | "tools";
 
 /** Made-up reports, clearly labeled. No real names, emails or places of anyone. */
 export const sampleReports = [
@@ -84,12 +104,17 @@ const titles: Record<DemoView, string> = {
   report: "Report (sample)",
   watch: "Admin settings (sample)",
   finalize: "Finalize data (sample)",
+  fixformat: "Fix file format (sample)",
+  manage: "Update data (sample)",
+  tools: "Admin tools (sample)",
 };
 
 export default function TourAdminDemo() {
   // Only while the Presentation tour runs (Pause clears it, so a paused tour
   // goes back to the Menu too).
-  const allowed = useFlow((s) => s.tour?.mode === "presentation");
+  const allowed = useFlow(
+    (s) => s.tour?.mode === "presentation" || s.tour?.mode === "detailed",
+  );
   const { view = "inbox" } = useLocalSearchParams<{ view?: DemoView }>();
   const v: DemoView = view in titles ? view : "inbox";
   useEffect(() => {
@@ -111,6 +136,9 @@ export default function TourAdminDemo() {
       {v === "report" && <ReportDemo />}
       {v === "watch" && <WatchDemo />}
       {v === "finalize" && <FinalizeDemo />}
+      {v === "fixformat" && <FixFormatDemo />}
+      {v === "manage" && <ManageDemo />}
+      {v === "tools" && <ToolsDemo />}
     </InfoPage>
   );
 }
@@ -397,7 +425,12 @@ function UpdateDemo() {
           Choose a new year of traffic counts or a police crash export. Every
           ward is re-ranked.
         </T>
-        <Button icon={Upload} label="Add new data & re-rank" disabled onPress={() => {}} />
+        <Button
+          icon={Upload}
+          label="Add new data & re-rank"
+          disabled
+          onPress={() => {}}
+        />
         <T size={15} style={{ fontFamily: fonts.bold, paddingTop: 6 }}>
           Fix file format
         </T>
@@ -405,7 +438,13 @@ function UpdateDemo() {
           Rearranges a file’s columns into the accepted layout without changing
           its data.
         </T>
-        <Button outline icon={FileCog} label="Fix file format" disabled onPress={() => {}} />
+        <Button
+          outline
+          icon={FileCog}
+          label="Fix file format"
+          disabled
+          onPress={() => {}}
+        />
       </TourSpot>
     </InfoSection>
   );
@@ -431,7 +470,9 @@ function PreviewDemo() {
             Sample FY2027 traffic counts: 100 rows
           </T>
           <T size={13}>97 matched to segments, 3 not matched</T>
-          <T size={13}>Sample crash file: 2,300 new crashes, 18 duplicates skipped</T>
+          <T size={13}>
+            Sample crash file: 2,300 new crashes, 18 duplicates skipped
+          </T>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <ArrowRight size={16} color={c.ink} />
             <T size={13} style={{ fontFamily: fonts.bold }}>
@@ -465,10 +506,193 @@ function RestoreDemo() {
           onPress={() => {}}
         />
         <T muted size={13}>
-          Goes back to the latest official rankings. It asks first and offers
-          to save your current rankings.
+          Goes back to the latest official rankings. It asks first and offers to
+          save your current rankings.
         </T>
       </TourSpot>
     </InfoSection>
+  );
+}
+
+/** A disabled sample row: icon, title and one muted line. */
+function SampleRow({
+  icon: Icon,
+  title,
+  line,
+}: {
+  icon: typeof Upload;
+  title: string;
+  line: string;
+}) {
+  const c = useTheme();
+  return (
+    <View
+      accessibilityState={{ disabled: true }}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        minHeight: 52,
+        opacity: 0.75,
+      }}
+    >
+      <Icon size={20} color={c.ink} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <T size={15} style={{ fontFamily: fonts.bold }}>
+          {title}
+        </T>
+        <T muted size={12}>
+          {line}
+        </T>
+      </View>
+    </View>
+  );
+}
+
+/** Fix file format: a made-up column mapping and its check. */
+function FixFormatDemo() {
+  const c = useTheme();
+  const rows = [
+    ["street_nm", "ON"],
+    ["lat_dd", "Latitude"],
+    ["lon_dd", "Longitude"],
+    ["count_vpd", "NEW COUNT"],
+  ];
+  return (
+    <InfoSection title="Your columns" icon={null}>
+      <TourSpot id="demo-fix-format" style={{ gap: 8 }}>
+        <T muted size={13}>
+          sample_counts.csv · traffic counts
+        </T>
+        {rows.map(([from, to]) => (
+          <View
+            key={from}
+            style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+          >
+            <T size={14} style={{ flex: 1 }}>
+              {from}
+            </T>
+            <ArrowRight size={16} color={c.muted} />
+            <T size={14} style={{ flex: 1, fontFamily: fonts.bold }}>
+              {to}
+            </T>
+          </View>
+        ))}
+        <T size={13} style={{ color: c.successText }}>
+          Checked: sample rows, 0 values changed.
+        </T>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Button
+            icon={Download}
+            label="Download fixed file"
+            disabled
+            onPress={() => {}}
+          />
+          <Button
+            outline
+            label="Use this file to re-rank"
+            disabled
+            onPress={() => {}}
+          />
+        </View>
+      </TourSpot>
+    </InfoSection>
+  );
+}
+
+/** Data files, What changed, Analysis settings, Compare versions; Saved versions. */
+function ManageDemo() {
+  return (
+    <>
+      <InfoSection title="Update" icon={null}>
+        <TourSpot id="demo-manage" style={{ gap: 4 }}>
+          <SampleRow
+            icon={FolderOpen}
+            title="Data files"
+            line="The files in this analysis"
+          />
+          <SampleRow
+            icon={History}
+            title="What changed last update"
+            line="Roads that moved in each top 10"
+          />
+          <SampleRow
+            icon={Settings2}
+            title="Analysis settings"
+            line="Match distance, lanes and capacities"
+          />
+          <SampleRow
+            icon={GitCompare}
+            title="Compare versions"
+            line="Switch between data versions"
+          />
+        </TourSpot>
+      </InfoSection>
+      <InfoSection title="Saved versions" icon={null}>
+        <TourSpot id="demo-saved" style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <Button
+              icon={Save}
+              label="Save current rankings"
+              disabled
+              onPress={() => {}}
+            />
+            <Button
+              outline
+              icon={FolderOpen}
+              label="Open a saved file"
+              disabled
+              onPress={() => {}}
+            />
+          </View>
+          <SampleRow
+            icon={Save}
+            title="Sample version"
+            line="Saved · Load, Rename, Download, Delete"
+          />
+        </TourSpot>
+      </InfoSection>
+    </>
+  );
+}
+
+/** The Excel tool, Colab, Downloads; Analysis review and the Timeline. */
+function ToolsDemo() {
+  return (
+    <>
+      <InfoSection title="Tools" icon={null}>
+        <TourSpot id="demo-tools" style={{ gap: 4 }}>
+          <SampleRow
+            icon={FileSpreadsheet}
+            title="Excel tool"
+            line="Rerun the rankings in Excel"
+          />
+          <SampleRow
+            icon={SquareTerminal}
+            title="Google Colab"
+            line="Rerun the analysis in a notebook"
+          />
+          <SampleRow
+            icon={Download}
+            title="Downloads"
+            line="The raw data files"
+          />
+        </TourSpot>
+      </InfoSection>
+      <InfoSection title="Checks" icon={null}>
+        <TourSpot id="demo-review" style={{ gap: 4 }}>
+          <SampleRow
+            icon={ClipboardCheck}
+            title="Analysis review"
+            line="Matched and unmatched records, lane checks"
+          />
+          <SampleRow
+            icon={BookOpen}
+            title="Timeline & lessons learned"
+            line="How the project went"
+          />
+        </TourSpot>
+      </InfoSection>
+    </>
   );
 }

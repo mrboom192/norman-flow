@@ -77,7 +77,11 @@ import {
   visionIsDefault,
   VisionPreview,
 } from "./VisionOptions";
-import { ResetAliasesButton, useRestoreLabel, useRestoreOriginal } from "./ResetActions";
+import {
+  ResetAliasesButton,
+  useRestoreLabel,
+  useRestoreOriginal,
+} from "./ResetActions";
 import { Sheet } from "./Sheet";
 import { useSignOutConfirm } from "./AccountConfirm";
 import { fontChoices, textSizes } from "../theme/vision";
@@ -128,7 +132,12 @@ import { teamWalkthrough } from "../config/videos";
 import { HeaderButtons } from "./HeaderButtons";
 import { TeamWalkthrough } from "./WalkthroughVideo";
 import { tourNames, tourStepsFor } from "../config/tours";
-import { adminOnlyNote, isAdminWord, searchMenu, type Searchable } from "../services/menuSearch";
+import {
+  adminOnlyNote,
+  isAdminWord,
+  searchMenu,
+  type Searchable,
+} from "../services/menuSearch";
 import { stopComparing } from "../services/compareVersions";
 import { setForYouHidden } from "../services/homePins";
 import {
@@ -219,6 +228,10 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
   const listTarget = useTourTarget("menu-list", scroll);
   const updateTarget = useTourTarget("menu-update", scroll);
   const restoreTarget = useTourTarget("update-restore", scroll);
+  const searchTarget = useTourTarget("menu-search", scroll);
+  const groupListTarget = useTourTarget("menu-group-list", scroll);
+  const updateToolsTarget = useTourTarget("update-tools", scroll);
+  const settingsMoreTarget = useTourTarget("settings-more", scroll);
   const user = useFlow((s) => s.cloudUser);
   const [signingIn, setSigningIn] = useState(false);
   // Sign out asks first (src/components/AccountConfirm.tsx).
@@ -905,7 +918,8 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
             section: "Admin",
             title: "Finalize data",
             subtitle: "Publish the official rankings for everyone",
-            keywords: "final finalize finalise finalized official publish base data new year account",
+            keywords:
+              "final finalize finalise finalized official publish base data new year account",
             icon: ShieldCheck,
             onPress: () => router.push("/account"),
           },
@@ -916,7 +930,8 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
             section: "Admin",
             title: "Official versions",
             subtitle: "Pick the official year for everyone",
-            keywords: "official versions year selector revert restore base data switch everyone fy26 fy27 final finalize finalise publish",
+            keywords:
+              "official versions year selector revert restore base data switch everyone fy26 fy27 final finalize finalise publish",
             icon: History,
             onPress: () => router.push("/account"),
           },
@@ -1038,17 +1053,33 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
    * (app color, font, text size), and Dark mode, Bold text and Colorblind.
    */
   function settingsRows(items: MenuEntry[]) {
-    const display = ["dark", "bold-text", "colorblind"];
+    // Rows the tour highlights together: Dark mode, Bold text and
+    // Colorblind; and For you with Reset appearance.
+    const groups = [
+      {
+        id: "settings-display",
+        keys: ["dark", "bold-text", "colorblind"],
+        target: displayTarget,
+      },
+      {
+        id: "settings-more",
+        keys: ["for-you", "reset-appearance"],
+        target: settingsMoreTarget,
+      },
+    ];
+    const groupOf = (key?: string) =>
+      groups.find((g) => key && g.keys.includes(key));
     const out: ReactNode[] = [];
     let group: ReactNode[] = [];
     items.forEach((e, i) => {
       const row = renderEntry(e, false, i === 0);
-      if (display.includes(e.key)) {
+      const g = groupOf(e.key);
+      if (g) {
         group.push(row);
         const next = items[i + 1];
-        if (!next || !display.includes(next.key)) {
+        if (groupOf(next?.key) !== g) {
           out.push(
-            <View key="settings-display" {...displayTarget}>
+            <View key={`${g.id}-${i}`} {...g.target}>
               {group}
             </View>,
           );
@@ -1373,7 +1404,11 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                           <View {...updateTarget}>
                             {items.slice(0, 2).map(row)}
                           </View>
-                          {items.slice(2).map((e, i) => row(e, i + 2))}
+                          {/* Data files, What changed, Analysis settings,
+                              Compare versions, Excel tool, Colab. */}
+                          <View {...updateToolsTarget}>
+                            {items.slice(2).map((e, i) => row(e, i + 2))}
+                          </View>
                         </>
                       );
                     })()}
@@ -1385,13 +1420,15 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
             <View style={{ gap: 12 }}>
               {/* How it works: which years the counts and crashes cover. */}
               {group === "how-it-works" && <DataYearsLine />}
-              <MenuList desktop={desktop}>
-                {group === "settings"
-                  ? settingsRows(groupItems(groupDef.title))
-                  : groupItems(groupDef.title).map((e, i) =>
-                      renderEntry(e, false, i === 0),
-                    )}
-              </MenuList>
+              <View {...(group === "settings" ? {} : groupListTarget)}>
+                <MenuList desktop={desktop}>
+                  {group === "settings"
+                    ? settingsRows(groupItems(groupDef.title))
+                    : groupItems(groupDef.title).map((e, i) =>
+                        renderEntry(e, false, i === 0),
+                      )}
+                </MenuList>
+              </View>
             </View>
           )}
           {statusLine}
@@ -1432,16 +1469,18 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
           </HeaderBand>
         )}
         <FocusFade style={{ gap: 24 }}>
-          <Input
-            search
-            placeholder="Search the menu"
-            accessibilityLabel="Search the menu"
-            value={query}
-            onChangeText={setQuery}
-            returnKeyType="search"
-            autoCorrect={false}
-            style={desktop ? { maxWidth: 520 } : undefined}
-          />
+          <View {...searchTarget}>
+            <Input
+              search
+              placeholder="Search the menu"
+              accessibilityLabel="Search the menu"
+              value={query}
+              onChangeText={setQuery}
+              returnKeyType="search"
+              autoCorrect={false}
+              style={desktop ? { maxWidth: 520 } : undefined}
+            />
+          </View>
 
           {searching ? (
             <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>

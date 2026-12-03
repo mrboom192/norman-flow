@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import { TourSpot } from "../../components/TourSpot";
 import { Mail, Phone, type LucideIcon } from "lucide-react-native";
 import { Linking, Pressable, View } from "react-native";
 import { InfoPage, NumberList } from "../../components/InfoPage";
@@ -11,19 +12,22 @@ export default function About() {
   const version = Constants.expoConfig?.version ?? "1.0.0";
   return (
     <InfoPage title="About Norman Flow">
-      <FullSection
-        style={{ flexDirection: "row", alignItems: "center", gap: 14 }}
-      >
-        <Logo size={56} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <T heading size={20}>
-            Norman Flow
-          </T>
-          <T muted size={13}>
-            Ranked road segments for traffic load and collisions, ward by ward.
-          </T>
-        </View>
-      </FullSection>
+      <TourSpot id="team-page">
+        <FullSection
+          style={{ flexDirection: "row", alignItems: "center", gap: 14 }}
+        >
+          <Logo size={56} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T heading size={20}>
+              Norman Flow
+            </T>
+            <T muted size={13}>
+              Ranked road segments for traffic load and collisions, ward by
+              ward.
+            </T>
+          </View>
+        </FullSection>
+      </TourSpot>
       <View style={{ gap: 10 }}>
         <T heading size={17}>
           Team
@@ -58,9 +62,7 @@ export default function About() {
         ))}
       </View>
       <NumberList
-        rows={[
-          { label: "App version", value: version, strong: true },
-        ]}
+        rows={[{ label: "App version", value: version, strong: true }]}
       />
       <T muted size={12} style={{ width: "100%", textAlign: "center" }}>
         Built for the City of Norman for the MIS Data Analytics Case

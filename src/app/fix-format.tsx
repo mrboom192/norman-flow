@@ -1,6 +1,7 @@
 // Menu → Update data → Fix file format (City admins only). Rearranges a
 // count or crash file into the accepted layout without changing its data;
 // see src/components/FixFormatTool.tsx and src/services/formatFix.ts.
+import { TourSpot } from "../components/TourSpot";
 import { router } from "expo-router";
 import { AdminOnly } from "../components/AdminOnly";
 import { FixFormatTool } from "../components/FixFormatTool";
@@ -28,13 +29,15 @@ export default function FixFormatPage() {
         title="Fix file format"
         intro="For a correct count or crash file whose columns are in a different order, named differently, on another sheet or saved as CSV."
       >
-        <FixFormatTool
-          streets={cityStreets}
-          onUse={(file) => {
-            setPendingImport(file);
-            router.push("/import");
-          }}
-        />
+        <TourSpot id="fix-format-tool">
+          <FixFormatTool
+            streets={cityStreets}
+            onUse={(file) => {
+              setPendingImport(file);
+              router.push("/import");
+            }}
+          />
+        </TourSpot>
       </InfoPage>
     </AdminOnly>
   );

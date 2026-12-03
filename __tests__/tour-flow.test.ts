@@ -32,6 +32,10 @@ function screenFile(route: string) {
   };
   const candidates = tabs[route]
     ? [tabs[route]]
+    : route.startsWith("/section/")
+      ? ["section/[group].tsx"]
+      : route.startsWith("/data/")
+        ? ["data/[topic].tsx"]
     : [`${route.slice(1)}.tsx`, `${route.slice(1)}/index.tsx`];
   return candidates.map((f) => join(app, f)).find((f) => existsSync(f));
 }
@@ -89,16 +93,24 @@ describe.each(modes)("the %s tour", (mode) => {
     // The presentation tour follows the team's presentation order instead
     // (it returns to the map for search, and to Home at the end).
     if (mode === "presentation") return;
-    const left = new Set<string>();
+    // Checked as each person takes it (a guest gets the sample of an admin
+    // screen where an admin gets the real one).
+    for (const who of [{ signedIn: false, admin: false }, { signedIn: true, admin: false }, { signedIn: true, admin: true }]) {
+    const steps = tourStepsFor(mode, who);
+    // The detailed tour is in sections (Home, Map, Rankings…): screens stay
+    // together within a section, and a later section may revisit a screen.
+    let left = new Set<string>();
     const back: string[] = [];
     steps.forEach((s, i) => {
-      const prev = steps[i - 1]?.route;
+      if (s.section !== steps[i - 1]?.section) left = new Set<string>();
+      const prev = steps[i - 1]?.section === s.section ? steps[i - 1]?.route : undefined;
       if (prev && prev !== s.route) left.add(prev);
       // Coming back to Home for the last "That's the tour" step is fine.
       if (left.has(s.route) && i !== steps.length - 1)
         back.push(`${i + 1}. ${s.title} (${s.route})`);
     });
     expect(back).toEqual([]);
+    }
   });
 
   it("has no one-term-at-a-time steps, and at most one Glossary step", () => {
@@ -227,7 +239,8 @@ it("follows one road and one ward through the presentation tour", () => {
     for (const mode of ["presentation", "short", "detailed"] as const) {
       const seen = tourStepsFor(mode, who);
       expect(seen.some((x) => /^\/(inbox|section\/update|import)/.test(x.route))).toBe(false);
-      if (mode !== "presentation") expect(seen.some((x) => x.route === "/tour-admin")).toBe(false);
+      // Sample screens only in the Presentation and Detailed tours.
+      if (mode === "short") expect(seen.some((x) => x.route === "/tour-admin")).toBe(false);
     }
   // The real inbox (real people's names and emails) is never opened.
   expect(steps.some((s) => s.route.startsWith("/inbox"))).toBe(false);
@@ -277,10 +290,10 @@ it("says where it's going when it changes screens", () => {
   }
 });
 
-it("sample screens open only while the Presentation tour runs; the inbox page says Admins only", () => {
+it("sample screens open only while the Presentation or Detailed tour runs; the inbox page says Admins only", () => {
   const { readFileSync } = require("node:fs");
   const demo = readFileSync("src/app/tour-admin.tsx", "utf8");
-  expect(demo).toMatch(/const allowed = useFlow\(\(s\) => s\.tour\?\.mode === "presentation"\);/);
+  expect(demo).toMatch(/s\.tour\?\.mode === "presentation" \|\| s\.tour\?\.mode === "detailed"/);
   expect(demo).toMatch(/if \(!allowed\) return null;/);
   expect(demo).toMatch(/router\.replace\("\/menu"\)/);
   // Made-up data only: nothing from the server.

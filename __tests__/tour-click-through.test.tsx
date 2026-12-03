@@ -137,11 +137,18 @@ it("goes back, pauses and resumes on the same step, and finishes from any step",
 
 it("never shows admin-only steps or pages to anyone else", () => {
   const adminRoutes =
-    /^\/(?:inbox|import|diagnostics|section\/update|about\/(?:excel|colab|downloads|timeline))/;
+    /^\/(?:inbox|import|fix-format|diagnostics|section\/update|about\/(?:excel|colab|downloads|timeline))/;
   for (const access of [roles[0][1], roles[1][1]])
     for (const mode of tourModesFor(access))
       for (const s of tourStepsFor(mode, access))
         expect([mode, s.title, adminRoutes.test(s.route)]).toEqual([mode, s.title, false]);
-  // The full (detailed) tour has no admin steps at all.
-  expect(tourStepsFor("detailed", roles[2][1]).some((s) => s.needs === "admin")).toBe(false);
+  // The detailed tour shows admins the real admin screens and everyone else
+  // the samples, in the same Admin tools section.
+  const adminTools = (who: (typeof roles)[number][1]) =>
+    tourStepsFor("detailed", who).filter((s) => s.section === "Admin tools");
+  expect(adminTools(roles[2][1]).some((s) => s.needs === "admin")).toBe(true);
+  for (const who of [roles[0][1], roles[1][1]]) {
+    expect(adminTools(who).length).toBeGreaterThan(0);
+    expect(adminTools(who).every((s) => s.route === "/tour-admin" || !s.needs)).toBe(true);
+  }
 });

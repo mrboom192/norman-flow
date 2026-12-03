@@ -107,7 +107,19 @@ export type TourTargetId =
   | "demo-finalize"
   | "demo-update"
   | "demo-import-preview"
-  | "demo-restore";
+  | "demo-restore"
+  | "demo-fix-format"
+  | "demo-manage"
+  | "demo-saved"
+  | "demo-tools"
+  | "demo-review"
+  | "menu-search"
+  | "menu-group-list"
+  | "fix-format-tool"
+  | "update-tools"
+  | "settings-more"
+  | "reports-list"
+  | "team-page";
 
 type Target = {
   view: TargetView | null;

@@ -2,6 +2,7 @@
 // server; on this device, the ones it sent (guests included). Each can be
 // edited for 20 minutes after sending; after that it says "Sent · can't be
 // edited." The status shows whether the City has read it.
+import { TourSpot } from "../components/TourSpot";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
@@ -42,8 +43,9 @@ export default function MyReports() {
     let live = true;
     myReports(user.id)
       .then((rows) => live && setServer(rows))
-      .catch((e: unknown) =>
-        live && setError(e instanceof Error ? e.message : String(e)),
+      .catch(
+        (e: unknown) =>
+          live && setError(e instanceof Error ? e.message : String(e)),
       );
     return () => {
       live = false;
@@ -82,55 +84,57 @@ export default function MyReports() {
           {error}
         </T>
       )}
-      {rows.length === 0 ? (
-        <Paragraph>No reports yet.</Paragraph>
-      ) : (
-        <FullSection style={{ paddingVertical: 0 }}>
-          {rows.map((r, i) => {
-            const left = editTimeLeft(r.sentAt, now);
-            return (
-              <View
-                key={r.id}
-                testID={`report-${r.id}`}
-                style={{
-                  gap: 6,
-                  paddingVertical: 14,
-                  borderTopWidth: i ? 1 : 0,
-                  borderColor: c.divider,
-                }}
-              >
-                <T size={15} style={{ fontFamily: fonts.bold }}>
-                  {r.subject || categoryLabel(r.category)}
-                </T>
-                <T muted size={12}>
-                  {new Date(r.sentAt).toLocaleString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}{" "}
-                  · {categoryLabel(r.category)} · {statusText(r.status)}
-                  {r.edited ? " · Edited" : ""}
-                </T>
-                <EditCountdown timeLeft={left} />
-                {left > 0 && (
-                  <Button
-                    outline
-                    label="Edit"
-                    style={{ alignSelf: "flex-start" }}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/feedback",
-                        params: { edit: r.id },
-                      })
-                    }
-                  />
-                )}
-              </View>
-            );
-          })}
-        </FullSection>
-      )}
+      <TourSpot id="reports-list">
+        {rows.length === 0 ? (
+          <Paragraph>No reports yet.</Paragraph>
+        ) : (
+          <FullSection style={{ paddingVertical: 0 }}>
+            {rows.map((r, i) => {
+              const left = editTimeLeft(r.sentAt, now);
+              return (
+                <View
+                  key={r.id}
+                  testID={`report-${r.id}`}
+                  style={{
+                    gap: 6,
+                    paddingVertical: 14,
+                    borderTopWidth: i ? 1 : 0,
+                    borderColor: c.divider,
+                  }}
+                >
+                  <T size={15} style={{ fontFamily: fonts.bold }}>
+                    {r.subject || categoryLabel(r.category)}
+                  </T>
+                  <T muted size={12}>
+                    {new Date(r.sentAt).toLocaleString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}{" "}
+                    · {categoryLabel(r.category)} · {statusText(r.status)}
+                    {r.edited ? " · Edited" : ""}
+                  </T>
+                  <EditCountdown timeLeft={left} />
+                  {left > 0 && (
+                    <Button
+                      outline
+                      label="Edit"
+                      style={{ alignSelf: "flex-start" }}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/feedback",
+                          params: { edit: r.id },
+                        })
+                      }
+                    />
+                  )}
+                </View>
+              );
+            })}
+          </FullSection>
+        )}
+      </TourSpot>
     </InfoPage>
   );
 }
