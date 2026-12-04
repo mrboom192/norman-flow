@@ -257,9 +257,9 @@ it("shows the buttons and the contact checkbox (off) only to admins", async () =
 });
 
 it("keeps the tour's sample buttons disabled", () => {
-  // The presentation tour opens the sample report for everyone; every
-  // button on every sample screen is disabled.
-  const steps = tourStepsFor("presentation", { signedIn: false, admin: false });
+  // The detailed tour opens the sample report for everyone; every button on
+  // every sample screen is disabled.
+  const steps = tourStepsFor("detailed", { signedIn: false, admin: false });
   expect(steps.some((s) => s.title === "Open a report")).toBe(true);
   const demo = readFileSync(join(__dirname, "../src/app/tour-admin.tsx"), "utf8");
   const buttons = [...demo.matchAll(/<Button\b[\s\S]*?\/>/g)].map((m) => m[0]);

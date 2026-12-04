@@ -295,8 +295,8 @@ function presentationSteps(): TourStep[] {
       title: "Send feedback to the City",
       body: "Anyone can send the City a message, with a location or a pin and photos.",
     },
-    // City admin tools. The Inbox and a report are the sample screen for
-    // everyone (a real inbox shows real people's names and emails). The
+    // City admin tools. The Inbox is the sample screen for everyone (a real
+    // inbox shows real people's names and emails). The
     // watch line and Finalize data are the real controls for admins (only
     // pointed at, never run) and the sample for everyone else.
     {
@@ -305,13 +305,6 @@ function presentationSteps(): TourStep[] {
       target: "demo-inbox-list",
       title: "The City’s inbox",
       body: "Every admin sees every report, with its location and photos. Read, archive, star, notes and delete are just for each admin.",
-    },
-    {
-      route: "/tour-admin",
-      params: () => ({ view: "report" }),
-      target: "demo-report",
-      title: "Open a report",
-      body: "A report shows its message, location and photos. Admins can email, share or export it to pass it along.",
     },
     {
       route: "/section/settings",

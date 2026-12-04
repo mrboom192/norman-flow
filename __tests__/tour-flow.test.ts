@@ -155,7 +155,6 @@ it("follows the team's presentation order, with the right highlights", () => {
     ["/menu", "menu-account", "Account"],
     ["/menu", "menu-feedback", "Send feedback to the City"],
     ["/tour-admin", "demo-inbox-list", "The City’s inbox"],
-    ["/tour-admin", "demo-report", "Open a report"],
     ["/section/settings", "watch-line-settings", "Watch line"],
     ["/tour-admin", "demo-watch-line", "Watch line"],
     ["/account", "finalize-data", "Finalize data"],
@@ -182,9 +181,9 @@ it("shows the chatbot once in the presentation tour, last", () => {
       expect(steps.map((s) => s.title)).not.toContain(gone);
   }
   // Everyone sees the same steps and count (samples for non-admins).
-  expect(tourStepsFor("presentation", { signedIn: false, admin: false })).toHaveLength(17);
-  expect(tourStepsFor("presentation", { signedIn: true, admin: false })).toHaveLength(17);
-  expect(tourStepsFor("presentation", { signedIn: true, admin: true })).toHaveLength(17);
+  expect(tourStepsFor("presentation", { signedIn: false, admin: false })).toHaveLength(16);
+  expect(tourStepsFor("presentation", { signedIn: true, admin: false })).toHaveLength(16);
+  expect(tourStepsFor("presentation", { signedIn: true, admin: true })).toHaveLength(16);
   // Rankings merges the old Rankings and Ward 7 steps; it doesn't name the ward.
   const rankings = tourSteps.presentation.find((s) => s.title === "Rankings")!;
   expect(rankings.body).toBe(
@@ -217,22 +216,31 @@ it("follows one road and one ward through the presentation tour", () => {
   expect(titles(guest)).toEqual(titles(admin));
   expect(titles(user)).toEqual(titles(admin));
   expect(titles(guest)).toEqual(
-    expect.arrayContaining(["Add new data", "Fix file format", "What happens when you import", "Restore official rankings", "The City’s inbox", "Open a report", "Watch line", "Finalize data"]),
+    expect.arrayContaining(["Add new data", "Fix file format", "What happens when you import", "Restore official rankings", "The City’s inbox", "Watch line", "Finalize data"]),
   );
+  // "Open a report" left the Presentation tour (December 3, 2026); the
+  // Detailed tour keeps it. After the inbox comes the watch line, for everyone.
+  for (const seen of [guest, user, admin]) {
+    expect(titles(seen)).not.toContain("Open a report");
+    const i = titles(seen).indexOf("The City’s inbox");
+    // Step 13 is the inbox, step 14 the watch line.
+    expect([i + 1, i + 2, seen[i + 1].title, seen.length]).toEqual([13, 14, "Watch line", 16]);
+  }
+  expect(admin[13].route).toBe("/section/settings");
+  expect(guest[13].route).toBe("/tour-admin");
+  expect(tourSteps.detailed.some((s) => s.title === "Open a report" && s.target === "demo-report")).toBe(true);
   expect(guest.filter((s) => s.route === "/tour-admin").map((s) => s.target)).toEqual([
     "demo-update",
     "demo-fixformat-row",
     "demo-import-preview",
     "demo-restore",
     "demo-inbox-list",
-    "demo-report",
     "demo-watch-line",
     "demo-finalize",
   ]);
   expect(admin.filter((s) => s.route === "/tour-admin").map((s) => s.target)).toEqual([
     "demo-import-preview",
     "demo-inbox-list",
-    "demo-report",
   ]);
   expect(admin.map((s) => s.target)).toEqual(
     expect.arrayContaining(["menu-update", "update-restore", "watch-line-settings", "finalize-data"]),
