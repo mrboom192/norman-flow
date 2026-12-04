@@ -34,7 +34,7 @@ import {
 } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import Svg, { Path } from "react-native-svg";
-import { getTourTarget } from "./tourTargets";
+import { getTourTarget, onTourTargetChange } from "./tourTargets";
 import { preloadBasemap } from "./GoogleBasemap";
 import {
   arrowLeft,
@@ -284,6 +284,10 @@ function TourCallout({
           : { x, y, width: w, height: h, radius: targetRadius(view, w, h) },
       );
     let tries = 0;
+    // The view being placed: when another view registers for this step's
+    // target later (the page finished loading, or the Menu swapped its
+    // Account row in), start over with it.
+    let placedView: unknown = null;
     const retry = () => {
       if (++tries < findTries) later(find, 100);
       else setBounds(null);
@@ -300,6 +304,7 @@ function TourCallout({
       // Wait for the page and its highlight to load (about 2 s); then show
       // the card in the middle without a highlight, never hang.
       if (!target || !view) return retry();
+      placedView = view;
       const el = view as unknown;
       if (
         web &&
@@ -410,8 +415,27 @@ function TourCallout({
     };
     // The card lays itself out (invisibly) first, so its height is known.
     later(find, 50);
+    // A highlight that renders (or is replaced) after the step opened:
+    // measure again with the new view.
+    const stopListening = onTourTargetChange((id) => {
+      if (cancelled || id !== current.target) return;
+      timers.push(
+        setTimeout(() => {
+          if (cancelled) return;
+          const view = getTourTarget(id)?.view ?? null;
+          if (view === placedView) return;
+          cleanups.splice(0).forEach((stop) => stop());
+          timers.splice(0).forEach(clearTimeout);
+          placedView = null;
+          tries = 0;
+          if (view) find();
+          else retry();
+        }, 0),
+      );
+    });
     return () => {
       cancelled = true;
+      stopListening();
       timers.forEach(clearTimeout);
       cleanups.forEach((stop) => stop());
     };
@@ -563,6 +587,7 @@ function TourCallout({
           {/* The outline, just outside the cutout, with matching corners. */}
           <View
             pointerEvents="none"
+            testID="tour-highlight"
             style={{
               position: "absolute",
               top: hole.top - 3,

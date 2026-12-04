@@ -18,6 +18,7 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 jest.mock("../src/components/Sheet", () => ({ Sheet: () => null }));
 jest.mock("../src/components/tourTargets", () => ({
+  onTourTargetChange: () => () => {},
   getTourTarget: () => ({
     view: {
       measureInWindow: (callback: (...bounds: number[]) => void) =>

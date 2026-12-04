@@ -136,6 +136,17 @@ type Target = {
 // entry; the newest one still mounted is the one highlighted, so a copy
 // unmounting never clears the one still on screen.
 const targets = new Map<TourTargetId, Target[]>();
+// Told when a view registers or leaves, so a step whose highlight renders
+// late (the Menu's Account row once sign-in is known) is found then.
+const changeListeners = new Set<(id: TourTargetId) => void>();
+const changed = (id: TourTargetId) => changeListeners.forEach((l) => l(id));
+/** Calls `listener` with a target's id whenever one of its views mounts or unmounts. */
+export function onTourTargetChange(listener: (id: TourTargetId) => void) {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
 const latest = (id: TourTargetId) => {
   const list = targets.get(id);
   return list?.[list.length - 1];
@@ -158,6 +169,7 @@ export function useTourTarget(id: TourTargetId, scroll?: ScrollRef) {
         );
         entry.current = null;
       }
+      changed(id);
     },
     [id, scroll],
   );

@@ -1610,8 +1610,11 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                 </View>
               </View>
 
-              {/* Who's signed in; opens Account. */}
-              {cloudAvailable && (
+              {/* Who's signed in; opens Account. Without sign-in (not set up,
+                  or still checking) it's a plain "Using as a guest" line, and
+                  it's what the tour's Account step highlights then, since the
+                  Account row isn't in the list. */}
+              {cloudAvailable ? (
                 <Pressable
                   accessibilityRole="link"
                   onPress={() => router.push("/account")}
@@ -1650,6 +1653,23 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                   </T>
                   <ChevronRight size={16} color={c.muted} />
                 </Pressable>
+              ) : (
+                <View
+                  {...accountTarget}
+                  testID="menu-guest-line"
+                  style={{
+                    minHeight: 44,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                    marginTop: -8,
+                  }}
+                >
+                  <CircleUser size={18} strokeWidth={2} color={c.muted} />
+                  <T size={13} muted style={{ flex: 1 }}>
+                    Using as a guest
+                  </T>
+                </View>
               )}
 
               {/* One list: each row opens its own page. */}
@@ -1657,7 +1677,8 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
                 <MenuList desktop={desktop}>
                   {menuGroups
                     .filter((g) => g.id !== "account" || cloudAvailable)
-                    .filter((g) => g.id !== "feedback" || cloudAvailable)
+                    // Always listed: the feedback page says when sending
+                    // isn't set up (and the tour's step 12 always has it).
                     .filter(
                       (g) =>
                         g.id !== "reports" ||
