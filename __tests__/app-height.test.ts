@@ -56,3 +56,18 @@ it("fits a phone browser tab to the visible height when 100% is taller", () => {
   const web = readFileSync("src/services/webApp.web.ts", "utf8");
   expect(web).toContain("browserTabHeight({");
 });
+
+it("never pins body with position: fixed in the installed app, and fits before the first paint", () => {
+  const web = readFileSync("src/services/webApp.web.ts", "utf8");
+  // In the installed iPhone app (black-translucent) fixed elements start
+  // below the status bar: a fixed body pushed the whole app down by the
+  // status bar and cut the tab bar off at the bottom.
+  const pin = web.slice(web.indexOf("const pin = () =>"));
+  expect(pin.indexOf("if (isStandalone())")).toBeGreaterThanOrEqual(0);
+  expect(pin.indexOf("if (isStandalone())")).toBeLessThan(pin.indexOf('position: "fixed"'));
+  // Runs when the module loads (before React's first paint), not in an effect.
+  expect(web.trimEnd().endsWith("fitScreen();")).toBe(true);
+  // The app's safe-area provider has its insets on its first frame.
+  const root = readFileSync("src/app/_layout.tsx", "utf8");
+  expect(root).toContain("<SafeAreaProvider initialMetrics={initialSafeArea()}>");
+});

@@ -9,6 +9,7 @@ import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { initialSafeArea } from "../services/safeAreaMetrics";
 import { Animated, Platform, View } from "react-native";
 import { fullFlapMs } from "../components/flapTiming";
 import { useEffect, useRef, useState } from "react";
@@ -196,12 +197,18 @@ export default function Layout() {
   );
   if (!appReady && !(landing && fontsReady))
     return (
+      // No initial metrics here: the pre-rendered HTML has none, and the
+      // first render must match it.
       <SafeAreaProvider>
         <View style={{ flex: 1, backgroundColor: c.background }}>{splash}</View>
       </SafeAreaProvider>
     );
   return (
-    <SafeAreaProvider>
+    // The app replaces the loading screen with this new provider: read the
+    // safe area right away so it draws on its first frame at its final size
+    // (without it, it drew nothing for a frame and the tab bar started with
+    // no home-indicator padding).
+    <SafeAreaProvider initialMetrics={initialSafeArea()}>
       <VisionProvider>
         <View style={{ flex: 1, backgroundColor: c.background }}>
           <View

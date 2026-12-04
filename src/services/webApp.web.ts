@@ -15,9 +15,26 @@ export function setupWebApp() {
   keepNetlifyBadgeClear();
   trackInputModality();
   trackScrolledTop();
+  fitScreen();
+}
+
+let screenFitted = false;
+/**
+ * Fits the app to the screen and stops the page itself scrolling. Runs as
+ * soon as this module loads (before React's first paint), so the loading
+ * screen is drawn at its final size and doesn't jump when the app starts.
+ */
+function fitScreen() {
+  if (screenFitted || typeof document === "undefined") return;
+  screenFitted = true;
   fitInstalledAppHeight();
   lockPageScroll();
 }
+
+/** Opened from the Home Screen icon (installed app). */
+const isStandalone = () =>
+  matchMedia("(display-mode: standalone)").matches ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 /**
  * The page itself never scrolls, like a native app: only the scroll views
@@ -31,15 +48,32 @@ export function setupWebApp() {
  */
 function lockPageScroll() {
   const { documentElement: html, body } = document;
-  html.style.setProperty("overflow", "hidden");
-  Object.assign(body.style, {
-    position: "fixed",
-    top: "0",
-    left: "0",
-    right: "0",
-    bottom: "0",
-    overflow: "hidden",
-  });
+  for (const el of [html, body]) {
+    el.style.setProperty("overflow", "hidden");
+    el.style.setProperty("overscroll-behavior", "none");
+  }
+  // Not in the installed app: there, with the black-translucent status bar,
+  // iOS starts fixed elements BELOW the status bar while the page itself
+  // starts at the top. A fixed body (top: 0) was pushed down by the whole
+  // status bar (about 59px on a Dynamic Island iPhone) on top of the
+  // header's own safe-area padding, and with its full-screen height the
+  // bottom of the app (half the tab bar) fell off the screen under the home
+  // indicator. The installed app has no address bar to drag, and the page
+  // is exactly the screen's height with overflow hidden, so it can't scroll.
+  const pin = () => {
+    if (isStandalone()) {
+      for (const k of ["position", "top", "left", "right", "bottom"]) body.style.removeProperty(k);
+      return;
+    }
+    Object.assign(body.style, { position: "fixed", top: "0", left: "0", right: "0", bottom: "0" });
+    // Anywhere else a fixed body must start at the top edge; if a browser
+    // offsets it, leave the page in its normal place instead.
+    if (Math.abs(body.getBoundingClientRect().top) > 1)
+      for (const k of ["position", "top", "left", "right", "bottom"]) body.style.removeProperty(k);
+  };
+  pin();
+  window.addEventListener("resize", pin);
+  matchMedia("(display-mode: standalone)").addEventListener?.("change", pin);
   // Anything that did scroll the page goes back. While a text box has focus
   // iPhone may move the page to show it above the keyboard, so that's left
   // alone and put back once the keyboard closes.
@@ -75,9 +109,7 @@ function fitInstalledAppHeight() {
     );
   const apply = () => {
     nodes().forEach((n) => n.style.removeProperty("height"));
-    const standalone =
-      matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const standalone = isStandalone();
     const rootHeight = root.clientHeight;
     const height =
       installedAppHeight({
@@ -273,3 +305,6 @@ export function tabBarBehind(color: string | null) {
     delete root.dataset.tabs;
   };
 }
+
+// Last, once everything above is defined: fit before React's first paint.
+fitScreen();
