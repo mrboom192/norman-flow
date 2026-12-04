@@ -438,7 +438,6 @@ function LandingPage({
           pad={pad}
           width={width}
           desktop={desktop}
-          onLeave={edited ? () => setConfirmLeave(true) : undefined}
           dataLine={official ? `${official.label} · police-recorded collisions` : undefined}
         />
         {toast && (
@@ -782,7 +781,6 @@ function Hero({
   pad,
   width,
   desktop,
-  onLeave,
   dataLine,
 }: {
   dark: boolean;
@@ -790,7 +788,6 @@ function Hero({
   pad: number;
   width?: number;
   desktop: boolean;
-  onLeave?: () => void;
   /** The official version's line, replacing the FY26 one. */
   dataLine?: string;
 }) {
@@ -857,7 +854,6 @@ function Hero({
               {dataLine ?? dataYearsText()}
             </T>
           </View>
-          <CtaButton desktop={desktop} testID="landing-cta-top" onLeave={onLeave} />
         </View>
       </View>
       <QrPopup visible={qrOpen} onClose={closeQr} desktop={desktop} />

@@ -1719,3 +1719,7 @@ No ranking changes.
 ### Presentation tour: no "Open a report" step (December 3, 2026)
 
 Supersedes the step counts above. "Open a report" (`/tour-admin?view=report`, target `demo-report`) left the Presentation tour; "The City’s inbox" is followed by "Watch line" for everyone (the real Settings → Admin control for admins, the sample for everyone else). The Presentation tour is 16 steps for guests, regular accounts and admins. The Detailed tour keeps "Open a report", and the sample report screen is unchanged. Tests: `tour-flow.test.ts`, `report-share.test.tsx`.
+
+### /landing: one "Explore in the Norman Flow app →" (December 3, 2026)
+
+The header's top call to action (`landing-cta-top`, with "See the map, road details and more." and "Sign in there to save versions across devices.") is gone; the header ends with the title and data years line. The bottom one (`landing-cta-bottom`) is unchanged: same text and look, opens the start screen, and asks first when there are unsaved changes. Tests: `landing.test.tsx`.

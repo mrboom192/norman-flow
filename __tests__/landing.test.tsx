@@ -280,7 +280,7 @@ it("warns before leaving with changes, and nothing offers to save", async () => 
     await act(async () => fireEvent.changeText(input, "40000"));
     await act(async () => fireEvent(input, "blur"));
     // The app link asks first.
-    await press(screen.getByTestId("landing-cta-top"));
+    await press(screen.getByTestId("landing-cta-bottom"));
     expect(mockReplace).not.toHaveBeenCalled();
     expect(screen.getByText("Leave? Your changes will be lost. Export first?")).toBeTruthy();
     await press(screen.getByText("Leave"));
@@ -361,10 +361,13 @@ it("downloads the lists, marked when edited, and links into the app", async () =
   await open();
   await press(screen.getByText("Export CSV"));
   expect(mockDownload.mock.calls.at(-1)![1]).toBe("Norman Ward Rankings (24 Lists).csv");
-  await press(screen.getByTestId("landing-cta-top"));
+  // Only the bottom "Explore in the Norman Flow app →" is left (December 3, 2026).
+  expect(screen.queryByTestId("landing-cta-top")).toBeNull();
+  expect(screen.getAllByText("Explore in the Norman Flow app →")).toHaveLength(1);
+  expect(screen.getAllByText("See the map, road details and more.")).toHaveLength(1);
+  expect(screen.getAllByText("Sign in there to save versions across devices.")).toHaveLength(1);
+  await press(screen.getByTestId("landing-cta-bottom"));
   expect(mockReplace).toHaveBeenCalledWith("/");
-  expect(screen.getAllByText("Explore in the Norman Flow app →")).toHaveLength(2);
-  expect(screen.getAllByText("Sign in there to save versions across devices.")).toHaveLength(2);
   expect(screen.getByText(/Files stay on your device\./)).toBeTruthy();
   expect(screen.getByText(/Built by Team LINGGO/)).toBeTruthy();
 });
