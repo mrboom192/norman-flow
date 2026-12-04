@@ -13,6 +13,7 @@ import {
   rowColumn,
   summaryLine,
 } from "../analysis/importReport";
+import { recordChoiceText } from "../analysis/cleaning";
 import { downloadReportCsv, downloadReportExcel } from "../services/importReports";
 import { fonts, useTheme } from "../theme";
 import { Collapsible, SectionToggle } from "./Collapsible";
@@ -172,6 +173,25 @@ export function ImportReportView({ report: r, sample = false }: { report: Import
           </T>
         )}
       </InfoSection>
+      {!!r.cleaning?.kinds.length && (
+        <InfoSection title="Cleaning choices" icon={null}>
+          <View style={{ gap: 8 }} testID="report-cleaning">
+            <T muted size={12}>
+              What the import cleaned, and what was chosen: Accepted (the team’s rules) or Kept original.
+            </T>
+            {r.cleaning.kinds.map((k) => (
+              <View key={k.kind} style={{ gap: 2 }}>
+                <T size={14} style={{ fontFamily: fonts.bold }}>
+                  {k.line}
+                </T>
+                <T size={13} style={k.keptRows.length ? { color: c.primaryText } : undefined}>
+                  {recordChoiceText(k)}
+                </T>
+              </View>
+            ))}
+          </View>
+        </InfoSection>
+      )}
       {r.skipped.map((g) => (
         <FullSection key={g.key}>
           <Group g={g} startOpen testID={`report-group-${g.key}`} />

@@ -276,7 +276,16 @@ export function normDirection(d: string) {
 }
 
 /** Every crash placed on its segment(s), duplicates removed, as assign_crashes.py. */
-export function placeCrashes(rows: CrashRow[], segments: Pick<Segment, "id" | "geometry">[]) {
+export function placeCrashes(
+  rows: CrashRow[],
+  segments: Pick<Segment, "id" | "geometry">[],
+  /**
+   * The admin's "Keep original" choices on the import preview (none by
+   * default, which is exactly the notebook's rules): place a parking-lot crash
+   * anyway, or keep a duplicate record as well as the one kept.
+   */
+  options?: { privateProperty?: (row: number) => boolean; duplicate?: (row: number) => boolean },
+) {
   const geo = segmentGeo(segments);
   const byCore = new Map<string, string[]>();
   for (const key of geo.keys()) {
@@ -308,7 +317,7 @@ export function placeCrashes(rows: CrashRow[], segments: Pick<Segment, "id" | "g
       crashKey: `${r.year}|${r.accident}|${r.datetime}`,
       accident: r.accident,
     };
-    if (`${street} ${xst}`.toUpperCase().includes("PRIVATE PROPERTY")) {
+    if (`${street} ${xst}`.toUpperCase().includes("PRIVATE PROPERTY") && !options?.privateProperty?.(r.row)) {
       out.push({ ...base, segment: "", role: "", status: "Excluded - private property" });
       continue;
     }
@@ -372,6 +381,8 @@ export function placeCrashes(rows: CrashRow[], segments: Pick<Segment, "id" | "g
       if (!keep.has(s.key)) keep.set(s.key, row);
     });
   const kept = new Set(keep.values());
+  // Duplicates the admin chose to keep count too ("Keep original").
+  if (options?.duplicate) for (const row of byRow.keys()) if (!kept.has(row) && options.duplicate(row)) kept.add(row);
   return {
     assignments: out.filter((a) => kept.has(a.row)),
     duplicates: byRow.size - kept.size,

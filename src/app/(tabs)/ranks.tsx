@@ -63,6 +63,7 @@ import {
 import { download, pdfType } from "../../services/download";
 import { rankingsPdf } from "../../services/rankingsPdf";
 import { exportWorkbook, whatIfLine } from "../../services/export";
+import { cleaningChoiceLines } from "../../services/cleaningReport";
 import { combine, isPersonalUpload, useFlow, useIsAdmin, useWatchLine } from "../../store/useFlow";
 import { partialCrashYear } from "../../config/crashCleaning";
 import { roadLabel } from "../../analysis/chatRoads";
@@ -461,6 +462,7 @@ export default function Rankings() {
           result,
           city ? "citywide" : all ? undefined : ward,
           dataset.header,
+          cleaningChoiceLines(files),
         ),
         `Norman-Flow-${dataset.fileTag}-${city ? "Citywide" : all ? "All-Wards" : "Ward-" + ward}.xlsx`,
       );

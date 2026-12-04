@@ -9,6 +9,7 @@
 // can't drift. `__tests__/app-guide.test.ts` fails when a Menu item or map
 // layer is missing here, or a link points at a page that doesn't exist.
 // Pure TypeScript: no React Native imports.
+import { cleaningAnswer, keepAnswer } from "./cleaningHelp";
 import { mapLayerInfo } from "../analysis/mapLayers";
 import { appColors } from "../theme/palette";
 import { fontChoices, textSizes } from "../theme/vision";
@@ -270,6 +271,15 @@ export const appGuide: GuideEntry[] = [
     keywords:
       /\bupdate (?:the )?data\b|\badd (?:new )?data\b|\bre-?rank\b|\bimport\b|\bupload\b|\bnew (?:counts?|files?|data)\b|\bsaved versions?\b|\bsave (?:my |current )?rankings\b|\brestore\b|\bundo\b|\bstart over\b|\banalysis settings\b|\bdata files\b/i,
     link: { label: "Open Update data", path: "/section/update" },
+  },
+  {
+    id: "cleaning",
+    adminOnly: true,
+    where: "Menu → Update data → Add new data & re-rank (the import preview)",
+    text: `${cleaningAnswer} ${keepAnswer}`,
+    keywords:
+      /\bclean(?:ed|s|ing)?\b(?! (?:the )?file format)|\bkeep original\b|\bkeep (?:a |the )?duplicates?\b|\baccept all\b|\bfull details\b/i,
+    link: { label: "Open Add new data", path: "/import" },
   },
   {
     id: "excel",

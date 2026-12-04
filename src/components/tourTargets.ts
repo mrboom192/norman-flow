@@ -107,6 +107,7 @@ export type TourTargetId =
   | "demo-finalize"
   | "demo-update"
   | "demo-import-preview"
+  | "demo-cleaning"
   | "demo-restore"
   | "demo-fix-format"
   | "demo-manage"

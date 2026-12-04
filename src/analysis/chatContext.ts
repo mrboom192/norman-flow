@@ -1,5 +1,6 @@
 // The DATA the AI chatbot answers from: the loaded results, capacities, crash
 // points and the "Data in this analysis" page text. Pure TypeScript.
+import { cleaningContext } from "../config/cleaningHelp";
 import { officialCapacities } from "./capacity";
 import { roadLabel } from "./chatRoads";
 import { computeStats } from "./dataStats";
@@ -252,6 +253,7 @@ export function buildChatContext({
   lines.push(
     "",
     "ADDING NEW DATA (Menu → Update data → Add new data & re-rank): choose a new year of traffic counts, a police crash export, or both, with any file name. The app matches them to each road segment and re-ranks all 8 wards after a preview. The Excel tool and Colab are other options, never required steps.",
+    cleaningContext,
     "",
     "EXCEL TOOL (optional; Menu → Update data → Excel tool, file Norman_Flow_Macro_Enabled.xlsm)",
     excelToolAbout,

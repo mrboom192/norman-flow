@@ -40,6 +40,7 @@ import { AdminOnly } from "../components/AdminOnly";
 import { RawPreviewCard } from "../components/RawPreviewCard";
 import { applyRawUploads, type RawChoice } from "../services/rawImport";
 import { saveImportReports, setDrafts } from "../services/importReports";
+import { downloadCleaningReport, importNothingChanges } from "../services/cleaningReport";
 // Let React commit and paint before starting synchronous workbook parsing or
 // analysis (with the same background-tab fallback as startup).
 const paintLoadingScreen = paintStartup;
@@ -401,6 +402,9 @@ function ImportPage() {
                 </T>
                 <Check color={c.primaryText} size={23} />
               </Row>
+              <T muted size={13} testID="import-nothing-changes">
+                {importNothingChanges}
+              </T>
               {version && (
                 <View style={{ gap: 4 }}>
                   <T size={14} style={{ fontFamily: fonts.bold }}>
@@ -433,6 +437,9 @@ function ImportPage() {
                     pathname: "/import-report",
                     params: { id: `preview:${p.name}` },
                   })
+                }
+                onDownloadCleaning={() =>
+                  void downloadCleaningReport(applied.previews, rawChoices)
                 }
                 choice={rawChoices[p.name] ?? {}}
                 onChoose={(c) =>
@@ -552,7 +559,7 @@ function ImportPage() {
                     ? "Running analysis…"
                     : version
                       ? "Open saved version"
-                      : "Confirm & re-rank"
+                      : "Import"
                 }
                 onPress={confirm}
                 disabled={busy || Boolean(check?.error) || waitingForYear}

@@ -1,3 +1,4 @@
+import type { CleaningRecord } from "../analysis/cleaning";
 import type { CountRow, CrashRow } from "../analysis/rawMatch";
 import { useMemo } from "react";
 import { defaultWatchLine } from "../config/watchLine";
@@ -94,6 +95,12 @@ export type DatasetFile = {
     | { kind: "crashes"; rows: CrashRow[]; sheet?: string };
   /** Results made from a raw count upload: its year, and whether it counts toward the rankings. */
   countYear?: { year: number; use: "rankings" | "history"; volumes: Record<string, number> };
+  /**
+   * What a raw count or crash import cleaned, and the admin's choice for each
+   * kind (Accept, or Keep original with the rows kept). Kept with saved
+   * versions and published official data; the ranks already reflect it.
+   */
+  cleaning?: CleaningRecord & { fileName: string };
   visible: boolean;
 };
 /** A published official version, as the app knows it. */

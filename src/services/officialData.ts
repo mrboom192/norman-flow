@@ -16,6 +16,7 @@
 // and the rankings rebuilt before anything on screen changes; the files are
 // saved with the rest of the app's data, so they work offline. A failed
 // download or no connection keeps the last good version.
+import { cleaningChoiceLines } from "./cleaningReport";
 import { AppState, Platform } from "react-native";
 import {
   type OfficialDataset,
@@ -215,7 +216,7 @@ export function planFinalize(files: DatasetFile[]): FinalizePlan | null {
     label,
     publishedAt,
     files: published,
-    summary: officialSummary(inputs, results, current, allYears),
+    summary: { ...officialSummary(inputs, results, current, allYears), cleaning: cleaningChoiceLines(published) },
     landing: landingSegmentsFrom(inputs),
   };
 }

@@ -488,6 +488,11 @@ function AdminTools() {
                   .map(([w, k]) => `Ward ${w}: ${k}`)
                   .join(" · ")}
             </T>
+            {!!s.cleaning?.length && (
+              <T size={13} testID="finalize-cleaning">
+                {`Cleaning choices used: ${s.cleaning.join("; ")}`}
+              </T>
+            )}
             <T muted size={12} style={{ paddingTop: 4 }}>
               {excelInStepNote}
             </T>

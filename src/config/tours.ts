@@ -268,7 +268,7 @@ function presentationSteps(): TourStep[] {
       params: () => ({ view: "preview" }),
       target: "demo-import-preview",
       title: "What happens when you import",
-      body: "Before anything changes, the app shows what will: rows matched, what was cleaned, and how many segments change rank. Nothing changes until you confirm.",
+      body: "Before anything changes, the app shows what will: rows matched, what was cleaned, and how many segments change rank. Nothing changes until you press Import.",
     },
     {
       route: "/section/update",
@@ -912,11 +912,19 @@ function detailedSteps(): TourStep[] {
         route: "/import",
         target: "import-files",
         title: "Add new data",
-        body: "Choose a new year of traffic counts or a crash export, check the preview, then confirm. Nothing changes until you do.",
+        body: "Choose a new year of traffic counts or a crash export, check the preview, then press **Import**. Nothing changes until you do.",
       },
       "preview",
       "demo-import-preview",
     ),
+    // Sample for everyone: the choices only exist on a real import's preview.
+    data({
+      route: "/tour-admin",
+      params: () => ({ view: "preview" }),
+      target: "demo-cleaning",
+      title: "Choose what the import cleans",
+      body: "**What the import cleaned** lists each change, like duplicates removed. Choose **Accept** or **Keep original** for a kind or, in **Full details**, for one row.",
+    }),
     ...both(
       data,
       {

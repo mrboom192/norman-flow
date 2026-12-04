@@ -10,7 +10,17 @@ import {
   countUsable,
   matchCounts,
   placeCrashes,
+  type CrashAssign,
 } from "./rawMatch";
+import {
+  change,
+  type CleanChange,
+  type CleanChoices,
+  type CleanKind,
+  cleaningRecord,
+  keeper,
+} from "./cleaning";
+import { displayRoad } from "./roads";
 import { roadLabel } from "./chatRoads";
 import {
   type CountOutcome,
@@ -19,10 +29,15 @@ import {
   countReportBody,
   crashReportBody,
   type ImportReportBody,
+  readableDate,
 } from "./importReport";
+
 import { newCountSource } from "./prepared";
 import { rankSegments } from "./rankings";
 import type { CrashPoint, Inputs, Segment, SegmentResult, SegmentSummary } from "./types";
+
+/** "Keep original" for a change (kind and row in the file). */
+type Keep = (kind: CleanKind, row: number) => boolean;
 
 // ---- Column names (the Excel tool's Settings sheet, plus common spellings) --
 const fold = (s: unknown) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -259,20 +274,32 @@ export function rerank(rows: SegmentSummary[], segments: Segment[]): SegmentSumm
   }));
 }
 
-/** Segments whose rank changed in any ward list, and in how many wards. */
-export function rankChanges(before: SegmentSummary[], after: SegmentSummary[], segments: Segment[]) {
+export type RankMove = {
+  id: string;
+  /** "Lindsey St · Berry Rd → Jenkins Ave" */
+  road: string;
+  ward: number;
+  list: "vc" | "collisions" | "combined";
+  /** Rank before and after (undefined: not on that list). */
+  before?: number;
+  after?: number;
+};
+export type RankMoves = { segments: number; wards: number; list: RankMove[] };
+
+/** Segments whose rank changed in any ward list, in how many wards, and each change. */
+export function rankChanges(before: SegmentSummary[], after: SegmentSummary[], segments: Segment[]): RankMoves {
   const ranks = (rows: SegmentSummary[]) => {
     const wardsOf = new Map(segments.map((s) => [s.id, s.wards]));
-    const out = new Map<string, string>();
+    const out = new Map<string, number>();
     const all = rows.map(
       (r) =>
         ({ id: r.id, road: r.id, wards: wardsOf.get(r.id) ?? [], maxVolume: r.volume, capacity: r.capacity, vc: r.vc, collisions: r.collisions, rankable: true, flags: [] }) as unknown as SegmentResult,
     );
     for (let w = 1; w <= 8; w++) {
       const lists = rankSegments(all.filter((x) => x.wards.includes(w)));
-      for (const s of lists.vc) out.set(`${w}|vc|${s.id}`, String(s.vcRank));
-      for (const s of lists.collisions) out.set(`${w}|collisions|${s.id}`, String(s.collisionRank));
-      for (const s of lists.combined) out.set(`${w}|combined|${s.id}`, String(s.combinedRank));
+      for (const s of lists.vc) out.set(`${w}|vc|${s.id}`, s.vcRank!);
+      for (const s of lists.collisions) out.set(`${w}|collisions|${s.id}`, s.collisionRank!);
+      for (const s of lists.combined) out.set(`${w}|combined|${s.id}`, s.combinedRank!);
     }
     return out;
   };
@@ -280,13 +307,25 @@ export function rankChanges(before: SegmentSummary[], after: SegmentSummary[], s
   const b = ranks(after);
   const segmentsMoved = new Set<string>();
   const wardsMoved = new Set<number>();
+  const list: RankMove[] = [];
+  const name = label(segments);
   for (const key of new Set([...a.keys(), ...b.keys()]))
     if (a.get(key) !== b.get(key)) {
-      const [w, , id] = key.split("|");
+      const [w, kind, ...rest] = key.split("|");
+      const id = rest.join("|");
       segmentsMoved.add(id);
       wardsMoved.add(Number(w));
+      list.push({ id, road: name(id), ward: Number(w), list: kind as RankMove["list"], before: a.get(key), after: b.get(key) });
     }
-  return { segments: segmentsMoved.size, wards: wardsMoved.size };
+  const order = ["combined", "vc", "collisions"];
+  list.sort(
+    (x, y) =>
+      x.ward - y.ward ||
+      order.indexOf(x.list) - order.indexOf(y.list) ||
+      (x.after ?? 1e9) - (y.after ?? 1e9) ||
+      (x.id < y.id ? -1 : 1),
+  );
+  return { segments: segmentsMoved.size, wards: wardsMoved.size, list };
 }
 
 /** Segment key → "Road · From → To" (the key itself when it isn't loaded). */
@@ -315,7 +354,9 @@ export type CountReport = {
   newlyRanked: number;
   /** Each segment's usable count this year (for road pages and Year by year). */
   volumes: Record<string, number>;
-  moved: { segments: number; wards: number };
+  moved: RankMoves;
+  /** What the import cleaned (from the team's rules; the same whatever is chosen). */
+  changes: CleanChange[];
   /** What happened to every row (the import report). */
   detail: ImportReportBody;
 };
@@ -326,83 +367,127 @@ export function isOldYear(year: number, loaded: number[]) {
   return year < Math.min(...loaded) || year < Math.max(...loaded) - 5;
 }
 
+/** A road name as written, for "standardized" checks (case and spaces ignored). */
+const asWritten = (name: string | undefined) => (name ?? "").toUpperCase().replace(/\s+/g, " ").trim();
+
 export function applyCounts(
   inputs: Inputs,
   rows: CountRow[],
   choice: CountChoice,
   yearly?: Record<number, Record<string, number>>,
+  /** The admin's cleaning choices on the import preview (Accept everything by default). */
+  clean?: CleanChoices,
 ): { summaries: SegmentSummary[]; report: CountReport } {
   const segments = inputs.segments;
   const current = inputs.summaries ?? [];
   const byId = new Map(current.map((r) => [r.id, r]));
   const segById = new Map(segments.map((s) => [s.id, s]));
+  const rowByNo = new Map(rows.map((r) => [r.row, r]));
   const oneWay = (id: string) =>
     byId.get(id)?.facility.startsWith("One-way") ?? laneFacility(segById.get(id)?.laneText).oneWay;
-  const matches = matchCounts(rows, segments);
+  const allMatches = matchCounts(rows, segments);
   const single = new Set(
-    matches.filter((m) => m.directions === 1 && m.segment && !oneWay(m.segment)).map((m) => m.row),
+    allMatches.filter((m) => m.directions === 1 && m.segment && !oneWay(m.segment)).map((m) => m.row),
   );
-  const volumes: Record<string, number> = {};
-  const notMatched: CountReport["notMatched"] = [];
-  const reasonByRow = new Map<number, string>();
-  for (const m of matches) {
-    const u = countUsable(m, oneWay, single);
-    const collector = /collector/i.test(segById.get(m.segment)?.preparedStatus ?? "");
-    if (u.use && !collector) volumes[m.segment] = Math.max(volumes[m.segment] ?? 0, m.volume!);
-    else reasonByRow.set(m.row, collector ? "Collector road (City rule)" : u.reason);
-  }
-  const matchedRows = new Set(matches.filter((m) => m.segment).map((m) => m.row));
-  // The import report: each row used, or why not (the same rules as above).
-  const best = new Map<string, { volume: number; row: number }>();
-  const byRow = new Map<number, typeof matches>();
-  for (const m of matches) {
-    byRow.set(m.row, [...(byRow.get(m.row) ?? []), m]);
-    const u = countUsable(m, oneWay, single);
-    const collector = /collector/i.test(segById.get(m.segment)?.preparedStatus ?? "");
-    if (u.use && !collector && (!best.has(m.segment) || m.volume! > best.get(m.segment)!.volume))
-      best.set(m.segment, { volume: m.volume!, row: m.row });
-  }
+  const isCollector = (id: string) => /collector/i.test(segById.get(id)?.preparedStatus ?? "");
+  const renamed = (row: number, id: string) =>
+    asWritten(rowByNo.get(row)?.on) !== asWritten(segById.get(id)?.road ?? id.split(" | ")[0]);
   const reasonKey = (reason: string): CountReason =>
     /collector/i.test(reason)
       ? "collector"
       : /typo|no volume/i.test(reason)
         ? "typo"
-        : /one direction/i.test(reason)
+        : /one.direction/i.test(reason)
           ? "oneDirection"
           : /highway 9/i.test(reason)
             ? "highway"
             : "notMatched";
-  const outcome = (r: CountRow): CountOutcome => {
-    if (!r.on) return { use: false, reason: "noRoad" };
-    const ms = (byRow.get(r.row) ?? []).filter((m) => m.segment);
-    if (!ms.length) return { use: false, reason: "notMatched" };
-    const usable = ms.filter(
-      (m) =>
-        countUsable(m, oneWay, single).use &&
-        !/collector/i.test(segById.get(m.segment)?.preparedStatus ?? ""),
-    );
-    const mine = usable.filter((m) => best.get(m.segment)?.row === r.row);
-    if (mine.length)
-      return { use: true, segments: [...new Map(mine.map((m) => [m.segment, { id: m.segment, volume: m.volume! }])).values()] };
-    if (usable.length) {
-      const top = best.get(usable[0].segment)!;
-      return {
-        use: false,
-        reason: "duplicate",
-        segment: usable[0].segment,
-        detail: `Row ${top.row} kept (${top.volume.toLocaleString("en-US")} vpd)`,
-      };
+  /** Every rule applied with the given "Keep original" choices (none = the team's rules). */
+  const evaluate = (keep?: Keep) => {
+    const matches = keep
+      ? allMatches.map((m) =>
+          m.segment && keep("countStreetName", m.row) && renamed(m.row, m.segment) ? { ...m, segment: "" } : m,
+        )
+      : allMatches;
+    const usable = (m: (typeof matches)[number]) => {
+      const u = countUsable(m, oneWay, single);
+      if (!u.use && keep && u.reason === "Only one direction counted" && keep("oneDirection", m.row))
+        return { use: true, reason: "" };
+      return u;
+    };
+    const volumes: Record<string, number> = {};
+    const reasonByRow = new Map<number, string>();
+    const best = new Map<string, { volume: number; row: number }>();
+    const byRow = new Map<number, typeof matches>();
+    for (const m of matches) {
+      byRow.set(m.row, [...(byRow.get(m.row) ?? []), m]);
+      const u = usable(m);
+      const collector = isCollector(m.segment);
+      if (u.use && !collector) {
+        volumes[m.segment] = Math.max(volumes[m.segment] ?? 0, m.volume!);
+        if (!best.has(m.segment) || m.volume! > best.get(m.segment)!.volume)
+          best.set(m.segment, { volume: m.volume!, row: m.row });
+      } else reasonByRow.set(m.row, collector ? "Collector road (City rule)" : u.reason);
     }
-    const first = ms[0];
-    const collector = /collector/i.test(segById.get(first.segment)?.preparedStatus ?? "");
-    const reason = collector ? "Collector road (City rule)" : countUsable(first, oneWay, single).reason;
-    return { use: false, reason: reasonKey(reason), segment: first.segment, detail: reason };
+    const matchedRows = new Set(matches.filter((m) => m.segment).map((m) => m.row));
+    // The import report: each row used, or why not (the same rules as above).
+    const outcome = (r: CountRow): CountOutcome => {
+      if (!r.on) return { use: false, reason: "noRoad" };
+      const ms = (byRow.get(r.row) ?? []).filter((m) => m.segment);
+      if (!ms.length) return { use: false, reason: "notMatched" };
+      const ok = ms.filter((m) => usable(m).use && !isCollector(m.segment));
+      const mine = ok.filter((m) => best.get(m.segment)?.row === r.row);
+      if (mine.length)
+        return { use: true, segments: [...new Map(mine.map((m) => [m.segment, { id: m.segment, volume: m.volume! }])).values()] };
+      if (ok.length) {
+        const top = best.get(ok[0].segment)!;
+        return {
+          use: false,
+          reason: "duplicate",
+          segment: ok[0].segment,
+          detail: `Row ${top.row} kept (${top.volume.toLocaleString("en-US")} vpd)`,
+        };
+      }
+      const first = ms[0];
+      const reason = isCollector(first.segment) ? "Collector road (City rule)" : usable(first).reason;
+      return { use: false, reason: reasonKey(reason), segment: first.segment, detail: reason };
+    };
+    const notMatched: CountReport["notMatched"] = [];
+    for (const r of rows)
+      if (r.on && !matchedRows.has(r.row))
+        notMatched.push({ row: r.row, road: r.on, from: r.from, to: r.to, reason: reasonByRow.get(r.row) ?? "Not on a study segment" });
+    return { volumes, matchedRows, outcome, notMatched };
   };
+  const base = evaluate();
+  // What the import cleans, from the team's rules (stable whatever is chosen).
+  const changes: CleanChange[] = [];
   for (const r of rows) {
-    if (!r.on) continue;
-    if (!matchedRows.has(r.row))
-      notMatched.push({ row: r.row, road: r.on, from: r.from, to: r.to, reason: reasonByRow.get(r.row) ?? "Not on a study segment" });
+    const o = base.outcome(r);
+    const record = [r.locId && `Loc ID ${r.locId}`, r.on && displayRoad(r.on)].filter(Boolean).join(" · ") || "Count";
+    const volume = String(r.latest ?? r.texts.join(" / "));
+    if (o.use) {
+      const seg = o.segments.map((x) => segById.get(x.id)).find((x) => x && renamed(r.row, x.id));
+      if (seg) changes.push(change("countStreetName", r.row, record, r.on, `Standardized to ${displayRoad(seg.road)}`));
+      continue;
+    }
+    const kind: CleanKind = {
+      noRoad: "noRoad",
+      notMatched: "countNotMatched",
+      collector: "collector",
+      typo: "blankCount",
+      oneDirection: "oneDirection",
+      highway: "highway9",
+      duplicate: "lowerCount",
+    }[o.reason] as CleanKind;
+    const why =
+      o.reason === "duplicate"
+        ? `A higher count is used for this segment: ${o.detail}`
+        : undefined;
+    changes.push(change(kind, r.row, record, kind === "noRoad" || kind === "countNotMatched" ? `${r.on}${r.from || r.to ? ` (${r.from} → ${r.to})` : ""}`.trim() || volume : volume, undefined, why));
   }
+  const keep = keeper(clean);
+  const run = keep ? evaluate(keep) : base;
+  const { volumes, matchedRows, notMatched } = run;
   let segmentsChanged = 0;
   let newlyRanked = 0;
   let next = current;
@@ -463,10 +548,14 @@ export function applyCounts(
       newlyRanked,
       volumes,
       moved: rankChanges(current, next, segments),
-      detail: countReportBody(rows, outcome, label(segments), {
-        year: choice.year,
-        history: choice.use === "history",
-      }),
+      changes,
+      detail: {
+        ...countReportBody(rows, run.outcome, label(segments), {
+          year: choice.year,
+          history: choice.use === "history",
+        }),
+        cleaning: cleaningRecord(changes, clean),
+      },
     },
   };
 }
@@ -481,7 +570,9 @@ export type CrashReport = {
   outsideNorman: number;
   placed: number;
   notPlaced: number;
-  moved: { segments: number; wards: number };
+  moved: RankMoves;
+  /** What the import cleaned (from the team's rules; the same whatever is chosen). */
+  changes: CleanChange[];
   /** What happened to every row (the import report). */
   detail: ImportReportBody;
 };
@@ -491,15 +582,96 @@ const inNormanBox = (lat?: number, lon?: number) =>
 export function applyCrashes(
   inputs: Inputs,
   rows: CrashRow[],
+  /** The admin's cleaning choices on the import preview (Accept everything by default). */
+  clean?: CleanChoices,
 ): { summaries: SegmentSummary[]; crashPoints: CrashPoint[]; report: CrashReport } {
   const existing = new Set((inputs.crashPoints ?? []).map((p) => p.id));
-  // Merged by ID: crashes already loaded are skipped, so nothing counts twice.
-  const fresh = rows.filter((r) => r.accident && !existing.has(r.accident));
-  const alreadyLoaded = rows.filter((r) => r.accident && existing.has(r.accident)).length;
-  const outsideNorman = fresh.filter(
-    (r) => r.lat !== undefined && r.lon !== undefined && r.lat > 34 && r.lat < 36.5 && !inNormanBox(r.lat, r.lon),
-  ).length;
-  const { assignments, duplicates, dropped } = placeCrashes(fresh, inputs.segments);
+  const segById = new Map(inputs.segments.map((s) => [s.id, s]));
+  const outside = (r: CrashRow) =>
+    r.lat !== undefined && r.lon !== undefined && r.lat > 34 && r.lat < 36.5 && !inNormanBox(r.lat, r.lon);
+  /** The street name the crash was placed by, as written in the file. */
+  const nameUsed = (r: CrashRow, a: CrashAssign) =>
+    a.role === "intersection cross street" ? r.crossStreet : r.street;
+  const renamed = (r: CrashRow, a: CrashAssign) =>
+    asWritten(nameUsed(r, a)) !== asWritten(segById.get(a.segment)?.road ?? a.segment.split(" | ")[0]);
+  /** Every rule applied with the given "Keep original" choices (none = the team's rules). */
+  const evaluate = (keep?: Keep) => {
+    // Merged by ID: crashes already loaded are skipped, so nothing counts twice.
+    const fresh = rows
+      .filter((r) =>
+        r.accident ? !existing.has(r.accident) || !!keep?.("alreadyLoaded", r.row) : !!keep?.("noNumber", r.row),
+      )
+      .map((r) => (r.accident ? r : { ...r, accident: `No number (row ${r.row})` }));
+    const placed = placeCrashes(
+      fresh,
+      inputs.segments,
+      keep && {
+        privateProperty: (row) => keep("parkingLot", row),
+        duplicate: (row) => keep("duplicateCrash", row),
+      },
+    );
+    const byRow = new Map(fresh.map((r) => [r.row, r]));
+    // A street name kept as written only matches a road spelled the same.
+    const assignments = keep
+      ? placed.assignments.map((a) =>
+          a.segment && keep("crashStreetName", a.row) && renamed(byRow.get(a.row)!, a)
+            ? { ...a, segment: "", role: "" as const, status: "Unmatched - not on a study segment" }
+            : a,
+        )
+      : placed.assignments;
+    const droppedRow = new Map(placed.dropped.map((d) => [d.row, d.kept]));
+    const assigned = new Map<number, CrashAssign[]>();
+    for (const a of assignments) assigned.set(a.row, [...(assigned.get(a.row) ?? []), a]);
+    const outcome = (r: CrashRow): CrashOutcome => {
+      const f = byRow.get(r.row);
+      if (!f) return r.accident ? { use: false, reason: "alreadyLoaded" } : { use: false, reason: "noNumber" };
+      const kept = droppedRow.get(r.row);
+      if (kept !== undefined) return { use: false, reason: "duplicate", detail: `Row ${kept} kept` };
+      const as = assigned.get(r.row) ?? [];
+      const on = [...new Set(as.filter((a) => a.segment).map((a) => a.segment))];
+      if (on.length) return { use: true, segments: on };
+      const status = as[0]?.status ?? "";
+      if (status.startsWith("Excluded")) return { use: false, reason: "privateProperty" };
+      if (/coordinates/i.test(status)) return { use: false, reason: "location" };
+      if (outside(r)) return { use: false, reason: "outside" };
+      return { use: false, reason: "notOnSegment" };
+    };
+    return { fresh, byRow, assignments, duplicates: placed.duplicates, droppedRow, assigned, outcome };
+  };
+  const base = evaluate();
+  // What the import cleans, from the team's rules (stable whatever is chosen).
+  const changes: CleanChange[] = [];
+  for (const r of rows) {
+    const o = base.outcome(r);
+    const record = r.accident ? `Accident #${r.accident}` : "No accident number";
+    const where = [r.street, r.crossStreet].filter((x) => x.trim()).join(" & ");
+    const original = [readableDate(r.datetime), where].filter(Boolean).join(" · ");
+    if (o.use) {
+      const a = (base.assigned.get(r.row) ?? []).find((x) => x.segment && renamed(r, x));
+      if (a)
+        changes.push(
+          change("crashStreetName", r.row, record, nameUsed(r, a), `Standardized to ${displayRoad(segById.get(a.segment)?.road ?? a.segment)}`),
+        );
+      continue;
+    }
+    const kind: CleanKind = {
+      noNumber: "noNumber",
+      alreadyLoaded: "alreadyLoaded",
+      duplicate: "duplicateCrash",
+      privateProperty: "parkingLot",
+      location: "noLocation",
+      outside: "outsideNorman",
+      notOnSegment: "notNearRoad",
+    }[o.reason] as CleanKind;
+    const why =
+      o.reason === "duplicate"
+        ? `Duplicate of row ${base.droppedRow.get(r.row)!.toLocaleString("en-US")} (same year, accident number, date and time)`
+        : undefined;
+    changes.push(change(kind, r.row, record, original, undefined, why));
+  }
+  const keep = keeper(clean);
+  const run = keep ? evaluate(keep) : base;
+  const { assignments, byRow } = run;
   const perSegment: Record<string, number> = {};
   for (const a of assignments) if (a.segment) perSegment[a.segment] = (perSegment[a.segment] ?? 0) + 1;
   const current = inputs.summaries ?? [];
@@ -508,9 +680,8 @@ export function applyCrashes(
     inputs.segments,
   );
   // New crash points for the hotspot map (one per crash, where it was placed).
-  const firstByKey = new Map<string, (typeof assignments)[number]>();
+  const firstByKey = new Map<string, CrashAssign>();
   for (const a of assignments) if (!firstByKey.has(a.crashKey)) firstByKey.set(a.crashKey, a);
-  const byRow = new Map(fresh.map((r) => [r.row, r]));
   const added: CrashPoint[] = [...firstByKey.values()]
     .filter((a) => !a.status.startsWith("Excluded"))
     .flatMap((a) => {
@@ -519,7 +690,8 @@ export function applyCrashes(
       if (!point || !inNormanBox(...point)) return [];
       const year = Number(r.year) || Number(String(r.datetime).slice(0, 4)) || 0;
       return [{
-        id: r.accident,
+        // A crash kept although it's already loaded gets its own id.
+        id: existing.has(r.accident) ? `${r.accident} (row ${r.row})` : r.accident,
         point,
         year,
         date: String(r.datetime).slice(0, 10),
@@ -530,26 +702,6 @@ export function applyCrashes(
         source: "uploaded",
       }];
     });
-  // The import report: each row used, or why not.
-  const droppedRow = new Map(dropped.map((d) => [d.row, d.kept]));
-  const assigned = new Map<number, typeof assignments>();
-  for (const a of assignments) assigned.set(a.row, [...(assigned.get(a.row) ?? []), a]);
-  const outcome = (r: CrashRow): CrashOutcome => {
-    if (!r.accident) return { use: false, reason: "noNumber" };
-    if (existing.has(r.accident)) return { use: false, reason: "alreadyLoaded" };
-    const kept = droppedRow.get(r.row);
-    if (kept !== undefined)
-      return { use: false, reason: "duplicate", detail: `Row ${kept} kept` };
-    const as = assigned.get(r.row) ?? [];
-    const on = [...new Set(as.filter((a) => a.segment).map((a) => a.segment))];
-    if (on.length) return { use: true, segments: on };
-    const status = as[0]?.status ?? "";
-    if (status.startsWith("Excluded")) return { use: false, reason: "privateProperty" };
-    if (/coordinates/i.test(status)) return { use: false, reason: "location" };
-    if (r.lat !== undefined && r.lon !== undefined && r.lat > 34 && r.lat < 36.5 && !inNormanBox(r.lat, r.lon))
-      return { use: false, reason: "outside" };
-    return { use: false, reason: "notOnSegment" };
-  };
   const keys = new Set(assignments.map((a) => a.crashKey));
   const placedKeys = new Set(assignments.filter((a) => a.segment).map((a) => a.crashKey));
   return {
@@ -558,14 +710,18 @@ export function applyCrashes(
     report: {
       rows: rows.length,
       newCrashes: keys.size,
-      duplicates,
-      alreadyLoaded,
+      duplicates: run.duplicates,
+      alreadyLoaded: rows.filter((r) => r.accident && existing.has(r.accident) && !byRow.has(r.row)).length,
       privateProperty: new Set(assignments.filter((a) => a.status.startsWith("Excluded")).map((a) => a.crashKey)).size,
-      outsideNorman,
+      outsideNorman: run.fresh.filter(outside).length,
       placed: placedKeys.size,
       notPlaced: keys.size - placedKeys.size,
       moved: rankChanges(current, next, inputs.segments),
-      detail: crashReportBody(rows, outcome, label(inputs.segments), {}),
+      changes,
+      detail: {
+        ...crashReportBody(rows, run.outcome, label(inputs.segments), {}),
+        cleaning: cleaningRecord(changes, clean),
+      },
     },
   };
 }

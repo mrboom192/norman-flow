@@ -241,6 +241,12 @@ export const glossary: GlossaryEntry[] = [
 
   // Tools & files
   {
+    term: "Cleaning choices",
+    category: "Tools & files",
+    definition:
+      "On the import preview, what the app cleans in a new file (duplicates, parking-lot crashes, street names and more), each with Accept or Keep original. Accept is the default; your file never changes.",
+  },
+  {
     term: "Excel tool",
     category: "Tools & files",
     definition:

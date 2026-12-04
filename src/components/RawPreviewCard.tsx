@@ -4,7 +4,9 @@
 import { FileSearch, History, TriangleAlert } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import type { RankMove } from "../analysis/rawUpdate";
 import type { RawChoice, RawPreview } from "../services/rawImport";
+import { CleaningChoices } from "./CleaningChoices";
 import { fonts, useTheme } from "../theme";
 import { Button, Card, Row, T } from "./ui";
 
@@ -16,12 +18,15 @@ export function RawPreviewCard({
   choice,
   onChoose,
   onReport,
+  onDownloadCleaning,
 }: {
   preview: RawPreview;
   choice: RawChoice;
   onChoose: (choice: RawChoice) => void;
   /** Opens the full import report (every row, with its row number). */
   onReport?: () => void;
+  /** "Download cleaning report" (every change in every file, as CSV). */
+  onDownloadCleaning?: () => void;
 }) {
   const c = useTheme();
   const [showUnmatched, setShowUnmatched] = useState(false);
@@ -57,6 +62,17 @@ export function RawPreviewCard({
   const reportButton = onReport && preview.report && (
     <Button outline icon={FileSearch} label="See full report" onPress={onReport} />
   );
+  const cleaning = preview.report && (
+    <CleaningChoices
+      fileName={preview.name}
+      changes={preview.report.changes}
+      choices={choice.clean}
+      onChange={(clean) => onChoose({ clean })}
+      onDownload={onDownloadCleaning}
+      testID={`cleaning-${preview.name}`}
+    />
+  );
+  const moves = preview.report && <RankMoves moves={preview.report.moved.list} />;
   if (preview.kind === "crashes") {
     const r = preview.report;
     return (
@@ -75,6 +91,8 @@ export function RawPreviewCard({
             ? `${plural(r.moved.segments, "segment")} change rank in ${plural(r.moved.wards, "ward")}`
             : "No ranks change"}
         </T>
+        {moves}
+        {cleaning}
         {reportButton}
       </Card>
     );
@@ -179,9 +197,42 @@ export function RawPreviewCard({
                 : "No ranks change"}
             </T>
           )}
+          {moves}
+          {cleaning}
           {reportButton}
         </>
       )}
     </Card>
+  );
+}
+
+const listName = { vc: "V/C", collisions: "Collisions", combined: "Combined" } as const;
+const rankText = (r?: number) => (r === undefined ? "not ranked" : `#${r}`);
+
+/** The rank changes this import makes, ward by ward (the first few, then all). */
+function RankMoves({ moves }: { moves: RankMove[] }) {
+  const c = useTheme();
+  const [all, setAll] = useState(false);
+  if (!moves.length) return null;
+  const shown = all ? moves.slice(0, 300) : moves.slice(0, 5);
+  return (
+    <View style={{ gap: 4 }} testID="raw-rank-moves">
+      {shown.map((m) => (
+        <T key={`${m.ward}|${m.list}|${m.id}`} muted size={12}>
+          {`Ward ${m.ward} · ${listName[m.list]}: ${m.road} ${rankText(m.before)} → ${rankText(m.after)}`}
+        </T>
+      ))}
+      {moves.length > 5 && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setAll((x) => !x)}
+          style={{ minHeight: 44, justifyContent: "center" }}
+        >
+          <T size={13} style={{ color: c.primaryText, fontFamily: fonts.bold }}>
+            {all ? "Show fewer" : `Show all rank changes (${n(moves.length)})`}
+          </T>
+        </Pressable>
+      )}
+    </View>
   );
 }

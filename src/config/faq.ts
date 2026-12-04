@@ -1,4 +1,5 @@
 import { officialCapacities } from "../analysis/capacity";
+import { cleaningAnswer, keepAnswer } from "./cleaningHelp";
 import { crashCleaning } from "./crashCleaning";
 import { excelToolAbout, excelToolDetails, excelToolNotice } from "./excelTool";
 import logoKnowledge from "./logoKnowledge.json";
@@ -61,6 +62,22 @@ export const aiUseFaq = {
 export const faqs: Faq[] = [
   aiUseFaq,
   teamFaq,
+  {
+    question: "Can I keep a duplicate?",
+    adminOnly: true,
+    topic: "Using the app",
+    keywords:
+      /\bkeep (?:a |the |this |that )?(?:duplicates?|originals?|parking[- ]lot|street names?)\b|\bkeep original\b|\bkeep all original\b|\baccept all\b|\b(?:undo|reverse|skip) (?:the |a )?clean(?:ing|ed)?\b|\bclean(?:ing)? choices?\b/i,
+    answer: keepAnswer,
+  },
+  {
+    question: "What did the import clean?",
+    adminOnly: true,
+    topic: "Using the app",
+    keywords:
+      /\b(?:what|which)\b[^?]*\bclean(?:ed|s|ing)?\b|\bclean(?:ing)? report\b|\bwhat the import cleaned\b|\bwhat (?:did|does) (?:the |an )?import (?:change|remove|drop|leave out)\b/i,
+    answer: cleaningAnswer,
+  },
   {
     question: "How do I hide the ward names or colors on the map?",
     topic: "Map",

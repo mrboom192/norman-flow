@@ -10,6 +10,7 @@ import {
   type CrashReport,
   isOldYear,
 } from "../analysis/rawUpdate";
+import { type CleanChoices, cleaningRecord } from "../analysis/cleaning";
 import { emptyInputs } from "../analysis/types";
 import { combine, type DatasetFile } from "../store/useFlow";
 import { loadedCountYears } from "./dataset";
@@ -19,6 +20,8 @@ export type RawChoice = {
   year?: number;
   use?: "rankings" | "history";
   sameYear?: "replace" | "keep";
+  /** Accept (the default) or Keep original for each cleaning change. */
+  clean?: CleanChoices;
 };
 
 export type RawPreview =
@@ -80,6 +83,7 @@ export function applyRawUploads(
         f.raw.rows,
         { year, use, sameYear: exists ? sameYear : undefined },
         { ...yearlyVolumes, ...uploadedYears },
+        choice.clean,
       );
       const derived: DatasetFile = {
         source: "uploaded",
@@ -88,6 +92,7 @@ export function applyRawUploads(
         summary: `FY${year} traffic counts · ${report.matched.toLocaleString()} of ${report.rows.toLocaleString()} rows matched${use === "history" ? " · history only" : ""}`,
         data: { ...emptyInputs(), summaries, crashPoints: inputs.crashPoints },
         countYear: { year, use, volumes: report.volumes },
+        cleaning: { ...cleaningRecord(report.changes, choice.clean), fileName: f.name },
         importedAt: f.importedAt,
         parserVersion: f.parserVersion,
         visible: true,
@@ -96,13 +101,14 @@ export function applyRawUploads(
       files = [...files.filter((x) => x.name !== f.name), derived];
       previews.push({ name: f.name, kind: "counts", year, yearFrom: f.raw.yearFrom, needsYear: false, old, exists, use, sameYear, report });
     } else {
-      const { summaries, crashPoints, report } = applyCrashes(inputs, f.raw.rows);
+      const { summaries, crashPoints, report } = applyCrashes(inputs, f.raw.rows, choice.clean);
       const derived: DatasetFile = {
         source: "uploaded",
         name: f.name,
         type: f.type,
         summary: `Crash data · ${report.newCrashes.toLocaleString()} new crashes, ${report.placed.toLocaleString()} placed on segments`,
         data: { ...emptyInputs(), summaries, crashPoints },
+        cleaning: { ...cleaningRecord(report.changes, choice.clean), fileName: f.name },
         importedAt: f.importedAt,
         parserVersion: f.parserVersion,
         visible: true,

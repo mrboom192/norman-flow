@@ -4,6 +4,7 @@
 // rows not used, grouped by reason. Built from the same matching that
 // re-ranks (rawUpdate.ts), so the report and the rankings always agree.
 // Pure TypeScript; the file itself is never changed.
+import { type CleaningRecord, recordChoiceText } from "./cleaning";
 import type { CountRow, CrashRow } from "./rawMatch";
 
 export type Cell = string | number;
@@ -25,6 +26,11 @@ export type ImportReportBody = {
   used: ReportTable;
   /** Only the reasons that have rows, in a fixed order. */
   skipped: ReportTable[];
+  /**
+   * What the import cleaned and the admin's choice for each kind (Accept, or
+   * Keep original with the rows kept). Older reports don't have it.
+   */
+  cleaning?: CleaningRecord;
 };
 export type ImportReport = ImportReportBody & {
   id: string;
@@ -281,6 +287,9 @@ export function summaryRows(r: ImportReport): Cell[][] {
     ["Used", s.used],
     ["Not used", s.skipped],
     ...r.skipped.map((g) => [`  ${g.title}`, g.rows.length]),
+    ...(r.cleaning?.kinds.length
+      ? [[], ["What the import cleaned", "Your choice"], ...r.cleaning.kinds.map((k) => [k.line, recordChoiceText(k)])]
+      : []),
     [],
     ["Row numbers are the rows in your file (the header row counts). Your file wasn’t changed."],
   ];

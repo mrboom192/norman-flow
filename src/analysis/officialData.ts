@@ -39,6 +39,11 @@ export type OfficialSummary = {
   overCapacity: number;
   /** Ward → number of segments whose rank changes in any of its 3 lists. */
   rankChanges: Record<number, number>;
+  /**
+   * What the imported raw files cleaned and the choices made (Finalize data
+   * publishes exactly those results). Empty when no raw file was imported.
+   */
+  cleaning?: string[];
 };
 
 const kinds: RankKind[] = ["vc", "collisions", "combined"];

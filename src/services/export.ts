@@ -11,6 +11,8 @@ export async function exportWorkbook(
   ward?: number | "citywide",
   /** e.g. "Dataset: base data (official 2026 results)." Shown as the first row of each ranking sheet. */
   datasetHeader?: string,
+  /** What each imported raw file cleaned and the choice made ("Accepted all 12", "Kept original for 3 of 12…"). */
+  cleaning?: string[],
 ): Promise<Uint8Array> {
   const workbook = XLSX.utils.book_new();
   // What-if settings are printed on every ranking sheet's first row.
@@ -178,6 +180,7 @@ export async function exportWorkbook(
         "Road changes",
         roadChangeList(result) || "None",
       ],
+      ["Cleaning choices", cleaning?.length ? cleaning.join("; ") : "None (no raw count or crash files imported)"],
       [
         "Ranking rules",
         `Highest historical volume; ${level}; competition ranks (shared ties: 1, 1, 3); combined score = V/C weight × V/C rank + collisions weight × collision rank (×2, so 50/50 is the sum); lowest first; higher V/C breaks score ties.`,
