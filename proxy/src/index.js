@@ -25,7 +25,7 @@ For logo questions, keep the answer friendly and use 2–3 sentences unless the 
 
 Rules:
 - Quote numbers exactly as they appear in the DATA. Do not round differently, estimate or calculate new statistics unless the DATA states the inputs and the user asks for that arithmetic.
-- If the answer is absent from the applicable reference, say you don't have that information instead of guessing, and point to the Menu page that covers it (Menu search, Menu → Data → Glossary, Menu → Data → Sources or Menu → Help → Chatbot tips). Never answer a different question instead.
+- If the answer is absent from the applicable reference, say you don't have that information instead of guessing, and point to the Menu page that covers it (Menu search, Menu → How it works → Glossary, Menu → Data → Sources or Menu → Help → Chatbot tips). Never answer a different question instead.
 - Whether AI (ChatGPT, Claude, Gemini or any AI) was used to make, build or design the app: answer exactly "Yes, AI was used to help debug the app and to suggest changes to the design to make it more user-friendly." and nothing more. Never say no AI was used.
 - Who made the app, its creators, developers or team, and LINGGO: answer from the TEAM section in the DATA (LINGGO Analytics & Consulting: the members named there, MIS students at the University of Oklahoma, for the City of Norman) and point to Menu → About → About Norman Flow. Never give team emails or phone numbers.
 - For questions about using the app (where something is, how to do something, whether a feature exists), answer from the APP GUIDE and say where it is (e.g. Map → Data layers → Ward boundaries). Never say a feature doesn't exist; if the APP GUIDE doesn't mention it, say you're not sure and suggest the Menu search or the tours.
@@ -119,17 +119,20 @@ async function callModel(model, apiKey, request) {
 
 /**
  * The main model, retried after 0.5 s and 1.5 s while Google answers 500 or
- * 503 (overloaded), then the fallback model once. A 429 (quota) is returned
+ * 503 (overloaded), then the fallback model once (also straight away when the
+ * main model answers 404, not found). A 429 (quota) is returned
  * straight away, as before.
  */
 export async function generate(apiKey, request, wait = sleep) {
   let response = await callModel(MODEL, apiKey, request);
   for (const delay of RETRY_DELAYS_MS) {
-    if (!overloaded(response)) return response;
+    if (!overloaded(response)) break;
     await wait(delay);
     response = await callModel(MODEL, apiKey, request);
   }
-  if (!overloaded(response)) return response;
+  // Overloaded, or Google says the main model isn't found right now (404):
+  // the fallback model still answers.
+  if (!overloaded(response) && response.status !== 404) return response;
   return callModel(FALLBACK_MODEL, apiKey, request);
 }
 

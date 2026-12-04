@@ -53,3 +53,11 @@ it("suggests menu items", () => {
   expect(didYouMean("glosary", menu)).toEqual(["Glossary"]);
   expect(didYouMean("wach list", menu)[0]).toBe("Watch list");
 });
+
+it("forgives a misspelled street type too (linsey stret → Lindsey St)", () => {
+  const { didYouMean } = require("../src/services/fuzzy") as typeof import("../src/services/fuzzy");
+  expect(didYouMean("linsey stret", ["LINDSEY ST", "ROBINSON ST"])).toEqual(["LINDSEY ST"]);
+  expect(didYouMean("robinsn avenu", ["ROBINSON ST", "LINDSEY ST"])).toEqual(["ROBINSON ST"]);
+  // A real other word still doesn't match.
+  expect(didYouMean("linsey market", ["LINDSEY ST"])).toEqual([]);
+});

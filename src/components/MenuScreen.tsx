@@ -56,7 +56,7 @@ import {
   MessageSquareWarning,
   FileClock,
 } from "lucide-react-native";
-import { type ReactNode, useRef, useState } from "react";
+import { Fragment, type ReactNode, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import { useDesktopLayout } from "./desktopLayout";
 import { InfoPage } from "./InfoPage";
@@ -1165,7 +1165,8 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
 
   function renderEntry(entry: MenuEntry, inResults = false, first = false) {
     const custom = entry.render?.(inResults);
-    if (custom) return custom;
+    // Keyed, since rows are rendered from lists.
+    if (custom) return <Fragment key={entry.key}>{custom}</Fragment>;
     return (
       <MenuRow
         key={entry.key}

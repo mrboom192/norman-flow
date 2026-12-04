@@ -1,4 +1,4 @@
-// Glossary (Menu → Data → Glossary, and Menu search).
+// Glossary (Menu → How it works → Glossary, and Menu search).
 import { countYearsText, crashRangeText } from "../analysis/dataYears";
 import { watchLineLabel } from "./watchLine";
 // Plain-language definitions for readers with no data background. Numbers

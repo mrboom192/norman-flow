@@ -622,7 +622,7 @@ export function answerQuestion(
       )[0]?.g;
     if (term)
       return {
-        text: `${term.term}: ${fillGlossary(fillWatchLine(term.definition, line), glossaryNumbers(results, { countYears: data.countYears, crashDates: inputs?.crashPoints?.map((p) => p.date) }))} Menu → Data → Glossary has every term.`,
+        text: `${term.term}: ${fillGlossary(fillWatchLine(term.definition, line), glossaryNumbers(results, { countYears: data.countYears, crashDates: inputs?.crashPoints?.map((p) => p.date) }))} Menu → How it works → Glossary has every term.`,
       };
   }
   // "How do I…" / "Where is…": the app guide says where it is.
@@ -638,7 +638,7 @@ export function answerQuestion(
       text: "Each ward is ranked separately, and ties share the best rank (1, 1, 3), as in our Excel tool. The combined score adds the V/C rank and collision rank: the lowest score comes first, and higher V/C breaks a score tie. Only segments with a V/C and at least one matched collision enter the combined list.",
     };
   return {
-    text: "I don’t know that one, so I won’t guess. The Menu search finds any page in the app; Menu → Data → Glossary explains the terms; Menu → Help → Chatbot tips lists the questions I can answer. You can also ask “What’s #1 in Ward 3?”, why one segment ranks above another, or for collisions on a named road segment.",
+    text: "I don’t know that one, so I won’t guess. The Menu search finds any page in the app; Menu → How it works → Glossary explains the terms; Menu → Help → Chatbot tips lists the questions I can answer. You can also ask “What’s #1 in Ward 3?”, why one segment ranks above another, or for collisions on a named road segment.",
   };
 }
 

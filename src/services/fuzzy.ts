@@ -118,6 +118,16 @@ function wordCost(typed: string, word: string) {
   return cost <= allowed(typed.length) ? cost : Infinity;
 }
 
+/** Edits from a misspelled long street type or direction, if it's one. */
+function misspelledMinor(typed: string) {
+  if (typed.length < 4 || /\d/.test(typed)) return undefined;
+  let best = Infinity;
+  for (const [long, short] of Object.entries(synonyms))
+    if (minor.has(short) && long.length >= 4)
+      best = Math.min(best, editDistance(typed, long));
+  return best <= allowed(typed.length) ? best : undefined;
+}
+
 /**
  * A score for how well a typed query matches a name (lower is better), or
  * undefined when it doesn't. Every main word typed must match a word of the
@@ -134,6 +144,12 @@ export function fuzzyScore(query: string, name: string) {
     if (best === Infinity) {
       if (minor.has(t)) {
         score += 0.75;
+        continue;
+      }
+      // A misspelled street type or direction ("stret", "avenu"): optional too.
+      const typo = misspelledMinor(t);
+      if (typo !== undefined) {
+        score += 0.75 + typo;
         continue;
       }
       return undefined;

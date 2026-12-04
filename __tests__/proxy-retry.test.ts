@@ -78,3 +78,14 @@ it("keeps the 120-word limit and the app's 30 s timeout", () => {
   expect(readFileSync("proxy/src/index.js", "utf8")).toContain("at most 120 words");
   expect(readFileSync("src/services/aiChat.ts", "utf8")).toContain("timeoutMs = 30000");
 });
+
+it("tries the fallback model straight away when the main model is 404 (not found)", async () => {
+  const calls = fakeGoogle([404, 200]);
+  const waits: number[] = [];
+  const res = await generate("k", {}, async (ms) => {
+    waits.push(ms);
+  });
+  expect(res.status).toBe(200);
+  expect(waits).toEqual([]);
+  expect(calls.map((c) => c.model)).toEqual(["gemini-3.1-flash-lite", "gemini-2.5-flash"]);
+});

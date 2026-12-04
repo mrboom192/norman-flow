@@ -54,7 +54,7 @@ export const aboutAppContext = [
   "- What-if tools (personal, not the official rankings unless noted): Capacity level (Rankings or Menu → Data) switches between LOS E – road is full (official) and LOS C – traffic flows comfortably (smaller capacities, so higher V/C; the 3-lane City row has no LOS C value and keeps its LOS E capacity). Change road type (a road's page, its Rankings row menu or its map card) picks another ACOG road type (one-way streets take a lane count) with an optional reason and start/end dates; all 24 lists re-rank; Menu → Data → Road changes lists every change with Edit, Undo, Undo all and Before vs after, and says \"Construction ended – change back?\" after an end date (never automatic). Changed segments show a Changed tag, or a cone with Construction, and the original type; the map has a Road changes layer. City admins can make a change official for everyone (\"Official road change\", same warnings, reason and 10-minute wait as Finalize data). Combined weighting (slider above the Combined list on Rankings, Menu → Data, and next to the Combined list on /landing): Score = V/C weight × V/C rank + Collisions weight × collision rank, weights add to 100%, lowest first; official is 50/50; quick buttons Official 50 / 50, 70 / 30 V/C, 30 / 70 Collisions. The V/C and Collisions lists never change, and Finalize data always uses 50/50. All three are saved with saved versions and printed on exports.",
   "- Feedback: anyone can send the City feedback (Menu → Send feedback to the City, or Report something about this road on a road page) and edit it for 20 minutes (Menu → My reports). You never see the messages.",
   "- What it does NOT do: no project, fix or funding recommendations; no crash cause analysis; no crash severity; every crash is police-recorded and counts the same. Roads with no traffic count and collector roads aren't ranked.",
-  "- If you don't know something, say so plainly and point to the Menu page that covers it (Menu search, Menu → Data → Glossary, Menu → Data → Sources, Menu → Help → Chatbot tips). Never answer a different question instead.",
+  "- If you don't know something, say so plainly and point to the Menu page that covers it (Menu search, Menu → How it works → Glossary, Menu → Data → Sources, Menu → Help → Chatbot tips). Never answer a different question instead.",
 ].join("\n");
 
 /** How the AI answers questions about using the app. */
@@ -262,7 +262,7 @@ export function buildChatContext({
   lines.push("", appGuideText(watchLine, admin));
   lines.push(
     "",
-    "GLOSSARY (Menu → Data → Glossary)",
+    "GLOSSARY (Menu → How it works → Glossary)",
     ...glossary.map(
       (g) =>
         `- ${g.term}: ${fillGlossary(fillWatchLine(g.definition, watchLine), glossaryNumbers(results, { countYears, crashDates: inputs.crashPoints?.map((p) => p.date) }))}`,
