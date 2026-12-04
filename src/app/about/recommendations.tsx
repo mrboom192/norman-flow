@@ -2,7 +2,7 @@ import { TourSpot } from "../../components/TourSpot";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { gapCounts } from "../../analysis/dataGaps";
-import { rankSegments } from "../../analysis/rankings";
+import { cityLists } from "../../analysis/rankings";
 import { InfoPage } from "../../components/InfoPage";
 import { T } from "../../components/ui";
 import { crashCleaning } from "../../config/crashCleaning";
@@ -19,7 +19,7 @@ export default function NotesOnTheData() {
   const numbers = useMemo(() => {
     const inputs = combine(files);
     // Full-precision V/C, as in the rankings.
-    const vc = results ? rankSegments(results.segments).vc : [];
+    const vc = results ? cityLists(results).vc : [];
     return {
       overCapacity: vc
         .filter((s) => isOverCapacity(s.vc!))

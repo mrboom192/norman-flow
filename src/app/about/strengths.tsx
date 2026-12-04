@@ -2,7 +2,7 @@ import { TourSpot } from "../../components/TourSpot";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { computeStats } from "../../analysis/dataStats";
-import { rankSegments } from "../../analysis/rankings";
+import { cityLists } from "../../analysis/rankings";
 import { segmentLabel } from "../../analysis/explain";
 import {
   InfoPage,
@@ -38,7 +38,7 @@ export default function Strengths() {
   const watch = useMemo(
     () =>
       results
-        ? rankSegments(results.segments).vc.filter(
+        ? cityLists(results).vc.filter(
             (s) => (s.vc ?? 0) >= watchLine,
           )
         : [],

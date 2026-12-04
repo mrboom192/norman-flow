@@ -8,7 +8,7 @@ import {
 } from "@turf/turf";
 import { segmentMidpoint } from "./crashMap";
 import { heatColor, type HeatRange } from "./heatmap";
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import { displayRoad } from "./roads";
 import type { Coordinate, RankKind, Results, SegmentResult } from "./types";
 
@@ -47,7 +47,7 @@ export function rankedRows(
   if (!results) return [];
   const list =
     ward === undefined
-      ? rankSegments(results.segments)[metric]
+      ? cityLists(results)[metric]
       : (results.wards[ward]?.[metric] ?? []);
   return list.map((s) => ({
     ...s,

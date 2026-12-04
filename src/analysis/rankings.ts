@@ -1,7 +1,8 @@
 import type { RankKind, SegmentResult } from "./types";
 
 // Version 3: official tie rule (shared ranks, 1, 1, 3) and full-precision V/C.
-export const rankingVersion = 3;
+// Version 4: Combined weighting, capacity level and road changes on each row.
+export const rankingVersion = 4;
 
 const rankFields = {
   combined: "combinedRank",
@@ -59,10 +60,46 @@ function ranks(
   });
   return rows;
 }
+/** The official Combined weighting: V/C 50% · Collisions 50%. */
+export const officialWeight = 50;
+/** A V/C weight in whole percent, 0–100 (anything else falls back to 50). */
+export function cleanWeight(weight: unknown): number {
+  const n = typeof weight === "string" ? Number(weight) : weight;
+  return typeof n === "number" && Number.isFinite(n)
+    ? Math.min(100, Math.max(0, Math.round(n)))
+    : officialWeight;
+}
+export const isOfficialWeight = (weight?: number) =>
+  cleanWeight(weight ?? officialWeight) === officialWeight;
+/**
+ * Combined score = V/C weight × V/C rank + collisions weight × collision rank,
+ * scaled ×2 so the official 50/50 score is exactly V/C rank + collision rank.
+ * Worked in whole numbers (weight in percent) so equal scores really tie.
+ */
+export function weightedPoints(vcRank: number, collisionRank: number, weight: number) {
+  return weight * vcRank + (100 - weight) * collisionRank;
+}
+export const pointsToScore = (points: number) => points / 50;
+/** "V/C 55% · Collisions 45%". */
+export function weightLabel(weight?: number) {
+  const w = cleanWeight(weight ?? officialWeight);
+  return `V/C ${w}% · Collisions ${100 - w}%`;
+}
+/** A combined score for display: whole at 50/50, else up to 1 decimal. */
+export function scoreText(score: number | undefined, weight?: number) {
+  if (score === undefined || score === null) return "N/A";
+  if (isOfficialWeight(weight) || Number.isInteger(score)) return score.toLocaleString("en-US");
+  return (Math.round(score * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });
+}
+
 // Rank a scope independently; never mutate the pipeline's segment or ward rows.
+// `weight` is the Combined V/C weight in percent (official 50); the V/C and
+// collision lists never depend on it.
 export function rankSegments(
   segments: SegmentResult[],
+  weight: number = officialWeight,
 ): Record<RankKind, SegmentResult[]> {
+  const w = cleanWeight(weight);
   const rows = [...new Map(segments.map((s) => [s.id, s])).values()]
     .filter((s) => s.rankable && s.maxVolume !== undefined)
     .map<SegmentResult>((s) => ({
@@ -86,10 +123,13 @@ export function rankSegments(
   const combined = rows.filter(
     (s) => s.vc !== undefined && (s.collisions ?? 0) > 0,
   );
+  const points = new Map<string, number>();
   combined.forEach((s) => {
-    s.combinedScore = s.vcRank! + s.collisionRank!;
+    const p = weightedPoints(s.vcRank!, s.collisionRank!, w);
+    points.set(s.id, p);
+    s.combinedScore = pointsToScore(p);
   });
-  ranks(combined, (r) => r.combinedScore!, "combinedRank", true);
+  ranks(combined, (r) => points.get(r.id)!, "combinedRank", true);
   return { vc, collisions, combined };
 }
 
@@ -117,4 +157,15 @@ export function tiedRanks(
     }
   }
   return out;
+}
+
+/** The Combined weighting a set of results uses (official 50). */
+export const resultsWeight = (results: { settings?: { combinedWeight?: number } } | null | undefined) =>
+  cleanWeight(results?.settings?.combinedWeight ?? officialWeight);
+/** The three citywide lists, with the results' own Combined weighting. */
+export function cityLists(results: {
+  segments: SegmentResult[];
+  settings?: { combinedWeight?: number };
+}) {
+  return rankSegments(results.segments, resultsWeight(results));
 }

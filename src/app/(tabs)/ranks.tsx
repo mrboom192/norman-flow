@@ -15,11 +15,15 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setAccountPrefs } from "../../services/cloud/prefs";
 import { useTabScrollTop } from "../../services/tabScroll";
-import { rankMove } from "../../analysis/rankMoves";
+import { rankMove, type RankMove } from "../../analysis/rankMoves";
+
 import { dataChipText, describeDataset, officialInfoOf } from "../../services/dataset";
 import { Pressable, ScrollView, View } from "react-native";
 import {
+  cityLists,
+  cleanWeight,
   rankSegments,
+  resultsWeight,
   sortRankingRows,
   tiedRanks,
   type RankingSort,
@@ -27,6 +31,7 @@ import {
 } from "../../analysis/rankings";
 import type { RankKind, SegmentResult } from "../../analysis/types";
 import { DataChip } from "../../components/DataChip";
+import { CombinedWeighting, WhatIfBanners } from "../../components/CapacityTools";
 import { PinButton } from "../../components/PinButton";
 import { kinds, sortFields, sorts } from "../../config/rankingOptions";
 import { HeaderButtons } from "../../components/HeaderButtons";
@@ -57,7 +62,7 @@ import {
 } from "../../components/ui";
 import { download, pdfType } from "../../services/download";
 import { rankingsPdf } from "../../services/rankingsPdf";
-import { exportWorkbook } from "../../services/export";
+import { exportWorkbook, whatIfLine } from "../../services/export";
 import { combine, isPersonalUpload, useFlow, useIsAdmin, useWatchLine } from "../../store/useFlow";
 import { partialCrashYear } from "../../config/crashCleaning";
 import { roadLabel } from "../../analysis/chatRoads";
@@ -65,6 +70,14 @@ import { displayRoad } from "../../analysis/roads";
 import { fonts, useTheme } from "../../theme";
 
 const directions = ["ascending", "descending"] as const;
+
+/** ↑/↓ from the official 50/50 rank (New when it wasn't ranked there). */
+function weightMove(official: number | undefined, now: number | undefined): RankMove | undefined {
+  if (now === undefined) return undefined;
+  if (official === undefined) return { kind: "new" };
+  if (official === now) return undefined;
+  return official > now ? { kind: "up", places: official - now } : { kind: "down", places: now - official };
+}
 
 export default function Rankings() {
   const admin = useIsAdmin();
@@ -82,6 +95,7 @@ export default function Rankings() {
   const exportTarget = useTourTarget("ranks-export", scroll);
   const pdfTarget = useTourTarget("ranks-pdf", scroll);
   const glanceTarget = useTourTarget("ranks-glance", scroll);
+  const weightingTarget = useTourTarget("ranks-weighting", scroll);
   const pinTarget = useTourTarget("ranks-pin", scroll);
   const showStatus = useFlow((st) => st.showStatusLabels);
   const watchLine = useWatchLine();
@@ -110,10 +124,21 @@ export default function Rankings() {
   // Deep links (chatbot buttons): /ranks?ward=5&list=collisions opens that
   // ward and list. The link becomes a rankFocus, so it's handled like the
   // other "open a list" requests below.
-  const { ward: linkWard, list: linkList } = useLocalSearchParams<{
+  const {
+    ward: linkWard,
+    list: linkList,
+    w: linkWeight,
+  } = useLocalSearchParams<{
     ward?: string;
     list?: string;
+    /** A shared link's Combined weighting (V/C %). */
+    w?: string;
   }>();
+  useEffect(() => {
+    if (linkWeight === undefined || linkWeight === "") return;
+    useFlow.getState().setCombinedWeight(cleanWeight(linkWeight));
+    router.setParams({ w: undefined });
+  }, [linkWeight]);
   useEffect(() => {
     const w = linkWard,
       list = linkList;
@@ -159,7 +184,7 @@ export default function Rankings() {
         .find((s) => s.id === rankFocus.id)
         ?.wards.includes(rankFocus.ward);
     const lists = city
-      ? rankSegments(result.segments)
+      ? cityLists(result)
       : result.wards[rankFocus.ward as number];
     const found = (
       [
@@ -201,8 +226,21 @@ export default function Rankings() {
     vc: "vcRank",
     combined: "combinedRank",
   } as const;
+  // A custom Combined weighting: ↑/↓ against the official 50/50 list.
+  const weight = resultsWeight(result);
+  const officialCombined = useMemo(() => {
+    if (kind !== "combined" || weight === 50 || !result) return null;
+    const segs = allWards
+      ? result.segments
+      : result.segments.filter((x) => x.wards.includes(ward));
+    return new Map(
+      rankSegments(segs, 50).combined.map((x) => [x.id, x.combinedRank!]),
+    );
+  }, [kind, weight, result, allWards, ward]);
   const moveOf = (s: SegmentResult) =>
-    showMoves && movesFrom
+    officialCombined
+      ? weightMove(officialCombined.get(s.id), s.combinedRank)
+      : showMoves && movesFrom
       ? rankMove(
           movesFrom,
           allWards ? "all" : ward,
@@ -268,7 +306,7 @@ export default function Rankings() {
     setNotice("");
   };
   const citywide = useMemo(
-    () => rankSegments(result?.segments ?? []),
+    () => (result ? cityLists(result) : { combined: [], vc: [], collisions: [] }),
     [result],
   );
   const kindInfo = kinds.find((k) => k.key === kind)!;
@@ -396,6 +434,8 @@ export default function Rankings() {
           dataDate: dataChipText(dataEvent, uploads, officialInfoOf(files)),
           view,
           watchLine,
+          weight,
+          whatIf: result ? whatIfLine(result) || undefined : undefined,
           partialYear: partialCrashYear(
             (combine(useFlow.getState().files).crashPoints ?? []).map((p) => p.date),
           )?.text,
@@ -769,6 +809,31 @@ export default function Rankings() {
                 >
                   {notice}
                 </T>
+              )}
+              <WhatIfBanners
+                combined={kind === "combined"}
+                style={{ marginHorizontal: 16, marginBottom: 8 }}
+              />
+              {kind === "combined" && (
+                <View
+                  {...weightingTarget}
+                  style={{
+                    marginHorizontal: 16,
+                    marginBottom: 10,
+                    padding: 14,
+                    borderRadius: 16,
+                    backgroundColor: c.surface,
+                    borderWidth: 1,
+                    borderColor: c.divider,
+                  }}
+                >
+                  <CombinedWeighting />
+                  {weight !== 50 && (
+                    <T muted size={12} style={{ marginTop: 6 }}>
+                      Arrows show each road’s change from the official 50 / 50 list.
+                    </T>
+                  )}
+                </View>
               )}
               {desktop && rows.length > 0 && (
                 <View style={{ paddingHorizontal: 16 }}>

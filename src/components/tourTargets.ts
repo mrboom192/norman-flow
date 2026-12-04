@@ -123,7 +123,11 @@ export type TourTargetId =
   | "demo-import-report"
   | "settings-more"
   | "reports-list"
-  | "team-page";
+  | "team-page"
+  | "road-changes-list"
+  | "road-change-button"
+  | "ranks-weighting"
+  | "menu-whatif";
 
 type Target = {
   view: TargetView | null;

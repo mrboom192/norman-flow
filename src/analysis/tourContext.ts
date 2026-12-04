@@ -15,7 +15,7 @@ import {
 import { roadLabel } from "./chatRoads";
 import { gapCounts } from "./dataGaps";
 import { homeStats } from "./homeStats";
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import type { Inputs, Results } from "./types";
 import { rankingYears } from "./yearly";
 
@@ -68,7 +68,7 @@ export function buildTourContext(
   const unique = [
     ...new Map((results?.segments ?? []).map((s) => [s.id, s])).values(),
   ];
-  const lists = results ? rankSegments(results.segments) : undefined;
+  const lists = results ? cityLists(results) : undefined;
   const vc = lists?.vc ?? [];
   const over = vc.filter((s) => isOverCapacity(s.vc!));
   const top = (lists?.combined ?? []).filter((s) => s.combinedRank === 1);

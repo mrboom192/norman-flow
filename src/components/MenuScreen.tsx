@@ -68,6 +68,10 @@ import {
 } from "../config/menuGroups";
 import { openInstall, useInstallAvailable } from "./Install";
 import { CapacityPresets } from "./CapacityPresets";
+import { CapacityLevelPicker, CombinedWeighting } from "./CapacityTools";
+import { Construction } from "lucide-react-native";
+import { weightLabel } from "../analysis/rankings";
+import { levelName, levelOf } from "../analysis/roadChanges";
 import { describeWhen } from "./WhatChanged";
 import { GuestNotice, AccountSheet } from "./AccountSheets";
 import {
@@ -108,7 +112,6 @@ import { useTourTarget } from "./tourTargets";
 import {
   Button,
   CriticalButton,
-  Chip,
   FileBadge,
   IconButton,
   Input,
@@ -200,8 +203,6 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
     [distance, setDistance] = useState(String(state.settings.matchDistance)),
     [sheet, setSheet] = useState<MenuSheet>(""),
     [remove, setRemove] = useState(""),
-    [segment, setSegment] = useState(""),
-    [lanes, setLanes] = useState(""),
     [status, setStatus] = useState(""),
     [capacityMode, setCapacityMode] = useState<"view" | "edit">("view"),
     [query, setQuery] = useState("");
@@ -247,24 +248,10 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       setStatus("Enter a match distance greater than zero.");
       return;
     }
-    const overrides = { ...state.settings.laneOverrides };
-    if (segment) {
-      if (!state.results?.segments.some((s) => s.id === segment)) {
-        setStatus("Select a valid segment from the list.");
-        return;
-      }
-      const n = Number(lanes);
-      if (!Number.isInteger(n) || n < 1 || n > 12) {
-        setStatus("Enter a lane count from 1 to 12.");
-        return;
-      }
-      overrides[segment] = n;
-    }
     try {
       state.rerun({
         ...state.settings,
         matchDistance: meters,
-        laneOverrides: overrides,
       });
       setStatus("Settings saved and analysis rerun.");
     } catch (e) {
@@ -278,7 +265,6 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
   const uploadedCount = state.files.filter(
     (f) => (f.source ?? "uploaded") === "uploaded",
   ).length;
-  const overrideCount = Object.keys(state.settings.laneOverrides).length;
   const restoreTitle = useRestoreLabel();
   const restore = useRestoreOriginal((savedName) =>
     setStatus(
@@ -403,7 +389,7 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
       sub: "Update",
       order: 6,
       title: "Analysis settings",
-      subtitle: `Match distance ${state.settings.matchDistance} m${overrideCount ? ` · ${overrideCount} lane override${overrideCount === 1 ? "" : "s"}` : ""}`,
+      subtitle: `Match distance ${state.settings.matchDistance} m`,
       keywords:
         "match distance lane overrides column aliases capacity advanced",
       icon: SlidersHorizontal,
@@ -622,6 +608,66 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
         "data cards segments wards lanes traffic counts collisions road types capacity coverage diagnostics 383 119",
       icon: Database,
       onPress: () => router.push("/about/data"),
+    },
+    // What-if settings (Data): the Combined weighting, the capacity level
+    // and road changes. Personal; the official rankings don't change.
+    {
+      key: "weighting",
+      section: "Data",
+      order: 2,
+      title: "Combined weighting",
+      subtitle: weightLabel(state.settings.combinedWeight),
+      keywords:
+        "weight weighting combined score balance v/c collisions percent slider 50 50 70 30 what if",
+      icon: Scale,
+      render: () => (
+        <View style={{ paddingVertical: 12 }}>
+          <CombinedWeighting />
+        </View>
+      ),
+    },
+    {
+      key: "capacity-level",
+      section: "Data",
+      order: 3,
+      title: "Capacity level",
+      subtitle: `${levelName(levelOf(state.settings))}${levelOf(state.settings) === "c" ? " (what-if)" : " (official)"}`,
+      keywords:
+        "los c los e level of service capacity full comfortable what if",
+      icon: Gauge,
+      render: () => (
+        <View style={{ paddingVertical: 12 }}>
+          <CapacityLevelPicker />
+        </View>
+      ),
+    },
+    {
+      key: "road-changes",
+      page: true,
+      section: "Data",
+      order: 4,
+      title: "Road changes",
+      subtitle: (() => {
+        const n = (state.results?.segments ?? []).filter((x) => x.roadChange).length;
+        return n ? `${n} changed segment${n === 1 ? "" : "s"}` : "Construction and lane changes";
+      })(),
+      keywords:
+        "construction lane change road type closed lanes override what if official road change",
+      icon: Construction,
+      onPress: () => router.push("/road-changes"),
+    },
+    // City admins also find it with their tools (Update data).
+    {
+      key: "road-changes-admin",
+      page: true,
+      section: "Update data",
+      sub: "Update",
+      order: 3,
+      title: "Road changes",
+      subtitle: "Make a road change official",
+      keywords: "construction lane change official road change publish",
+      icon: Construction,
+      onPress: () => router.push("/road-changes"),
     },
     {
       key: "findings",
@@ -1028,11 +1074,18 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
   // Admin-only pages (Update data, the Excel tool and Colab, Downloads of the
   // raw files, the Timeline): hidden from the Menu and its search for
   // everyone else.
-  const entries = admin
-    ? allEntries
-    : allEntries.filter(
-        (e) => !adminOnlyEntries.has(e.key) && e.section !== "Update data",
-      );
+  // Road changes (Data): for signed-in people's what-ifs, and for anyone who
+  // already made a change on this device (so they can undo it).
+  const roadChangesShown =
+    Boolean(state.cloudUser) ||
+    Object.keys(state.settings.roadChanges ?? {}).length > 0;
+  const entries = (
+    admin
+      ? allEntries
+      : allEntries.filter(
+          (e) => !adminOnlyEntries.has(e.key) && e.section !== "Update data",
+        )
+  ).filter((e) => e.key !== "road-changes" || roadChangesShown);
   const searching = query.trim().length > 0;
   // The best 3 matches by meaning (synonyms, typos and what people mean),
   // each with a one-line reason.
@@ -1229,72 +1282,18 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
               accessibilityLabel="Match distance in meters"
             />
             <SheetLabel
-              title="Lane overrides"
-              body="Pick a segment and enter its verified lane count. Overrides are kept on every rerun."
+              title="Lane and road type changes"
+              body="Lane overrides moved to Road changes: change a road’s type (and lanes) from its road page, a ranking row or the map card. Earlier lane overrides were moved there, so nothing was lost."
             />
-            {state.results?.segments.length ? (
-              <>
-                <Input
-                  search
-                  value={segment}
-                  onChangeText={setSegment}
-                  placeholder="Search for a segment ID"
-                />
-                <View
-                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
-                >
-                  {state.results.segments
-                    .filter(
-                      (s) => !segment || s.id.includes(segment.toUpperCase()),
-                    )
-                    .slice(0, 6)
-                    .map((s) => (
-                      <Chip
-                        key={s.id}
-                        label={s.id}
-                        active={segment === s.id}
-                        onPress={() => {
-                          setSegment(s.id);
-                          setLanes(
-                            String(
-                              state.settings.laneOverrides[s.id] ??
-                                s.lanes ??
-                                "",
-                            ),
-                          );
-                        }}
-                      />
-                    ))}
-                </View>
-                <Input
-                  value={lanes}
-                  onChangeText={setLanes}
-                  placeholder="Verified lane count"
-                  keyboardType="number-pad"
-                />
-                {overrideCount > 0 && (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() =>
-                      state.rerun({ ...state.settings, laneOverrides: {} })
-                    }
-                    style={{ minHeight: 44, justifyContent: "center" }}
-                  >
-                    <T
-                      size={13}
-                      style={{ fontFamily: fonts.bold, color: c.primaryText }}
-                    >
-                      Clear {overrideCount} lane override
-                      {overrideCount === 1 ? "" : "s"} & re-rank
-                    </T>
-                  </Pressable>
-                )}
-              </>
-            ) : (
-              <T muted size={12}>
-                Import road segments to set lane overrides.
-              </T>
-            )}
+            <Button
+              outline
+              icon={Construction}
+              label="Open Road changes"
+              onPress={() => {
+                setSheet("");
+                router.push("/road-changes");
+              }}
+            />
             <SheetLabel
               title="Column aliases"
               body={

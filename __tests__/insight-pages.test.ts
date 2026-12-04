@@ -122,7 +122,7 @@ it("fills the recommendations' numbers from the data", () => {
 });
 
 it("defines every glossary term the brief asks for, with search", () => {
-  expect(glossary).toHaveLength(49);
+  expect(glossary).toHaveLength(53);
   expect(new Set(glossary.map((g) => g.term)).size).toBe(glossary.length);
   expect(searchGlossary("v/c").map((g) => g.term)).toContain("V/C ratio");
   // Matches the definition text too, not case-sensitive.
@@ -169,6 +169,6 @@ it("lists the glossary A–Z, ignoring capitals and symbols, numbers first", () 
   expect(added.slice(at - 1, at + 2)).toEqual([
     "Arterial road",
     "Bike lane",
-    "Capacity (LOS E)",
+    "Capacity level",
   ]);
 });

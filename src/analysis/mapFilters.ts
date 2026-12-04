@@ -5,7 +5,7 @@ import {
   isOnWatchList,
   isOverCapacity,
 } from "../config/watchLine";
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import type { RankKind, Results, Segment, SegmentResult } from "./types";
 
 export const laneTypes = [
@@ -108,7 +108,7 @@ export function filterSegments(
       f.ward !== undefined
         ? results?.wards[f.ward]
         : results
-          ? rankSegments(results.segments)
+          ? cityLists(results)
           : undefined;
     const limit = f.show === "top10" ? 10 : f.show === "top20" ? 20 : Infinity;
     allowed = new Set(

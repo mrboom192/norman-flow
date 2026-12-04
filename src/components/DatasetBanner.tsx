@@ -11,6 +11,7 @@ import { useFlow } from "../store/useFlow";
 import { fonts, useTheme } from "../theme";
 import { useRestoreOriginal } from "./ResetActions";
 import { T } from "./ui";
+import { WhatIfBanners } from "./CapacityTools";
 
 /**
  * Says which rankings are on screen (official, imported or unofficial) and
@@ -35,8 +36,9 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
     return (
       <View style={[{ gap: 6 }, style]}>
         {restore.dialog}
+        <WhatIfBanners />
         {dataset.whatIf && (
-          <Line
+          <BannerLine
             icon={FlaskConical}
             text={dataset.whatIf}
             action="Back to our rankings"
@@ -44,7 +46,7 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
             tone="warn"
           />
         )}
-        <Line
+        <BannerLine
           icon={Bookmark}
           text={`Viewing: ${loaded.name}`}
           action="Show official"
@@ -56,8 +58,10 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
   return (
     <View style={[{ gap: 6 }, style]}>
       {restore.dialog}
+      {/* LOS C and a custom Combined weighting, each with a way back. */}
+      <WhatIfBanners />
       {dataset.whatIf && (
-        <Line
+        <BannerLine
           icon={FlaskConical}
           text={dataset.whatIf}
           action="Back to our rankings"
@@ -67,7 +71,7 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
       )}
       {/* With a what-if preset on official data, the what-if line says it all. */}
       {!(dataset.whatIf && official) && (
-        <Line
+        <BannerLine
           icon={official ? ShieldCheck : TriangleAlert}
           text={dataset.viewing}
           action={official ? undefined : "Use base data only"}
@@ -79,7 +83,7 @@ export function DatasetBanner({ style }: { style?: ViewStyle }) {
   );
 }
 
-function Line({
+export function BannerLine({
   icon: Icon,
   text,
   action,

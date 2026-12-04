@@ -7,7 +7,10 @@ import data from "../../assets/data/derived/landing-segments.json";
 import { dataYearsText } from "./dataYears";
 import { displayRoad } from "./roads";
 import { rankSegments } from "./rankings";
-import type { RankKind, SegmentResult } from "./types";
+import { facilityKey } from "./capacity";
+import { changeText, oneWayKey, typeCapacity, typeLabel } from "./roadChanges";
+import capacityTable from "../config/capacity.json";
+import type { AppliedRoadChange, CapacityLevel, RoadChange, RankKind, SegmentResult } from "./types";
 
 export type LandingSegment = {
   id: string;
@@ -24,6 +27,8 @@ export type LandingSegment = {
   facility?: string;
   /** Lane text for segments without a count yet. */
   lanes?: string;
+  /** An official road change (or a what-if), with the original type. */
+  roadChange?: AppliedRoadChange;
 };
 export type EditField = "volume" | "capacity" | "collisions";
 export type Values = Partial<Record<EditField, number>>;
@@ -113,18 +118,66 @@ function asResult(s: LandingSegment): LandingRow {
       s.vc ??
       (s.volume !== undefined && s.capacity ? s.volume / s.capacity : undefined),
     collisions: s.collisions ?? null,
+    roadChange: s.roadChange,
     rankable: true,
     flags: [],
   } as unknown as LandingRow;
 }
 
 /** All 24 lists: each ward ranked on its own, with the app's ranking rules. */
-export function rankAll(segments: LandingSegment[]): AllLists {
+export function rankAll(segments: LandingSegment[], weight = 50): AllLists {
   const rows = segments.map(asResult);
   const out: AllLists = {};
   for (const ward of wardNumbers)
-    out[ward] = rankSegments(rows.filter((r) => r.wards.includes(ward))) as WardLists;
+    out[ward] = rankSegments(rows.filter((r) => r.wards.includes(ward)), weight) as WardLists;
   return out;
+}
+
+const table = capacityTable as Record<string, { c?: number; e: number }>;
+/**
+ * The capacity level (LOS C what-if) and road changes (official ones from
+ * the City) applied to the landing segments, the same way the app does it.
+ * V/C is recalculated only where the capacity changed.
+ */
+export function applyCapacityWhatIf(
+  segments: LandingSegment[],
+  level: CapacityLevel,
+  changes: Record<string, RoadChange & { official?: boolean }>,
+): LandingSegment[] {
+  if (level === "e" && !Object.keys(changes).length) return segments;
+  return segments.map((s) => {
+    if (!s.capacity) return s;
+    const key = s.facility ? facilityKey(s.facility) : undefined;
+    let own = s.capacity;
+    if (level === "c" && key && table[key]?.c !== undefined)
+      own = Math.round((table[key].c! * s.capacity) / table[key].e);
+    const change = changes[s.id];
+    let capacity = own;
+    let roadChange: AppliedRoadChange | undefined;
+    if (change) {
+      const lanes = change.type === oneWayKey ? Math.max(1, change.lanes ?? 1) : undefined;
+      const next = typeCapacity(change.type, level, lanes);
+      if (next.capacity) {
+        capacity = next.capacity;
+        const perLane = key === oneWayKey ? Math.round(s.capacity / table[oneWayKey].e) : undefined;
+        roadChange = {
+          ...change,
+          lanes,
+          official: change.official ?? true,
+          originalType: key ? typeLabel(key, perLane) : s.facility,
+          originalCapacity: own,
+        };
+      }
+    }
+    if (capacity === s.capacity && !roadChange) return s;
+    return {
+      ...s,
+      capacity,
+      facility: roadChange ? typeLabel(change!.type, roadChange.lanes) : s.facility,
+      vc: s.volume !== undefined ? s.volume / capacity : undefined,
+      roadChange,
+    };
+  });
 }
 
 export const rankField = {
@@ -379,19 +432,23 @@ export function wardSheetRows(
   const rows: unknown[][] = [];
   if (edited) rows.push([editedNote]);
   if (note) rows.push([note]);
+  // A "Road change" column only when a road in the ward has one.
+  const changed = listKinds.some((k) => lists[k].some((r) => r.roadChange));
+  const ch = (r: LandingRow) => (changed ? [changeText(r)] : []);
+  const head = changed ? ["Road change"] : [];
   rows.push([`Ward ${ward}: Ranked Lists`], [listSummary(lists, dataLine)], []);
   rows.push(["1. " + listTitles.vc]);
-  rows.push(["Rank", "Road", "Segment (from → to)", "V/C", "Daily volume", "LOS E capacity", "Miles"]);
+  rows.push(["Rank", "Road", "Segment (from → to)", "V/C", "Daily volume", "LOS E capacity", "Miles", ...head]);
   for (const r of lists.vc)
-    rows.push([r.vcRank, displayRoad(r.road), segmentText(r), r.vc, r.maxVolume, r.capacity, r.miles]);
+    rows.push([r.vcRank, displayRoad(r.road), segmentText(r), r.vc, r.maxVolume, r.capacity, r.miles, ...ch(r)]);
   rows.push([], [], ["2. " + listTitles.collisions]);
-  rows.push(["Rank", "Road", "Segment (from → to)", "Collisions", "Miles"]);
+  rows.push(["Rank", "Road", "Segment (from → to)", "Collisions", "Miles", ...head]);
   for (const r of lists.collisions)
-    rows.push([r.collisionRank, displayRoad(r.road), segmentText(r), r.collisions, r.miles]);
+    rows.push([r.collisionRank, displayRoad(r.road), segmentText(r), r.collisions, r.miles, ...ch(r)]);
   rows.push([], [], ["3. " + listTitles.combined]);
-  rows.push(["Rank", "Road", "Segment (from → to)", "V/C rank", "Collision rank", "Combined score"]);
+  rows.push(["Rank", "Road", "Segment (from → to)", "V/C rank", "Collision rank", "Combined score", ...head]);
   for (const r of lists.combined)
-    rows.push([r.combinedRank, displayRoad(r.road), segmentText(r), r.vcRank, r.collisionRank, r.combinedScore]);
+    rows.push([r.combinedRank, displayRoad(r.road), segmentText(r), r.vcRank, r.collisionRank, r.combinedScore, ...ch(r)]);
   return rows;
 }
 
@@ -400,9 +457,11 @@ export function listsCsv(lists: AllLists, edited: boolean, note?: string) {
   const rows: unknown[][] = [];
   if (edited) rows.push([editedNote]);
   if (note) rows.push([note]);
+  const changed = wardNumbers.some((w) => listKinds.some((k) => lists[w][k].some((r) => r.roadChange)));
   rows.push([
     "Ward", "List", "Rank", "Road", "Segment (from → to)", "V/C", "Daily volume",
     "LOS E capacity", "Miles", "Collisions", "V/C rank", "Collision rank", "Combined score",
+    ...(changed ? ["Road change"] : []),
   ]);
   for (const ward of wardNumbers)
     for (const kind of listKinds)
@@ -412,6 +471,7 @@ export function listsCsv(lists: AllLists, edited: boolean, note?: string) {
           r.vc, r.maxVolume, r.capacity, r.miles, r.collisions,
           kind === "combined" ? r.vcRank : "", kind === "combined" ? r.collisionRank : "",
           kind === "combined" ? r.combinedScore : "",
+          ...(changed ? [changeText(r)] : []),
         ]);
   return toCsv(rows);
 }

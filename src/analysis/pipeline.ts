@@ -1,4 +1,5 @@
-import { rankSegments, rankingVersion } from "./rankings";
+import { cleanWeight, rankSegments, rankingVersion } from "./rankings";
+import { applyCapacityTools, migrateLaneOverrides } from "./roadChanges";
 import { isOfficialPreset, presetCapacity } from "./capacity";
 import { wardLayer, segmentLayer, validateJoin } from "./prepared";
 import capacity from "../config/capacity.json";
@@ -43,7 +44,12 @@ export function runPipeline(
   options: Partial<Settings> = {},
   runAt = "",
 ): Results {
-  const settings = { ...defaultSettings, ...options };
+  // Old lane overrides become road changes, so nothing is lost.
+  const settings = migrateLaneOverrides(
+    { ...defaultSettings, ...options },
+    inputs.segments,
+  );
+  const weight = cleanWeight(settings.combinedWeight);
   if (!Number.isFinite(settings.matchDistance) || settings.matchDistance <= 0)
     throw new Error("Match distance must be greater than zero.");
   if (inputs.summaries) validateJoin(inputs.segments, inputs.summaries);
@@ -114,6 +120,8 @@ export function runPipeline(
       (row && !settings.laneOverrides[s.id] && !adjusted
         ? row.capacity
         : mapped);
+    // The capacity level (LOS C what-if) and any road change.
+    applyCapacityTools(s, settings, tableSettings.capacities);
     if (s.capacity)
       s.flags = s.flags.filter((f) => f !== "No capacity for this facility");
   });
@@ -232,11 +240,12 @@ export function runPipeline(
   for (let ward = 1; ward <= 8; ward++) {
     result.wards[ward] = rankSegments(
       segments.filter((s) => s.wards.includes(ward)),
+      weight,
     );
   }
   // Official mode: every ranked value comes unchanged from the results file.
   // Then the calculated combined ward ranks must equal the file's ward_ranks.
-  result.official =
+  result.dataOfficial =
     Boolean(inputs.summaries?.length) &&
     // Results files saved by an older app version lack ward_ranks to check.
     inputs.summaries!.every((r) => r.wardRanks) &&
@@ -251,6 +260,8 @@ export function runPipeline(
           s.collisions === row.collisions)
       );
     });
+  // A custom Combined weighting is a what-if view, never the official rankings.
+  result.official = result.dataOfficial && weight === 50;
   if (result.official)
     for (const row of inputs.summaries!)
       for (const [ward, expected] of Object.entries(row.wardRanks)) {

@@ -4,7 +4,7 @@ import type { GlossaryNumbers } from "../config/glossary";
 import { isOverCapacity } from "../config/watchLine";
 import { roadLabel } from "./chatRoads";
 import { gapCounts } from "./dataGaps";
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import { countYearsText, crashRangeText } from "./dataYears";
 import type { Results } from "./types";
 
@@ -15,7 +15,7 @@ export function glossaryNumbers(
 ): GlossaryNumbers | undefined {
   if (!results) return undefined;
   const unique = [...new Map(results.segments.map((s) => [s.id, s])).values()];
-  const vc = rankSegments(results.segments).vc;
+  const vc = cityLists(results).vc;
   const over = vc.filter((s) => isOverCapacity(s.vc!));
   const gaps = gapCounts(unique);
   return {

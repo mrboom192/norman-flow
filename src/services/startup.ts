@@ -133,7 +133,12 @@ async function load(
     const results = files.length
       ? runPipeline(combine(files), saved.settings, new Date().toISOString())
       : null;
-    useFlow.setState({ files, results, previous: null });
+    useFlow.setState({
+      files,
+      results,
+      previous: null,
+      ...(results ? { settings: results.settings } : {}),
+    });
     await progress(2, "Saving the prepared analysis on this device…");
     try {
       await flowStorage.flush();

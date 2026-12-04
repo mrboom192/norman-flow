@@ -1,5 +1,6 @@
 import { roadLabel } from "../analysis/chatRoads";
-import { rankSegments } from "../analysis/rankings";
+import { cityLists, resultsWeight, weightLabel } from "../analysis/rankings";
+import { changeText, levelName, levelOf, typeLabel } from "../analysis/roadChanges";
 import { citywideRankLabel, segmentRankLines } from "../analysis/rankLines";
 import { displayRoad } from "../analysis/roads";
 import * as XLSX from "xlsx";
@@ -12,6 +13,10 @@ export async function exportWorkbook(
   datasetHeader?: string,
 ): Promise<Uint8Array> {
   const workbook = XLSX.utils.book_new();
+  // What-if settings are printed on every ranking sheet's first row.
+  const whatIf = whatIfLine(result);
+  if (whatIf) datasetHeader = [datasetHeader, whatIf].filter(Boolean).join(" ");
+  const level = levelName(levelOf(result.settings));
   const columns = [
     "Rank",
     "Road segment",
@@ -19,10 +24,12 @@ export async function exportWorkbook(
     "Collisions",
     "Highest traffic count",
     "Count year",
-    "LOS E capacity",
+    `${level} capacity`,
     "V/C rank",
     "Collision rank",
     "Combined score",
+    // Changed, Construction or Official road change, with the original type.
+    "Road change",
     // The City's own spelling, kept for matching against City files.
     "City segment key",
   ];
@@ -42,6 +49,7 @@ export async function exportWorkbook(
     s.vcRank,
     s.collisionRank,
     s.combinedScore,
+    changeText(s),
     s.id,
   ];
   for (const n of ward === "citywide"
@@ -49,7 +57,7 @@ export async function exportWorkbook(
     : ward
       ? [ward]
       : [1, 2, 3, 4, 5, 6, 7, 8]) {
-    const lists = n === 0 ? rankSegments(result.segments) : result.wards[n];
+    const lists = n === 0 ? cityLists(result) : result.wards[n];
     const data: unknown[][] = [
       ...(datasetHeader ? [[datasetHeader]] : []),
       [
@@ -95,7 +103,7 @@ export async function exportWorkbook(
       .replace(/^./, (s) => s.toUpperCase());
   // Each segment's ranks in the app's wording: one line per ward, then
   // citywide for reference (blank for segments that aren't ranked).
-  const city = rankSegments(result.segments);
+  const city = cityLists(result);
   XLSX.utils.book_append_sheet(
     workbook,
     XLSX.utils.json_to_sheet(
@@ -107,6 +115,7 @@ export async function exportWorkbook(
         return {
           // Readable name first; the City's Road, From and To stay below.
           "Road segment": roadLabel(s),
+          "Road change": changeText(s),
           "Ward ranks": lines
             ? lines.wards.map((w) => w.text).join("\n")
             : "Not ranked",
@@ -163,10 +172,15 @@ export async function exportWorkbook(
       ["Input files", result.sources.join("; ")],
       ["Match distance (meters)", result.settings.matchDistance],
       ["Capacity table", JSON.stringify(result.settings.capacities)],
-      ["Lane overrides", JSON.stringify(result.settings.laneOverrides)],
+      ["Combined weighting", `${weightLabel(resultsWeight(result))}${resultsWeight(result) === 50 ? " (official)" : " (custom what-if)"}`],
+      ["Capacity level", `${level}${level === "LOS E" ? " (official)" : " (what-if)"}`],
+      [
+        "Road changes",
+        roadChangeList(result) || "None",
+      ],
       [
         "Ranking rules",
-        "Highest historical volume; LOS E; competition ranks (shared ties: 1, 1, 3); lowest combined sum first; higher V/C breaks score ties.",
+        `Highest historical volume; ${level}; competition ranks (shared ties: 1, 1, 3); combined score = V/C weight × V/C rank + collisions weight × collision rank (×2, so 50/50 is the sum); lowest first; higher V/C breaks score ties.`,
       ],
     ]),
     "Run info",
@@ -189,4 +203,31 @@ export async function exportWorkbook(
     zip.file(name, xml);
   }
   return zip.generateAsync({ type: "uint8array" });
+}
+
+/** "What-if: V/C 55% · Collisions 45% · LOS C capacities · 2 road changes", or "". */
+export function whatIfLine(result: Results) {
+  const parts: string[] = [];
+  const w = resultsWeight(result);
+  if (w !== 50) parts.push(`Combined weighting ${weightLabel(w)}`);
+  if (levelOf(result.settings) === "c") parts.push("LOS C capacities");
+  const changes = result.segments.filter((s) => s.roadChange);
+  const mine = changes.filter((s) => !s.roadChange!.official).length;
+  const official = changes.length - mine;
+  if (mine) parts.push(`${mine} road change${mine === 1 ? "" : "s"} (what-if)`);
+  if (official) parts.push(`${official} official road change${official === 1 ? "" : "s"}`);
+  if (!parts.length) return "";
+  return `${mine || w !== 50 || levelOf(result.settings) === "c" ? "What-if (not the official rankings)" : "Includes"}: ${parts.join(" · ")}.`;
+}
+
+/** Every road change: "LINDSEY ST | 03: 2-lane arterial → 4-lane arterial, divided (Construction …)". */
+function roadChangeList(result: Results) {
+  return result.segments
+    .filter((s) => s.roadChange)
+    .map((s) => {
+      const c = s.roadChange!;
+      const extra = [c.reason, c.start || c.end ? `${c.start ?? "?"} to ${c.end ?? "?"}` : ""].filter(Boolean).join(", ");
+      return `${s.id}: ${c.originalType} → ${typeLabel(c.type, c.lanes)}${c.official ? " (official)" : ""}${extra ? ` (${extra})` : ""}`;
+    })
+    .join("; ");
 }

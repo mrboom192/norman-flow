@@ -7,6 +7,8 @@ import {
   isOverCapacity,
 } from "../config/watchLine";
 import { buildTablePdf } from "./pdf";
+import { scoreText, weightLabel } from "../analysis/rankings";
+import { changeTag } from "../analysis/roadChanges";
 
 const kindLabel: Record<RankKind, string> = {
   collisions: "Collisions",
@@ -39,7 +41,13 @@ export function rankingsPdf({
   view,
   watchLine = defaultWatchLine,
   partialYear,
+  weight = 50,
+  whatIf,
 }: {
+  /** The Combined weighting (V/C %), printed on the page. */
+  weight?: number;
+  /** "What-if (not the official rankings): …" when any what-if is on. */
+  whatIf?: string;
   kind: RankKind;
   /** "Ward 1" or "Citywide". */
   scope: string;
@@ -61,6 +69,8 @@ export function rankingsPdf({
       `${scope} · ${kindLabel[kind]} ranking`,
       dataDate,
       `${view} · Watch line V/C ${formatWatchLine(watchLine)}`,
+      `Combined weighting: ${weightLabel(weight)}${weight === 50 ? " (official)" : " (custom)"}`,
+      ...(whatIf ? [whatIf] : []),
       ...(partialYear ? [`Crashes: ${partialYear}`] : []),
     ],
     columns: [
@@ -84,17 +94,24 @@ export function rankingsPdf({
           : `Segment ${s.index} of ${s.of}`,
         n(s.vc, 2),
         n(s.collisions),
-        n(s.combinedScore),
-        s.vc == null
+        scoreText(s.combinedScore, weight),
+        (s.vc == null
           ? "No count yet"
           : isOverCapacity(s.vc)
             ? "Over capacity"
             : isCloseToCapacity(s.vc, watchLine)
               ? "Watch list"
-              : "Room to spare",
+              : "Room to spare") +
+          (s.roadChange
+            ? ` · ${changeTag(s.roadChange)} (was ${s.roadChange.originalType})`
+            : ""),
       ];
     }),
-    note: `${rows.length} segment${rows.length === 1 ? "" : "s"}. Combined = V/C rank + collision rank, lowest first; ties share a rank.`,
+    note: `${rows.length} segment${rows.length === 1 ? "" : "s"}. ${
+      weight === 50
+        ? "Combined = V/C rank + collision rank"
+        : `Combined = ${weight}% × V/C rank + ${100 - weight}% × collision rank (×2)`
+    }, lowest first; ties share a rank.`,
     footerLeft: "Norman Flow · MIS 3213 Group #5",
     footerRight: dataDate.replace(/^.*Updated /, "Data updated "),
   });

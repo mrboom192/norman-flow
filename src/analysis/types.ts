@@ -62,6 +62,10 @@ export type SegmentResult = Segment & {
   combinedScore?: number;
   combinedRank?: number;
   flags: string[];
+  /** Set when a road type change applies to this segment. */
+  roadChange?: AppliedRoadChange;
+  /** Set at LOS C when the road type has no LOS C value, so LOS E was used. */
+  noLosC?: boolean;
 };
 export type Unmatched = {
   kind: "Traffic" | "Collision";
@@ -130,11 +134,48 @@ export type Settings = {
    * combined ranks change; the official results file is never modified.
    */
   capacityPreset?: CapacityPreset;
+  /** "e" (LOS E, official) or "c" (LOS C what-if). */
+  capacityLevel?: CapacityLevel;
+  /** This person's road type changes (what-ifs), by segment ID. */
+  roadChanges?: Record<string, RoadChange>;
+  /** Road changes an admin made official; everyone sees them. Personal ones win. */
+  officialRoadChanges?: Record<string, RoadChange>;
+  /** Combined weighting: the V/C weight in percent (official 50). */
+  combinedWeight?: number;
+};
+export type CapacityLevel = "e" | "c";
+/** A road type change for construction or lane changes. */
+export type RoadChange = {
+  /** A capacity-table row, e.g. "2-lane arterial". */
+  type: string;
+  /** Lane count, for "one-way per lane". */
+  lanes?: number;
+  reason?: string;
+  /** YYYY-MM-DD. */
+  start?: string;
+  end?: string;
+  /** When it was saved (ISO). */
+  at?: string;
+  /** Set on official changes (from the server). */
+  officialId?: string;
+  publishedBy?: string;
+  publishedAt?: string;
+  publishReason?: string;
+};
+/** What a road change did to a segment, kept on the result row. */
+export type AppliedRoadChange = RoadChange & {
+  official: boolean;
+  /** The road's type before the change ("4-lane arterial, undivided"). */
+  originalType?: string;
+  /** Capacity before the change (same capacity level). */
+  originalCapacity?: number;
 };
 export type Results = {
   rankingVersion?: number;
   /** True when every ranked value comes unchanged from the official results file. */
   official?: boolean;
+  /** `official` before the Combined weighting is applied. */
+  dataOfficial?: boolean;
   runAt: string;
   segments: SegmentResult[];
   wards: Record<number, Record<RankKind, SegmentResult[]>>;

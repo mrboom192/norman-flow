@@ -2,7 +2,7 @@
 // ranks above another, and why a segment can be high on collisions but lower on
 // V/C. Pure TypeScript. These describe the numbers; they never say why crashes
 // happen or recommend projects (City rules).
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import { crashRangeText } from "./dataYears";
 import { roadLabel } from "./chatRoads";
 import { displayRoad, normalizeRoad, roadNames } from "./roads";
@@ -31,7 +31,7 @@ export function rankScope(
   scope: Scope,
 ): Record<RankKind, SegmentResult[]> | undefined {
   return scope === "city"
-    ? rankSegments(results.segments)
+    ? cityLists(results)
     : results.wards[scope];
 }
 
@@ -185,7 +185,7 @@ export function explainCollisionsVsVc(
   const where = scope === "city" ? "across all wards" : `in Ward ${scope}`;
   if (!s || s.vcRank === undefined || s.collisionRank === undefined)
     return `${segmentLabel(segment)} isn’t ranked, so it has no V/C or collision rank to compare. ${segment.preparedStatus ? `Reason in the data: ${segment.preparedStatus}.` : ""}`.trim();
-  const ranked = rankSegments(results.segments).vc;
+  const ranked = cityLists(results).vc;
   const median = medianLength(ranked);
   const higherCap = ranked.filter(
     (x) => (x.capacity ?? 0) > (s.capacity ?? 0),
@@ -207,7 +207,7 @@ export function explainCollisionsVsVc(
 
 /** Ranked segments whose collision rank is much better than their V/C rank (citywide). */
 export function collisionHeavySegments(results: Results, limit = 5) {
-  const vc = rankSegments(results.segments).vc;
+  const vc = cityLists(results).vc;
   return vc
     .filter((s) => s.collisionRank !== undefined && s.vcRank !== undefined)
     .map((s) => ({ s, gap: s.vcRank! - s.collisionRank! }))

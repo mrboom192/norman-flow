@@ -107,7 +107,7 @@ it("every section has steps for guests, accounts and admins alike", () => {
 
 it("only opens pages and points at things: no step changes data", () => {
   // Setup can only choose what's shown (a road, a ward, the map view).
-  const allowed = new Set(["selected", "ward", "rankCitywide", "mapReset", "mapScopeWard", "mapCrashYear"]);
+  const allowed = new Set(["selected", "ward", "rankCitywide", "mapReset", "mapScopeWard", "mapCrashYear", "rankKind"]);
   const ctx = { topCombinedId: "a", storyRoadId: "b" } as never;
   for (const s of steps)
     for (const key of Object.keys(s.setup?.(ctx) ?? {}))

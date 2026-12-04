@@ -35,6 +35,10 @@ import {
 import { defaultSettings, runPipeline } from "../analysis/pipeline";
 import { compareResults, type ChangeSummary } from "../analysis/whatChanged";
 import { officialPresetId } from "../analysis/capacity";
+import { reweight } from "../analysis/weighting";
+import { cleanWeight } from "../analysis/rankings";
+import { cleanChange, migrateLaneOverrides } from "../analysis/roadChanges";
+import type { CapacityLevel, RoadChange } from "../analysis/types";
 import { defaultPrimary, savedAppColor } from "../theme/palette";
 import {
   type FontChoice,
@@ -196,8 +200,21 @@ export function differsFromOriginal(state: {
               .filter(([, v]) => v !== undefined),
           )
         : value;
+  // Official road changes are everyone's base; the default level, weighting
+  // and an empty list of changes aren't changes.
   const comparable = (s: Settings) =>
-    JSON.stringify(sorted({ ...s, matchDistance: 0 }));
+    JSON.stringify(
+      sorted({
+        ...s,
+        matchDistance: 0,
+        officialRoadChanges: undefined,
+        capacityLevel: s.capacityLevel === "c" ? "c" : undefined,
+        combinedWeight:
+          cleanWeight(s.combinedWeight ?? 50) === 50 ? undefined : cleanWeight(s.combinedWeight),
+        roadChanges: Object.keys(s.roadChanges ?? {}).length ? s.roadChanges : undefined,
+        laneOverrides: Object.keys(s.laneOverrides ?? {}).length ? s.laneOverrides : undefined,
+      }),
+    );
   return imported || comparable(state.settings) !== comparable(defaultSettings);
 }
 
@@ -256,6 +273,8 @@ type State = {
    * segment or in general. `key` changes on every tap. Not saved.
    */
   explain: { kind: "vc" | "collisions"; id?: string; key: number } | null;
+  /** The segment whose "Change road type" sheet is open. Not saved. */
+  roadChangeFor: string | null;
   /** "Ward 1–8" names printed on the map (Data layers → Ward boundaries). Saved. */
   mapWardNames: boolean;
   /** Ward color shading on the map (boundaries stay). Saved; synced to the account. */
@@ -408,6 +427,16 @@ type State = {
   deletePreset: (id: string) => void;
   /** Rank with a preset's capacities ("official" returns to the official view). */
   applyPreset: (id: string) => void;
+  /** Combined weighting (V/C %, official 50). Re-ranks Combined only, instantly. */
+  setCombinedWeight: (weight: number) => void;
+  /** LOS E (official) or LOS C (what-if); reruns. */
+  setCapacityLevel: (level: CapacityLevel) => void;
+  /** Save this person's road type change for a segment; reruns. */
+  saveRoadChange: (id: string, change: RoadChange) => void;
+  /** Undo this person's change on a segment ("all" undoes every one). */
+  undoRoadChange: (id: string | "all") => void;
+  /** Official road changes from the server (everyone sees them); reruns if they differ. */
+  setOfficialRoadChanges: (changes: Record<string, RoadChange>) => void;
   remove: (name: string) => void;
   /** Save the current uploads and settings as a named version; returns it. */
   saveVersion: (name: string) => SavedVersion;
@@ -525,6 +554,7 @@ export const useFlow = create<State>()(
       mapScopeWard: 1,
       layersFocus: undefined,
       explain: null,
+      roadChangeFor: null,
       mapWardNames: true,
       mapWardFills: true,
       mapCrashYear: undefined,
@@ -601,15 +631,17 @@ export const useFlow = create<State>()(
           },
         });
       },
-      rerun: (settings) => {
+      rerun: (input) => {
         const state = get();
+        const results = runPipeline(
+          combine(state.files),
+          input,
+          new Date().toISOString(),
+        );
         set({
-          settings,
-          results: runPipeline(
-            combine(state.files),
-            settings,
-            new Date().toISOString(),
-          ),
+          // The pipeline's settings (lane overrides moved into road changes).
+          settings: results.settings,
+          results,
           previous: {
             files: state.files,
             results: state.results,
@@ -627,6 +659,8 @@ export const useFlow = create<State>()(
         const settings = {
           ...defaultSettings,
           matchDistance: state.settings.matchDistance,
+          // Official road changes are part of the official rankings.
+          officialRoadChanges: state.settings.officialRoadChanges,
         };
         const results = runPipeline(
           combine(files),
@@ -680,6 +714,51 @@ export const useFlow = create<State>()(
           throw new Error("That capacity preset no longer exists.");
         get().rerun({ ...state.settings, capacityPreset: preset });
       },
+      setCombinedWeight: (weight) => {
+        const state = get();
+        const w = cleanWeight(weight);
+        if (cleanWeight(state.settings.combinedWeight ?? 50) === w) return;
+        set({
+          settings: { ...state.settings, combinedWeight: w },
+          results: state.results ? reweight(state.results, w) : state.results,
+        });
+      },
+      setCapacityLevel: (level) => {
+        const state = get();
+        if ((state.settings.capacityLevel ?? "e") === level) return;
+        get().rerun({ ...state.settings, capacityLevel: level });
+      },
+      saveRoadChange: (id, change) => {
+        const state = get();
+        get().rerun({
+          ...state.settings,
+          roadChanges: { ...state.settings.roadChanges, [id]: cleanChange(change) },
+        });
+      },
+      undoRoadChange: (id) => {
+        const state = get();
+        const roadChanges = { ...state.settings.roadChanges };
+        if (id === "all") {
+          if (!Object.keys(roadChanges).length) return;
+          get().rerun({ ...state.settings, roadChanges: {} });
+          return;
+        }
+        if (!roadChanges[id]) return;
+        delete roadChanges[id];
+        get().rerun({ ...state.settings, roadChanges });
+      },
+      setOfficialRoadChanges: (changes) => {
+        const state = get();
+        if (JSON.stringify(changes) === JSON.stringify(state.settings.officialRoadChanges ?? {}))
+          return;
+        const settings = { ...state.settings, officialRoadChanges: changes };
+        if (!state.results) {
+          set({ settings });
+          return;
+        }
+        const results = runPipeline(combine(state.files), settings, new Date().toISOString());
+        set({ settings: results.settings, results, ...movesSince(state.results, results) });
+      },
       undo: () => {
         const prev = get().previous;
         if (prev) set({ ...prev, previous: null });
@@ -712,12 +791,16 @@ export const useFlow = create<State>()(
         ];
         const results = runPipeline(
           combine(files),
-          version.settings,
+          // Today's official road changes, not the ones saved with the version.
+          {
+            ...version.settings,
+            officialRoadChanges: state.settings.officialRoadChanges,
+          },
           new Date().toISOString(),
         );
         set({
           files,
-          settings: version.settings,
+          settings: results.settings,
           results,
           lastImportReports: [],
           lastChange: compareResults(
@@ -825,6 +908,13 @@ export const useFlow = create<State>()(
           saved.ward <= 8
             ? saved.ward
             : undefined;
+        // Old lane overrides become road changes (the saved results already
+        // include them, so they don't need a rerun).
+        if (saved.settings && Object.keys(saved.settings.laneOverrides ?? {}).length)
+          saved.settings = migrateLaneOverrides(
+            saved.settings,
+            saved.results?.segments ?? [],
+          );
         return {
           ...current,
           ...saved,

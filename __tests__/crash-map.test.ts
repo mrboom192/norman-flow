@@ -66,25 +66,29 @@ it("defaults to hotspots and rankings above the roads and can move a layer anywh
     "combined",
     "vc",
     "collisions",
+    "changes",
     "gaps",
     "segments",
     "wards",
   ]);
   // Default map: Combined ranking and Ward boundaries.
+  // (Road changes is on too; it only draws when a road has a change.)
   expect(visibleLayers(order, defaultMapLayersVisible)).toEqual([
     "combined",
+    "changes",
     "wards",
   ]);
-  expect(moveMapLayer(order, 0, 6)).toEqual([
+  expect(moveMapLayer(order, 0, 7)).toEqual([
     "combined",
     "vc",
     "collisions",
+    "changes",
     "gaps",
     "segments",
     "wards",
     "hotspots",
   ]);
-  expect(moveMapLayer(order, 6, -1)[0]).toBe("wards");
+  expect(moveMapLayer(order, 7, -1)[0]).toBe("wards");
   expect(moveMapLayer(order, 0, -1)).toBe(order);
   expect(order).toEqual(defaultMapLayerOrder);
 });
@@ -95,6 +99,7 @@ it("upgrades a saved three-layer order and drops unknown layers", () => {
     "combined",
     "vc",
     "collisions",
+    "changes",
     "gaps",
     "segments",
     "hotspots",
@@ -104,6 +109,7 @@ it("upgrades a saved three-layer order and drops unknown layers", () => {
     "combined",
     "vc",
     "collisions",
+    "changes",
     "gaps",
     "segments",
     "wards",

@@ -340,6 +340,28 @@ export function RoadMap({
         ))}
       </>
     ),
+    // Changed segments (road changes): a dashed purple line.
+    changes: (
+      <>
+        {roads
+          .filter((s) => (s as { roadChange?: unknown }).roadChange)
+          .map((s) => (
+            <Polyline
+              key={`change-${s.id}`}
+              coordinates={s.geometry.map(([latitude, longitude]) => ({
+                latitude,
+                longitude,
+              }))}
+              strokeColor={withAlpha(c.roadChangeLine, layerStyle("changes").opacity)}
+              strokeWidth={5 * layerStyle("changes").width}
+              lineDashPattern={[10, 5]}
+              zIndex={layerZ("changes")}
+              tappable
+              onPress={() => select(s.id)}
+            />
+          ))}
+      </>
+    ),
     // Unranked segments: no count yet (dashed) and collector roads (gray).
     gaps: (
       <>

@@ -34,7 +34,9 @@ import {
   formatWatchLine,
 } from "../config/watchLine";
 import { crashReasonData } from "../services/crashReasonData";
-import { roadLink } from "../services/roadLinks";
+import { applyWhatIfParams, roadLink } from "../services/roadLinks";
+import { ChangeTag, RoadChangeButton, WhatIfBanners } from "../components/CapacityTools";
+import { BeforeAfter } from "../components/BeforeAfter";
 import { combine, useFlow, useWatchLine } from "../store/useFlow";
 import { fonts, format, useTheme } from "../theme";
 import { partialCrashYear } from "../config/crashCleaning";
@@ -48,7 +50,11 @@ import { GoogleMapsButton } from "../components/GoogleMapsButton";
  */
 export default function RoadPage() {
   const c = useTheme();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, w, los } = useLocalSearchParams<{ id?: string; w?: string; los?: string }>();
+  // A shared link's what-if settings (Combined weighting, LOS C).
+  useEffect(() => {
+    if (w || los) applyWhatIfParams({ w, los });
+  }, [w, los]);
   const files = useFlow((s) => s.files);
   const results = useFlow((s) => s.results);
   const points = useMemo(() => combine(files).crashPoints ?? [], [files]);
@@ -135,6 +141,8 @@ export default function RoadPage() {
 
   return (
     <InfoPage title={road} intro={ends}>
+      <WhatIfBanners />
+      {s.roadChange && <ChangeTag segment={s} />}
       {(s.vc != null || !detail.ranked) && (
         <View style={{ gap: 8 }}>
           {/* Over capacity, Watch list or Room to spare, in words. */}
@@ -180,6 +188,15 @@ export default function RoadPage() {
           </TourSpot>
         </View>
       </TourSpot>
+      {/* Construction or lane changes: a what-if (admins can make it official). */}
+      <TourSpot id="road-change-button" style={{ alignSelf: "flex-start" }}>
+        <RoadChangeButton id={s.id} />
+      </TourSpot>
+      {s.roadChange && (
+        <InfoSection title="Before vs after" icon={null}>
+          <BeforeAfter id={s.id} />
+        </InfoSection>
+      )}
       <TourSpot id="road-pin" style={{ alignSelf: "flex-start" }}>
         <PinButton pin={{ type: "road", id: s.id }} />
       </TourSpot>

@@ -2,7 +2,7 @@
 // before and after, compared. Display only; it never changes either result.
 // Pure TypeScript.
 import { defaultWatchLine, watchLevels } from "../config/watchLine";
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import type { RankKind, Results, SegmentResult } from "./types";
 
 const rankField: Record<RankKind, keyof SegmentResult> = {
@@ -113,8 +113,8 @@ export function compareResults(
     newlyRanked: [],
   };
   if (!before || !after) return summary;
-  const cityBefore = rankSegments(before.segments),
-    cityAfter = rankSegments(after.segments);
+  const cityBefore = cityLists(before),
+    cityAfter = cityLists(after);
   const scopes: [
     string,
     typeof cityBefore | undefined,

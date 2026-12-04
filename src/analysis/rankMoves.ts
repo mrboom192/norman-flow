@@ -1,7 +1,7 @@
 // "Moved since last update": each road's ranks before the last data change
 // (an import, a loaded saved version or Restore original rankings), so ranking
 // cards can show ↑3, ↓2 or New. Pure TypeScript.
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import type { RankKind, Results, SegmentResult } from "./types";
 
 type KindRanks = Record<RankKind, Record<string, number>>;
@@ -32,7 +32,7 @@ export function rankSnapshot(results: Results): RankSnapshot {
   const wards: Record<number, KindRanks> = {};
   for (const [ward, lists] of Object.entries(results.wards))
     wards[Number(ward)] = ranksOf(lists);
-  return { city: ranksOf(rankSegments(results.segments)), wards };
+  return { city: ranksOf(cityLists(results)), wards };
 }
 
 export type RankMove = { kind: "up" | "down"; places: number } | { kind: "new" };

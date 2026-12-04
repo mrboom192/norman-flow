@@ -17,6 +17,11 @@ import { CompareVersionsButton } from "../components/CompareVersions";
 import { InstallSheet } from "../components/Install";
 import { WhatChangedSheet } from "../components/WhatChanged";
 import { ExplainSheet } from "../components/ExplainMetric";
+import { RoadChangeSheet } from "../components/CapacityTools";
+import {
+  checkOfficialRoadChanges,
+  watchOfficialRoadChanges,
+} from "../services/officialRoadChanges";
 import { CloudPrompts } from "../components/CloudPrompts";
 import { StartupScreen } from "../components/StartupScreen";
 import { SafeTopBand } from "../components/SafeTopBand";
@@ -137,7 +142,13 @@ export default function Layout() {
   useEffect(() => {
     if (!appReady || landing) return;
     void checkOfficial();
-    return watchOfficial();
+    void checkOfficialRoadChanges();
+    const stopVersions = watchOfficial();
+    const stopRoads = watchOfficialRoadChanges();
+    return () => {
+      stopVersions();
+      stopRoads();
+    };
   }, [appReady, landing]);
   // The loading screen stays up for one full wing flap (or briefly, still,
   // with Reduce motion), then opens the app as soon as the data is ready.
@@ -286,6 +297,7 @@ export default function Layout() {
                 <InstallSheet />
                 <WhatChangedSheet />
                 <ExplainSheet />
+                <RoadChangeSheet />
                 <CloudPrompts />
               </>
             )}

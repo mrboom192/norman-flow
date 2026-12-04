@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react-native";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { roadLabel } from "../../analysis/chatRoads";
-import { rankSegments } from "../../analysis/rankings";
+import { cityLists } from "../../analysis/rankings";
 import type { SegmentResult } from "../../analysis/types";
 import { StatusPill } from "../../components/decor";
 import { InfoPage, InfoSection, Paragraph } from "../../components/InfoPage";
@@ -29,7 +29,7 @@ export default function KeyFindings() {
   const label = formatWatchLine(watchLine);
   const f = useMemo(() => {
     if (!results) return undefined;
-    const city = rankSegments(results.segments);
+    const city = cityLists(results);
     return {
       over: city.vc.filter((s) => isOverCapacity(s.vc!)),
       watch: city.vc.filter((s) => isOnWatchList(s.vc!, watchLine)),

@@ -4,7 +4,7 @@ import { officialCapacities } from "./capacity";
 import { roadLabel } from "./chatRoads";
 import { computeStats } from "./dataStats";
 import type { CrashStats } from "./crashStats";
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import type { Inputs, Results, SegmentResult } from "./types";
 import { fillGlossary, glossary } from "../config/glossary";
 import { glossaryNumbers } from "./glossaryNumbers";
@@ -32,6 +32,7 @@ import {
 /** The City's rules for the app and chatbot, sent with every AI question. */
 export const cityRules = [
   "Never recommend specific road projects, construction or engineering fixes, and never say which road to fund or prefer. The City decides; the app only ranks and explains.",
+  "Road type changes, LOS C and Combined weighting are what-ifs that show how the numbers would move. Never suggest building, narrowing, widening or closing a road, and never say a change should be made.",
   "No cause analysis: never say or guess why crashes happen (speeding, road design, driver behavior, weather or anything else).",
   "No crash severity analysis: every crash counts the same.",
   "Lead with the ward lists: the City asked for ranked lists by ward. Call the all-wards list “across all wards” and give it only for reference, never as the main result.",
@@ -50,6 +51,7 @@ export const aboutAppContext = [
   "- Matching: a traffic count or crash counts for a segment only on the same street name and within 150 meters (about 490 feet) of its line; nearest segment wins. The crash heat map uses about 650 feet for display only.",
   "- Admin tools (City admins only): Update data (add new data & re-rank, saved versions, Restore official rankings (goes back to the latest finalized year, e.g. FY27, not always FY26), Excel tool, Colab), the Inbox (every admin sees every message, including admins added later; read, archive, star, a private note and delete are just for that admin: delete goes to their Deleted view for 30 days with Restore and a 5-second Undo, and the Inbox menu can delete messages before a date or empty Deleted; views Inbox, Starred, Archived, Deleted; Select for bulk actions; reply by email, and pass reports along with Email (opens the admin's own email app), Share (phone share sheet) or Copy as text, Download PDF and Export CSV; the sender's contact info is left out unless ticked; photo links expire in 7 days), a personal watch line (Settings → Admin; only their own view), and Finalize data on the Account page (publishes their data as the new official base for everyone after three confirmations; Official versions has an Official year selector listing every finalized year (FY26 original, FY27, FY28…): picking one makes it the official base for everyone with the same warnings plus typing REVERT (older year) or CONFIRM (newer year); regular users and guests never see it; nothing is deleted, and every switch is recorded with who and when). Every finalize or switch needs a short reason (e.g. “FY27 counts checked” or “Reverting a mistake”), shown in Official versions, and after any change no admin can finalize or switch again for 10 minutes (checked on the server; the app says who changed it, when, and how many minutes are left).",
   '- Fix file format (Menu → Update data for admins, and on /landing): rearranges a correct count or crash file whose layout is different (column order, header names, extra columns, sheet name, header on a later row, CSV) into the accepted layout without changing any value; it checks every value against the original ("Checked: X rows × Y columns, 0 values changed.") before Download fixed file (_formatted) or Use this file to re-rank. Check for possible typos only suggests fixes (street names not on the City\'s list, stray spaces, capitalization, impossible values, duplicates, blanks); approved fixes go into a separate _cleaned file with a change log. Runs on the device; nothing is uploaded.',
+  "- What-if tools (personal, not the official rankings unless noted): Capacity level (Rankings or Menu → Data) switches between LOS E – road is full (official) and LOS C – traffic flows comfortably (smaller capacities, so higher V/C; the 3-lane City row has no LOS C value and keeps its LOS E capacity). Change road type (a road's page, its Rankings row menu or its map card) picks another ACOG road type (one-way streets take a lane count) with an optional reason and start/end dates; all 24 lists re-rank; Menu → Data → Road changes lists every change with Edit, Undo, Undo all and Before vs after, and says \"Construction ended – change back?\" after an end date (never automatic). Changed segments show a Changed tag, or a cone with Construction, and the original type; the map has a Road changes layer. City admins can make a change official for everyone (\"Official road change\", same warnings, reason and 10-minute wait as Finalize data). Combined weighting (slider above the Combined list on Rankings, Menu → Data, and next to the Combined list on /landing): Score = V/C weight × V/C rank + Collisions weight × collision rank, weights add to 100%, lowest first; official is 50/50; quick buttons Official 50 / 50, 70 / 30 V/C, 30 / 70 Collisions. The V/C and Collisions lists never change, and Finalize data always uses 50/50. All three are saved with saved versions and printed on exports.",
   "- Feedback: anyone can send the City feedback (Menu → Send feedback to the City, or Report something about this road on a road page) and edit it for 20 minutes (Menu → My reports). You never see the messages.",
   "- What it does NOT do: no project, fix or funding recommendations; no crash cause analysis; no crash severity; every crash is police-recorded and counts the same. Roads with no traffic count and collector roads aren't ranked.",
   "- If you don't know something, say so plainly and point to the Menu page that covers it (Menu search, Menu → Data → Glossary, Menu → Data → Sources, Menu → Help → Chatbot tips). Never answer a different question instead.",
@@ -117,6 +119,13 @@ export function buildChatContext({
     `WATCH LINE: set by the user: ${formatWatchLine(watchLine)}; default (the team's suggestion) ${watchLineLabel}. The Watch list is every ranked segment at or above it; over capacity stays fixed at ${overCapacityLabel}.`,
   ];
   const preset = results?.settings.capacityPreset;
+  if (results) {
+    const w = results.settings.combinedWeight ?? 50;
+    const changed = results.segments.filter((s) => s.roadChange);
+    lines.push(
+      `WHAT-IFS IN USE: Combined weighting V/C ${w}% · Collisions ${100 - w}%${w === 50 ? " (official)" : " (custom, not the official rankings)"}; capacity level ${results.settings.capacityLevel === "c" ? "LOS C (what-if, not the official rankings)" : "LOS E (official)"}; road changes: ${changed.length ? changed.map((s) => `${s.road} #${String(s.index).padStart(2, "0")} was ${s.roadChange!.originalType} now ${s.facility}${s.roadChange!.official ? " (official)" : ""}${s.roadChange!.reason ? ` (${s.roadChange!.reason})` : ""}`).join("; ") : "none"}. Ranks and V/C in the DATA below already include these.`,
+    );
+  }
   lines.push(
     `Capacity table in use: ${preset ? `what-if preset "${preset.name}"` : "ACOG 2025 LOS E (default)"}.`,
   );
@@ -146,7 +155,7 @@ export function buildChatContext({
       "",
       "WARD RANKINGS. Each ward has three lists. Ties share a rank (1, 1, 3). Use these ranks exactly; never work them out yourself.",
     );
-    const city = rankSegments(results.segments);
+    const city = cityLists(results);
     const scopes: [
       string,
       Record<"vc" | "collisions" | "combined", SegmentResult[]> | undefined,

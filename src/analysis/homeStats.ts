@@ -6,7 +6,7 @@ import {
   isOverCapacity,
 } from "../config/watchLine";
 import { segmentGap } from "./dataGaps";
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import type { Results } from "./types";
 
 export type HomeStats = {
@@ -35,7 +35,7 @@ export function homeStats(
   const segments = [
     ...new Map((results?.segments ?? []).map((s) => [s.id, s])).values(),
   ];
-  const vc = results ? rankSegments(results.segments).vc : [];
+  const vc = results ? cityLists(results).vc : [];
   const noCount = segments.filter(
     (s) =>
       segmentGap(s) === "no-count" ||

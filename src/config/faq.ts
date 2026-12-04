@@ -132,6 +132,13 @@ export const faqs: Faq[] = [
       "V/C compares traffic with what the road is designed to carry. 1.0 means the highest recorded daily volume equals the road’s LOS E capacity; anything at or above 1.0 is over capacity. Lower values mean more spare capacity.",
   },
   {
+    question: "What does the Combined weighting do?",
+    topic: "Rankings",
+    keywords: /weight(?:ing|s)?\b|50\s*\/\s*50|70\s*\/\s*30|30\s*\/\s*70/i,
+    answer:
+      "The Combined score is V/C weight × V/C rank + Collisions weight × collision rank, and the weights add to 100%. The official weighting is 50/50, which is the plain sum of the two ranks. Change it with the slider above the Combined list on Rankings or in Menu → Data; lowest score still ranks first. Other weights are a personal what-if, not the official rankings. The V/C and Collisions lists never change, and Finalize data always uses 50/50.",
+  },
+  {
     question: "How is the combined score calculated?",
     topic: "Rankings",
     keywords: /combined|score/i,
@@ -290,6 +297,13 @@ export const faqs: Faq[] = [
       "A segment needs a usable traffic count to get a V/C. Right now {noCountSegments} have no usable count yet, and {collectorSegments} are collector roads the City asked to leave out. They stay on the map but don’t enter the rankings. The combined list also needs at least one placed crash.",
   },
   {
+    question: "What’s the difference between LOS C and LOS E?",
+    topic: "Rankings",
+    keywords: /\blos\s*c\b.*\blos\s*e\b|\blos\s*e\b.*\blos\s*c\b|(?:what is|what’s|what's|explain)\s+los\s*c\b|capacity level/i,
+    answer: `LOS E is the most daily traffic a road can carry before it turns stop-and-go; the official rankings use it. LOS C is a lower level where traffic still flows comfortably, so its capacities are smaller (a 2-lane arterial: ${officialCapacities["2-lane arterial"].c?.toLocaleString("en-US")} at LOS C, ${officialCapacities["2-lane arterial"].e.toLocaleString("en-US")} at LOS E) and V/C ratios are higher. Switch with Capacity level on Rankings or Menu → Data. LOS C is a personal what-if, not the official rankings; road types with no LOS C value use their LOS E capacity.`,
+    source: "ACOG roadway capacity guidelines",
+  },
+  {
     question: "What is LOS E?",
     topic: "Rankings",
     keywords: /\blos\s*e\b|level of service/i,
@@ -302,6 +316,13 @@ export const faqs: Faq[] = [
     keywords: /\b(?:un)?divided\b|median/i,
     answer: `A divided road (with a median) carries more than an undivided one with the same lanes. LOS E capacities from the ACOG table: 4-lane undivided ${officialCapacities["4-lane arterial, undivided"].e.toLocaleString("en-US")}, 4-lane divided ${officialCapacities["4-lane arterial, divided"].e.toLocaleString("en-US")}, 6-lane undivided ${officialCapacities["6-lane arterial, undivided"].e.toLocaleString("en-US")} and 6-lane divided ${officialCapacities["6-lane arterial, divided"].e.toLocaleString("en-US")} vehicles per day. When the data doesn’t say whether a 4- or 6-lane road is divided, the undivided (lower) capacity is used and the segment is flagged.`,
     source: "ACOG roadway capacity guidelines",
+  },
+  {
+    question: "How do I change a road for construction?",
+    topic: "Using the app",
+    keywords: /\b(?:change|edit|set)\b.*\b(?:road type|lanes?|road)\b.*\bconstruction\b|\bconstruction\b|\broad changes?\b|\bchange (?:a |the )?road type\b|lane closure|lose a lane/i,
+    answer:
+      "Open the road’s page, its Rankings row menu or its map card and tap Change road type. Pick the new ACOG road type (one-way streets take a lane count), check the new capacity and V/C, add an optional reason and start and end dates, then Save change. All 24 lists re-rank right away. Menu → Data → Road changes lists every change with Edit and Undo. It’s your own what-if unless a City admin makes it official. The app shows the effect only; it doesn’t recommend construction or projects.",
   },
   {
     question: "How is V/C calculated?",

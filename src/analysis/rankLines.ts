@@ -4,7 +4,7 @@
 //   "Citywide (for reference): V/C #1 · Collisions #5 · Combined #2"
 // Ward ranks are the ranks within that ward (the ward's own three lists);
 // a list the segment isn't on reads "not ranked". Pure TypeScript.
-import { rankSegments, tiedRanks } from "./rankings";
+import { cityLists, tiedRanks } from "./rankings";
 import type { RankKind, Results, SegmentResult } from "./types";
 
 export type RankSet = Partial<Record<RankKind, number>>;
@@ -76,7 +76,7 @@ export function segmentRankLines(
   segment: Pick<SegmentResult, "id" | "wards">,
   opts: { withTies?: boolean; city?: Record<RankKind, SegmentResult[]> } = {},
 ): SegmentRankLines {
-  const city = opts.city ?? rankSegments(results.segments);
+  const city = opts.city ?? cityLists(results);
   const wards = segment.wards.map((ward) => {
     const lists = results.wards[ward];
     const ranks = ranksIn(lists, segment.id);

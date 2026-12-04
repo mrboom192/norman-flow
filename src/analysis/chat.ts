@@ -1,5 +1,6 @@
 import { guideMatches } from "../config/appGuide";
 import { timeline } from "../config/aboutPages";
+import { whatIfAnswer } from "./chatWhatIf";
 import { aiUseFaq, faqsFor, logoFaq, teamFaq } from "../config/faq";
 import { fillGlossary, glossary } from "../config/glossary";
 import { glossaryNumbers } from "./glossaryNumbers";
@@ -164,6 +165,10 @@ export function answerQuestion(
   const mentions = segments.length
     ? findSegmentMentions(question, segments)
     : { segments: [], roadsOnly: [] };
+
+  // Capacity level, road changes and the Combined weighting, from live data.
+  const whatIf = whatIfAnswer(question, results);
+  if (whatIf) return { text: whatIf };
 
   // Why does one segment rank above another?
   if (results && mentions.segments.length >= 2 && compareWords.test(question)) {

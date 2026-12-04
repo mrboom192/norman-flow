@@ -46,6 +46,30 @@ export const glossary: GlossaryEntry[] = [
       "How many vehicles per day a road is built to carry, from ACOG’s table by lane type: 2 lanes 17,100 · 2 lanes + center turn lane 18,900 · 4 lanes 34,200 · 4 lanes divided 38,000 · one-way 11,000 per lane.",
   },
   {
+    term: "LOS C",
+    category: "Traffic & capacity",
+    definition:
+      "“Level of Service C,” where traffic still flows comfortably. Its capacities are smaller than LOS E, so V/C ratios are higher. Capacity level on Rankings or Menu → Data switches to it as a what-if; the official rankings use LOS E.",
+  },
+  {
+    term: "Capacity level",
+    category: "Traffic & capacity",
+    definition:
+      "Which ACOG capacity column V/C uses: LOS E – road is full (official) or LOS C – traffic flows comfortably (a personal what-if). Road types with no LOS C value keep their LOS E capacity.",
+  },
+  {
+    term: "Road change",
+    category: "Traffic & capacity",
+    definition:
+      "A segment set to another ACOG road type (for construction or a lane change) with Change road type. Its capacity, V/C and all 24 lists update; it shows a Changed or Construction tag with the original type. Listed on Menu → Data → Road changes. A City admin can make one official for everyone.",
+  },
+  {
+    term: "Combined weighting",
+    category: "Rankings",
+    definition:
+      "How much the V/C rank and the collision rank count in the Combined score: V/C weight × V/C rank + Collisions weight × collision rank, adding to 100%. The official weighting is 50/50; other weights are a personal what-if. The V/C and Collisions lists never change.",
+  },
+  {
     term: "LOS E",
     category: "Traffic & capacity",
     definition:

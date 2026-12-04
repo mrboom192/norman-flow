@@ -57,6 +57,13 @@ export function MapLegend({
           </T>
           {layer === "segments" && <SegmentLengthLegend />}
           {layer === "gaps" && <GapLegend segments={segments} />}
+          {layer === "changes" && (
+            <Swatch
+              color={c.roadChangeLine}
+              height={4}
+              label={`${(results?.segments ?? []).filter((s) => s.roadChange).length} changed segments (dashed purple)`}
+            />
+          )}
           {layer === "wards" && <WardSwatches focus={scopeWard} />}
           {layer === "combined" && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>

@@ -4,7 +4,7 @@ import {
   isCloseToCapacity,
   isOverOnWatchList,
 } from "../config/watchLine";
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import type { Results, SegmentResult } from "./types";
 
 export type WatchGroups = {
@@ -20,7 +20,7 @@ export function watchListGroups(
   results: Results | null | undefined,
   line: number = defaultWatchLine,
 ): WatchGroups {
-  const vc = results ? rankSegments(results.segments).vc : [];
+  const vc = results ? cityLists(results).vc : [];
   const over = vc.filter((s) => isOverOnWatchList(s.vc!, line));
   const close = vc.filter((s) => isCloseToCapacity(s.vc!, line));
   return { over, close, total: over.length + close.length };

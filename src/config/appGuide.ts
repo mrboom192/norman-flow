@@ -67,6 +67,28 @@ export const appGuide: GuideEntry[] = [
     keywords: /\brankings by ward\b|\bward (?:chips|shortcuts)\b/i,
     link: { label: "Open Home", path: "/" },
   },
+  // What-ifs
+  {
+    id: "capacity-level",
+    where: "Rankings (above the list) or Menu → Data → Capacity level",
+    text: "Capacity level switches V/C between LOS E – road is full (official) and LOS C – traffic flows comfortably. LOS C capacities are smaller, so V/C ratios are higher and V/C and Combined re-rank right away. The 3-lane City row has no LOS C value and keeps its LOS E capacity. While LOS C is on, a banner says so with a button back to LOS E. It's a personal what-if, saved with saved versions and printed on exports.",
+    keywords: /\blos\s*c\b|capacity level|level of service c/i,
+    link: { label: "Open Rankings", path: "/ranks" },
+  },
+  {
+    id: "road-changes",
+    where: "A road's page, its Rankings row menu or its map card → Change road type; Menu → Data → Road changes",
+    text: "Change road type picks another ACOG road type for a segment (one-way streets take a lane count), shows the new capacity and V/C before you save, and takes an optional reason and start and end dates. All 24 lists re-rank. Road changes lists every change (old → new type, capacity, V/C, rank change in each ward, reason, dates) with Edit, Undo, Undo all and Before vs after; after an end date it asks \"Construction ended – change back?\". Changed segments show a Changed tag (a cone with Construction when there's a reason or dates) and the map has a Road changes layer. City admins can make a change official for everyone. The app shows effects only; it doesn't recommend construction.",
+    keywords: /\broad (?:type|changes?)\b|construction|change (?:a |the )?(?:road|lanes?)|lane (?:change|closure)/i,
+    link: { label: "Open Road changes", path: "/road-changes" },
+  },
+  {
+    id: "weighting",
+    where: "Rankings → Combined (above the list), Menu → Data → Combined weighting, or next to the Combined list on the landing page",
+    text: "Combined weighting sets how much V/C and collisions count: Score = V/C weight × V/C rank + Collisions weight × collision rank (adding to 100%), lowest first. Use the slider (5% steps), − / + or the number box, or the quick buttons Official 50 / 50, 70 / 30 V/C and 30 / 70 Collisions. Every Combined list, the map's Combined layer, road pages and Home update live, with ↑/↓ against the official ranks. Anything but 50/50 shows a banner with Back to official 50/50. The V/C and Collisions lists never change, and Finalize data always uses 50/50.",
+    keywords: /\bweight(?:ing|s)?\b|50\s*\/\s*50/i,
+    link: { label: "Open Rankings", path: "/ranks" },
+  },
   // Map
   {
     id: "map",

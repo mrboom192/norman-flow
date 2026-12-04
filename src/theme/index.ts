@@ -103,6 +103,8 @@ export const colors = {
   // Data gaps layer: no traffic count (dashed) and collector roads (gray).
   gapNoCount: "#C2410C",
   gapCollector: "#8A8A8A",
+  // Road changes layer: changed segments (construction or lane changes).
+  roadChangeLine: "#6B21A8",
   // V/C bar chart: under capacity (V/C below 1.0) and over capacity.
   vcUnder: "#3B5BA9",
   vcOver: "#AD5900",
@@ -237,6 +239,7 @@ export const colorblindColors = {
   medalBorders: ["#8C8400", cb.blue, cb.vermillion],
   gapNoCount: cb.vermillion,
   gapCollector: cb.gray,
+  roadChangeLine: cb.reddishPurple,
   vcUnder: cb.blue,
   vcOver: cb.vermillion,
   vcChipUnder: cb.blue,

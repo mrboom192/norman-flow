@@ -594,6 +594,8 @@ describe("editing", () => {
 const cool = async () => {
   await owner("update public.official_versions set created_at = created_at - interval '11 minutes' where not is_original and created_at > now() - interval '11 minutes'");
   await owner("update public.official_switches set switched_at = switched_at - interval '11 minutes' where switched_at > now() - interval '11 minutes'");
+  await owner("update public.official_road_changes set published_at = published_at - interval '11 minutes' where published_at > now() - interval '11 minutes'");
+  await owner("update public.official_road_changes set removed_at = removed_at - interval '11 minutes' where removed_at > now() - interval '11 minutes'");
 };
 const setOfficial = async (who, id, reason = "Testing a switch") => {
   await cool();
@@ -955,6 +957,60 @@ describe("import reports", () => {
   it("an admin can delete a report", async () => {
     await as("admin", "delete from public.import_reports where id = $1", [rid]);
     expect((await owner("select count(*)::int as n from public.import_reports")).rows[0].n).toBe(0);
+  });
+});
+
+describe("official road changes", () => {
+  const publish = (who, seg, type, lanes, reason = "Construction checked") =>
+    as(who, "select public.publish_road_change($1, $2, $3, $4, $5, $6, $7) as id", [
+      seg, type, lanes, "Construction – 2 lanes closed", "2027-03-01", "2027-09-30", reason,
+    ]);
+  it("only admins publish; everyone (guests too) reads; nobody writes the table", async () => {
+    // An earlier check re-runs 20261206, which puts back its older wait
+    // function; run this file again after it, as in Supabase.
+    await db.exec("reset role");
+    await db.exec(readFileSync(join(root, "supabase/migrations/20261208_official_road_changes.sql"), "utf8"));
+    await cool();
+    await expect(publish("user", "LINDSEY ST | 03", "2-lane arterial", null)).rejects.toThrow(/Only City admins/);
+    await expect(publish("guest", "LINDSEY ST | 03", "2-lane arterial", null)).rejects.toThrow(/permission denied/);
+    const id = (await publish("admin", "LINDSEY ST | 03", "2-lane arterial", null)).rows[0].id;
+    for (const who of ["guest", "user", "admin"]) {
+      const rows = (await as(who, "select segment_id, road_type, reason, published_by_name from public.official_road_changes where removed_at is null")).rows;
+      expect(rows).toEqual([{ segment_id: "LINDSEY ST | 03", road_type: "2-lane arterial", reason: "Construction checked", published_by_name: "admin" }]);
+    }
+    for (const who of ["user", "admin", "guest"]) {
+      await expect(as(who, "insert into public.official_road_changes (segment_id, road_type, reason) values ('X', '2-lane arterial', 'abc')")).rejects.toThrow(/permission denied/);
+      await expect(as(who, "update public.official_road_changes set road_type = '5-lane arterial'")).rejects.toThrow(/permission denied/);
+      await expect(as(who, "delete from public.official_road_changes")).rejects.toThrow(/permission denied/);
+    }
+    await expect(as("user", "select public.remove_official_road_change($1, $2)", [id, "Not mine"])).rejects.toThrow(/Only City admins/);
+  });
+  it("needs a reason, shares the 10-minute wait with finalize and switches, and keeps history", async () => {
+    await cool();
+    await expect(publish("admin", "MAIN ST | 01", "2-lane arterial", null, "x")).rejects.toThrow(/short reason/);
+    await publish("admin", "MAIN ST | 01", "one-way per lane", 2);
+    // A road change starts the wait for every official change.
+    await expect(publish("admin", "MAIN ST | 02", "2-lane arterial", null)).rejects.toThrow(/^cooldown:admin\|/);
+    const anyVersion = (await owner("select id from public.official_versions limit 1")).rows[0]?.id;
+    if (anyVersion) await expect(as("admin", "select public.set_official_version($1, $2)", [anyVersion, "Too soon"])).rejects.toThrow(/cooldown:|already the official/);
+    await cool();
+    const id = (await owner("select id from public.official_road_changes where segment_id = 'MAIN ST | 01' and removed_at is null")).rows[0].id;
+    await as("admin", "select public.remove_official_road_change($1, $2)", [id, "Construction finished"]);
+    const row = (await owner("select removed_by_name, remove_reason, lanes from public.official_road_changes where id = $1", [id])).rows[0];
+    expect(row).toEqual({ removed_by_name: "admin", remove_reason: "Construction finished", lanes: 2 });
+    // Still there as history; no longer active.
+    expect((await as("guest", "select count(*)::int as n from public.official_road_changes where segment_id = 'MAIN ST | 01' and removed_at is null")).rows[0].n).toBe(0);
+    await cool();
+    // A new change on the same segment replaces the old one (one active per segment).
+    await publish("admin", "LINDSEY ST | 03", "4-lane arterial, divided", null, "Reopened with 4 lanes");
+    expect((await owner("select count(*)::int as n from public.official_road_changes where segment_id = 'LINDSEY ST | 03' and removed_at is null")).rows[0].n).toBe(1);
+    expect((await owner("select count(*)::int as n from public.official_road_changes where segment_id = 'LINDSEY ST | 03'")).rows[0].n).toBe(2);
+    await cool();
+  });
+  it("the migration runs again without errors", async () => {
+    await db.exec("reset role");
+    await db.exec(readFileSync(join(root, "supabase/migrations/20261208_official_road_changes.sql"), "utf8"));
+    expect((await owner("select count(*)::int as n from public.official_road_changes")).rows[0].n).toBeGreaterThan(1);
   });
 });
 

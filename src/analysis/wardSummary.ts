@@ -6,7 +6,7 @@ import {
   isOverCapacity,
 } from "../config/watchLine";
 import { segmentGap } from "./dataGaps";
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import type { RankKind, Results, SegmentResult } from "./types";
 
 export type WardSummary = {
@@ -36,7 +36,7 @@ export function wardSummary(
   line: number = defaultWatchLine,
 ): WardSummary {
   const lists =
-    scope === "all" ? rankSegments(results.segments) : results.wards[scope];
+    scope === "all" ? cityLists(results) : results.wards[scope];
   const vc = lists?.vc ?? [];
   const list = lists?.[kind] ?? [];
   const crashes = lists?.collisions ?? [];

@@ -1057,6 +1057,38 @@ export function RoadMap({
         ))}
       </G>
     ),
+    // Changed segments (road changes): a wide purple line under a dashed one.
+    changes: (
+      <G testID="map-layer-changes">
+        {roads
+          .filter((s) => (s as { roadChange?: unknown }).roadChange)
+          .map((s) => (
+            <G key={s.id}>
+              <WebPolyline
+                points={s.geometry.map(project).join(" ")}
+                fill="none"
+                stroke={c.roadChangeLine}
+                strokeWidth={(preview ? 2 : 7) * layerStyle("changes").width}
+                strokeOpacity={0.35}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                onClick={() => !preview && select(s.id)}
+                onPress={null}
+              />
+              <WebPolyline
+                points={s.geometry.map(project).join(" ")}
+                fill="none"
+                stroke={c.roadChangeLine}
+                strokeWidth={(preview ? 1 : 3) * layerStyle("changes").width}
+                strokeDasharray="5 3"
+                strokeLinejoin="round"
+                onClick={() => !preview && select(s.id)}
+                onPress={null}
+              />
+            </G>
+          ))}
+      </G>
+    ),
     // Unranked segments: no count yet (dashed) and collector roads (gray).
     gaps: (
       <G testID="map-layer-gaps">

@@ -32,6 +32,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import capacityTable from "../config/capacity.json";
 import {
+  applyCapacityWhatIf,
   applyOverrides,
   checkValue,
   citySegments,
@@ -58,7 +59,16 @@ import {
   topRows,
   wardNumbers,
 } from "../analysis/landing";
-import type { RankKind } from "../analysis/types";
+import type { CapacityLevel, RankKind, RoadChange } from "../analysis/types";
+import { weightLabel } from "../analysis/rankings";
+import {
+  CapacityLevelPicker,
+  ChangeTag,
+  CombinedWeighting,
+  WhatIfBanners,
+  type WhatIfControl,
+} from "../components/CapacityTools";
+import { listOfficialRoadChanges, rowsToChanges } from "../services/officialRoadChanges";
 import { displayRoad } from "../analysis/roads";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FixFormatTool } from "../components/FixFormatTool";
@@ -340,15 +350,36 @@ function LandingPage({
     ? `${official.label} · published ${shortDay(official.publishedAt)} · police-recorded collisions`
     : defaultDataLine;
 
-  const city = useMemo(() => rankAll(citySegs), [citySegs]);
-  const segments = useMemo(
-    () => applyOverrides(citySegs, edits.overrides),
-    [citySegs, edits.overrides],
+  // What-ifs (not saved): the Combined weighting and LOS C. Official road
+  // changes from the City apply for everyone, as in the app.
+  const [weight, setWeight] = useState(50);
+  const [level, setLevel] = useState<CapacityLevel>("e");
+  const whatIf: WhatIfControl = { weight, level, setWeight, setLevel };
+  const [roadChanges, setRoadChanges] = useState<Record<string, RoadChange>>({});
+  useEffect(() => {
+    let live = true;
+    listOfficialRoadChanges()
+      .then((rows) => live && setRoadChanges(rowsToChanges(rows)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const officialSegs = useMemo(
+    () => applyCapacityWhatIf(citySegs, "e", roadChanges),
+    [citySegs, roadChanges],
   );
-  const lists = useMemo(() => rankAll(segments), [segments]);
+  const city = useMemo(() => rankAll(officialSegs), [officialSegs]);
+  const segments = useMemo(
+    () => applyOverrides(applyCapacityWhatIf(citySegs, level, roadChanges), edits.overrides),
+    [citySegs, level, roadChanges, edits.overrides],
+  );
+  const lists = useMemo(() => rankAll(segments, weight), [segments, weight]);
+  const whatIfOn = weight !== 50 || level === "c";
+  // Arrows against the official lists after edits, or with a what-if on.
   const moves = useMemo(
-    () => (edited ? rankMoves(city, lists) : {}),
-    [city, lists, edited],
+    () => (edited || whatIfOn ? rankMoves(city, lists) : {}),
+    [city, lists, edited, whatIfOn],
   );
   const cityById = useMemo(
     () => new Map(citySegs.map((s) => [s.id, s])),
@@ -390,13 +421,22 @@ function LandingPage({
   // Exports follow Show top unless "Export all rows" is on.
   const exportTop = exportAll ? undefined : top;
   const exportName = `Norman Ward Rankings (24 Lists)${exportTop ? ` - Top ${exportTop}` : ""}${edited ? " - Edited version" : ""}`;
+  // Show top, then the weighting and capacity level, printed on the export.
+  const exportNote =
+    [
+      topNote(exportTop),
+      weight !== 50 ? `Combined weighting: ${weightLabel(weight)} (custom what-if, not the official rankings).` : "",
+      level === "c" ? "LOS C capacities (what-if, not the official rankings)." : "",
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
   // The spreadsheet tools load only when a download is asked for.
   const downloadExcel = async () => {
     const [XLSX, { listsWorkbook }] = await Promise.all([
       import("xlsx"),
       import("../analysis/landing"),
     ]);
-    const book = listsWorkbook(XLSX, topLists(lists, exportTop), edited, topNote(exportTop), dataLine);
+    const book = listsWorkbook(XLSX, topLists(lists, exportTop), edited, exportNote, dataLine);
     const bytes = XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
     await download(
       new Uint8Array(bytes),
@@ -405,7 +445,7 @@ function LandingPage({
   };
   const downloadCsv = () =>
     download(
-      new TextEncoder().encode(listsCsv(topLists(lists, exportTop), edited, topNote(exportTop))),
+      new TextEncoder().encode(listsCsv(topLists(lists, exportTop), edited, exportNote)),
       `${exportName}.csv`,
       csvType,
     );
@@ -546,6 +586,8 @@ function LandingPage({
               }}
               grid={!desktop}
             />
+            <WhatIfBanners control={whatIf} />
+            <CapacityLevelPicker control={whatIf} />
             <TopPicker
               top={top}
               custom={customTop}
@@ -666,8 +708,17 @@ function LandingPage({
               )}
             </View>
             {shown.map((kind, i) => (
+              <View key={kind} style={{ gap: 12 }}>
+              {kind === "combined" && !printing && (
+                <View
+                  {...noPrint}
+                  testID="landing-weighting"
+                  style={{ padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.cardBorder ?? c.divider, backgroundColor: c.surface }}
+                >
+                  <CombinedWeighting control={whatIf} />
+                </View>
+              )}
               <ListTable
-                key={kind}
                 number={listKinds.indexOf(kind) + 1}
                 kind={kind}
                 ward={ward}
@@ -698,6 +749,7 @@ function LandingPage({
                 onError={(text) => setMessage({ text, error: true })}
                 desktop={desktop}
               />
+              </View>
             ))}
           </View>
 
@@ -1200,9 +1252,12 @@ function ListTable({
                     )}
                   </View>
                 ) : col.key === "road" ? (
-                  <T size={14} style={{ fontFamily: fonts.bold }}>
-                    {displayRoad(r.road)}
-                  </T>
+                  <View style={{ gap: 4, alignItems: "flex-start" }}>
+                    <T size={14} style={{ fontFamily: fonts.bold }}>
+                      {displayRoad(r.road)}
+                    </T>
+                    <ChangeTag segment={r} compact />
+                  </View>
                 ) : col.key === "segment" ? (
                   <T size={13} muted>
                     {segmentText(r)}
@@ -1298,6 +1353,7 @@ function ListTable({
                 <T size={13} muted>
                   {segmentText(r)}
                 </T>
+                <ChangeTag segment={r} compact />
                 <T size={12} muted>
                   {details}
                 </T>

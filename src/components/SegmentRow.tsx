@@ -11,6 +11,8 @@ import { capacityStatus, StatusPill, statusLabels, VcChip } from "./decor";
 import { dotted, Explainable } from "./ExplainMetric";
 import { moveSpoken, moveText, type RankMove } from "../analysis/rankMoves";
 import { CompareWithButton, noteRoadOpened } from "./CompareWith";
+import { ChangeTag, RoadChangeButton } from "./CapacityTools";
+import { resultsWeight, scoreText } from "../analysis/rankings";
 import { RankShield } from "./RankShield";
 import { Button, nativeLabel, T, WebOnlyText } from "./ui";
 
@@ -104,6 +106,9 @@ export function SegmentRow({
   const [expanded, setExpanded] = useState(highlighted),
     c = useTheme();
   const showStatus = useFlow((st) => st.showStatusLabels);
+  // Combined scores: whole at 50/50, up to 1 decimal with a custom weighting.
+  const weight = useFlow((st) => resultsWeight(st.results));
+  const score = scoreText(s.combinedScore, weight);
   const rank =
     kind === "combined"
       ? s.combinedRank
@@ -124,11 +129,13 @@ export function SegmentRow({
     kind === "combined" &&
     s.vcRank !== undefined &&
     s.collisionRank !== undefined
-      ? `V/C #${s.vcRank} + crashes #${s.collisionRank}`
+      ? weight === 50
+        ? `V/C #${s.vcRank} + crashes #${s.collisionRank}`
+        : `${weight}% V/C #${s.vcRank} + ${100 - weight}% crashes #${s.collisionRank}`
       : undefined;
   const [value, unit] =
     kind === "combined"
-      ? [format(s.combinedScore), "score"]
+      ? [score, "score"]
       : kind === "vc"
         ? [format(s.vc, 2), "V/C"]
         : [format(s.collisions), "crashes"];
@@ -137,7 +144,7 @@ export function SegmentRow({
         format(s.vc, 2),
         format(s.collisions),
         format(s.maxVolume),
-        format(s.combinedScore),
+        score,
       ]
     : [];
   const metricSummary = desktop
@@ -227,6 +234,11 @@ export function SegmentRow({
                 {lengthText(s.lengthMi)}
               </T>
             </View>
+            {s.roadChange && (
+              <View style={{ marginTop: 4 }}>
+                <ChangeTag segment={s} />
+              </View>
+            )}
           </View>
           <WebOnlyText>. Opens road details</WebOnlyText>
         </Pressable>
@@ -473,6 +485,10 @@ export function SegmentRow({
               onPress={() => openRoad(s.id)}
             />
             <CompareWithButton
+              id={s.id}
+              style={desktop ? { alignSelf: "flex-start" } : undefined}
+            />
+            <RoadChangeButton
               id={s.id}
               style={desktop ? { alignSelf: "flex-start" } : undefined}
             />

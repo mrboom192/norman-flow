@@ -8,7 +8,7 @@ import {
   isOverCapacity,
 } from "../config/watchLine";
 import { segmentGap, type SegmentGap } from "./dataGaps";
-import { rankSegments } from "./rankings";
+import { cityLists } from "./rankings";
 import type { CrashPoint, RankKind, Results, SegmentResult } from "./types";
 
 export type RankSet = Partial<Record<RankKind, number>>;
@@ -68,7 +68,7 @@ export function roadDetail(
   const segment = results.segments.find((s) => s.id === id);
   if (!segment) return undefined;
   const ranked = segment.rankable !== false && segment.vc !== undefined;
-  const citywide = ranked ? rankOf(rankSegments(results.segments), id) : {};
+  const citywide = ranked ? rankOf(cityLists(results), id) : {};
   const wards = segment.wards.map((ward) => ({
     ward,
     ranks: ranked ? rankOf(results.wards[ward], id) : {},

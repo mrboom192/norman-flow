@@ -19,6 +19,11 @@ export const mapLayerInfo = {
     label: "Collisions",
     description: "Ranked roads by crash count.",
   },
+  changes: {
+    label: "Road changes",
+    description:
+      "Segments whose road type was changed (construction or lane changes), yours and official ones.",
+  },
   gaps: {
     label: "Data gaps",
     description:
@@ -48,6 +53,7 @@ export const defaultMapLayerOrder: readonly MapLayer[] = [
   "combined",
   "vc",
   "collisions",
+  "changes",
   "gaps",
   "segments",
   "wards",
@@ -59,6 +65,8 @@ export const defaultMapLayersVisible: Readonly<Record<MapLayer, boolean>> = {
   combined: true,
   vc: false,
   collisions: false,
+  // Only draws when a road has a change.
+  changes: true,
   gaps: false,
   segments: false,
   wards: true,

@@ -46,6 +46,8 @@ export type TourStep = {
     selected?: string | null;
     ward?: number;
     rankCitywide?: boolean;
+    /** The Rankings list that shows (Combined shows the weighting control). */
+    rankKind?: "vc" | "collisions" | "combined";
     /** A new value resets the map's view (the whole city, no filters). */
     mapReset?: number;
     /** The map's ward focus (undefined: all of Norman, no ward zoomed). */
@@ -561,6 +563,14 @@ function detailedSteps(): TourStep[] {
     }),
     ranks({
       route: "/ranks",
+      target: "ranks-weighting",
+      title: "Combined weighting",
+      setup: () => ({ rankKind: "combined" }),
+      body: "On **Combined**, this sets how much V/C and collisions count. the **Official** button puts the official rankings back; other weights are your own what-if.",
+      covers: ["weighting", "capacity-level"],
+    }),
+    ranks({
+      route: "/ranks",
       target: "ranks-sort",
       title: "Sort and status labels",
       body: "**Sort** changes the order without changing ranks. Turn the status labels off there too.",
@@ -651,6 +661,13 @@ function detailedSteps(): TourStep[] {
       target: "road-actions",
       title: "Share, Google Maps and Compare",
       body: "**Share** sends a link, **Open in Google Maps** shows the road in Maps, and **Compare** puts it beside another road.",
+    }),
+    road({
+      route: "/road",
+      params: topRoad,
+      target: "road-change-button",
+      title: "Change road type",
+      body: "**Change road type** tries another road type, for construction or a lane change, and shows the new capacity and V/C before you save. All the lists re-rank.",
     }),
     road({
       route: "/road",
@@ -772,6 +789,13 @@ function detailedSteps(): TourStep[] {
       body: "Pick a ward to see a real example of each rank and the score.",
     }),
     { ...glossaryStep, section: "Data & Updates", covers: ["glossary"] },
+    data({
+      route: "/road-changes",
+      target: "road-changes-list",
+      title: "Road changes",
+      body: "**Menu → Data → Road changes** lists every road type change with **Edit**, **Undo** and **Before vs after**, and the **Capacity level** (LOS E official, LOS C what-if).",
+      covers: ["/road-changes", "road-changes", "road-changes-admin"],
+    }),
     data({
       route: "/section/crashes",
       target: "menu-group-list",

@@ -1,4 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { BeforeAfter } from "../components/BeforeAfter";
+import { WhatIfBanners } from "../components/CapacityTools";
+import { roadLabel } from "../analysis/chatRoads";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { compareLines } from "../analysis/compareRoads";
@@ -21,7 +24,7 @@ import { fonts, format, useTheme } from "../theme";
  * each. `?a=` and `?b=` are segment ids; a missing one opens the picker.
  */
 export default function Compare() {
-  const params = useLocalSearchParams<{ a?: string; b?: string }>();
+  const params = useLocalSearchParams<{ a?: string; b?: string; mode?: string }>();
   const files = useFlow((s) => s.files);
   const results = useFlow((s) => s.results);
   const ward = useFlow((s) => s.ward);
@@ -76,6 +79,26 @@ export default function Compare() {
           ])
       : undefined;
 
+  // "Before vs after" for a changed segment (from Road changes).
+  if (params.mode === "change" && params.a)
+    return (
+      <InfoPage
+        title="Before vs after"
+        intro="One changed segment with and without its road change: V/C and its ranks in each ward. This only shows the effect of a change."
+      >
+        <WhatIfBanners />
+        <InfoSection title={a ? roadLabel(a.segment) : "Road segment"} icon={null}>
+          {a?.segment.roadChange ? (
+            <BeforeAfter id={params.a} />
+          ) : (
+            <T muted size={13}>This segment has no road change.</T>
+          )}
+        </InfoSection>
+      </InfoPage>
+    );
+  // A changed road among the two: its before vs after too.
+  const changed = [a, b].filter((d) => d?.segment.roadChange) as RoadDetail[];
+
   return (
     <InfoPage
       title="Compare two roads"
@@ -128,6 +151,11 @@ export default function Compare() {
                 />
               </InfoSection>
             </TourSpot>
+            {changed.map((d) => (
+              <InfoSection key={d.segment.id} title={`Before vs after: ${roadLabel(d.segment)}`} icon={null}>
+                <BeforeAfter id={d.segment.id} />
+              </InfoSection>
+            ))}
             <InfoSection title="Traffic and capacity">
               <Metric
                 label="V/C ratio"
