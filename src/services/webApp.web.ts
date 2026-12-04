@@ -16,6 +16,47 @@ export function setupWebApp() {
   trackInputModality();
   trackScrolledTop();
   fitInstalledAppHeight();
+  lockPageScroll();
+}
+
+/**
+ * The page itself never scrolls, like a native app: only the scroll views
+ * inside a screen do. iPhone Safari (and the installed app) let a drag move
+ * the whole page whenever it was even slightly taller than the screen, or
+ * after the keyboard had pushed it up, which slid the tab bar and the top
+ * buttons out of view. Pinning body to the screen (position: fixed, inset 0)
+ * stops that everywhere; the heights from fitInstalledAppHeight still apply.
+ * Set here rather than in webApp.css, where only the status bar strip is
+ * fixed (full-bleed-header test).
+ */
+function lockPageScroll() {
+  const { documentElement: html, body } = document;
+  html.style.setProperty("overflow", "hidden");
+  Object.assign(body.style, {
+    position: "fixed",
+    top: "0",
+    left: "0",
+    right: "0",
+    bottom: "0",
+    overflow: "hidden",
+  });
+  // Anything that did scroll the page goes back. While a text box has focus
+  // iPhone may move the page to show it above the keyboard, so that's left
+  // alone and put back once the keyboard closes.
+  const typing = () => {
+    const el = document.activeElement;
+    return (
+      el instanceof HTMLElement &&
+      (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+    );
+  };
+  const reset = () => {
+    if (typing()) return;
+    if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+  };
+  window.addEventListener("scroll", reset, { passive: true });
+  document.addEventListener("focusout", () => setTimeout(reset, 50));
+  reset();
 }
 
 /**

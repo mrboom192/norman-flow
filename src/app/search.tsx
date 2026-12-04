@@ -939,6 +939,7 @@ export default function SearchScreen() {
         style={[
           StyleSheet.absoluteFill,
           { flexDirection: "row", backgroundColor: c.background },
+          screenLock,
         ]}
       >
         <DesktopNav />
@@ -1087,7 +1088,11 @@ export default function SearchScreen() {
     // or another screen never leaves it with a collapsed width.
     <View
       testID="map-screen"
-      style={[StyleSheet.absoluteFill, { backgroundColor: c.mapBackground }]}
+      style={[
+        StyleSheet.absoluteFill,
+        { backgroundColor: c.mapBackground },
+        screenLock,
+      ]}
     >
       {map}
       {controls}
@@ -1372,3 +1377,16 @@ function Metric({
     </View>
   );
 }
+
+/**
+ * The map screen fits the screen exactly and never moves: the zoomed map's
+ * drawing is clipped to it (it used to make the screen a few pixels taller),
+ * and on the web a drag that starts on the search bar or a map button can't
+ * pan the page behind and push the top buttons out of view. Lists inside
+ * (search results, panels) are their own scrollers, so they still scroll;
+ * taps work as before, and the map handles its own pinch and drag.
+ */
+const screenLock = {
+  overflow: "hidden" as const,
+  ...(Platform.OS === "web" && ({ touchAction: "none" } as object)),
+};
