@@ -55,13 +55,13 @@ it("falls back to gemini-2.5-flash when still overloaded", async () => {
     "gemini-3.1-flash-lite",
     "gemini-2.5-flash",
   ]);
-  // Gemini 3 uses a thinking level, 2.5 a budget; 2048 tokens for both.
+  // Gemini 3 uses a thinking level, 2.5 a budget; 4096 tokens for both (room for long road lists).
   expect(calls[0].body.generationConfig).toMatchObject({
-    maxOutputTokens: 2048,
+    maxOutputTokens: 4096,
     thinkingConfig: { thinkingLevel: "low" },
   });
   expect(calls[3].body.generationConfig).toMatchObject({
-    maxOutputTokens: 2048,
+    maxOutputTokens: 4096,
     thinkingConfig: { thinkingBudget: 1024 },
   });
 });

@@ -43,3 +43,16 @@ it("adds the home-indicator inset once, below the tab bar's content", () => {
   const web = readFileSync("src/services/webApp.web.ts", "utf8");
   expect(web).toContain("fitInstalledAppHeight();");
 });
+
+it("fits a phone browser tab to the visible height when 100% is taller", () => {
+  const { browserTabHeight } = require("../src/services/appHeight") as typeof import("../src/services/appHeight");
+  // Chrome on Android: 100% = the screen with the address bar hidden.
+  expect(browserTabHeight({ standalone: false, rootHeight: 788, innerHeight: 732 })).toBe(732);
+  // Already fits (desktop, or a browser that sizes 100% to what's visible).
+  expect(browserTabHeight({ standalone: false, rootHeight: 732, innerHeight: 732 })).toBeNull();
+  expect(browserTabHeight({ standalone: false, rootHeight: 733, innerHeight: 732 })).toBeNull();
+  // The installed app is handled by installedAppHeight.
+  expect(browserTabHeight({ standalone: true, rootHeight: 788, innerHeight: 732 })).toBeNull();
+  const web = readFileSync("src/services/webApp.web.ts", "utf8");
+  expect(web).toContain("browserTabHeight({");
+});

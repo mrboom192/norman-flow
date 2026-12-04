@@ -96,7 +96,7 @@ async function callModel(model, apiKey, request) {
           ...request,
           generationConfig: {
             temperature: 0.1,
-            maxOutputTokens: 2048,
+            maxOutputTokens: 4096,
             thinkingConfig: thinkingFor(model),
             responseMimeType: "application/json",
             responseSchema: {
@@ -237,7 +237,21 @@ export default {
         headers,
       );
     } catch {
-      return json({ answer: text, sources: [] }, 200, headers);
+      // Not valid JSON: usually cut off when the model ran out of room. Keep
+      // a complete "answer" field if there is one; otherwise tell the app,
+      // which then uses its built-in answers (never the raw JSON).
+      const field = text.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+      let answer;
+      try {
+        answer = field ? JSON.parse(`"${field[1]}"`) : undefined;
+      } catch {
+        answer = undefined;
+      }
+      if (answer?.trim())
+        return json({ answer: answer.trim(), sources: [] }, 200, headers);
+      if (!/^\s*[{`]/.test(text) && text.trim())
+        return json({ answer: text.trim(), sources: [] }, 200, headers);
+      return json({ error: "Incomplete answer" }, 502, headers);
     }
   },
 };

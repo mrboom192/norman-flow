@@ -24,6 +24,32 @@ export const chatProxyUrl =
   process.env.EXPO_PUBLIC_CHAT_PROXY_URL ??
   "https://norman-flow-chat.mrboom192.workers.dev/chat";
 
+/**
+ * The answer text, or undefined when it can't be used. The proxy passes the
+ * model's raw reply through when it isn't valid JSON, so an answer can arrive
+ * as `{"answer": "…` (cut off when the model ran out of room). A complete
+ * answer field is taken from it; a cut-off one is refused.
+ */
+export function readAnswer(raw: string | undefined): string | undefined {
+  const text = raw?.trim();
+  if (!text) return undefined;
+  if (!/^\{\s*"answer"/.test(text) && !/^```/.test(text)) return text;
+  const body = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  try {
+    const parsed = JSON.parse(body) as { answer?: unknown };
+    const answer = String(parsed.answer ?? "").trim();
+    return answer || undefined;
+  } catch {
+    const field = body.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    if (!field) return undefined;
+    try {
+      return (JSON.parse(`"${field[1]}"`) as string).trim() || undefined;
+    } catch {
+      return undefined;
+    }
+  }
+}
+
 export async function askChat({
   question,
   history,
@@ -77,10 +103,12 @@ export async function askChat({
       answer?: string;
       sources?: string[];
     };
-    if (!body.answer?.trim()) return basic();
+    const answer = readAnswer(body.answer);
+    // A cut-off or garbled model reply: the built-in answers instead.
+    if (!answer) return basic();
     return {
       // The app's copy avoids em dashes; keep model answers consistent.
-      text: body.answer.trim().replace(/\s*\u2014\s*/g, ", "),
+      text: answer.replace(/\s*\u2014\s*/g, ", "),
       sources: body.sources?.filter(Boolean),
       mode: "ai",
     };

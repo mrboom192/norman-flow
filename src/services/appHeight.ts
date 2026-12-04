@@ -38,3 +38,22 @@ export function installedAppHeight(env: HeightEnv): number | null {
   // A pixel or two of rounding is not the bug.
   return env.rootHeight < full - 2 ? full : null;
 }
+
+/**
+ * A phone browser tab: the visible height, when `100%` comes out taller.
+ *
+ * Why: Chrome on Android (and some other phone browsers) size `height: 100%`
+ * to the tallest possible screen, as if the address bar were hidden. With the
+ * address bar showing, the bottom of the app (the tab bar) sat behind it, and
+ * scrolling the page to reveal it moved the tab bar. `innerHeight` is the
+ * height actually on screen, so the app fits it exactly and nothing scrolls.
+ * The installed app is left to `installedAppHeight`.
+ */
+export function browserTabHeight(
+  env: Pick<HeightEnv, "standalone" | "rootHeight"> & { innerHeight: number },
+): number | null {
+  if (env.standalone || env.innerHeight <= 0 || env.rootHeight <= 0)
+    return null;
+  // A pixel or two of rounding is not the problem.
+  return env.rootHeight > env.innerHeight + 2 ? env.innerHeight : null;
+}

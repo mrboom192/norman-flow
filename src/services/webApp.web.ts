@@ -1,7 +1,7 @@
 import { trackInputModality } from "./focusRing";
 import "./webApp.css";
 import { tabBarContent } from "../components/tabBar";
-import { installedAppHeight } from "./appHeight";
+import { browserTabHeight, installedAppHeight } from "./appHeight";
 
 /**
  * Web-only setup that makes the PWA feel native: global touch/press CSS
@@ -19,10 +19,12 @@ export function setupWebApp() {
 }
 
 /**
- * Installed iPhone app: stretch html, body and #root to the full screen.
- * iOS makes their `height: 100%` one status-bar height short there, which
- * left a band under the tab bar (see appHeight.ts). Rechecked on rotation
- * and resize; a root that's already full height is left alone.
+ * Fits html, body and #root to the screen (see appHeight.ts). Installed
+ * iPhone app: stretched to the full screen (iOS makes `height: 100%` one
+ * status-bar height short there, leaving a band under the tab bar). Phone
+ * browser tab: shrunk to the visible height when `100%` is taller (the tab
+ * bar sat behind the address bar). Rechecked on rotation and resize; a root
+ * that already fits is left alone.
  */
 function fitInstalledAppHeight() {
   const root = document.documentElement;
@@ -32,19 +34,33 @@ function fitInstalledAppHeight() {
     );
   const apply = () => {
     nodes().forEach((n) => n.style.removeProperty("height"));
-    const height = installedAppHeight({
-      ios: CSS.supports?.("-webkit-touch-callout", "none") ?? false,
-      standalone:
-        matchMedia("(display-mode: standalone)").matches ||
-        (navigator as Navigator & { standalone?: boolean }).standalone ===
-          true,
-      screenWidth: screen.width,
-      screenHeight: screen.height,
-      portrait: matchMedia("(orientation: portrait)").matches,
-      rootHeight: root.clientHeight,
-    });
-    if (height !== null)
+    const standalone =
+      matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const rootHeight = root.clientHeight;
+    const height =
+      installedAppHeight({
+        ios: CSS.supports?.("-webkit-touch-callout", "none") ?? false,
+        standalone,
+        screenWidth: screen.width,
+        screenHeight: screen.height,
+        portrait: matchMedia("(orientation: portrait)").matches,
+        rootHeight,
+      }) ??
+      // In a browser tab: never taller than what's on screen, so the tab
+      // bar is always in view and the page never scrolls.
+      browserTabHeight({
+        standalone,
+        // The page's rendered height (clientHeight on <html> reports the
+        // viewport, not how tall the page is laid out).
+        rootHeight: Math.max(rootHeight, root.getBoundingClientRect().height),
+        innerHeight: window.innerHeight,
+      });
+    if (height !== null) {
       nodes().forEach((n) => n.style.setProperty("height", `${height}px`));
+      // Already scrolled to reach the tab bar: put the page back.
+      if (window.scrollY) window.scrollTo(0, 0);
+    }
   };
   apply();
   window.addEventListener("resize", apply);
