@@ -1723,3 +1723,7 @@ Supersedes the step counts above. "Open a report" (`/tour-admin?view=report`, ta
 ### /landing: one "Explore in the Norman Flow app →" (December 3, 2026)
 
 The header's top call to action (`landing-cta-top`, with "See the map, road details and more." and "Sign in there to save versions across devices.") is gone; the header ends with the title and data years line. The bottom one (`landing-cta-bottom`) is unchanged: same text and look, opens the start screen, and asks first when there are unsaved changes. Tests: `landing.test.tsx`.
+
+### /landing: sort chips on desktop too (December 3, 2026)
+
+`SortChips` (in `src/app/landing.tsx`) is the one sort chip row for both layouts: on phones above the rows (testIDs `sort-${kind}-${col}`), on desktop above each table (`sort-desktop-${kind}-${col}`), with the clickable column headers kept (`sort-${kind}-${col}`). Chips and headers share one sort state, so the active chip and the header arrow always match. Same chips, labels, order, colors, ↑/↓ and accessibility labels as before; every column but the road segment. Hidden when printing (`noPrint`, now on phones too). As before, sorting is off in "All 3 lists". Test: `landing.test.tsx` ("desktop: sort chips…").

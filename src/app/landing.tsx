@@ -1030,6 +1030,59 @@ const rowValue = (r: LandingRow, field: EditField) =>
 const n = (x: number | undefined | null) =>
   x == null ? "N/A" : Math.round(x).toLocaleString("en-US");
 
+/**
+ * A list's sort chips (every column but the road segment): the phone layout
+ * and, above the column headers, the desktop table. Same sort state as the
+ * headers; hidden when printing.
+ */
+function SortChips({
+  kind,
+  sort,
+  onSort,
+  testIDPrefix,
+}: {
+  kind: RankKind;
+  sort?: { key: SortKey; ascending: boolean };
+  onSort: (key: SortKey) => void;
+  /** "sort-vc" on phones, "sort-desktop-vc" on desktop. */
+  testIDPrefix: string;
+}) {
+  const c = useTheme();
+  return (
+    <View {...noPrint} style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingBottom: 6 }}>
+      {columns[kind]
+        .filter((col) => col.key !== "segment")
+        .map((col) => {
+          const active = sort?.key === col.key;
+          return (
+            <Pressable
+              key={col.key}
+              testID={`${testIDPrefix}-${col.key}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Sort by ${col.label}${active ? (sort!.ascending ? ", ascending" : ", descending") : ""}`}
+              onPress={() => onSort(col.key)}
+              disabled={!sort}
+              style={{
+                minHeight: 36,
+                paddingHorizontal: 10,
+                borderRadius: 999,
+                justifyContent: "center",
+                borderWidth: 1,
+                borderColor: c.primaryOutline,
+                backgroundColor: active ? c.primary : c.surface,
+              }}
+              hitSlop={4}
+            >
+              <T size={12} style={{ fontFamily: fonts.bold, color: active ? c.onPrimary : c.primaryText }}>
+                {`${col.label}${active && (col.key !== "rank" || !sort!.ascending) ? (sort!.ascending ? " ↑" : " ↓") : ""}`}
+              </T>
+            </Pressable>
+          );
+        })}
+    </View>
+  );
+}
+
 function ListTable({
   number,
   kind,
@@ -1077,6 +1130,8 @@ function ListTable({
   });
   const table = (
     <View>
+      {/* The same chips as on phones, sharing the column headers' sort. */}
+      <SortChips kind={kind} sort={sort} onSort={onSort} testIDPrefix={`sort-desktop-${kind}`} />
       <View style={{ flexDirection: "row", borderBottomWidth: 1, borderColor: c.border }}>
         {cols.map((col) => {
           const active = sort?.key === col.key;
@@ -1203,37 +1258,7 @@ function ListTable({
     move === "new" ? "New" : move > 0 ? `↑${move}` : `↓${-move}`;
   const phone = (
     <View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingBottom: 6 }}>
-        {cols
-          .filter((col) => col.key !== "segment")
-          .map((col) => {
-            const active = sort?.key === col.key;
-            return (
-              <Pressable
-                key={col.key}
-                testID={`sort-${kind}-${col.key}`}
-                accessibilityRole="button"
-                accessibilityLabel={`Sort by ${col.label}${active ? (sort!.ascending ? ", ascending" : ", descending") : ""}`}
-                onPress={() => onSort(col.key)}
-                disabled={!sort}
-                style={{
-                  minHeight: 36,
-                  paddingHorizontal: 10,
-                  borderRadius: 999,
-                  justifyContent: "center",
-                  borderWidth: 1,
-                  borderColor: c.primaryOutline,
-                  backgroundColor: active ? c.primary : c.surface,
-                }}
-                hitSlop={4}
-              >
-                <T size={12} style={{ fontFamily: fonts.bold, color: active ? c.onPrimary : c.primaryText }}>
-                  {`${col.label}${active && (col.key !== "rank" || !sort!.ascending) ? (sort!.ascending ? " ↑" : " ↓") : ""}`}
-                </T>
-              </Pressable>
-            );
-          })}
-      </View>
+      <SortChips kind={kind} sort={sort} onSort={onSort} testIDPrefix={`sort-${kind}`} />
       {rows.map((r) => {
         const rank = r[rankField[kind]];
         const move = moves[`${ward}|${kind}|${r.id}`];

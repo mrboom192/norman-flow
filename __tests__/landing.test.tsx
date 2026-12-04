@@ -182,6 +182,9 @@ jest.mock("../src/services/download", () => ({
   download: (...a: unknown[]) => mockDownload(...a),
 }));
 jest.mock("../src/services/landingBase", () => ({ loadLandingBase: async () => [] }));
+// Desktop layout (the table) when a test sets this; phones otherwise.
+let mockDesktop = false;
+jest.mock("../src/components/desktopLayout", () => ({ useDesktopLayout: () => mockDesktop }));
 
 const store = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
@@ -370,4 +373,51 @@ it("downloads the lists, marked when edited, and links into the app", async () =
   expect(mockReplace).toHaveBeenCalledWith("/");
   expect(screen.getByText(/Files stay on your device\./)).toBeTruthy();
   expect(screen.getByText(/Built by Team LINGGO/)).toBeTruthy();
+});
+
+it("desktop: sort chips above each table sort like the column headers, sharing one sort", async () => {
+  mockDesktop = true;
+  try {
+    const order = (kind: string) => screen.getAllByTestId(new RegExp(`^row-${kind}-`)).map((r) => r.props.testID);
+    const lists = { vc: "Traffic volume (V/C)", collisions: "Collisions", combined: "Combined" } as const;
+    store.clear();
+    await open();
+    await press(screen.getByLabelText("Ward 7"));
+    for (const [kind, label] of Object.entries(lists)) {
+      await press(screen.getByLabelText(label));
+      // A chip for every column but the segment, alongside the clickable headers.
+      expect(screen.getByTestId(`sort-desktop-${kind}-rank`)).toBeTruthy();
+      expect(screen.getByTestId(`sort-${kind}-rank`)).toBeTruthy();
+      expect(screen.queryByTestId(`sort-desktop-${kind}-segment`)).toBeNull();
+      const valueKey = kind === "combined" ? "score" : kind;
+      const chip = () => screen.getByTestId(`sort-desktop-${kind}-${valueKey}`);
+      const header = () => screen.getByTestId(`sort-${kind}-${valueKey}`);
+      // Two taps on the chip, then put it back and two taps on the header.
+      await press(chip());
+      await press(chip());
+      const byChip = order(kind);
+      // One shared state: the header shows the same sort and label.
+      expect(chip().props.accessibilityLabel).toBe(header().props.accessibilityLabel);
+      expect(chip().props.accessibilityLabel).toMatch(/, ascending$/);
+      expect(chip()).toHaveTextContent(/↑$/);
+      expect(header()).toHaveTextContent(/↑$/);
+      await press(screen.getByTestId(`sort-${kind}-rank`));
+      expect(screen.getByTestId(`sort-desktop-${kind}-rank`).props.accessibilityLabel).toMatch(/, ascending$/);
+      const byRank = order(kind);
+      await press(header());
+      await press(header());
+      expect(order(kind)).toEqual(byChip);
+      expect(chip()).toHaveTextContent(/↑$/);
+      // And back to rank order from the chip.
+      await press(screen.getByTestId(`sort-desktop-${kind}-rank`));
+      expect(order(kind)).toEqual(byRank);
+    }
+    // Collisions, fewest first, as on phones.
+    await press(screen.getByLabelText("Collisions"));
+    await press(screen.getByTestId("sort-desktop-collisions-collisions"));
+    await press(screen.getByTestId("sort-desktop-collisions-collisions"));
+    expect(order("collisions")[0]).toBe(`row-collisions-${chautauquaId}`);
+  } finally {
+    mockDesktop = false;
+  }
 });
