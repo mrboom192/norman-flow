@@ -5,7 +5,9 @@ import * as XLSX from "xlsx";
  * Rankings": read its Segments, Combined Rankings, V-C Rankings and Collision
  * Rankings sheets and build exactly the rows of norman_flow_rankings.csv (the
  * Colab notebook's results file), so both go through the same reader. Values
- * are copied as they are; nothing is recalculated. Pure TypeScript.
+ * are copied as they are; nothing is recalculated. Other sheets (Start Here,
+ * Ward View, Data Report, File Format Guide, hidden raw sheets…) are allowed and
+ * ignored. Pure TypeScript.
  */
 export const excelToolSheets = [
   "Segments",
@@ -71,7 +73,7 @@ const rowsOf = (sheet: XLSX.WorkSheet | undefined) =>
       })
     : [];
 
-/** True for the Excel tool workbook (it has the four ranking sheets). */
+/** True for the Excel tool workbook (it has the four ranking sheets; any other sheets are fine). */
 export function isExcelToolWorkbook(bytes: Uint8Array) {
   try {
     const names = XLSX.read(bytes, {

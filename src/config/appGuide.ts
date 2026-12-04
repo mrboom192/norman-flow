@@ -253,7 +253,7 @@ export const appGuide: GuideEntry[] = [
     id: "excel",
     adminOnly: true,
     where: "Menu → Update data → Excel tool (also on Downloads)",
-    text: "The Excel tool page has the macro-enabled workbook to download (it needs Excel on a computer), a walkthrough video and a view-only web preview. In the workbook: Start Here → 1. Import data files → 2. Update Rankings, save, then choose the workbook in Add new data & re-rank.",
+    text: "The Excel tool page has the macro-enabled workbook to download (it needs Excel on a computer), a walkthrough video and a view-only web preview. In the workbook: Start Here → 1. Import data files → 2. Update Rankings, save, then choose the workbook in Add new data & re-rank. Two more sheets, linked from Start Here: Data Report (what the last Update Rankings used and left out, and why: count values used or not, with reasons like one direction only or a typo, and crashes placed or left out, like parking lots or no location) and File Format Guide (the column names new count files and the police crash file need, with examples, and what to do when a column is renamed).",
     keywords: /\bexcel tool\b|\bxlsm\b|\bmacro/i,
     link: { label: "Open the Excel tool", path: "/about/excel" },
   },

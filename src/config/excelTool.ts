@@ -6,14 +6,14 @@ import { watchLineLabel } from "./watchLine";
 export const excelToolFile = {
   name: "Norman_Flow_Macro_Enabled.xlsm",
   /** Bytes; __tests__/excel-tool-file.test.ts checks it against the file. */
-  bytes: 6676712,
+  bytes: 6682014,
   /** When this version was added to the app. */
-  updated: "2026-11-30",
+  updated: "2026-12-03",
   /** Where the file lives in the public repository (for the web viewer). */
   repoPath: "assets/data/downloads/Norman_Flow_Macro_Enabled.xlsm",
 };
 
-/** "6.4 MB · last updated Nov 30, 2026" */
+/** "6.4 MB · last updated Dec 3, 2026" */
 export function excelToolDetails() {
   const mb = (excelToolFile.bytes / 1024 / 1024).toFixed(1);
   const [y, m, d] = excelToolFile.updated.split("-").map(Number);
@@ -67,6 +67,16 @@ export const excelToolSheets = [
     about: "The full ranking sheets for all 8 wards.",
   },
   {
+    name: "Data Report",
+    about:
+      "What the last Update Rankings used and left out, and why: traffic count values read, used and not used (one direction only, typo, not on a study segment…), and crash reports placed or left out (parking lot, missing location, not on a study segment).",
+  },
+  {
+    name: "File Format Guide",
+    about:
+      "How new count files and the police crash file should look: the column names it accepts, examples, what to do if a column was renamed, and why a row might not be used.",
+  },
+  {
     name: "Help & Glossary",
     about:
       "Common questions (a new count year, new crash reports, an update that stops) and the terms used.",
@@ -98,7 +108,7 @@ export const excelToolNotice = {
 
 /** What the workbook's buttons do, shown in the Excel tool section. */
 export const excelToolFeatures =
-  "Import data files, Update Rankings (offers to save a backup copy first), Restore original rankings (puts back the FY26 data that came with the tool), and Save this list as PDF on Ward View. Start Here shows which data is in use and which count years are loaded.";
+  "Import data files, Update Rankings (offers to save a backup copy first), Restore original rankings (puts back the FY26 data that came with the tool), and Save this list as PDF on Ward View. Start Here shows which data is in use and which count years are loaded, and links to the Data Report (what the last update used and left out, and why) and the File Format Guide (how new files should look).";
 
 /** One line about the tool, for Downloads, the Videos page and the chatbot. */
-export const excelToolAbout = `The team’s macro-enabled workbook that reruns the rankings when new counts or crash reports arrive. ${excelToolFeatures} Ward View, Watch List, Citywide Top 20, Yearly Top 20, the full ranking sheets and Help & Glossary show the results. Raw data sheets are hidden.`;
+export const excelToolAbout = `The team’s macro-enabled workbook that reruns the rankings when new counts or crash reports arrive. ${excelToolFeatures} Ward View, Watch List, Citywide Top 20, Yearly Top 20, the full ranking sheets and Help & Glossary show the results. The Data Report shows what the last update used and left out, and the File Format Guide shows how new files should look. Raw data sheets are hidden.`;

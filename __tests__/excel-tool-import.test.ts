@@ -166,3 +166,23 @@ it("explains a workbook that isn't ready", () => {
     /missing columns|Update Rankings/,
   );
 });
+
+it("still recognizes the tool with the Data Report and File Format Guide sheets (December 3, 2026)", async () => {
+  // The bundled download has both new sheets and is still our Excel tool.
+  const bundled = XLSX.read(read(bundledTool), { type: "array", bookSheets: true }).SheetNames;
+  expect(bundled).toEqual(expect.arrayContaining(["Data Report", "File Format Guide"]));
+  expect(isExcelToolWorkbook(read(bundledTool))).toBe(true);
+  await expect(
+    parseFile({ name: "Excel Tool.xlsm", bytes: read(bundledTool) }, {}, undefined, undefined, { advanced: false }),
+  ).rejects.toThrow(/Update Rankings/);
+  // A calculated workbook with the two sheets imports exactly like one without.
+  const book = XLSX.read(read(toolPath), { type: "array" });
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["Data Report"], ["Count values read", 702]]), "Data Report");
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["File Format Guide"]]), "File Format Guide");
+  const bytes = new Uint8Array(XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
+  expect(isExcelToolWorkbook(bytes)).toBe(true);
+  expect(excelToolRankingRows(bytes)).toEqual(excelToolRankingRows(read(toolPath)));
+  const withSheets = await parseFile({ name: "Excel Tool.xlsm", bytes }, {}, undefined, undefined, { advanced: false });
+  expect(withSheets.data.summaries).toEqual(fromTool.data.summaries);
+  expect(withSheets.summary).toBe("119 ranked segments (Excel tool)");
+});

@@ -88,6 +88,9 @@ it("sends the guide and the never-say-it-doesn't-exist rule to the AI", () => {
   });
   expect(context).toContain("APP GUIDE");
   for (const rule of appRules) expect(context).toContain(rule);
+  // The Excel tool's Data Report and File Format Guide (December 3, 2026).
+  expect(context).toMatch(/- Data Report: What the last Update Rankings used and left out/);
+  expect(context).toMatch(/- File Format Guide: How new count files and the police crash file should look/);
   expect(read("proxy/src/index.js")).toMatch(/Never say a feature doesn't exist/);
 });
 

@@ -72,7 +72,7 @@ export const excelTool: BundledFile = {
   mimeType: "application/vnd.ms-excel.sheet.macroEnabled.12",
   buttonLabel: "Download for Excel",
   howTo:
-    "Open it in Excel on a computer and click Enable Content if a yellow bar appears. On Start Here, click 1. Import data files, then 2. Update Rankings. Excel on phones and the web can view it but can’t run the buttons.",
+    "Open it in Excel on a computer and click Enable Content if a yellow bar appears. On Start Here, click 1. Import data files, then 2. Update Rankings. Data Report shows what the last update used and left out; File Format Guide shows how new files should look. Excel on phones and the web can view it but can’t run the buttons.",
 };
 export const colabGuide: BundledFile = {
   name: "Norman Flow Scripted Method (Google Colab).docx",
