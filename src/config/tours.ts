@@ -566,7 +566,7 @@ function detailedSteps(): TourStep[] {
       target: "ranks-weighting",
       title: "Combined weighting",
       setup: () => ({ rankKind: "combined" }),
-      body: "On **Combined**, this sets how much V/C and collisions count. the **Official** button puts the official rankings back; other weights are your own what-if.",
+      body: "On **Combined**, this sets how much V/C and collisions count. The **Official** button puts the official rankings back; other weights are your own what-if.",
       covers: ["weighting", "capacity-level"],
     }),
     ranks({

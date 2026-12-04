@@ -10,7 +10,7 @@
 import { change, type CleanChange, type CleanKind } from "../analysis/cleaning";
 import { CleaningChoices } from "../components/CleaningChoices";
 import { importNothingChanges } from "../services/cleaningReport";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, usePathname } from "expo-router";
 import {
   ArrowRight,
   BookOpen,
@@ -136,11 +136,14 @@ export default function TourAdminDemo() {
   );
   const { view = "inbox" } = useLocalSearchParams<{ view?: DemoView }>();
   const v: DemoView = view in titles ? view : "inbox";
+  // Only when this page is the one showing: a copy left in the history under
+  // the tour's later pages must not pull the app to the Menu when the tour ends.
+  const showing = usePathname() === "/tour-admin";
   useEffect(() => {
-    if (allowed) return;
+    if (allowed || !showing) return;
     const t = setTimeout(() => router.replace("/menu"), 0);
     return () => clearTimeout(t);
-  }, [allowed]);
+  }, [allowed, showing]);
   if (!allowed) return null;
   return (
     <InfoPage

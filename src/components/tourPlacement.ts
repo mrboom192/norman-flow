@@ -260,6 +260,23 @@ export function clearTourSpacers() {
  * at the end of its scroll container when the page is too short to scroll
  * that far. Returns false when nothing scrolls it (a fixed item).
  */
+/**
+ * How far a sheet that's still sliding in (its open animation moves it up
+ * from below the screen) is from where it will rest. Scrolling plans use the
+ * resting place, so an item in a sheet that just opened isn't scrolled past.
+ */
+export function slideOffset(el: HTMLElement) {
+  const sheet = el.closest("dialog");
+  if (!sheet) return 0;
+  const t = getComputedStyle(sheet).transform;
+  if (!t || t === "none" || typeof DOMMatrixReadOnly === "undefined") return 0;
+  try {
+    return new DOMMatrixReadOnly(t).m42;
+  } catch {
+    return 0;
+  }
+}
+
 export function scrollIntoSpace(
   el: HTMLElement,
   cardHeight: number,
@@ -271,7 +288,7 @@ export function scrollIntoSpace(
   const box = el.getBoundingClientRect();
   const max = scroller.scrollHeight - scroller.clientHeight;
   const plan = scrollPlan(
-    box.top,
+    box.top - slideOffset(el),
     box.height,
     cardHeight,
     space,

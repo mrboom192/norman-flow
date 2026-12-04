@@ -1510,11 +1510,14 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
               Menu
             </T>
             <Row style={{ gap: 12 }}>
-              <Button
-                icon={Upload}
-                label="Add new data & re-rank"
-                onPress={() => router.push("/import")}
-              />
+              {/* Updating the data is for City admins only. */}
+              {admin && (
+                <Button
+                  icon={Upload}
+                  label="Add new data & re-rank"
+                  onPress={() => router.push("/import")}
+                />
+              )}
               <HeaderButtons onHeader={false} />
             </Row>
           </Row>

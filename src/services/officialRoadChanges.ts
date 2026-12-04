@@ -5,6 +5,7 @@
 // and share the official rankings' 10-minute wait. People's own changes are
 // what-ifs on their device and never reach the server.
 import { AppState, Platform } from "react-native";
+import { oneWayKey } from "../analysis/roadChanges";
 import type { RoadChange } from "../analysis/types";
 import { useFlow } from "../store/useFlow";
 import { getSupabase } from "./cloud/client";
@@ -131,7 +132,8 @@ export async function publishRoadChange(segmentId: string, change: RoadChange, r
   const { error } = await supabase.rpc("publish_road_change", {
     p_segment_id: segmentId,
     p_road_type: change.type,
-    p_lanes: change.lanes ?? null,
+    // The table only takes a lane count for one-way streets.
+    p_lanes: change.type === oneWayKey ? (change.lanes ?? null) : null,
     p_change_reason: change.reason ?? null,
     p_start: change.start || null,
     p_end: change.end || null,
