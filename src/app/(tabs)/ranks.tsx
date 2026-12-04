@@ -31,7 +31,7 @@ import {
 } from "../../analysis/rankings";
 import type { RankKind, SegmentResult } from "../../analysis/types";
 import { DataChip } from "../../components/DataChip";
-import { CombinedWeighting, WhatIfBanners } from "../../components/CapacityTools";
+import { CapacityLevelPicker, CombinedWeighting, WhatIfBanners } from "../../components/CapacityTools";
 import { PinButton } from "../../components/PinButton";
 import { kinds, sortFields, sorts } from "../../config/rankingOptions";
 import { HeaderButtons } from "../../components/HeaderButtons";
@@ -723,7 +723,7 @@ export default function Rankings() {
                 )}
               </View>
             </View>
-            {showMoves && (
+            {showMoves && !officialCombined && (
               // Arrows show how roads moved since the last data change.
               <View
                 style={{
@@ -814,6 +814,22 @@ export default function Rankings() {
                 combined={kind === "combined"}
                 style={{ marginHorizontal: 16, marginBottom: 8 }}
               />
+              {/* Capacity changes V/C, so the level sits above the V/C and
+                  Combined lists (collision ranks don't use capacity). */}
+              {kind !== "collisions" && (
+                <CapacityLevelPicker
+                  style={{
+                    marginHorizontal: 16,
+                    marginBottom: 10,
+                    paddingHorizontal: 14,
+                    paddingVertical: 4,
+                    borderRadius: 16,
+                    backgroundColor: c.surface,
+                    borderWidth: 1,
+                    borderColor: c.divider,
+                  }}
+                />
+              )}
               {kind === "combined" && (
                 <View
                   {...weightingTarget}
@@ -858,7 +874,8 @@ export default function Rankings() {
                       desktop={desktop}
                       highlighted={outlined(rows[0].id)}
                       move={moveOf(rows[0])}
-                      onMovePress={openChanges}
+                      onMovePress={officialCombined ? undefined : openChanges}
+                      moveBasis={officialCombined ? "compared with the official 50/50" : undefined}
                     />
                   </FadeUp>
                 </View>
@@ -909,7 +926,8 @@ export default function Rankings() {
                       desktop={desktop}
                       highlighted={outlined(segment.id)}
                       move={moveOf(segment)}
-                      onMovePress={openChanges}
+                      onMovePress={officialCombined ? undefined : openChanges}
+                      moveBasis={officialCombined ? "compared with the official 50/50" : undefined}
                     />
                   </View>
                 ))}

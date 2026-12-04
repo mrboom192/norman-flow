@@ -48,12 +48,13 @@ export const mapLayerLabels = Object.fromEntries(
 ) as Record<MapLayer, string>;
 
 // The Data layers page reads front to back. Renderers draw in the reverse order.
+// Road changes draws in front so a changed road shows over the ranking colors.
 export const defaultMapLayerOrder: readonly MapLayer[] = [
+  "changes",
   "hotspots",
   "combined",
   "vc",
   "collisions",
-  "changes",
   "gaps",
   "segments",
   "wards",

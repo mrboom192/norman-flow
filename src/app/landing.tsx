@@ -60,7 +60,7 @@ import {
   wardNumbers,
 } from "../analysis/landing";
 import type { CapacityLevel, RankKind, RoadChange } from "../analysis/types";
-import { weightLabel } from "../analysis/rankings";
+import { scoreText, weightLabel } from "../analysis/rankings";
 import {
   CapacityLevelPicker,
   ChangeTag,
@@ -748,6 +748,7 @@ function LandingPage({
                 onSetValue={setValue}
                 onError={(text) => setMessage({ text, error: true })}
                 desktop={desktop}
+                weight={weight}
               />
               </View>
             ))}
@@ -1152,7 +1153,10 @@ function ListTable({
   onSetValue,
   onError,
   desktop,
+  weight = 50,
 }: {
+  /** The Combined weighting (V/C share); scores get one decimal off 50/50. */
+  weight?: number;
   number: number;
   kind: RankKind;
   ward: number;
@@ -1285,13 +1289,11 @@ function ListTable({
                   <T size={14}>{r.miles == null ? "N/A" : String(r.miles)}</T>
                 ) : (
                   <T size={15} style={{ fontFamily: fonts.number }}>
-                    {String(
-                      (col.key === "vcRank"
-                        ? r.vcRank
-                        : col.key === "collisionRank"
-                          ? r.collisionRank
-                          : r.combinedScore) ?? "N/A",
-                    )}
+                    {col.key === "vcRank"
+                      ? String(r.vcRank ?? "N/A")
+                      : col.key === "collisionRank"
+                        ? String(r.collisionRank ?? "N/A")
+                        : scoreText(r.combinedScore, weight)}
                   </T>
                 )}
               </View>
@@ -1371,7 +1373,7 @@ function ListTable({
                 ) : (
                   <>
                     <T size={17} style={{ fontFamily: fonts.number }}>
-                      {n(kind === "collisions" ? r.collisions : r.combinedScore)}
+                      {kind === "collisions" ? n(r.collisions) : scoreText(r.combinedScore, weight)}
                     </T>
                     <T size={11} muted>
                       {kind === "collisions" ? "collisions" : "score"}

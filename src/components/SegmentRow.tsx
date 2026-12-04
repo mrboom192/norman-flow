@@ -89,11 +89,14 @@ export function SegmentRow({
   desktop = false,
   ties,
   move,
+  moveBasis,
   onMovePress,
 }: {
   /** How the road moved since the last data change (↑3, ↓2, New). */
   move?: RankMove;
-  /** Tapping the move opens What changed. */
+  /** What the move compares with (default "since the last update"). */
+  moveBasis?: string;
+  /** Tapping the move opens What changed (none: the move is just shown). */
   onMovePress?: () => void;
   segment: SegmentResult;
   kind?: RankKind;
@@ -129,9 +132,7 @@ export function SegmentRow({
     kind === "combined" &&
     s.vcRank !== undefined &&
     s.collisionRank !== undefined
-      ? weight === 50
-        ? `V/C #${s.vcRank} + crashes #${s.collisionRank}`
-        : `${weight}% V/C #${s.vcRank} + ${100 - weight}% crashes #${s.collisionRank}`
+      ? `V/C #${s.vcRank} + crashes #${s.collisionRank}`
       : undefined;
   const [value, unit] =
     kind === "combined"
@@ -234,6 +235,13 @@ export function SegmentRow({
                 {lengthText(s.lengthMi)}
               </T>
             </View>
+            {/* Phones: the score breakdown sits here, where it can wrap, so it
+                never runs into the status pill or the move chip. */}
+            {!desktop && breakdown && (
+              <T muted size={11} testID="row-breakdown" style={{ marginTop: 2 }}>
+                {breakdown}
+              </T>
+            )}
             {s.roadChange && (
               <View style={{ marginTop: 4 }}>
                 <ChangeTag segment={s} />
@@ -288,7 +296,7 @@ export function SegmentRow({
             // line heights, so they never overlap at any text size.
             <View
               testID="row-value"
-              style={{ alignItems: "flex-end", minWidth: 44, gap: 5 }}
+              style={{ alignItems: "flex-end", minWidth: 44, gap: 5, flexShrink: 0 }}
             >
               {/* V/C and crash counts can be tapped for an explanation
                   (a sibling of the row button, never nested in it). */}
@@ -317,19 +325,15 @@ export function SegmentRow({
                 <T muted size={10} style={{ lineHeight: 14 }}>
                   {unit}
                 </T>
-                {breakdown && (
-                  <T muted size={10} style={{ lineHeight: 14 }}>
-                    {breakdown}
-                  </T>
-                )}
               </View>
             </View>
           )}
         {move && (
           // Its own button beside the row (never nested inside it).
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${road} ${moveSpoken(move)}. Opens What changed`}
+            accessibilityRole={onMovePress ? "button" : "text"}
+            accessibilityLabel={`${road} ${moveSpoken(move, moveBasis)}${onMovePress ? ". Opens What changed" : ""}`}
+            disabled={!onMovePress}
             onPress={onMovePress}
             hitSlop={4}
             style={({ pressed }) => ({

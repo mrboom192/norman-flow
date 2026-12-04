@@ -62,11 +62,11 @@ const file = (data = emptyInputs(), source = "base", visible = true) => ({
 it("defaults to hotspots and rankings above the roads and can move a layer anywhere in the stack", () => {
   const order = [...defaultMapLayerOrder];
   expect(order).toEqual([
+    "changes",
     "hotspots",
     "combined",
     "vc",
     "collisions",
-    "changes",
     "gaps",
     "segments",
     "wards",
@@ -74,19 +74,19 @@ it("defaults to hotspots and rankings above the roads and can move a layer anywh
   // Default map: Combined ranking and Ward boundaries.
   // (Road changes is on too; it only draws when a road has a change.)
   expect(visibleLayers(order, defaultMapLayersVisible)).toEqual([
-    "combined",
     "changes",
+    "combined",
     "wards",
   ]);
   expect(moveMapLayer(order, 0, 7)).toEqual([
+    "hotspots",
     "combined",
     "vc",
     "collisions",
-    "changes",
     "gaps",
     "segments",
     "wards",
-    "hotspots",
+    "changes",
   ]);
   expect(moveMapLayer(order, 7, -1)[0]).toBe("wards");
   expect(moveMapLayer(order, 0, -1)).toBe(order);
@@ -95,21 +95,21 @@ it("defaults to hotspots and rankings above the roads and can move a layer anywh
 
 it("upgrades a saved three-layer order and drops unknown layers", () => {
   expect(normalizeLayerOrder(["wards", "segments", "hotspots"])).toEqual([
+    "changes",
     "wards",
     "combined",
     "vc",
     "collisions",
-    "changes",
     "gaps",
     "segments",
     "hotspots",
   ]);
   expect(normalizeLayerOrder(["heat", "wards", "wards"])).toEqual([
+    "changes",
     "hotspots",
     "combined",
     "vc",
     "collisions",
-    "changes",
     "gaps",
     "segments",
     "wards",

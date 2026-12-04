@@ -81,8 +81,8 @@ export function moveText(move: RankMove) {
     ? "New"
     : `${move.kind === "up" ? "↑" : "↓"}${move.places}`;
 }
-export function moveSpoken(move: RankMove) {
+export function moveSpoken(move: RankMove, basis = "since the last update") {
   return move.kind === "new"
-    ? "new since the last update"
-    : `moved ${move.kind} ${move.places} place${move.places === 1 ? "" : "s"} since the last update`;
+    ? `new ${basis}`
+    : `moved ${move.kind} ${move.places} place${move.places === 1 ? "" : "s"} ${basis}`;
 }

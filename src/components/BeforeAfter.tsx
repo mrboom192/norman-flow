@@ -30,7 +30,7 @@ export function BeforeAfter({ id }: { id: string }) {
   return (
     <View testID="before-after" style={{ gap: 8 }}>
       <T size={15} style={{ fontFamily: fonts.bold }}>
-        Before vs after ({changeTag(after.roadChange)})
+        {changeTag(after.roadChange)}
       </T>
       <T size={13}>
         {after.roadChange.originalType} → {after.facility}

@@ -220,8 +220,8 @@ export function CombinedWeighting({ style, control }: { style?: ViewStyle; contr
         ))}
       </View>
       <T muted size={12}>
-        Score = V/C weight × V/C rank + collisions weight × collision rank (×2, so 50/50 is V/C rank +
-        collision rank). Lowest score ranks first. Only the Combined lists change; it’s your own what-if.
+        Each road’s V/C rank and collision rank are weighted by these shares, then doubled so 50/50 gives
+        the usual V/C rank + collision rank. Lowest score ranks first. Only the Combined lists change.
       </T>
     </View>
   );
@@ -511,7 +511,9 @@ function RoadChangeForm({ segment, close }: { segment: SegmentResult; close: () 
                 <T size={13} style={{ flex: 1, fontFamily: on ? fonts.bold : fonts.body }}>{t.label}</T>
                 <T muted size={12}>
                   {num(cap.capacity)}
-                  {t.key === oneWayKey ? " (all lanes)" : ""}
+                  {t.key === oneWayKey
+                    ? ` (${Math.max(1, laneCount || 1)} lane${Math.max(1, laneCount || 1) === 1 ? "" : "s"})`
+                    : ""}
                 </T>
               </Pressable>
             );
@@ -543,7 +545,7 @@ function RoadChangeForm({ segment, close }: { segment: SegmentResult; close: () 
           testID="road-change-reason"
           value={reason}
           onChangeText={setReason}
-          placeholder="Reason (optional), e.g. Construction – 2 lanes closed"
+          placeholder="Reason (optional)"
           accessibilityLabel="Reason (optional)"
         />
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
@@ -551,7 +553,7 @@ function RoadChangeForm({ segment, close }: { segment: SegmentResult; close: () 
             testID="road-change-start"
             value={start}
             onChangeText={setStart}
-            placeholder="Start YYYY-MM-DD"
+            placeholder="Start date"
             accessibilityLabel="Start date (optional), YYYY-MM-DD"
             style={{ flex: 1, minWidth: 150 }}
           />
@@ -559,11 +561,14 @@ function RoadChangeForm({ segment, close }: { segment: SegmentResult; close: () 
             testID="road-change-end"
             value={end}
             onChangeText={setEnd}
-            placeholder="End YYYY-MM-DD"
+            placeholder="End date"
             accessibilityLabel="End date (optional), YYYY-MM-DD"
             style={{ flex: 1, minWidth: 150 }}
           />
         </View>
+        <T muted size={12}>
+          Reason and dates are optional. Write dates as YYYY-MM-DD, e.g. 2027-03-01.
+        </T>
         {error ? (
           <T size={12} style={{ color: c.dangerText }} accessibilityLiveRegion="polite">{error}</T>
         ) : null}
