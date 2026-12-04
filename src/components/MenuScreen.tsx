@@ -1457,8 +1457,52 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
     router.push(
       g.href ?? { pathname: "/section/[group]", params: { group: g.id } },
     );
+  const searchBox = (
+    <View {...searchTarget}>
+      <Input
+        search
+        placeholder="Search the menu"
+        accessibilityLabel="Search the menu"
+        value={query}
+        onChangeText={setQuery}
+        returnKeyType="search"
+        autoCorrect={false}
+        style={desktop ? { maxWidth: 520 } : undefined}
+      />
+    </View>
+  );
   return (
     <View style={{ flex: 1 }}>
+      {/* Phones: the header and the search box stay at the top; only the
+          Menu below them scrolls (like the Chatbot). */}
+      {!desktop && (
+        <>
+          <HeaderBand bleed={0} top={0} style={{ paddingBottom: 0 }}>
+            <Row
+              style={{
+                paddingHorizontal: 16,
+                paddingTop: 16,
+                paddingBottom: 18,
+              }}
+            >
+              <T heading size={30} style={{ flex: 1 }}>
+                Menu
+              </T>
+              <HeaderButtons />
+            </Row>
+          </HeaderBand>
+          <View
+            style={{
+              paddingHorizontal: 16,
+              paddingTop: 16,
+              paddingBottom: 8,
+              backgroundColor: c.background,
+            }}
+          >
+            {searchBox}
+          </View>
+        </>
+      )}
       <Screen scrollRef={scroll} style={{ gap: 24 }}>
         {desktop ? (
           <Row style={{ paddingVertical: 6 }}>
@@ -1474,29 +1518,9 @@ export function MenuScreen({ group }: { group?: MenuGroupId } = {}) {
               <HeaderButtons onHeader={false} />
             </Row>
           </Row>
-        ) : (
-          <HeaderBand>
-            <Row>
-              <T heading size={30} style={{ flex: 1 }}>
-                Menu
-              </T>
-              <HeaderButtons />
-            </Row>
-          </HeaderBand>
-        )}
+        ) : null}
         <FocusFade style={{ gap: 24 }}>
-          <View {...searchTarget}>
-            <Input
-              search
-              placeholder="Search the menu"
-              accessibilityLabel="Search the menu"
-              value={query}
-              onChangeText={setQuery}
-              returnKeyType="search"
-              autoCorrect={false}
-              style={desktop ? { maxWidth: 520 } : undefined}
-            />
-          </View>
+          {desktop && searchBox}
 
           {searching ? (
             <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
